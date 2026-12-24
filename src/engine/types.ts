@@ -1,0 +1,182 @@
+// 引擎基础类型：牌、牌型、契符、Boss 与对局状态。
+// 本文件零依赖，供 content 表与 engine 逻辑共同引用。
+
+export type Suit = 'spades' | 'hearts' | 'clubs' | 'diamonds';
+
+/** 2–10 为面值，11=J，12=Q，13=K，14=A */
+export type Rank = number;
+
+export interface Card {
+  /** 稳定 id：点数标签 + 花色，如 A-spades、10-hearts */
+  id: string;
+  rank: Rank;
+  suit: Suit;
+}
+
+export type HandTypeId =
+  | 'high-card'
+  | 'pair'
+  | 'two-pair'
+  | 'three-of-a-kind'
+  | 'straight'
+  | 'flush'
+  | 'full-house'
+  | 'four-of-a-kind'
+  | 'straight-flush'
+  | 'five-of-a-kind'
+  | 'flush-house'
+  | 'flush-five';
+
+export type Rarity = 'common' | 'uncommon' | 'rare';
+
+export type JokerId =
+  | 'stardust'
+  | 'gravel'
+  | 'twin-star'
+  | 'tri-glow'
+  | 'prism'
+  | 'afterglow'
+  | 'stockpile'
+  | 'spatter'
+  | 'ember-heart'
+  | 'dusk-blade'
+  | 'gilt'
+  | 'root-cudgel'
+  | 'even-cadence'
+  | 'odd-cadence'
+  | 'guise'
+  | 'grin'
+  | 'coffer'
+  | 'echo'
+  | 'night-veil'
+  | 'fourfold'
+  | 'byway'
+  | 'mayhem'
+  | 'hoard'
+  | 'nine-sky'
+  | 'flower-vase'
+  | 'minstrel'
+  | 'corona'
+  | 'eclipse'
+  | 'crown'
+  | 'reprise';
+
+export type BossId =
+  | 'grapple'
+  | 'flame-sever'
+  | 'dim-gold'
+  | 'withered-vine'
+  | 'black-thorn'
+  | 'mind-read'
+  | 'shackle'
+  | 'old-scar'
+  | 'rampart'
+  | 'silver-pin'
+  | 'crystal-etch'
+  | 'sun-fruit'
+  | 'shadow-frond'
+  | 'amethyst-colossus'
+  | 'scarlet-core'
+  | 'blue-chime';
+
+export type BlindKind = 'small' | 'big' | 'boss';
+
+export type Phase = 'blind-select' | 'round' | 'cashout' | 'shop' | 'victory' | 'defeat';
+
+/** 玩家持有的契符实例；uid 由对局内递增计数器分配，稳定可序列化 */
+export interface OwnedJoker {
+  uid: number;
+  id: JokerId;
+  /** 绯心：本手被禁用 */
+  disabled: boolean;
+  /** 曜果：翻面不可见 */
+  faceDown: boolean;
+}
+
+export interface ShopOffer {
+  jokerId: JokerId;
+  sold: boolean;
+}
+
+export interface ShopState {
+  offers: ShopOffer[];
+  /** 已付费重摇次数，决定下一次重摇价格 */
+  paidRerolls: number;
+  /** 混沌：本店是否已用过免费重摇 */
+  freeRerollUsed: boolean;
+}
+
+export interface RunStats {
+  handsPlayed: number;
+  blindsBeaten: number;
+  bestHandScore: number;
+}
+
+/** 一手牌计分中的单个贡献来源 */
+export interface ScoreContribution {
+  kind: 'chips' | 'mult' | 'xmult';
+  /** 显示名：牌型名、牌 id、契符名等 */
+  label: string;
+  value: number;
+  /** 计入后的倍率快照，仅用于界面演示 */
+  multAfter: number;
+  /** 计入后的筹码快照 */
+  chipsAfter: number;
+}
+
+export interface HandResult {
+  handType: HandTypeId;
+  scoringCardIds: string[];
+  chips: number;
+  mult: number;
+  score: number;
+  contributions: ScoreContribution[];
+  /** 读心拒绝的出牌 */
+  rejected: boolean;
+}
+
+export interface RunState {
+  schema: 'starpact-run';
+  seed: string;
+  rngState: number;
+  phase: Phase;
+  ante: number;
+  blindIndex: 0 | 1 | 2;
+  bossId: BossId;
+  bossAppearances: Partial<Record<BossId, number>>;
+  money: number;
+  jokers: OwnedJoker[];
+  jokerLimit: number;
+  deck: Card[];
+  drawPile: Card[];
+  hand: Card[];
+  discardPile: Card[];
+  /** 本底注已打出的牌 id（旧痕用） */
+  playedThisAnte: string[];
+  /** 本回合已打出的牌型（回响用） */
+  handTypesThisRound: HandTypeId[];
+  handsLeft: number;
+  discardsLeft: number;
+  handSize: number;
+  roundScore: number;
+  shop: ShopState | null;
+  lastHand: HandResult | null;
+  /** 青铃：当前强制选中的手牌 id */
+  forcedCardId: string | null;
+  /** 幽叶：是否仍在禁用全部扑克牌 */
+  verdantActive: boolean;
+  /** 绯心：上一手禁用的契符 uid */
+  crimsonPrevUid: number | null;
+  stats: RunStats;
+  uidCounter: number;
+}
+
+export interface SaveEnvelope {
+  schema: 'starpact-save';
+  version: 1;
+  run: RunState;
+}
+
+export type CommandResult<T = undefined> =
+  | { ok: true; state: RunState; value: T }
+  | { ok: false; state: RunState; reason: string; value?: undefined };
