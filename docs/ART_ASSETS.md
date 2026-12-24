@@ -392,4 +392,4 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 
 ## 派生
 
-`scripts/derive-art.mjs --mapping <mapping.json> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。
+`scripts/derive-art.mjs --mapping <mapping.json> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。

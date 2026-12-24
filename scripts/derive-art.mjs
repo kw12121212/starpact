@@ -6,7 +6,7 @@
 //   mapping.json: { key: { media, sourceFile, prompt, aspect, model, creditsBefore, creditsAfter } }
 // 依赖 Playwright Chromium 做像素处理（不引入原生图像库）。
 import { chromium } from '@playwright/test';
-import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -138,7 +138,9 @@ async function render(srcPath, width, height, format, quality, opts = {}) {
         const h = sh * scale;
         ctx.drawImage(img, sx, sy, sw, sh, (width - w) / 2, (height - h) / 2, w, h);
       }
-      return canvas.toDataURL(`image/${format}`, quality);
+      // canvas 只认 image/jpeg；写成 image/jpg 会悄悄退回 PNG
+      const mime = format === 'jpg' ? 'image/jpeg' : `image/${format}`;
+      return canvas.toDataURL(mime, quality);
     },
     { dataUrl, width, height, format, quality: quality ?? 0.9, opts },
   );
@@ -192,7 +194,10 @@ if (WANT_ANDROID) {
     if (splash) {
       for (const [dir, [w, h]] of Object.entries(SPLASH)) {
         mkdirSync(path.join(androidRes, dir), { recursive: true });
-        writeDataUrl(await render(splash, w, h, 'png'), `android/app/src/main/res/${dir}/splash.png`);
+        // 启动图不需要透明：用 JPG（星空渐变用 PNG 体积会大数倍）
+        writeDataUrl(await render(splash, w, h, 'jpg', 0.82), `android/app/src/main/res/${dir}/splash.jpg`);
+        const stale = path.join(androidRes, dir, 'splash.png');
+        if (existsSync(stale)) rmSync(stale);
       }
     }
   }
@@ -221,7 +226,7 @@ const totalSpent = calls.reduce((s, c) => s + Math.max(0, (c.creditsBefore ?? 0)
 const USE = {
   logo: '标题页主视觉（LogoMark 占位已替换）、Android 自适应图标前景',
   'app-icon': 'Electron 构建图标 build/icon.png、favicon、Android 启动器图标',
-  splash: 'Android 启动图（各密度 splash.png）',
+  splash: 'Android 启动图（各密度 splash.jpg）',
   'card-back': '曜果盲注中翻面契符的牌背',
   'card-face': '手牌牌面底图（叠加点数与花色）',
   'table-bg': '全站页面背景',
@@ -345,7 +350,7 @@ for (const [key, e] of byKey) {
 }
 lines.push('## 派生');
 lines.push('');
-lines.push('`scripts/derive-art.mjs --mapping <mapping.json> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。');
+lines.push('`scripts/derive-art.mjs --mapping <mapping.json> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。');
 mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
 writeFileSync(path.join(ROOT, 'docs/ART_ASSETS.md'), lines.join('\n') + '\n');
 console.log(`写入 ${produced.length} 个资源与 docs/ART_ASSETS.md`);
