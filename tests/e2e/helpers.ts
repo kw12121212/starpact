@@ -79,6 +79,13 @@ export async function openWithSave(page: Page, run: RunState, url = '/'): Promis
   await page.goto(url);
 }
 
+/** 第一底注第三道（星蚀）的对局页，手牌固定 */
+export function bossRound(): RunState {
+  const r = selectBlind({ ...newRun(SEED), blindIndex: 2 });
+  if (!r.ok) throw new Error(r.reason);
+  return withHand(r.state, HAND);
+}
+
 /** 差一手就结束的状态：手里有固定一对，出牌次数为 1 */
 export function nearlyDefeated(): RunState {
   return { ...freshRound(), handsLeft: 1 };

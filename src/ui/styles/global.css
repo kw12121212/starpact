@@ -431,8 +431,8 @@ h3 {
 /* —— 契符 —— */
 .joker-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   padding: 8px 4px;
   min-width: 0;
 }

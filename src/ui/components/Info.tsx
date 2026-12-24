@@ -41,8 +41,8 @@ export function BlindInfo({ run, showBoss = true }: { run: RunState; showBoss?: 
               <strong data-testid="boss-name">{boss.name}</strong>
             </div>
           </div>
-          <p className="small" data-testid="boss-desc" style={{ margin: '6px 0 0' }}>
-            {boss.desc}
+          <p className="small" style={{ margin: '6px 0 0' }}>
+            <span data-testid="boss-desc">{boss.desc}</span>
             {!inBoss && <span className="muted">（仅 Boss 盲注生效）</span>}
           </p>
         </section>

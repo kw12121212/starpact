@@ -1,0 +1,395 @@
+# 美术资源清单（gflow 生成）
+
+本游戏的位图均由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成，无任何第三方游戏素材。
+生成日期：2026-12-24（UTC 15:20–16:18）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
+
+采用 52 张（原图），废弃 0 张。仓库只放派生后的文件（WebP/PNG），原图与中间图不入库；每张都经读图确认清晰、无文字、风格统一、贴合概念。
+
+## 批次与 credits
+
+每张单独调用一次 t2i，调用前后各查一次余额；下表按批次汇总（批次内逐张余额见后文「逐张记录」）。
+
+| 批次 | 张数 | 批前余额 | 批后余额 | 实际消耗 |
+|---|---|---|---|---|
+| 公共图（4 张） | 4 | 976 | 976 | 0 |
+| 契符（30 张） | 30 | 976 | 976 | 0 |
+| 星蚀（16 张） | 16 | 976 | 976 | 0 |
+| 牌面底图（1 张） | 1 | 976 | 976 | 0 |
+
+合计消耗 credits：0（余额 976 → 976）。
+
+gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：① `gflow image batch … --project` 报 `No such option '--project'`（退出码 2）；② `gflow image t2i --prompts-file … --json` 报 `--json is single-prompt only`（`charged: no`）。
+
+## 逐张记录
+
+| # | 键 | 模型 | 生成前余额 | 生成后余额 | 本次消耗 |
+|---|---|---|---|---|---|
+| 1 | logo | NARWHAL | 976 | 976 | 0 |
+| 2 | card-back | NARWHAL | 976 | 976 | 0 |
+| 3 | table-bg | NARWHAL | 976 | 976 | 0 |
+| 4 | app-icon | NARWHAL | 976 | 976 | 0 |
+| 5 | stardust | NARWHAL | 976 | 976 | 0 |
+| 6 | gravel | NARWHAL | 976 | 976 | 0 |
+| 7 | twin-star | NARWHAL | 976 | 976 | 0 |
+| 8 | tri-glow | NARWHAL | 976 | 976 | 0 |
+| 9 | prism | NARWHAL | 976 | 976 | 0 |
+| 10 | afterglow | NARWHAL | 976 | 976 | 0 |
+| 11 | stockpile | NARWHAL | 976 | 976 | 0 |
+| 12 | spatter | NARWHAL | 976 | 976 | 0 |
+| 13 | ember-heart | NARWHAL | 976 | 976 | 0 |
+| 14 | dusk-blade | NARWHAL | 976 | 976 | 0 |
+| 15 | gilt | NARWHAL | 976 | 976 | 0 |
+| 16 | root-cudgel | NARWHAL | 976 | 976 | 0 |
+| 17 | even-cadence | NARWHAL | 976 | 976 | 0 |
+| 18 | odd-cadence | NARWHAL | 976 | 976 | 0 |
+| 19 | guise | NARWHAL | 976 | 976 | 0 |
+| 20 | grin | NARWHAL | 976 | 976 | 0 |
+| 21 | coffer | NARWHAL | 976 | 976 | 0 |
+| 22 | echo | NARWHAL | 976 | 976 | 0 |
+| 23 | night-veil | NARWHAL | 976 | 976 | 0 |
+| 24 | fourfold | NARWHAL | 976 | 976 | 0 |
+| 25 | byway | NARWHAL | 976 | 976 | 0 |
+| 26 | mayhem | NARWHAL | 976 | 976 | 0 |
+| 27 | hoard | NARWHAL | 976 | 976 | 0 |
+| 28 | nine-sky | NARWHAL | 976 | 976 | 0 |
+| 29 | flower-vase | NARWHAL | 976 | 976 | 0 |
+| 30 | minstrel | NARWHAL | 976 | 976 | 0 |
+| 31 | corona | NARWHAL | 976 | 976 | 0 |
+| 32 | eclipse | NARWHAL | 976 | 976 | 0 |
+| 33 | crown | NARWHAL | 976 | 976 | 0 |
+| 34 | reprise | NARWHAL | 976 | 976 | 0 |
+| 35 | grapple | NARWHAL | 976 | 976 | 0 |
+| 36 | flame-sever | NARWHAL | 976 | 976 | 0 |
+| 37 | dim-gold | NARWHAL | 976 | 976 | 0 |
+| 38 | withered-vine | NARWHAL | 976 | 976 | 0 |
+| 39 | black-thorn | NARWHAL | 976 | 976 | 0 |
+| 40 | mind-read | NARWHAL | 976 | 976 | 0 |
+| 41 | shackle | NARWHAL | 976 | 976 | 0 |
+| 42 | old-scar | NARWHAL | 976 | 976 | 0 |
+| 43 | rampart | NARWHAL | 976 | 976 | 0 |
+| 44 | silver-pin | NARWHAL | 976 | 976 | 0 |
+| 45 | crystal-etch | NARWHAL | 976 | 976 | 0 |
+| 46 | sun-fruit | NARWHAL | 976 | 976 | 0 |
+| 47 | shadow-frond | NARWHAL | 976 | 976 | 0 |
+| 48 | amethyst-colossus | NARWHAL | 976 | 976 | 0 |
+| 49 | blue-chime | NARWHAL | 976 | 976 | 0 |
+| 50 | card-face | NARWHAL | 976 | 976 | 0 |
+| 51 | scarlet-core | NARWHAL | 976 | 976 | 0 |
+
+## 采用的图（仓库内文件）
+
+| 文件 | 用途 | 体积 | 模型 | media id | 生成文件名 | 宽高比 | 读图结论 |
+|---|---|---|---|---|---|---|---|
+| `public/assets/gen/logo.webp` | 标题页主视觉（LogoMark 占位已替换）、Android 自适应图标前景 | 43.3 KB | NARWHAL | `1e72e404-f0fd-4ea5-acda-1762755c8b95` | `1e72e404-f0fd-4ea5-acda-1762755c8b95_1.jpg` | 1:1 | 双星交扣于黄铜环内，星轨为衬；无文字，缩到 120px 仍可辨 |
+| `public/assets/gen/card-back.webp` | 曜果盲注中翻面契符的牌背 | 33.4 KB | NARWHAL | `a499d1f9-6ad6-490b-a73f-e682e4aeecbd` | `a499d1f9-6ad6-490b-a73f-e682e4aeecbd_1.jpg` | 2:3 | 黄铜八角星印 + 轨道环，米白星点铺底，对称，无文字 |
+| `public/assets/gen/card-face.webp` | 手牌牌面底图（叠加点数与花色） | 6.1 KB | NARWHAL | `f62747d5-2fc8-4d4d-b0b3-86444613552d` | `f62747d5-2fc8-4d4d-b0b3-86444613552d_1.jpg` | 2:3 | 米白羊皮纸底 + 极淡星图纹 + 细黄铜内框，无点数字母，够浅可叠深色字 |
+| `public/assets/gen/table-bg.webp` | 全站页面背景 | 11.3 KB | NARWHAL | `694e18cf-90b3-460a-9951-ba25dfdc804d` | `694e18cf-90b3-460a-9951-ba25dfdc804d_1.jpg` | 16:9 | 深靛绒面 + 淡金星座连线；原图四周有画框，派生时居中裁掉 7% |
+| `build/icon.png` | Electron 构建图标 build/icon.png、favicon、Android 启动器图标 | 170.2 KB | NARWHAL | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 1:1 | 靛底圆角方，黄铜环内金色大星叠米白星；原图有白边，派生时裁 9% 并圆角 |
+| `public/favicon.png` | Electron 构建图标 build/icon.png、favicon、Android 启动器图标 | 7.3 KB | NARWHAL | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 1:1 | 靛底圆角方，黄铜环内金色大星叠米白星；原图有白边，派生时裁 9% 并圆角 |
+| `public/assets/gen/jokers/stardust.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 14.9 KB | NARWHAL | `23bafa05-dba5-418b-950a-64ecf53d9192` | `23bafa05-dba5-418b-950a-64ecf53d9192_1.jpg` | 1:1 | 金色螺旋星云 |
+| `public/assets/gen/jokers/gravel.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 10.3 KB | NARWHAL | `2c6b434d-9835-4c2a-a169-068c4f03fa8d` | `2c6b434d-9835-4c2a-a169-068c4f03fa8d_1.jpg` | 1:1 | 金色矿石堆 |
+| `public/assets/gen/jokers/twin-star.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 15.5 KB | NARWHAL | `6bd8f091-5406-4cef-a8d4-e7f741ea672d` | `6bd8f091-5406-4cef-a8d4-e7f741ea672d_1.jpg` | 1:1 | 双星以轨道相连 |
+| `public/assets/gen/jokers/tri-glow.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 7.7 KB | NARWHAL | `b95aa0e1-4377-4748-8740-260515f72444` | `b95aa0e1-4377-4748-8740-260515f72444_1.jpg` | 1:1 | 三星三角排列 |
+| `public/assets/gen/jokers/prism.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 12.6 KB | NARWHAL | `020d2837-4676-46e4-a125-94b9e41151fe` | `020d2837-4676-46e4-a125-94b9e41151fe_1.jpg` | 1:1 | 棱镜折光 |
+| `public/assets/gen/jokers/afterglow.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 13.2 KB | NARWHAL | `8405fe44-880d-4f3d-a23b-c2789929e8d6` | `8405fe44-880d-4f3d-a23b-c2789929e8d6_1.jpg` | 1:1 | 星空下的余晖地平线 |
+| `public/assets/gen/jokers/stockpile.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 9.0 KB | NARWHAL | `454254be-9f3f-4514-989c-a8944241a7c7` | `454254be-9f3f-4514-989c-a8944241a7c7_1.jpg` | 1:1 | 黄铜封条的米白牌垛 |
+| `public/assets/gen/jokers/spatter.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 13.1 KB | NARWHAL | `9f07e344-7e99-42e5-9259-af296737448d` | `9f07e344-7e99-42e5-9259-af296737448d_1.jpg` | 1:1 | 米白飞溅 |
+| `public/assets/gen/jokers/ember-heart.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 9.8 KB | NARWHAL | `d2f89e43-e098-448b-a28f-95cd8b24c21c` | `d2f89e43-e098-448b-a28f-95cd8b24c21c_1.jpg` | 1:1 | 燃烧的红心 |
+| `public/assets/gen/jokers/dusk-blade.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 11.2 KB | NARWHAL | `1e5af08e-099c-4bb2-9356-0cea8cb82b24` | `1e5af08e-099c-4bb2-9356-0cea8cb82b24_1.jpg` | 1:1 | 蓝刃短剑 |
+| `public/assets/gen/jokers/gilt.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 15.2 KB | NARWHAL | `93d4e880-4f7d-4c21-8070-affc48fab204` | `93d4e880-4f7d-4c21-8070-affc48fab204_1.jpg` | 1:1 | 黄铜吊坠 |
+| `public/assets/gen/jokers/root-cudgel.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 13.3 KB | NARWHAL | `c7038ebe-fec8-4d0b-a779-deb5c30bd34d` | `c7038ebe-fec8-4d0b-a779-deb5c30bd34d_1.jpg` | 1:1 | 缠藤木杖 |
+| `public/assets/gen/jokers/even-cadence.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 11.3 KB | NARWHAL | `68629d3b-c571-403b-8adf-c677a01ba8d9` | `68629d3b-c571-403b-8adf-c677a01ba8d9_1.jpg` | 1:1 | 黄铜天平 |
+| `public/assets/gen/jokers/odd-cadence.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 10.7 KB | NARWHAL | `fd287e21-1b77-4372-b851-e41e1dbae8a1` | `fd287e21-1b77-4372-b851-e41e1dbae8a1_1.jpg` | 1:1 | 三块刻星符石 |
+| `public/assets/gen/jokers/guise.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 16.3 KB | NARWHAL | `b9852851-59d4-4a7e-a12c-f4c52953e5c2` | `b9852851-59d4-4a7e-a12c-f4c52953e5c2_1.jpg` | 1:1 | 瓷面具 |
+| `public/assets/gen/jokers/grin.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 17.3 KB | NARWHAL | `bbe29218-76de-44a6-ab56-c76d112fe843` | `bbe29218-76de-44a6-ab56-c76d112fe843_1.jpg` | 1:1 | 月牙笑面 |
+| `public/assets/gen/jokers/coffer.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 14.0 KB | NARWHAL | `ed879b84-6fd4-4f3c-a27f-f7885cf31deb` | `ed879b84-6fd4-4f3c-a27f-f7885cf31deb_1.jpg` | 1:1 | 星辉宝箱 |
+| `public/assets/gen/jokers/echo.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 18.3 KB | NARWHAL | `391a0564-12b4-48c6-a5e2-63dda3bced1a` | `391a0564-12b4-48c6-a5e2-63dda3bced1a_1.jpg` | 1:1 | 同心圆环 |
+| `public/assets/gen/jokers/night-veil.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 9.1 KB | NARWHAL | `5c8d47b3-03d6-4754-849b-71daae218fbd` | `5c8d47b3-03d6-4754-849b-71daae218fbd_1.jpg` | 1:1 | 半透明夜纱 |
+| `public/assets/gen/jokers/fourfold.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 17.5 KB | NARWHAL | `753a2ccb-7b9f-4a47-8689-a45e0b358c65` | `753a2ccb-7b9f-4a47-8689-a45e0b358c65_1.jpg` | 1:1 | 四向星芒罗盘 |
+| `public/assets/gen/jokers/byway.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 16.0 KB | NARWHAL | `4db08dc9-89dd-42bc-bacc-298061ab57f1` | `4db08dc9-89dd-42bc-bacc-298061ab57f1_1.jpg` | 1:1 | 星轨弯道 |
+| `public/assets/gen/jokers/mayhem.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 14.6 KB | NARWHAL | `d7ae61aa-9d57-422d-bebc-c6dda5cde3a3` | `d7ae61aa-9d57-422d-bebc-c6dda5cde3a3_1.jpg` | 1:1 | 散乱星群 |
+| `public/assets/gen/jokers/hoard.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 15.0 KB | NARWHAL | `05b8d736-db0e-4489-a74a-3885575c32d3` | `05b8d736-db0e-4489-a74a-3885575c32d3_1.jpg` | 1:1 | 金币碗 |
+| `public/assets/gen/jokers/nine-sky.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 19.1 KB | NARWHAL | `4a7de5e7-d527-412e-9951-4a79c883d52e` | `4a7de5e7-d527-412e-9951-4a79c883d52e_1.jpg` | 1:1 | 层叠云阶 |
+| `public/assets/gen/jokers/flower-vase.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 13.4 KB | NARWHAL | `9d9eebd1-f146-472e-9ec5-3c82cac3436e` | `9d9eebd1-f146-472e-9ec5-3c82cac3436e_1.jpg` | 1:1 | 星花瓶 |
+| `public/assets/gen/jokers/minstrel.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 17.5 KB | NARWHAL | `c1a7ca55-362a-4090-a0f2-40641671cbdc` | `c1a7ca55-362a-4090-a0f2-40641671cbdc_1.jpg` | 1:1 | 山丘上的鲁特琴 |
+| `public/assets/gen/jokers/corona.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 14.7 KB | NARWHAL | `079b747d-5053-437c-adb7-85c1e0794818` | `079b747d-5053-437c-adb7-85c1e0794818_1.jpg` | 1:1 | 黑日金冕 |
+| `public/assets/gen/jokers/eclipse.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 13.5 KB | NARWHAL | `9a94effb-82aa-48dd-b1e5-512ccd712194` | `9a94effb-82aa-48dd-b1e5-512ccd712194_1.jpg` | 1:1 | 黑日食环（稀有契符，与星蚀主题呼应） |
+| `public/assets/gen/jokers/crown.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 8.4 KB | NARWHAL | `5ada4cee-8e8c-4c33-9770-e2be4ad09904` | `5ada4cee-8e8c-4c33-9770-e2be4ad09904_1.jpg` | 1:1 | 黄铜王冠 |
+| `public/assets/gen/jokers/reprise.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 13.8 KB | NARWHAL | `b66beb79-dec1-4230-b5a9-a2da59f74730` | `b66beb79-dec1-4230-b5a9-a2da59f74730_1.jpg` | 1:1 | 双环交扣 |
+| `public/assets/gen/bosses/grapple.webp` | 星蚀图形（选盲/对局页星蚀面板） | 9.8 KB | NARWHAL | `d87fcb64-7101-434f-91bd-6e79c540f2b6` | `d87fcb64-7101-434f-91bd-6e79c540f2b6_1.jpg` | 1:1 | 黑日钩爪 |
+| `public/assets/gen/bosses/flame-sever.webp` | 星蚀图形（选盲/对局页星蚀面板） | 11.6 KB | NARWHAL | `bcca96e3-a7d4-47c7-bdde-4e0cf5a64d28` | `bcca96e3-a7d4-47c7-bdde-4e0cf5a64d28_1.jpg` | 1:1 | 断焰 |
+| `public/assets/gen/bosses/dim-gold.webp` | 星蚀图形（选盲/对局页星蚀面板） | 16.3 KB | NARWHAL | `f957a61c-b8d9-44c9-abe8-2bae11b700b1` | `f957a61c-b8d9-44c9-abe8-2bae11b700b1_1.jpg` | 1:1 | 暗金方牌 |
+| `public/assets/gen/bosses/withered-vine.webp` | 星蚀图形（选盲/对局页星蚀面板） | 14.4 KB | NARWHAL | `ed66b4de-2311-4862-afaf-3b25e03c8d9f` | `ed66b4de-2311-4862-afaf-3b25e03c8d9f_1.jpg` | 1:1 | 枯藤缠绕 |
+| `public/assets/gen/bosses/black-thorn.webp` | 星蚀图形（选盲/对局页星蚀面板） | 18.1 KB | NARWHAL | `332c284f-2d16-4c72-9696-69887de642d9` | `332c284f-2d16-4c72-9696-69887de642d9_1.jpg` | 1:1 | 黑棘团 |
+| `public/assets/gen/bosses/mind-read.webp` | 星蚀图形（选盲/对局页星蚀面板） | 19.3 KB | NARWHAL | `ba1f396d-b9e4-4dfc-974d-f15e9b1a5463` | `ba1f396d-b9e4-4dfc-974d-f15e9b1a5463_1.jpg` | 1:1 | 火环之眼 |
+| `public/assets/gen/bosses/shackle.webp` | 星蚀图形（选盲/对局页星蚀面板） | 10.1 KB | NARWHAL | `c4176379-e475-46e9-a778-f8f3c7a5f57a` | `c4176379-e475-46e9-a778-f8f3c7a5f57a_1.jpg` | 1:1 | 双镣黑日 |
+| `public/assets/gen/bosses/old-scar.webp` | 星蚀图形（选盲/对局页星蚀面板） | 12.9 KB | NARWHAL | `e2d91bf2-533f-4f22-a022-e8b517be9866` | `e2d91bf2-533f-4f22-a022-e8b517be9866_1.jpg` | 1:1 | 龟裂石板 |
+| `public/assets/gen/bosses/rampart.webp` | 星蚀图形（选盲/对局页星蚀面板） | 17.4 KB | NARWHAL | `3fe5dd94-9299-49c4-81c0-992e23e4c756` | `3fe5dd94-9299-49c4-81c0-992e23e4c756_1.jpg` | 1:1 | 黄铜城门 |
+| `public/assets/gen/bosses/silver-pin.webp` | 星蚀图形（选盲/对局页星蚀面板） | 13.4 KB | NARWHAL | `85357a2d-277b-45a7-ac76-0af9f6466f0d` | `85357a2d-277b-45a7-ac76-0af9f6466f0d_1.jpg` | 1:1 | 银针刺牌 |
+| `public/assets/gen/bosses/crystal-etch.webp` | 星蚀图形（选盲/对局页星蚀面板） | 14.4 KB | NARWHAL | `95b030a7-6186-478b-96d9-3ba1d57ce263` | `95b030a7-6186-478b-96d9-3ba1d57ce263_1.jpg` | 1:1 | 晶体蚀刻 |
+| `public/assets/gen/bosses/sun-fruit.webp` | 星蚀图形（选盲/对局页星蚀面板） | 19.4 KB | NARWHAL | `cbad44e5-b4ea-4e4f-916d-4ea17b85ad3f` | `cbad44e5-b4ea-4e4f-916d-4ea17b85ad3f_1.jpg` | 1:1 | 黑日果 |
+| `public/assets/gen/bosses/shadow-frond.webp` | 星蚀图形（选盲/对局页星蚀面板） | 12.1 KB | NARWHAL | `9eae3995-50b3-4b24-8713-1f83ba93ab86` | `9eae3995-50b3-4b24-8713-1f83ba93ab86_1.jpg` | 1:1 | 银羽 |
+| `public/assets/gen/bosses/amethyst-colossus.webp` | 星蚀图形（选盲/对局页星蚀面板） | 17.6 KB | NARWHAL | `66982496-3660-457b-9d64-719ef5897027` | `66982496-3660-457b-9d64-719ef5897027_1.jpg` | 1:1 | 紫晶巨人 |
+| `public/assets/gen/bosses/scarlet-core.webp` | 星蚀图形（选盲/对局页星蚀面板） | 15.9 KB | NARWHAL | `22dc849c-3170-4b60-a894-d5ef4bf9e59e` | `22dc849c-3170-4b60-a894-d5ef4bf9e59e_1.jpg` | 1:1 | 绯红晶心 |
+| `public/assets/gen/bosses/blue-chime.webp` | 星蚀图形（选盲/对局页星蚀面板） | 13.8 KB | NARWHAL | `715a6b13-5d3c-4b27-b9fe-8cfaad357c44` | `715a6b13-5d3c-4b27-b9fe-8cfaad357c44_1.jpg` | 1:1 | 蓝钟 |
+
+## 提示词
+
+### logo
+
+- 模型：NARWHAL，media id：`1e72e404-f0fd-4ea5-acda-1762755c8b95`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Game logo emblem for an original astrology-themed poker card roguelite: two overlapping five-pointed stars, one ivory white and one brass gold, inside a thin brass ring with a dotted orbit, centered on a deep indigo night-sky background, flat vector style, clean shapes, centered, no text, no letters, high contrast, square composition
+
+### card-back
+
+- 模型：NARWHAL，media id：`a499d1f9-6ad6-490b-a73f-e682e4aeecbd`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Ornate playing card back design, perfectly symmetrical, deep indigo field with a thin brass gold double border, a central brass eight-pointed star seal, small ivory stars scattered in a regular pattern, no face, no text. Original digital illustration for an astrology-themed poker roguelite card game, clean flat-shaded painterly style, no letters, no watermark.
+
+### card-face
+
+- 模型：NARWHAL，media id：`f62747d5-2fc8-4d4d-b0b3-86444613552d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Playing card face background texture only, warm ivory parchment with a very faint star-chart pattern and a thin brass gold inner border near the edges, perfectly centered portrait card shape filling the frame, no symbols, no pips, no letters, no numbers, no characters, clean and mostly light so dark text stays readable. Original digital illustration, subtle flat style.
+
+### table-bg
+
+- 模型：NARWHAL，media id：`694e18cf-90b3-460a-9951-ba25dfdc804d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Empty game table background, dark indigo felt with a subtle starfield and faint thin brass gold constellation lines, very dark and low contrast so UI text stays readable, no objects, no cards, no text, no characters. Original digital illustration, soft painterly texture.
+
+### app-icon
+
+- 模型：NARWHAL，media id：`b62b8f7d-ba30-4ec6-afcd-c688c40fc112`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Mobile app icon art: a brass gold five-pointed star overlapping a warm ivory five-pointed star, centered on a deep indigo rounded square with a thin brass ring, bold simple shapes, high contrast, fills the frame edge to edge, no text. Original digital illustration, clean flat style.
+
+### stardust
+
+- 模型：NARWHAL，media id：`23bafa05-dba5-418b-950a-64ecf53d9192`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A swirling cluster of glittering star dust motes spiraling into a small bright star, brass gold and ivory sparkles on deep indigo.
+
+### gravel
+
+- 模型：NARWHAL，media id：`2c6b434d-9835-4c2a-a169-068c4f03fa8d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a small pile of rough gravel stones flecked with brass gold nuggets, lit from above, deep indigo background.
+
+### twin-star
+
+- 模型：NARWHAL，media id：`6bd8f091-5406-4cef-a8d4-e7f741ea672d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: two equally bright stars, one ivory and one brass gold, bound together by a thin thread of light, deep indigo night sky.
+
+### tri-glow
+
+- 模型：NARWHAL，media id：`b95aa0e1-4377-4748-8740-260515f72444`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: three radiant stars arranged in a perfect triangle, each glowing brass gold with a soft halo, connected by thin light lines, deep indigo night sky.
+
+### prism
+
+- 模型：NARWHAL，media id：`020d2837-4676-46e4-a125-94b9e41151fe`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a tall crystal prism splitting a beam of starlight into a fan of brass, coral and ivory rays, deep indigo background.
+
+### afterglow
+
+- 模型：NARWHAL，media id：`8405fe44-880d-4f3d-a23b-c2789929e8d6`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: the last warm afterglow of a sunset fading into a starry indigo night, a thin band of brass gold light on the horizon.
+
+### stockpile
+
+- 模型：NARWHAL，media id：`454254be-9f3f-4514-989c-a8944241a7c7`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a neat stack of glowing ivory stone tablets bound with a brass gold band, deep indigo background.
+
+### spatter
+
+- 模型：NARWHAL，media id：`9f07e344-7e99-42e5-9259-af296737448d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a dynamic splash of liquid starlight, ivory droplets with brass gold highlights scattering outward, deep indigo background.
+
+### ember-heart
+
+- 模型：NARWHAL，media id：`d2f89e43-e098-448b-a28f-95cd8b24c21c`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a heart-shaped ember glowing coral red with small flames and drifting sparks, deep indigo background.
+
+### dusk-blade
+
+- 模型：NARWHAL，media id：`1e5af08e-099c-4bb2-9356-0cea8cb82b24`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a slender elegant dagger with a dusk-blue blade and a brass gold guard shaped like a spade, deep indigo background.
+
+### gilt
+
+- 模型：NARWHAL，media id：`93d4e880-4f7d-4c21-8070-affc48fab204`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a gilded rhombus-shaped amulet of layered gold leaf with a warm sheen, hanging on a thin chain, deep indigo background.
+
+### root-cudgel
+
+- 模型：NARWHAL，media id：`c7038ebe-fec8-4d0b-a779-deb5c30bd34d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a short wooden cudgel overgrown with twisting roots and small three-lobed clover leaves, brass gold highlights, deep indigo background.
+
+### even-cadence
+
+- 模型：NARWHAL，media id：`68629d3b-c571-403b-8adf-c677a01ba8d9`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a pair of brass balance scales holding two identical ivory stones, perfectly even, with subtle sound-wave rings, deep indigo background.
+
+### odd-cadence
+
+- 模型：NARWHAL，media id：`fd287e21-1b77-4372-b851-e41e1dbae8a1`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: three odd-shaped ivory rune stones of different sizes in a row, each carved with a single star mark, deep indigo background.
+
+### guise
+
+- 模型：NARWHAL，media id：`b9852851-59d4-4a7e-a12c-f4c52953e5c2`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a porcelain theater mask with starry eye holes and a brass gold trim, floating, deep indigo background.
+
+### grin
+
+- 模型：NARWHAL，media id：`bbe29218-76de-44a6-ab56-c76d112fe843`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a warm ivory crescent moon face with a wide friendly grin, brass gold cheek highlights, deep indigo night sky.
+
+### coffer
+
+- 模型：NARWHAL，media id：`ed879b84-6fd4-4f3c-a27f-f7885cf31deb`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: an ornate brass treasure chest slightly open with starlight spilling out, deep indigo background.
+
+### echo
+
+- 模型：NARWHAL，media id：`391a0564-12b4-48c6-a5e2-63dda3bced1a`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: concentric ripples of sound in starlight, ivory and brass gold rings spreading from a small bright point, deep indigo background.
+
+### night-veil
+
+- 模型：NARWHAL，media id：`5c8d47b3-03d6-4754-849b-71daae218fbd`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a flowing translucent dark veil with constellations woven into its fabric, deep indigo night sky.
+
+### fourfold
+
+- 模型：NARWHAL，media id：`753a2ccb-7b9f-4a47-8689-a45e0b358c65`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a four-pointed brass compass rose with an ivory star at its center, four long points reaching the frame edges, deep indigo background.
+
+### byway
+
+- 模型：NARWHAL，media id：`4db08dc9-89dd-42bc-bacc-298061ab57f1`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a winding shortcut path of brass gold light cutting between two bright stars through a nebula, deep indigo background.
+
+### mayhem
+
+- 模型：NARWHAL，media id：`d7ae61aa-9d57-422d-bebc-c6dda5cde3a3`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a chaotic swirl of clashing stars in brass, coral, ivory and violet, colliding with sparks, deep indigo background.
+
+### hoard
+
+- 模型：NARWHAL，media id：`05b8d736-db0e-4489-a74a-3885575c32d3`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: three stacked ivory bowls filled with brass gold coins, deep indigo background.
+
+### nine-sky
+
+- 模型：NARWHAL，media id：`4a7de5e7-d527-412e-9951-4a79c883d52e`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: nine layered luminous clouds rising toward the stars, brass gold edges, deep indigo night sky.
+
+### flower-vase
+
+- 模型：NARWHAL，media id：`9d9eebd1-f146-472e-9ec5-3c82cac3436e`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a brass vase holding four stylized flowers of four different shapes and colors, deep indigo background.
+
+### minstrel
+
+- 模型：NARWHAL，media id：`c1a7ca55-362a-4090-a0f2-40641671cbdc`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a wandering bard's lute with brass gold inlays resting under a starry sky, deep indigo background.
+
+### corona
+
+- 模型：NARWHAL，media id：`079b747d-5053-437c-adb7-85c1e0794818`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a radiant solar corona, a ring of brass gold flames around a dark disc, deep indigo night sky.
+
+### eclipse
+
+- 模型：NARWHAL，media id：`9a94effb-82aa-48dd-b1e5-512ccd712194`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a total eclipse, a black disc rimmed by a thin brilliant brass gold glow, deep indigo night sky.
+
+### crown
+
+- 模型：NARWHAL，media id：`5ada4cee-8e8c-4c33-9770-e2be4ad09904`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: an ornate brass gold crown with five points tipped by small ivory stars, deep indigo background.
+
+### reprise
+
+- 模型：NARWHAL，media id：`b66beb79-dec1-4230-b5a9-a2da59f74730`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: an endless knot of two intertwined ribbons, one ivory and one brass gold, deep indigo background.
+
+### grapple
+
+- 模型：NARWHAL，media id：`d87fcb64-7101-434f-91bd-6e79c540f2b6`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a shadowy iron hook descending from a dark eclipse, trailing black smoke, menacing, deep indigo and black.
+
+### flame-sever
+
+- 模型：NARWHAL，media id：`bcca96e3-a7d4-47c7-bdde-4e0cf5a64d28`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a coral red flame cleanly severed in two, the halves drifting apart with embers, deep indigo and black.
+
+### dim-gold
+
+- 模型：NARWHAL，media id：`f957a61c-b8d9-44c9-abe8-2bae11b700b1`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a tarnished, dimmed golden rhombus coin corroded and losing its shine, deep indigo and black.
+
+### withered-vine
+
+- 模型：NARWHAL，media id：`ed66b4de-2311-4862-afaf-3b25e03c8d9f`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a withered leafless vine curled into a dry knot, brittle and grey-brown, deep indigo and black.
+
+### black-thorn
+
+- 模型：NARWHAL，media id：`332c284f-2d16-4c72-9696-69887de642d9`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a black bramble of sharp thorns shaped like a spade, menacing silhouette, deep indigo and black.
+
+### mind-read
+
+- 模型：NARWHAL，media id：`ba1f396d-b9e4-4dfc-974d-f15e9b1a5463`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a large all-seeing eye with a brass gold iris inside a dark eclipse, piercing gaze, deep indigo and black.
+
+### shackle
+
+- 模型：NARWHAL，media id：`c4176379-e475-46e9-a778-f8f3c7a5f57a`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: heavy iron shackles on a short chain binding two small stars, deep indigo and black.
+
+### old-scar
+
+- 模型：NARWHAL，media id：`e2d91bf2-533f-4f22-a022-e8b517be9866`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: an ancient stone tablet cracked by a long old scar, faint star carvings, deep indigo and black.
+
+### rampart
+
+- 模型：NARWHAL，media id：`3fe5dd94-9299-49c4-81c0-992e23e4c756`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a towering indigo fortress wall with brass gold battlements, imposing, deep indigo and black.
+
+### silver-pin
+
+- 模型：NARWHAL，media id：`85357a2d-277b-45a7-ac76-0af9f6466f0d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a single long gleaming silver needle piercing through a card-shaped shadow, deep indigo and black.
+
+### crystal-etch
+
+- 模型：NARWHAL，media id：`95b030a7-6186-478b-96d9-3ba1d57ce263`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a large cracked crystal with glowing etched fracture lines across its facets, deep indigo and black.
+
+### sun-fruit
+
+- 模型：NARWHAL，media id：`cbad44e5-b4ea-4e4f-916d-4ea17b85ad3f`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a golden sun-shaped fruit with radiating spikes hanging from a dark branch, deep indigo and black.
+
+### shadow-frond
+
+- 模型：NARWHAL，media id：`9eae3995-50b3-4b24-8713-1f83ba93ab86`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a ghostly translucent pale leaf frond floating in darkness, faint veins, deep indigo and black.
+
+### amethyst-colossus
+
+- 模型：NARWHAL，media id：`66982496-3660-457b-9d64-719ef5897027`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a giant colossus made of violet amethyst crystal, towering and faceless, deep indigo and black.
+
+### scarlet-core
+
+- 模型：NARWHAL，media id：`22dc849c-3170-4b60-a894-d5ef4bf9e59e`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a crimson heart-shaped core of molten light, cracked and pulsing, deep indigo and black.
+
+### blue-chime
+
+- 模型：NARWHAL，media id：`715a6b13-5d3c-4b27-b9fe-8cfaad357c44`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: an azure blue bell with a brass gold rim, glowing, deep indigo and black.
+
+## 派生
+
+`scripts/derive-art.mjs --mapping <mapping.json> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。
