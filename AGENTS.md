@@ -1,0 +1,50 @@
+# AGENTS.md
+
+星契牌局 Starpact 的开发约定。实现以 `.strict-spec-driven/` 中当前 change 的 YAML 为唯一标准；strict YAML 只能经 `strict-spec-cli` 修改，不手改。
+
+## 目录
+
+```
+src/engine/      纯 TypeScript 规则引擎（零 DOM，禁止 Math.random / Date / crypto）
+src/content/     内容与数值表（契符、星蚀、牌型、底注、常量；名称与文案集中于此，id 用 kebab-case）
+src/state/       状态容器与动作：引擎命令 → 持久化（不直接改 RunState）
+src/platform/    存储适配（localStorage 主/备份槽）、存档码、种子生成
+src/ui/          React 表现层：screens / components / art / styles / strings
+electron/        Electron 主进程与预加载（上下文隔离、沙箱、禁远程内容）
+android/         Capacitor Android 工程（只提交源码与资源；构建产物、local.properties、keystore 忽略）
+scripts/         Electron 冒烟、Android 构建/校验、美术派生
+tests/unit/      Vitest 单元测试（覆盖率门：src/engine、src/content、src/state 行 ≥80%）
+tests/e2e/       Playwright 桌面 1280×800 与手机 390×844
+tests/electron/  Electron 冒烟辅助
+docs/            MECHANICS.md（机制还原清单）、ART_ASSETS.md（美术清单）
+```
+
+## 规则
+
+- 所有对局随机走存档内保存状态的种子 PRNG；同种子同操作序列必须可复现。
+- 名称、文案、美术必须原创；仓库内不得出现对标原版或其它商业游戏的名称、商标、素材链接。公开文档只写「原版 / 对标原版」。
+- 公开仓库：不提交密钥、token、本机绝对路径、个人数据、构建产物（dist、release、node_modules、android/app/build）、签名文件；截图与 APK 也不入库。
+- 位图美术只用 gflow 生成的原创图，记录在 `docs/ART_ASSETS.md`（文件、用途、prompt、模型、media id、credits）；未采用废稿不入库。
+- 不使用任何外部游戏框架或 Game-Anything 的模板 / CLI / 代码。
+
+## 常用命令
+
+```bash
+npm ci                 # 安装依赖（Node 24）
+npm run dev            # 本地开发服务器
+npm run build          # 类型检查 + 生产构建（dist/）
+npm run test:unit      # 单元测试
+npm run test:coverage  # 单元测试 + 覆盖率门
+npm run test:e2e       # 构建 + Playwright（桌面 / 手机）
+npm run test:electron  # 构建 Electron 解包应用并做冒烟（无 DISPLAY 自动 xvfb）
+npm run verify         # typecheck + coverage + e2e + electron
+npm run electron:build # Linux AppImage 与解包目录（release/）
+npm run android:build  # debug APK（需 JAVA_HOME、ANDROID_HOME）
+npm run verify:android # aapt2 校验 APK 元数据
+```
+
+## 提交流程
+
+- 一 change 一 worktree + 短分支；日常开发在 `dev`，正式发布才合 `main`。
+- 只暂存本 change 涉及的文件，禁用 `git add -A`；每完成一项尽快提交。
+- 评审通过前不合并 dev/main、不 archive。

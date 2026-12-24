@@ -202,7 +202,7 @@ const rows = [];
 for (const [key, targets] of Object.entries(TARGETS)) {
   const e = mapping[key];
   if (!e) continue;
-  for (const rel of targets) {
+  for (const [rel] of targets) {
     const abs = path.join(ROOT, rel);
     const size = existsSync(abs) ? statSync(abs).size : 0;
     rows.push({ key, rel, size, ...e });
@@ -259,5 +259,6 @@ for (const [key, e] of byKey) {
 lines.push('## 派生');
 lines.push('');
 lines.push('`scripts/derive-art.mjs` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 图标、前景层与启动图、Electron 图标、favicon 均由同一批产物派生。未采用的废稿不入库。');
+mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
 writeFileSync(path.join(ROOT, 'docs/ART_ASSETS.md'), lines.join('\n') + '\n');
 console.log(`写入 ${produced.length} 个资源与 docs/ART_ASSETS.md`);
