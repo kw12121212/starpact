@@ -1,8 +1,47 @@
+import { AppProvider, useApp } from './hooks';
+import { Notice } from './components/Notice';
+import { TitleScreen } from './screens/Title';
+import { BlindSelectScreen } from './screens/BlindSelect';
+import { RoundScreen } from './screens/Round';
+import { CashOutScreen } from './screens/CashOut';
+import { ShopScreen } from './screens/Shop';
+import { RunEndScreen } from './screens/RunEnd';
+
+function Game() {
+  const { state, actions } = useApp();
+  const run = state.run;
+  if (state.screen === 'game' && run) {
+    switch (run.phase) {
+      case 'blind-select':
+        return <BlindSelectScreen state={state} actions={actions} />;
+      case 'round':
+        return <RoundScreen state={state} actions={actions} />;
+      case 'cashout':
+        return <CashOutScreen state={state} actions={actions} />;
+      case 'shop':
+        return <ShopScreen state={state} actions={actions} />;
+      case 'victory':
+      case 'defeat':
+        return <RunEndScreen state={state} actions={actions} />;
+    }
+  }
+  return <TitleScreen state={state} actions={actions} />;
+}
+
 export function App() {
   return (
-    <main data-testid="app">
-      <h1>星契牌局 Starpact</h1>
-      <p>工程骨架占位页。</p>
-    </main>
+    <AppProvider>
+      <Shell />
+    </AppProvider>
+  );
+}
+
+function Shell() {
+  const { state, actions } = useApp();
+  return (
+    <div className="app">
+      <Notice text={state.notice} onDismiss={() => actions.dismissNotice()} />
+      <Game />
+    </div>
   );
 }

@@ -189,7 +189,8 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
     },
 
     exportSaveCode() {
-      const current = getState().run;
+      // 标题页没有内存对局时，从本地存档导出
+      const current = getState().run ?? (getState().hasSave ? storage.load().run : null);
       if (!current || isRunOver(current)) {
         setState({ notice: '当前没有可导出的对局' });
         return null;
