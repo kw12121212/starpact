@@ -1,0 +1,47 @@
+{
+  "name": "starpact",
+  "version": "0.1.0",
+  "private": true,
+  "description": "星契牌局 Starpact —— 原创星座题材的扑克牌型肉鸽卡牌构筑游戏（Web / Electron / Android）",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:unit": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:e2e": "npm run build && playwright test",
+    "test:electron": "node scripts/run-electron-smoke.mjs",
+    "electron:build": "npm run build && electron-builder --linux AppImage dir",
+    "android:sync": "npm run build && cap sync android",
+    "android:build": "node scripts/build-android.mjs",
+    "verify:android": "node scripts/verify-android.mjs",
+    "verify": "npm run typecheck && npm run test:coverage && npm run test:e2e && npm run test:electron"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
