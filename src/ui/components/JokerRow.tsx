@@ -1,7 +1,6 @@
 import type { OwnedJoker } from '../../engine/types';
 import { jokerDef, sellPrice } from '../../content/jokers';
-import { Glyph } from '../art/Glyphs';
-import { CardBackPattern } from '../art/CardBack';
+import { ART } from '../art/images';
 import { STR } from '../strings';
 
 export interface JokerRowProps {
@@ -12,6 +11,7 @@ export interface JokerRowProps {
   onOpen: (uid: number) => void;
 }
 
+/** 一张契符卡：生成图为主体，底部叠名称与售价；翻面显示牌背 */
 export function JokerCardView({ joker, onClick, interactive = true }: { joker: OwnedJoker; onClick?: () => void; interactive?: boolean }) {
   const def = jokerDef(joker.id);
   if (joker.faceDown) {
@@ -24,7 +24,7 @@ export function JokerCardView({ joker, onClick, interactive = true }: { joker: O
         onClick={onClick}
         disabled={!interactive}
       >
-        <CardBackPattern id={`jb-${joker.uid}`} />
+        <img className="jart" src={ART.cardBack} alt="" />
         <span className="jtag facedown">{STR.faceDown}</span>
       </button>
     );
@@ -38,9 +38,11 @@ export function JokerCardView({ joker, onClick, interactive = true }: { joker: O
       onClick={onClick}
       disabled={!interactive}
     >
-      <Glyph name={def.glyph} className="glyph" />
-      <span className="jname">{def.name}</span>
-      <span className="jprice">$ {sellPrice(def)}</span>
+      <img className="jart" src={ART.joker(def.id)} alt="" data-testid={`joker-art-${joker.uid}`} loading="lazy" />
+      <span className="jlabel">
+        <span className="jname">{def.name}</span>
+        <span className="jprice">$ {sellPrice(def)}</span>
+      </span>
       {joker.disabled && <span className="jtag">{STR.disabled}</span>}
     </button>
   );

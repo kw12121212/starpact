@@ -205,12 +205,6 @@ h3 {
   color: var(--spade);
 }
 
-.hint-glyph {
-  width: 16px;
-  height: 16px;
-  color: var(--brass);
-}
-
 /* —— 提示条 —— */
 .notice {
   display: flex;
@@ -249,6 +243,7 @@ h3 {
 .title-logo {
   width: 120px;
   height: 120px;
+  object-fit: contain;
 }
 
 .title h1 {
@@ -339,7 +334,9 @@ h3 {
   width: 78px;
   height: 108px;
   border-radius: 10px;
-  background: var(--card-face);
+  background-color: var(--card-face);
+  background-size: cover;
+  background-position: center;
   color: var(--card-ink);
   position: relative;
   border: 2px solid transparent;
@@ -450,10 +447,10 @@ h3 {
   color: var(--star);
   position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  padding: 6px;
+  padding: 0;
+  overflow: hidden;
   cursor: pointer;
   transition: transform 0.12s ease;
   -webkit-tap-highlight-color: transparent;
@@ -463,14 +460,22 @@ h3 {
   transform: translateY(-2px);
 }
 
-.jcard .glyph {
+.jcard .jart {
   position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 36px;
-  height: 36px;
-  color: var(--brass-2);
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.jcard .jlabel {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 4px 5px;
+  background: linear-gradient(to top, rgba(18, 18, 58, 0.97) 65%, rgba(18, 18, 58, 0));
 }
 
 .jcard .jname {
@@ -544,10 +549,13 @@ h3 {
   font-size: 12px;
 }
 
-.joker-detail-glyph {
-  width: 56px;
-  height: 56px;
-  color: var(--brass-2);
+.joker-detail-art {
+  width: 96px;
+  height: 96px;
+  border-radius: 12px;
+  border: 2px solid var(--brass);
+  object-fit: cover;
+  flex: 0 0 auto;
 }
 
 /* —— 对局布局 —— */
@@ -619,10 +627,13 @@ h3 {
   gap: 10px;
 }
 
-.boss-glyph {
-  width: 40px;
-  height: 40px;
-  color: var(--danger);
+.boss-art {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 138, 138, 0.5);
+  object-fit: cover;
+  flex: 0 0 auto;
 }
 
 .score-panel-grid {
@@ -950,9 +961,9 @@ h3 {
     align-items: center;
   }
 
-  .boss-glyph {
-    width: 28px;
-    height: 28px;
+  .boss-art {
+    width: 36px;
+    height: 36px;
   }
 
   .panel-jokers {
@@ -1028,10 +1039,8 @@ h3 {
     height: 92px;
   }
 
-  .jcard .glyph {
-    width: 28px;
-    height: 28px;
-    top: 8px;
+  .jcard .jlabel {
+    padding: 6px 3px 4px;
   }
 
   .jcard .jname {

@@ -1,6 +1,7 @@
 import type { Card as CardT } from '../../engine/types';
 import { rankLabel } from '../../engine/cards';
 import { SuitGlyph } from '../art/Suits';
+import { ART } from '../art/images';
 
 export interface CardProps {
   card: CardT;
@@ -21,6 +22,7 @@ export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardP
       aria-pressed={selected}
       aria-label={`${label}${debuffed ? '（禁用）' : ''}${forced ? '（强制选中）' : ''}`}
       onClick={onClick}
+      style={{ backgroundImage: `url(${ART.cardFace})` }}
     >
       <span className="rank">{rankLabel(card.rank)}</span>
       <SuitGlyph suit={card.suit} className="suit-sm" />

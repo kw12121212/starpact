@@ -1,0 +1,152 @@
+// 存档：刷新续玩、商店刷新恢复、存档码导出导入往返、损坏回退备份提示
+import { expect, test } from '@playwright/test';
+import { encodeSaveCode } from '../../src/platform/saveCode';
+import { freshRound, openWithSave, shopState } from './helpers';
+
+test.describe('save and resume', () => {
+  test('reload mid-round keeps score, hand and counts', async ({ page }) => {
+    await openWithSave(page, freshRound());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await page.getByTestId('card-5-clubs').click();
+    await page.getByTestId('card-5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await expect(page.getByTestId('score-total')).toHaveText('40');
+    const handBefore = await page.locator('[data-testid^="card-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+    const seedBefore = await page.getByTestId('seed').innerText();
+
+    await page.reload();
+    await page.getByTestId('title-screen').waitFor();
+    await expect(page.getByTestId('continue-run')).toBeVisible();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await expect(page.getByTestId('score-total')).toHaveText('40');
+    await expect(page.getByTestId('hands-left')).toHaveText('3');
+    const handAfter = await page.locator('[data-testid^="card-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
+    expect(handAfter).toEqual(handBefore);
+    await expect(page.getByTestId('seed')).toHaveText(seedBefore);
+  });
+
+  test('shop reload restores offers, money and reroll price', async ({ page }) => {
+    const shop = shopState(12, ['stardust']);
+    await openWithSave(page, shop);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    const offersBefore = await page.getByTestId('shop-offers').innerText();
+    await page.getByTestId('reroll-shop').click();
+    await expect(page.getByTestId('reroll-shop')).toContainText('$6');
+    expect(await page.getByTestId('money').innerText()).toContain('$7');
+
+    await page.reload();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await expect(page.getByTestId('money')).toContainText('$7');
+    await expect(page.getByTestId('reroll-shop')).toContainText('$6');
+    expect(await page.getByTestId('shop-offers').innerText()).not.toBe(offersBefore);
+  });
+
+  test('save code export, wipe and import restores the same run', async ({ page }) => {
+    const shop = shopState(12, ['stardust']);
+    await openWithSave(page, shop);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await page.reload();
+    await page.getByTestId('title-screen').waitFor();
+
+    await page.getByTestId('export-save').click();
+    const code = (await page.getByTestId('save-code-text').inputValue()).trim();
+    expect(code).toMatch(/^STARPACT1:[A-Za-z0-9+/]+=*$/);
+    await page.getByTestId('modal-close').click();
+
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+    await page.getByTestId('title-screen').waitFor();
+    await expect(page.getByTestId('continue-run')).toHaveCount(0);
+
+    await page.getByTestId('import-save').click();
+    await expect(page.getByTestId('do-import')).toBeDisabled();
+    await page.getByTestId('import-code-text').fill(code);
+    await page.getByTestId('do-import').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await expect(page.getByTestId('money')).toContainText('$12');
+    await expect(page.getByTestId('joker-1')).toBeVisible();
+  });
+
+  test('invalid save codes are rejected without touching the current save', async ({ page }) => {
+    const shop = shopState(12, ['stardust']);
+    await openWithSave(page, shop);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await page.reload();
+    await page.getByTestId('title-screen').waitFor();
+    const before = await page.evaluate(() => localStorage.getItem('starpact:save:v1'));
+    await page.getByTestId('import-save').click();
+    for (const bad of ['', 'WRONG1:abc', 'STARPACT1:not*valid', `STARPACT1:${btoa('not json')}`, encodeSaveCode({ schema: 'starpact-save', version: 99 as never, run: null as never })]) {
+      if (bad) await page.getByTestId('import-code-text').fill(bad);
+      if (!bad) {
+        await expect(page.getByTestId('do-import')).toBeDisabled();
+        continue;
+      }
+      await page.getByTestId('do-import').click();
+      await expect(page.getByTestId('save-code-dialog').locator('[role="alert"]')).toBeVisible();
+    }
+    await page.getByTestId('modal-close').click();
+    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v1'))).toBe(before);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await expect(page.getByTestId('money')).toContainText('$12');
+  });
+
+  test('corrupt main save falls back to the backup with a notice', async ({ page, context }) => {
+    await openWithSave(page, freshRound());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    // 再保存一次（出一张牌）让备份槽有上一份有效档
+    await page.getByTestId('card-2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await expect(page.getByTestId('hands-left')).toHaveText('3');
+    const backup = await page.evaluate(() => localStorage.getItem('starpact:save:v1:backup'));
+    expect(backup).toBeTruthy();
+    // 关掉应用后再损坏主档（真实损坏发生在应用未运行时；页面卸载前会自动保存）
+    await page.close();
+    const next = await context.newPage();
+    await next.addInitScript((b) => {
+      localStorage.setItem('starpact:save:v1', '{broken');
+      localStorage.setItem('starpact:save:v1:backup', b as string);
+    }, backup);
+    await next.goto('/');
+    await next.getByTestId('title-screen').waitFor();
+    await expect(next.getByTestId('load-message')).toContainText('备份');
+    await next.getByTestId('continue-run').click();
+    await next.getByTestId('round-screen').waitFor();
+    // 备份是出牌前的那份
+    await expect(next.getByTestId('hands-left')).toHaveText('4');
+  });
+
+  test('reloading with a live save keeps the run (pagehide autosave)', async ({ page }) => {
+    await openWithSave(page, freshRound());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await page.getByTestId('card-5-clubs').click();
+    await page.getByTestId('card-5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await page.reload();
+    await page.getByTestId('title-screen').waitFor();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await expect(page.getByTestId('score-total')).toHaveText('40');
+  });
+
+  test('both slots corrupt: no continue, no silent wipe', async ({ page }) => {
+    await page.goto('/');
+    await page.evaluate(() => {
+      localStorage.setItem('starpact:save:v1', 'junk-a');
+      localStorage.setItem('starpact:save:v1:backup', 'junk-b');
+    });
+    await page.reload();
+    await page.getByTestId('title-screen').waitFor();
+    await expect(page.getByTestId('continue-run')).toHaveCount(0);
+    await expect(page.getByTestId('load-message')).toContainText('存档损坏');
+    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v1'))).toBe('junk-a');
+  });
+});

@@ -52,11 +52,10 @@ describe('契符内容表', () => {
     for (const j of JOKERS) expect(sellPrice(j)).toBe(Math.max(1, Math.floor(j.cost / 2)));
   });
 
-  it('名称、说明、图形键均为非空原创中文/键名', () => {
+  it('名称与说明均非空', () => {
     for (const j of JOKERS) {
       expect(j.name.length).toBeGreaterThan(0);
       expect(j.desc.length).toBeGreaterThan(0);
-      expect(j.glyph.length).toBeGreaterThan(0);
     }
   });
 });

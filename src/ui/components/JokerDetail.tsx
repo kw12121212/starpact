@@ -1,6 +1,6 @@
 import type { OwnedJoker } from '../../engine/types';
 import { RARITY_NAME, jokerDef, sellPrice } from '../../content/jokers';
-import { Glyph } from '../art/Glyphs';
+import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { STR } from '../strings';
 
@@ -20,7 +20,7 @@ export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReaso
   return (
     <Modal title={def.name} onClose={onClose} testId="joker-detail">
       <div className="row" style={{ gap: 14 }}>
-        <Glyph name={def.glyph} className="joker-detail-glyph" />
+        <img className="joker-detail-art" src={ART.joker(def.id)} alt={def.name} />
         <div>
           <span className={`rarity ${def.rarity}`}>{RARITY_NAME[def.rarity]}</span>
           <div className="small muted">

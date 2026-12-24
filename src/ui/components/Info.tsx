@@ -3,7 +3,7 @@ import { activeBossId, blindReward, targetScore } from '../../engine/bosses';
 import { bossDef } from '../../content/bosses';
 import { blindDef } from '../../content/antes';
 import { MAX_ANTE } from '../../content/constants';
-import { Glyph } from '../art/Glyphs';
+import { ART } from '../art/images';
 import { STR } from '../strings';
 
 export function blindName(run: Pick<RunState, 'blindIndex' | 'bossId'>): string {
@@ -35,7 +35,7 @@ export function BlindInfo({ run, showBoss = true }: { run: RunState; showBoss?: 
       {showBoss && (
         <section className="panel boss-panel" data-testid="boss-panel">
           <div className="boss-head">
-            <Glyph name={boss.glyph} className="boss-glyph" />
+            <img className="boss-art" src={ART.boss(boss.id)} alt="" data-testid="boss-art" />
             <div>
               <div className="small muted">{STR.bossLabel}</div>
               <strong data-testid="boss-name">{boss.name}</strong>

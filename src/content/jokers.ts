@@ -7,8 +7,6 @@ export interface JokerDef {
   /** 商店买价 */
   cost: number;
   desc: string;
-  /** 原创图形的键，对应 ui/art 中的 SVG */
-  glyph: string;
 }
 
 export const RARITY_NAME: Record<Rarity, string> = {
@@ -20,15 +18,14 @@ export const RARITY_NAME: Record<Rarity, string> = {
 /** 30 张原创契符：普通 17 / 少见 9 / 稀有 4 */
 export const JOKERS: readonly JokerDef[] = [
   // 普通
-  { id: 'stardust', name: '星屑', rarity: 'common', cost: 2, desc: '+4 倍率。', glyph: 'dust' },
-  { id: 'gravel', name: '砾石', rarity: 'common', cost: 3, desc: '+50 筹码。', glyph: 'gravel' },
+  { id: 'stardust', name: '星屑', rarity: 'common', cost: 2, desc: '+4 倍率。' },
+  { id: 'gravel', name: '砾石', rarity: 'common', cost: 3, desc: '+50 筹码。' },
   {
     id: 'twin-star',
     name: '双星',
     rarity: 'common',
     cost: 4,
     desc: '打出的牌型含一对时，+8 倍率。',
-    glyph: 'twin',
   },
   {
     id: 'tri-glow',
@@ -36,7 +33,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 5,
     desc: '打出的牌型含三条时，+12 倍率。',
-    glyph: 'triad',
   },
   {
     id: 'prism',
@@ -44,7 +40,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 4,
     desc: '打出的牌不超过 3 张时，+15 倍率。',
-    glyph: 'prism',
   },
   {
     id: 'afterglow',
@@ -52,7 +47,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 4,
     desc: '本轮已无剩余弃牌时，+15 倍率。',
-    glyph: 'afterglow',
   },
   {
     id: 'stockpile',
@@ -60,7 +54,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 4,
     desc: '每剩余 1 次弃牌，+30 筹码。',
-    glyph: 'stack',
   },
   {
     id: 'spatter',
@@ -68,7 +61,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 3,
     desc: '打出的所有牌都参与计分。',
-    glyph: 'spatter',
   },
   {
     id: 'ember-heart',
@@ -76,7 +68,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 5,
     desc: '每张计分的红桃牌，+3 倍率。',
-    glyph: 'heart',
   },
   {
     id: 'dusk-blade',
@@ -84,7 +75,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 5,
     desc: '每张计分的黑桃牌，+3 倍率。',
-    glyph: 'blade',
   },
   {
     id: 'gilt',
@@ -92,7 +82,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 5,
     desc: '每张计分的方片牌，+3 倍率。',
-    glyph: 'diamond',
   },
   {
     id: 'root-cudgel',
@@ -100,7 +89,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 5,
     desc: '每张计分的梅花牌，+3 倍率。',
-    glyph: 'club',
   },
   {
     id: 'even-cadence',
@@ -108,7 +96,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 4,
     desc: '每张计分的偶数牌（2/4/6/8/10），+4 倍率。',
-    glyph: 'even',
   },
   {
     id: 'odd-cadence',
@@ -116,20 +103,18 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'common',
     cost: 4,
     desc: '每张计分的奇数牌（A/3/5/7/9），+31 筹码。',
-    glyph: 'odd',
   },
-  { id: 'guise', name: '假面', rarity: 'common', cost: 4, desc: '每张计分的人头牌（J/Q/K），+30 筹码。', glyph: 'mask' },
-  { id: 'grin', name: '笑颜', rarity: 'common', cost: 4, desc: '每张计分的人头牌（J/Q/K），+5 倍率。', glyph: 'grin' },
-  { id: 'coffer', name: '聚宝', rarity: 'common', cost: 5, desc: '回合结束时获得 $4。', glyph: 'chest' },
+  { id: 'guise', name: '假面', rarity: 'common', cost: 4, desc: '每张计分的人头牌（J/Q/K），+30 筹码。' },
+  { id: 'grin', name: '笑颜', rarity: 'common', cost: 4, desc: '每张计分的人头牌（J/Q/K），+5 倍率。' },
+  { id: 'coffer', name: '聚宝', rarity: 'common', cost: 5, desc: '回合结束时获得 $4。' },
   // 少见
-  { id: 'echo', name: '回响', rarity: 'uncommon', cost: 7, desc: '本回合此前已打出同名牌型时，倍率 ×3。', glyph: 'echo' },
+  { id: 'echo', name: '回响', rarity: 'uncommon', cost: 7, desc: '本回合此前已打出同名牌型时，倍率 ×3。' },
   {
     id: 'night-veil',
     name: '夜帷',
     rarity: 'uncommon',
     cost: 7,
     desc: '留牌全为黑桃或梅花且至少 1 张时，倍率 ×3。',
-    glyph: 'veil',
   },
   {
     id: 'fourfold',
@@ -137,16 +122,14 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'uncommon',
     cost: 5,
     desc: '顺子与同花可由 4 张牌组成。',
-    glyph: 'four',
   },
-  { id: 'byway', name: '捷径', rarity: 'uncommon', cost: 5, desc: '顺子允许跳过 1 个点数。', glyph: 'bypass' },
+  { id: 'byway', name: '捷径', rarity: 'uncommon', cost: 5, desc: '顺子允许跳过 1 个点数。' },
   {
     id: 'mayhem',
     name: '混沌',
     rarity: 'uncommon',
     cost: 6,
     desc: '每家商店第 1 次重摇免费，且不使后续重摇涨价。',
-    glyph: 'mayhem',
   },
   {
     id: 'hoard',
@@ -154,7 +137,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'uncommon',
     cost: 6,
     desc: '本轮未使用过弃牌时，回合结束每剩余 1 次弃牌获得 $2。',
-    glyph: 'hoard',
   },
   {
     id: 'nine-sky',
@@ -162,7 +144,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'uncommon',
     cost: 6,
     desc: '回合结束时，牌组中每张点数 9 的牌获得 $1。',
-    glyph: 'cloud',
   },
   {
     id: 'flower-vase',
@@ -170,7 +151,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'uncommon',
     cost: 7,
     desc: '打出的牌包含全部四种花色时，倍率 ×3。',
-    glyph: 'vase',
   },
   {
     id: 'minstrel',
@@ -178,18 +158,16 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'uncommon',
     cost: 6,
     desc: '手牌上限 +2，每轮出牌次数 -1。',
-    glyph: 'lute',
   },
   // 稀有
-  { id: 'corona', name: '日冕', rarity: 'rare', cost: 8, desc: '打出的牌型含一对时，倍率 ×2。', glyph: 'corona' },
-  { id: 'eclipse', name: '蚀', rarity: 'rare', cost: 8, desc: '打出的牌型含三条时，倍率 ×3。', glyph: 'eclipse' },
+  { id: 'corona', name: '日冕', rarity: 'rare', cost: 8, desc: '打出的牌型含一对时，倍率 ×2。' },
+  { id: 'eclipse', name: '蚀', rarity: 'rare', cost: 8, desc: '打出的牌型含三条时，倍率 ×3。' },
   {
     id: 'crown',
     name: '王冠',
     rarity: 'rare',
     cost: 8,
     desc: '留牌阶段，手中每张 K 使倍率 ×1.5。',
-    glyph: 'crown',
   },
   {
     id: 'reprise',
@@ -197,7 +175,6 @@ export const JOKERS: readonly JokerDef[] = [
     rarity: 'rare',
     cost: 8,
     desc: '第一张计分牌额外触发 2 次。',
-    glyph: 'reprise',
   },
 ];
 

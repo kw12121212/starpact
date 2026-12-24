@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Actions, AppState } from '../hooks';
-import { LogoMark } from '../art/Logo';
+import { ART } from '../art/images';
 import { Modal } from '../components/Modal';
 import { SaveCodeDialog } from '../components/SaveCodeDialog';
 import { STR } from '../strings';
@@ -22,7 +22,7 @@ export function TitleScreen({ state, actions }: ScreenProps) {
 
   return (
     <div className="title" data-testid="title-screen">
-      <LogoMark className="title-logo" />
+      <img className="title-logo" src={ART.logo} alt="星契牌局" data-testid="logo-art" />
       <div>
         <h1>{STR.gameTitle}</h1>
         <div className="en">{STR.gameTitleEn}</div>

@@ -11,8 +11,6 @@ export interface BossDef {
   /** 目标分数倍率 */
   reqMult: number;
   reward: number;
-  /** 原创图形的键，对应 ui/art 中的 SVG */
-  glyph: string;
 }
 
 /** 16 个星蚀：11 个常规 + 5 个终局 */
@@ -26,12 +24,11 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: false,
     reqMult: 2,
     reward: 5,
-    glyph: 'hook',
   },
-  { id: 'flame-sever', name: '断焰', desc: '所有红桃牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5, glyph: 'flame' },
-  { id: 'dim-gold', name: '黯金', desc: '所有方片牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5, glyph: 'coin' },
-  { id: 'withered-vine', name: '枯藤', desc: '所有梅花牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5, glyph: 'vine' },
-  { id: 'black-thorn', name: '黑棘', desc: '所有黑桃牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5, glyph: 'thorn' },
+  { id: 'flame-sever', name: '断焰', desc: '所有红桃牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
+  { id: 'dim-gold', name: '黯金', desc: '所有方片牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
+  { id: 'withered-vine', name: '枯藤', desc: '所有梅花牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
+  { id: 'black-thorn', name: '黑棘', desc: '所有黑桃牌被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
   {
     id: 'mind-read',
     name: '读心',
@@ -40,9 +37,8 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: false,
     reqMult: 2,
     reward: 5,
-    glyph: 'eye',
   },
-  { id: 'shackle', name: '镣铐', desc: '手牌上限 -1。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5, glyph: 'chain' },
+  { id: 'shackle', name: '镣铐', desc: '手牌上限 -1。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
   {
     id: 'old-scar',
     name: '旧痕',
@@ -51,10 +47,9 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: false,
     reqMult: 2,
     reward: 5,
-    glyph: 'scar',
   },
   // 底注 2 起
-  { id: 'rampart', name: '壁垒', desc: '目标分数 ×4。', minAnte: 2, isFinal: false, reqMult: 4, reward: 5, glyph: 'wall' },
+  { id: 'rampart', name: '壁垒', desc: '目标分数 ×4。', minAnte: 2, isFinal: false, reqMult: 4, reward: 5 },
   {
     id: 'silver-pin',
     name: '银针',
@@ -63,7 +58,6 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: false,
     reqMult: 1,
     reward: 5,
-    glyph: 'pin',
   },
   {
     id: 'crystal-etch',
@@ -73,7 +67,6 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: false,
     reqMult: 2,
     reward: 5,
-    glyph: 'crystal',
   },
   // 终局（底注 8）
   {
@@ -84,7 +77,6 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: true,
     reqMult: 2,
     reward: 8,
-    glyph: 'fruit',
   },
   {
     id: 'shadow-frond',
@@ -94,7 +86,6 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: true,
     reqMult: 2,
     reward: 8,
-    glyph: 'frond',
   },
   {
     id: 'amethyst-colossus',
@@ -104,7 +95,6 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: true,
     reqMult: 6,
     reward: 8,
-    glyph: 'colossus',
   },
   {
     id: 'scarlet-core',
@@ -114,7 +104,6 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: true,
     reqMult: 2,
     reward: 8,
-    glyph: 'core',
   },
   {
     id: 'blue-chime',
@@ -124,7 +113,6 @@ export const BOSSES: readonly BossDef[] = [
     isFinal: true,
     reqMult: 2,
     reward: 8,
-    glyph: 'bell',
   },
 ];
 

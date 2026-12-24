@@ -87,9 +87,19 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
     persist(fresh);
   }
 
+  /** 已结束的对局不算活动存档：清掉存档，标题页不再提供「继续」 */
+  function loadActive(): ReturnType<SaveStorage['load']> {
+    const loaded = storage.load();
+    if (loaded.run && isRunOver(loaded.run)) {
+      storage.clear();
+      return { status: 'none', run: null, message: null };
+    }
+    return loaded;
+  }
+
   const actions: Actions = {
     init() {
-      const loaded = storage.load();
+      const loaded = loadActive();
       setState({
         hasSave: loaded.run !== null,
         loadMessage: loaded.message,
@@ -119,7 +129,7 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
     },
 
     continueGame() {
-      const loaded = storage.load();
+      const loaded = loadActive();
       if (!loaded.run) {
         setState({ hasSave: false, loadMessage: loaded.message, screen: 'title' });
         return;
@@ -190,7 +200,7 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
 
     exportSaveCode() {
       // 标题页没有内存对局时，从本地存档导出
-      const current = getState().run ?? (getState().hasSave ? storage.load().run : null);
+      const current = getState().run ?? (getState().hasSave ? loadActive().run : null);
       if (!current || isRunOver(current)) {
         setState({ notice: '当前没有可导出的对局' });
         return null;

@@ -1,0 +1,94 @@
+// E2E 辅助：用引擎构造确定性状态，经存档码注入 localStorage；不依赖随机手牌。
+import type { Page } from '@playwright/test';
+import type { Card, JokerId, RunState, Suit } from '../../src/engine/types';
+import { newRun, playCards, selectBlind, claimCashout } from '../../src/engine/run';
+import { targetScore } from '../../src/engine/bosses';
+import { encodeSaveCode } from '../../src/platform/saveCode';
+import { toEnvelope } from '../../src/engine/save';
+import { serializeSave } from '../../src/engine/save';
+
+export const SEED = 'E2ESEED';
+export const HAND = '5-clubs 5-diamonds 3-spades 2-hearts 9-clubs J-diamonds 2-clubs 3-hearts';
+
+function card(id: string) {
+  const [rank, suit] = id.split('-') as [string, string];
+  const r = rank === 'A' ? 14 : rank === 'K' ? 13 : rank === 'Q' ? 12 : rank === 'J' ? 11 : Number(rank);
+  return { id, rank: r, suit: suit as Suit } satisfies Card;
+}
+
+const cards = (s: string) => s.split(/\s+/).map(card);
+const ids = (s: string) => cards(s).map((c) => c.id);
+
+function withHand(s: RunState, hand: string): RunState {
+  const wanted = new Set(ids(hand));
+  return {
+    ...s,
+    hand: cards(hand),
+    drawPile: [...s.hand.filter((c) => !wanted.has(c.id)), ...s.drawPile.filter((c) => !wanted.has(c.id))],
+    discardPile: s.discardPile.filter((c) => !wanted.has(c.id)),
+  };
+}
+
+function withJokers(s: RunState, jokers: readonly JokerId[]): RunState {
+  return {
+    ...s,
+    jokers: jokers.map((id, i) => ({ uid: i + 1, id, disabled: false, faceDown: false })),
+    uidCounter: jokers.length,
+  };
+}
+
+/** 新局并进入第一轮（固定种子） */
+export function freshRound(): RunState {
+  const base = newRun(SEED);
+  const r = selectBlind(base);
+  if (!r.ok) throw new Error(r.reason);
+  return withHand(r.state, HAND);
+}
+
+/** 击败当前盲注后的结算状态 */
+export function cashoutState(jokers: readonly JokerId[] = []): RunState {
+  let s = withJokers(freshRound(), jokers);
+  s = withHand({ ...s, roundScore: targetScore(s) - 1 }, HAND);
+  const r = playCards(s, ids('5-clubs 5-diamonds'));
+  if (!r.ok) throw new Error(r.reason);
+  return r.state;
+}
+
+/** 商店状态（星币充足、带 2 张契符） */
+export function shopState(money = 20, jokers: readonly JokerId[] = ['stardust', 'gravel']): RunState {
+  const c = cashoutState(jokers);
+  const r = claimCashout(c);
+  if (!r.ok) throw new Error(r.reason);
+  return { ...r.state, money };
+}
+
+export function saveCodeOf(run: RunState): string {
+  return encodeSaveCode(toEnvelope(run));
+}
+
+/** 把对局写进主存档槽后打开页面（同一次注入在刷新时不重复，之后可再次注入新状态） */
+export async function openWithSave(page: Page, run: RunState, url = '/'): Promise<void> {
+  const text = serializeSave(run);
+  const token = `inj-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  await page.addInitScript(({ t, token }) => {
+    if (sessionStorage.getItem('sp-save-injected') === token) return;
+    sessionStorage.setItem('sp-save-injected', token);
+    localStorage.setItem('starpact:save:v1', t as string);
+    localStorage.removeItem('starpact:save:v1:backup');
+  }, { t: text, token });
+  await page.goto(url);
+}
+
+/** 差一手就结束的状态：手里有固定一对，出牌次数为 1 */
+export function nearlyDefeated(): RunState {
+  return { ...freshRound(), handsLeft: 1 };
+}
+
+/** 底注 8 Boss 盲注、差一点分数的状态：出一对即击败，结算后胜利 */
+export function nearlyVictorious(): RunState {
+  const base = newRun(SEED);
+  const at8: RunState = { ...base, ante: 8, phase: 'blind-select', blindIndex: 2, bossId: 'amethyst-colossus' };
+  const r = selectBlind(at8);
+  if (!r.ok) throw new Error(r.reason);
+  return withHand({ ...r.state, roundScore: targetScore(r.state) - 1, forcedCardId: null }, HAND);
+}

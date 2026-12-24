@@ -4,7 +4,6 @@ import { jokerDef, RARITY_NAME } from '../../content/jokers';
 import { offerCost, rerollPrice } from '../../engine/shop';
 import { JokerCardView, JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
-import { Glyph } from '../art/Glyphs';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
 
@@ -92,7 +91,6 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         />
       )}
       <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Glyph name="gravel" className="hint-glyph" />
         出售契符可得买价的一半（最低 $1）。
       </div>
       <span className="small muted num" data-testid="seed">
