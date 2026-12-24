@@ -6,7 +6,8 @@ export default defineConfig({
   base: './',
   plugins: [react()],
   build: {
-    target: 'es2022',
+    // 最低支持 Android 9 自带的 WebView（Chrome 74）：可选链、空值合并等语法需降级
+    target: ['chrome74', 'safari12', 'firefox78'],
     sourcemap: false,
   },
 });

@@ -25,7 +25,7 @@ npm run build    # 生产构建到 dist/（相对路径 base，可静态部署�
 npm run preview  # 本地预览构建产物
 ```
 
-桌面 1280×800 与手机 390×844 竖屏均可完整游玩，无横向页面滚动，可点控件不小于 44×44 CSS 像素。
+桌面 1280×800 与手机 390×844 竖屏均可完整游玩，无横向页面滚动，可点控件不小于 44×44 CSS 像素。构建目标降到 Chrome 74 / Safari 12（Android 9 自带 WebView 即可运行；flex `gap`、`dvh` 等较新特性均带回退值）。
 
 ### Electron 桌面端（Linux）
 
