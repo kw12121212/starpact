@@ -60,7 +60,7 @@ sections:
       command: npm run test:coverage
     e2e-playwright-desktop-mobile:
       text: 'Playwright 配置 desktop（1280×800）与 mobile（390×844，hasTouch、isMobile、DPR 3）两个项目；test:e2e = npm run build && playwright test，webServer 用 vite preview 指向构建产物；全部用固定种子/确定性操作/存档码注入，不依赖随机手牌碰运气。用例覆盖：core-loop（新游戏→选盲→出牌/弃牌→达到门槛→结算→商店）、shop（买/卖/重摇/资金与槽位约束/价格更新）、save（刷新续玩、商店刷新恢复、存档码导出导入往返、损坏回退备份提示）、responsive（桌面与手机均无横向溢出、可点控件 ≥44×44、手机完成选牌出牌）、end（通过合法存档码注入构造胜利与失败终态，返回标题后不显示继续）、original（界面中文可读、无外部域名请求）、art（标题/选盲/对局/商店/终局界面的关键图片均为本地资源加载成功、无破图，无 gflow 或外部图片请求）。不得跳过或屏蔽失败用例。基线实跑：npm run test:e2e → npm error Missing script: "test:e2e"，EXIT=1。实现后 npm run test:e2e EXIT=0（回报桌面/手机项目用例数与结果）。'
-      status: pending
+      status: complete
       command: npm run test:e2e
     electron-smoke-test:
       text: '完成 Electron 冒烟测试并在构建产物上跑通：scripts/run-electron-smoke.mjs（Playwright _electron）启动构建后的 Electron 应用，验证标题可见、新开局、选盲、出牌成功，退出后重启仍能点击「继续」恢复同一存档状态；无 DISPLAY 时用 xvfb-run 承载；失败时输出错误并以非零退出码结束。基线实跑：npm run test:electron → npm error Missing script: "test:electron"，EXIT=1。实现后 npm run test:electron EXIT=0（回报实际输出与退出码）。'
