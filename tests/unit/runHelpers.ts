@@ -18,8 +18,16 @@ export function startBossRound(bossId: BossId, seed = 'STAR42', over: Partial<Ru
   return { ...must(selectBlind({ ...base, blindIndex: 2, bossId })), ...over };
 }
 
+/** 换成固定手牌，并把这些牌从抽牌堆/弃牌堆移走、原手牌放回抽牌堆，保持无重复牌 */
 export function withHand(s: RunState, hand: string): RunState {
-  return { ...s, hand: cards(hand) };
+  const wanted = cards(hand);
+  const idsWanted = new Set(wanted.map((c) => c.id));
+  return {
+    ...s,
+    hand: wanted,
+    drawPile: [...s.hand.filter((c) => !idsWanted.has(c.id)), ...s.drawPile.filter((c) => !idsWanted.has(c.id))],
+    discardPile: s.discardPile.filter((c) => !idsWanted.has(c.id)),
+  };
 }
 
 export function withJokers(s: RunState, ids: readonly JokerId[]): RunState {

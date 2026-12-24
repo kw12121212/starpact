@@ -27,7 +27,7 @@ sections:
       command: npm run typecheck
     engine-save-and-codec:
       text: 'src/engine/save.ts 与 src/platform/storage.ts、saveCode.ts、seed.ts：存档信封 {schema:"starpact-save", version:1, run}；localStorage 键 starpact:save:v1（主）与 starpact:save:v1:backup（备份）；每次状态变更先写备份（用当前有效主档）再写主档，同步写入；读档先校验 schema/version/关键字段/卡牌、契符、盲注 id 合法性；主档非法回退最近有效备份并提示；主档与备份均非法时不加载、不静默清空、提示「存档损坏」直到玩家开始新局或导入；victory/defeat 阶段与点击「新游戏」后清理活动存档；每次命令完成、visibilitychange/pagehide 时尝试保存；存档码 STARPACT1: + Base64(UTF-8(信封 JSON))：导出显示可选文本并可复制；导入去首尾空白、校验前缀/Base64/schema/version/字段/id，失败报错不改当前存档，成功覆盖主档并载入对应阶段；存档恢复精确还原手牌、抽牌堆、弃牌堆、契符顺序与状态、当前盲注/Boss、商店与随机数状态；新局种子由 src/platform/seed.ts 用 crypto 生成字符串后传入引擎，引擎不使用 crypto。基线实跑：npm run build → npm error Missing script: "build"，EXIT=1。实现后 npm run typecheck EXIT=0；save/saveCode 单测在 testing 任务补全。'
-      status: pending
+      status: complete
       command: npm run typecheck
     state-store-actions:
       text: 'src/state/store.ts 与 actions.ts：把引擎命令接到 React 与持久化；每个命令完成后立即持久化；新游戏覆盖现有活动存档前必须请求确认，取消不改存档；「继续」恢复最近保存阶段；出售与左右调序仅在允许阶段（商店/选盲/对局非计分稳定阶段），计分进行中与非法操作返回明确原因且不改状态；保存导出/导入回调；统计（种子、到达底注、已击败盲注数、最佳单次得分）；所有数据变更走引擎命令，不直接改 RunState。基线实跑：npm run build → npm error Missing script: "build"，EXIT=1。实现后 npm run typecheck EXIT=0；state 单测在 testing 任务补全。'
