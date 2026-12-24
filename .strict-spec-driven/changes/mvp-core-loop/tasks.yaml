@@ -68,7 +68,7 @@ sections:
       command: npm run test:electron
     android-build-verify:
       text: '在仓库内复现 Android 构建与元数据校验：使用 JDK 21 与 Linux 侧 Android SDK（build-tools + platform 37，经环境变量传路径）运行 npm run android:build 生成 android/app/build/outputs/apk/debug/app-debug.apk，再运行 npm run verify:android 用 aapt2 校验 package=io.github.kw12121212.starpact、application-label=Starpact、minSdk=26、targetSdk=37、debuggable；记录 APK 大小、sha256 与 badging 关键行（不写本机绝对路径进仓库）。负向校验：临时改名/移走 APK 或伪造元数据时 verify:android 必须退出非零并指出失败项（测完恢复）。基线实跑：npm run android:build → Missing script: "android:build"，EXIT=1；npm run verify:android → Missing script: "verify:android"，EXIT=1；链式 → EXIT=1。实现后 npm run android:build && npm run verify:android EXIT=0。'
-      status: pending
+      status: complete
       command: npm run android:build && npm run verify:android
     android-device-smoke:
       text: Android 真机冒烟（老板 2026-12-24 已批准）：用当前连接的 Android 设备（系统满足 minSdk 26）安装 debug APK，仅做一次「启动 → 开一局并出牌 → 杀进程 → 重开 → 继续恢复同一存档」冒烟，不读取设备其它数据；验证后保留安装，是否卸载由老板决定。步骤与证据：adb devices 确认设备在线（回报中略去序列号）；adb install -r android/app/build/outputs/apk/debug/app-debug.apk 成功；启动应用并截图确认标题页；通过界面点按开始新局、选盲、出牌，截图记录当前手牌、分数与种子；adb shell am force-stop io.github.kw12121212.starpact；重新启动应用并点「继续」，截图确认手牌、分数、种子与杀进程前一致；保留截图路径与 adb 关键输出，不把设备序列号或本机绝对路径写进仓库。基线实跑：adb devices → 设备在线（序列号略），EXIT=0；test -f android/app/build/outputs/apk/debug/app-debug.apk → EXIT=1（APK 尚未构建）。
