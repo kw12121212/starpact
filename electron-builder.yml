@@ -1,0 +1,17 @@
+appId: io.github.kw12121212.starpact
+productName: Starpact
+copyright: MIT License
+directories:
+  output: release
+  buildResources: build
+files:
+  - dist/**
+  - electron/**
+  - package.json
+linux:
+  target:
+    - AppImage
+    - dir
+  category: Game
+  icon: build/icon.png
+  maintainer: Starpact contributors

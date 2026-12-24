@@ -4,7 +4,9 @@
   "private": true,
   "description": "星契牌局 Starpact —— 原创星座题材的扑克牌型肉鸽卡牌构筑游戏（Web / Electron / Android）",
   "license": "MIT",
+  "author": "Starpact contributors",
   "type": "module",
+  "main": "electron/main.cjs",
   "engines": {
     "node": ">=24"
   },
