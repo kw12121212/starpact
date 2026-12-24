@@ -116,5 +116,25 @@ operations:
           - GIVEN: README.md
           - WHEN: 核对必需内容
           - THEN: 包含平台与原创声明、Web/Electron/Android 构建与运行命令及依赖前提、存档位置与存档码说明、测试命令与已知限制（含未验证项）
+    generated-art-provenance:
+      strength: MUST
+      statement: 游戏使用的关键位图美术（牌面、牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等）MUST 由 gflow 在制作期生成并随仓库离线提供；仓库 MUST 在 docs/ART_ASSETS.md 记录每张被应用引用的图片：文件相对路径、用途/页面位置、生成 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前/后的 credits 余额与合计消耗；favicon、Electron 图标与 Android 图标/启动图 MUST 由已记录的 gflow 产物派生；只提交最终采用图，未采用草稿与中间图 MUST 不入库；手写 SVG 仅可作为临时占位或界面控件符号，不得作为最终关键美术；生成提示词 MUST 为原创，不得要求复刻原版或其它商业游戏的卡面、角色、Logo 或素材；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
+      scenarios:
+        art-provenance-manifest:
+          - GIVEN: 仓库中已构建的游戏与应用引用的关键位图
+          - WHEN: 对照 docs/ART_ASSETS.md 与图片目录核对
+          - THEN: 每张被引用的位图在清单中都有文件路径、用途、prompt、模型、gflow media id 或生成文件名与 credits 消耗，清单同时记录每次生图批次前后余额与合计消耗
+        art-generated-not-svg-placeholder:
+          - GIVEN: 构建后的应用在标题、选盲、对局、商店与终局界面
+          - WHEN: 检查牌面、牌背、契符、星蚀、背景与 Logo
+          - THEN: 均显示清单中记录的 gflow 生成位图（由产物派生的图标与启动图同样可追溯至清单），不存在以手写 SVG 充当最终关键美术的占位
+        art-renders-offline:
+          - GIVEN: 构建后的应用在离线环境
+          - WHEN: 打开各界面
+          - THEN: 所有图片从本地构建资源加载成功、无破图，不向 gflow 或任何外部域名发起请求
+        no-unused-drafts-in-repo:
+          - GIVEN: 仓库已跟踪文件
+          - WHEN: 列出图片资源
+          - THEN: 每张位图都有应用或派生用途并被 docs/ART_ASSETS.md 记录，未采用的 gflow 草稿与中间图不在仓库中
   MODIFIED: {}
   REMOVED: {}

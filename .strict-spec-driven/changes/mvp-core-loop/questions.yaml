@@ -75,3 +75,10 @@ resolved:
     status: resolved
     kind: technical
     answered_by: human
+  - id: art-source-gflow
+    question: 游戏图片资源用什么方式生成？
+    context: 老板 2026-12-24 补充口径：星契牌局的图片资源改用 gflow 生成，不再只靠手写 SVG；生图涉及 credits，老板已授权。
+    answer: 老板拍板：牌面/牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等关键位图美术用 gflow 生成（t2i，必要时 i2i 保持风格统一）；手写 SVG 只作临时占位或界面控件符号，最终关键美术为 gflow 产物；生成提示词须原创，不得使用原版名称、卡面、角色、素材；仓库须在 docs/ART_ASSETS.md 记录每张采用图的 prompt、模型、gflow media id/文件名与 credits 消耗（含批次前后余额）；每批生图控量并记录前后余额；不升级 gflow、不动登录/参数文件；gflow 失败/被限流即停报、不自动重试；老板已授权 credits。
+    status: resolved
+    kind: requirement
+    answered_by: human
