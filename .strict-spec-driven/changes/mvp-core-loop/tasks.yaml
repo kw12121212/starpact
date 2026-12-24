@@ -64,7 +64,7 @@ sections:
       command: npm run test:e2e
     electron-smoke-test:
       text: '完成 Electron 冒烟测试并在构建产物上跑通：scripts/run-electron-smoke.mjs（Playwright _electron）启动构建后的 Electron 应用，验证标题可见、新开局、选盲、出牌成功，退出后重启仍能点击「继续」恢复同一存档状态；无 DISPLAY 时用 xvfb-run 承载；失败时输出错误并以非零退出码结束。基线实跑：npm run test:electron → npm error Missing script: "test:electron"，EXIT=1。实现后 npm run test:electron EXIT=0（回报实际输出与退出码）。'
-      status: pending
+      status: complete
       command: npm run test:electron
     android-build-verify:
       text: '在仓库内复现 Android 构建与元数据校验：使用 JDK 21 与 Linux 侧 Android SDK（build-tools + platform 37，经环境变量传路径）运行 npm run android:build 生成 android/app/build/outputs/apk/debug/app-debug.apk，再运行 npm run verify:android 用 aapt2 校验 package=io.github.kw12121212.starpact、application-label=Starpact、minSdk=26、targetSdk=37、debuggable；记录 APK 大小、sha256 与 badging 关键行（不写本机绝对路径进仓库）。负向校验：临时改名/移走 APK 或伪造元数据时 verify:android 必须退出非零并指出失败项（测完恢复）。基线实跑：npm run android:build → Missing script: "android:build"，EXIT=1；npm run verify:android → Missing script: "verify:android"，EXIT=1；链式 → EXIT=1。实现后 npm run android:build && npm run verify:android EXIT=0。'
