@@ -1,0 +1,53 @@
+// 极简可订阅状态容器（零 React 依赖，React 层用 useSyncExternalStore 接入）。
+import type { RunState } from '../engine/types';
+
+export interface AppState {
+  /** 当前内存中的对局；标题页且未载入时为 null */
+  run: RunState | null;
+  screen: 'title' | 'game';
+  /** 是否存在有效活动存档（决定标题页是否显示「继续」） */
+  hasSave: boolean;
+  /** 读档提示：回退备份 / 存档损坏等 */
+  loadMessage: string | null;
+  /** 最近一次操作的即时提示（非法原因、导入结果等） */
+  notice: string | null;
+  /** 新游戏等待覆盖确认时的待开种子 */
+  pendingNewGame: { seed: string } | null;
+  /** 计分演示进行中：禁止出售/调序契符 */
+  busy: boolean;
+}
+
+export type Listener = () => void;
+
+export interface Store {
+  getState(): AppState;
+  setState(patch: Partial<AppState>): void;
+  subscribe(listener: Listener): () => void;
+}
+
+export function createStore(initial: Partial<AppState> = {}): Store {
+  let state: AppState = {
+    run: null,
+    screen: 'title',
+    hasSave: false,
+    loadMessage: null,
+    notice: null,
+    pendingNewGame: null,
+    busy: false,
+    ...initial,
+  };
+  const listeners = new Set<Listener>();
+  return {
+    getState: () => state,
+    setState(patch) {
+      state = { ...state, ...patch };
+      for (const l of listeners) l();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}

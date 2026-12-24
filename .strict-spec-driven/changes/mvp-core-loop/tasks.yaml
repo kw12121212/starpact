@@ -31,7 +31,7 @@ sections:
       command: npm run typecheck
     state-store-actions:
       text: 'src/state/store.ts 与 actions.ts：把引擎命令接到 React 与持久化；每个命令完成后立即持久化；新游戏覆盖现有活动存档前必须请求确认，取消不改存档；「继续」恢复最近保存阶段；出售与左右调序仅在允许阶段（商店/选盲/对局非计分稳定阶段），计分进行中与非法操作返回明确原因且不改状态；保存导出/导入回调；统计（种子、到达底注、已击败盲注数、最佳单次得分）；所有数据变更走引擎命令，不直接改 RunState。基线实跑：npm run build → npm error Missing script: "build"，EXIT=1。实现后 npm run typecheck EXIT=0；state 单测在 testing 任务补全。'
-      status: pending
+      status: complete
       command: npm run typecheck
     ui-and-original-art:
       text: 'src/ui 完成响应式 React 界面与原创视觉：Title（Starpact 星契牌局、新游戏、可选种子输入留空随机并显示、有有效活动存档才显示继续、存档码导出/导入入口、覆盖前确认）、BlindSelect（底注、盲注类型、目标分数、奖励、当前 Boss 名称与效果、可用出牌/弃牌含修正、明确点击开始、无跳过入口）、Round（顶部底注/盲注、分数/门槛、星币、剩余出牌/弃牌；Boss 提示；契符栏含名称/效果/顺序/禁用/翻面/售 $?、详情可点开、左右调序、允许阶段出售；手牌显示点数、花色、禁用标记、青铃强制选中标记；选中用高亮+勾选+上浮，非仅颜色；出牌/弃牌按钮与非法原因提示；计分后显示牌型、筹码、倍率、本次得分、累计分数与逐来源贡献明细并保留每手贡献）、CashOut（盲注奖励、未用出牌、利息、回合末契符收入明细与合计、确认后进商店或胜利）、Shop（2 货架名称/稀有度/价格/效果、当前星币、持有契符与售价、下一次重摇价、买/卖/重摇/离开，星币不足或槽满明确提示并阻止）、RunEnd（种子、到达底注、已击败盲注数、最佳单次得分、新游戏/返回标题；进终局前已清活动存档）。视觉：全部原创 SVG/CSS（牌面、牌背、契符图形、Boss 星蚀图形、Logo、favicon、Electron 图标、Android 图标/启动图另行生成 PNG），深靛夜空+黄铜金+星光米白，系统字体栈，简体中文文案集中在内容/字符串模块；不得下载或引用任何第三方美术/图标/字体/音频，不得请求远程资源。响应式：1280×800 与 390×844 完整可玩、无横向页面滚动、手牌全部可选（可横向滑动或紧凑）、所有可点击控件 ≥44×44 CSS 像素、正文 ≥12px、文字不重叠/截断/溢出、功能不依赖 hover；弹层可关闭。E2E 稳定 data-testid：new-run、seed-input、blind-start、card-<id>、play-hand、discard-cards、score-total、joker-<uid>、shop-buy-<slot>、reroll-shop、leave-shop、export-save、import-save 等。基线实跑：npm run build → npm error Missing script: "build"，EXIT=1；src/ui 不存在。实现后 npm run build EXIT=0。'

@@ -1,0 +1,229 @@
+// 把引擎命令接到状态与持久化。所有数据变更都走引擎命令，不直接改 RunState。
+import type { CommandResult, JokerId, RunState } from '../engine/types';
+import {
+  buyJoker,
+  claimCashout,
+  discardCards,
+  leaveShop,
+  newRun,
+  playCards,
+  previewCashout,
+  rerollShop,
+  reorderJoker,
+  selectBlind,
+  sellJoker,
+} from '../engine/run';
+import { runSummary } from '../engine/stats';
+import type { SaveStorage } from '../platform/storage';
+import { generateSeed, normalizeSeed } from '../platform/seed';
+import type { Store } from './store';
+
+export interface Actions {
+  /** 启动时读取本地存档 */
+  init(): void;
+  /** 请求新游戏：有活动存档时先进入确认 */
+  requestNewGame(seedInput?: string): void;
+  confirmNewGame(): void;
+  cancelNewGame(): void;
+  continueGame(): void;
+  backToTitle(): void;
+  dismissNotice(): void;
+  setBusy(busy: boolean): void;
+  selectBlind(): void;
+  playCards(cardIds: readonly string[]): void;
+  discardCards(cardIds: readonly string[]): void;
+  sellJoker(uid: number): void;
+  reorderJoker(uid: number, dir: -1 | 1): void;
+  buyJoker(slot: number): void;
+  rerollShop(): void;
+  leaveShop(): void;
+  claimCashout(): void;
+  exportSaveCode(): string | null;
+  importSaveCode(text: string): boolean;
+  /** 页面隐藏/关闭前尝试保存 */
+  saveNow(): void;
+  randomSeed(): string;
+  hasJoker(id: JokerId): boolean;
+}
+
+export function isRunOver(run: RunState): boolean {
+  return run.phase === 'victory' || run.phase === 'defeat';
+}
+
+export function createActions(store: Store, storage: SaveStorage): Actions {
+  const { getState, setState } = store;
+
+  /** 每个命令完成后立即持久化；胜利/失败清理活动存档 */
+  function persist(run: RunState): void {
+    if (isRunOver(run)) {
+      storage.clear();
+      setState({ run, hasSave: false });
+    } else {
+      storage.save(run);
+      setState({ run, hasSave: true });
+    }
+  }
+
+  /** 执行引擎命令：成功则持久化并更新状态，失败则提示原因且不改状态 */
+  function run<T>(command: (current: RunState) => CommandResult<T>): CommandResult<T> | null {
+    const current = getState().run;
+    if (!current) {
+      setState({ notice: '当前没有进行中的对局' });
+      return null;
+    }
+    const result = command(current);
+    if (result.ok) {
+      persist(result.state);
+      setState({ notice: null });
+    } else {
+      setState({ notice: result.reason });
+    }
+    return result;
+  }
+
+  function startFresh(seed: string): void {
+    const fresh = newRun(seed);
+    setState({ screen: 'game', loadMessage: null, notice: null, pendingNewGame: null });
+    persist(fresh);
+  }
+
+  const actions: Actions = {
+    init() {
+      const loaded = storage.load();
+      setState({
+        hasSave: loaded.run !== null,
+        loadMessage: loaded.message,
+        run: null,
+        screen: 'title',
+      });
+    },
+
+    requestNewGame(seedInput) {
+      const seed = normalizeSeed(seedInput ?? '') || generateSeed();
+      if (getState().hasSave) {
+        setState({ pendingNewGame: { seed }, notice: null });
+        return;
+      }
+      startFresh(seed);
+    },
+
+    confirmNewGame() {
+      const pending = getState().pendingNewGame;
+      if (!pending) return;
+      startFresh(pending.seed);
+    },
+
+    cancelNewGame() {
+      // 取消：不改现有存档
+      setState({ pendingNewGame: null });
+    },
+
+    continueGame() {
+      const loaded = storage.load();
+      if (!loaded.run) {
+        setState({ hasSave: false, loadMessage: loaded.message, screen: 'title' });
+        return;
+      }
+      setState({ run: loaded.run, screen: 'game', hasSave: true, loadMessage: loaded.message, notice: null });
+    },
+
+    backToTitle() {
+      const current = getState().run;
+      if (current && isRunOver(current)) {
+        setState({ screen: 'title', run: null, hasSave: false, notice: null });
+        return;
+      }
+      setState({ screen: 'title', notice: null });
+    },
+
+    dismissNotice() {
+      setState({ notice: null });
+    },
+
+    setBusy(busy) {
+      if (getState().busy !== busy) setState({ busy });
+    },
+
+    selectBlind() {
+      run((current) => selectBlind(current));
+    },
+
+    playCards(cardIds) {
+      run((current) => playCards(current, cardIds));
+    },
+
+    discardCards(cardIds) {
+      run((current) => discardCards(current, cardIds));
+    },
+
+    sellJoker(uid) {
+      if (getState().busy) {
+        setState({ notice: '计分进行中，暂不能出售契符' });
+        return;
+      }
+      run((current) => sellJoker(current, uid));
+    },
+
+    reorderJoker(uid, dir) {
+      if (getState().busy) {
+        setState({ notice: '计分进行中，暂不能调整契符顺序' });
+        return;
+      }
+      run((current) => reorderJoker(current, uid, dir));
+    },
+
+    buyJoker(slot) {
+      run((current) => buyJoker(current, slot));
+    },
+
+    rerollShop() {
+      run((current) => rerollShop(current));
+    },
+
+    leaveShop() {
+      run((current) => leaveShop(current));
+    },
+
+    claimCashout() {
+      run((current) => claimCashout(current));
+    },
+
+    exportSaveCode() {
+      const current = getState().run;
+      if (!current || isRunOver(current)) {
+        setState({ notice: '当前没有可导出的对局' });
+        return null;
+      }
+      return storage.exportCode(current);
+    },
+
+    importSaveCode(text) {
+      const result = storage.importCode(text);
+      if (!result.ok) {
+        // 失败：报错且不改变当前存档
+        setState({ notice: `导入失败：${result.reason}` });
+        return false;
+      }
+      setState({ run: result.value, screen: 'game', hasSave: true, notice: '存档码导入成功', pendingNewGame: null });
+      return true;
+    },
+
+    saveNow() {
+      const current = getState().run;
+      if (current && !isRunOver(current)) storage.save(current);
+    },
+
+    randomSeed() {
+      return generateSeed();
+    },
+
+    hasJoker(id) {
+      const current = getState().run;
+      return !!current && !isRunOver(current) && current.jokers.some((j) => j.id === id && !j.disabled);
+    },
+  };
+
+  return actions;
+}
+
+export { previewCashout, runSummary };
