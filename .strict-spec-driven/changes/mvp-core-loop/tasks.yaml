@@ -72,7 +72,7 @@ sections:
       command: npm run android:build && npm run verify:android
     android-device-smoke:
       text: Android 真机冒烟（老板 2026-12-24 已批准）：用当前连接的 Android 设备（系统满足 minSdk 26）安装 debug APK，仅做一次「启动 → 开一局并出牌 → 杀进程 → 重开 → 继续恢复同一存档」冒烟，不读取设备其它数据；验证后保留安装，是否卸载由老板决定。步骤与证据：adb devices 确认设备在线（回报中略去序列号）；adb install -r android/app/build/outputs/apk/debug/app-debug.apk 成功；启动应用并截图确认标题页；通过界面点按开始新局、选盲、出牌，截图记录当前手牌、分数与种子；adb shell am force-stop io.github.kw12121212.starpact；重新启动应用并点「继续」，截图确认手牌、分数、种子与杀进程前一致；保留截图路径与 adb 关键输出，不把设备序列号或本机绝对路径写进仓库。基线实跑：adb devices → 设备在线（序列号略），EXIT=0；test -f android/app/build/outputs/apk/debug/app-debug.apk → EXIT=1（APK 尚未构建）。
-      status: pending
+      status: complete
     full-verify-gate:
       text: '运行完整项目回归：npm ci && npm run verify（config.yaml 的 review_evidence 命令），必须依次通过 typecheck、test:coverage（line≥80%，范围 src/engine/**、src/content/**、src/state/**）、test:e2e（构建 + Playwright 桌面/手机）、test:electron；记录完整输出、覆盖率数字、用例数。随后运行 npm run android:build && npm run verify:android 并记录 APK 元数据。任一失败退出非零。基线实跑：npm ci && npm run verify → EXIT=1（npm run verify 报 Missing script: "verify"；npm ci 输出 audited 1 package 系读到上级空包，非本仓库依赖）。实现后 npm ci && npm run verify EXIT=0，Android 命令 EXIT=0。'
       status: pending
