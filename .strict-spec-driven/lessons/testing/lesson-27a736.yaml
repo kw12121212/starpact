@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-27a736
+  title: 原创命名与强制交互需独立验收
+category: testing
+status: active
+created_at: '2026-12-24T17:34:42.517Z'
+updated_at: '2026-12-24T17:34:42.517Z'
+context: 游戏类项目借鉴通用玩法机制但要求名称与文案原创，并实现会改变选牌集合的星蚀规则（青铃强制选中）
+observation: 评审发现 3 个内容中文名与对标原版官方译名重合，公开 spec、设计与代码内部还残留原版英文名标识；青铃规则只有引擎单测，界面把强制牌画成选中却未计入实际出牌与弃牌集合，E2E 未覆盖真实点击路径，导致软锁。
+takeaway: 原创内容交付前逐名比对官方本地化名称，并把原版英文名与代号加入禁用标识扫描；会改变可操作集合的界面规则必须补真实点击路径的 E2E。
+applies_when: 游戏或内容项目借鉴通用机制但要求原创命名，或实现强制选择、锁定、上限等改变操作集合的界面规则时
+occurrences:
+  - origin: mvp-core-loop
+    date: '2026-12-25'
+    evidence: 评审修复轮提交 7812539：名称与标识清理；tests/e2e/bosses.spec.ts 新增青铃与曜果用例
