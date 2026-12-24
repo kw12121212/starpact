@@ -115,8 +115,8 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
     }
   }
   if (v.forcedCardId !== null && !isCardId(v.forcedCardId)) errors.push('强制牌非法');
-  if (typeof v.verdantActive !== 'boolean') errors.push('幽叶状态非法');
-  if (v.crimsonPrevUid !== null && !isInt(v.crimsonPrevUid, 1)) errors.push('绯心状态非法');
+  if (typeof v.shadowFrondActive !== 'boolean') errors.push('幽叶状态非法');
+  if (v.scarletPrevUid !== null && !isInt(v.scarletPrevUid, 1)) errors.push('绯心状态非法');
   if (!isObj(v.stats) || !isInt(v.stats.handsPlayed) || !isInt(v.stats.blindsBeaten) || !isInt(v.stats.bestHandScore)) {
     errors.push('统计非法');
   }

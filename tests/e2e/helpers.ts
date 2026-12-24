@@ -1,6 +1,6 @@
 // E2E 辅助：用引擎构造确定性状态，经存档码注入 localStorage；不依赖随机手牌。
 import type { Page } from '@playwright/test';
-import type { Card, JokerId, RunState, Suit } from '../../src/engine/types';
+import type { BossId, Card, JokerId, RunState, Suit } from '../../src/engine/types';
 import { newRun, playCards, selectBlind, claimCashout } from '../../src/engine/run';
 import { targetScore } from '../../src/engine/bosses';
 import { encodeSaveCode } from '../../src/platform/saveCode';
@@ -79,9 +79,10 @@ export async function openWithSave(page: Page, run: RunState, url = '/'): Promis
   await page.goto(url);
 }
 
-/** 第一底注第三道（星蚀）的对局页，手牌固定 */
-export function bossRound(): RunState {
-  const r = selectBlind({ ...newRun(SEED), blindIndex: 2 });
+/** 第一底注第三道（星蚀）的对局页，手牌固定；可指定 Boss 与持有的契符 */
+export function bossRound(bossId?: BossId, jokers: readonly JokerId[] = []): RunState {
+  const base = withJokers({ ...newRun(SEED), phase: 'blind-select', blindIndex: 2, ...(bossId ? { bossId } : {}) }, jokers);
+  const r = selectBlind(base);
   if (!r.ok) throw new Error(r.reason);
   return withHand(r.state, HAND);
 }

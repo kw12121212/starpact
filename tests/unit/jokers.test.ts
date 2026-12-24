@@ -22,7 +22,7 @@ function scoreWith(id: JokerId, played: string, extra: Partial<ScoreContext> = {
     handTypesThisRound: [],
     playedThisAnte: [],
     bossId: 'grapple',
-    verdantActive: false,
+    shadowFrondActive: false,
     ...extra,
   });
 }
@@ -115,7 +115,7 @@ describe('30 张契符逐张生效', () => {
 describe('旗标与修正', () => {
   it('旗标只看未禁用的契符', () => {
     const jokers = [own('spatter'), own('fourfold', { disabled: true }), own('byway'), own('reprise', { disabled: true })];
-    expect(jokerScoreFlags(jokers)).toEqual({ splash: true, fourFingers: false, shortcut: true, retriggerFirst: false });
+    expect(jokerScoreFlags(jokers)).toEqual({ spatter: true, fourfold: false, byway: true, retriggerFirst: false });
     expect(hasJoker(jokers, 'fourfold')).toBe(false);
     expect(hasJoker(jokers, 'spatter')).toBe(true);
   });
@@ -130,7 +130,7 @@ describe('旗标与修正', () => {
       handTypesThisRound: [],
       playedThisAnte: [],
       bossId: 'grapple',
-      verdantActive: false,
+      shadowFrondActive: false,
     });
     expect(r.mult).toBe(6);
   });

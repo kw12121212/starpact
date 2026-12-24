@@ -1,5 +1,5 @@
 import type { Card as CardT } from '../../engine/types';
-import { rankLabel } from '../../engine/cards';
+import { cardName, rankLabel } from '../../engine/cards';
 import { SuitGlyph } from '../art/Suits';
 import { ART } from '../art/images';
 
@@ -13,7 +13,7 @@ export interface CardProps {
 
 /** 一张扑克牌：左上点数 + 小花色，右下大花色；选中上浮 + 勾选；禁用灰化 + 标签；强制虚线框 */
 export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardProps) {
-  const label = `${rankLabel(card.rank)} ${card.suit}`;
+  const label = cardName(card);
   return (
     <button
       type="button"

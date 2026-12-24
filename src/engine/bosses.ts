@@ -18,9 +18,9 @@ export function isCardDebuffed(
   card: Card,
   bossId: BossId | null,
   playedThisAnte: readonly string[],
-  verdantActive: boolean,
+  shadowFrondActive: boolean,
 ): boolean {
-  if (verdantActive) return true;
+  if (shadowFrondActive) return true;
   if (bossId === null) return false;
   const suit = SUIT_DEBUFF[bossId];
   if (suit && card.suit === suit) return true;

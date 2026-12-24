@@ -3,9 +3,9 @@ import { evaluateHand, hasPair, hasThree, rankCounts } from '../../src/engine/ha
 import type { Card } from '../../src/engine/types';
 import { cards } from './helpers';
 
-const O = { fourFingers: false, shortcut: false };
-const FF = { fourFingers: true, shortcut: false };
-const SC = { fourFingers: false, shortcut: true };
+const O = { fourfold: false, byway: false };
+const FF = { fourfold: true, byway: false };
+const SC = { fourfold: false, byway: true };
 const evalType = (cs: Card[], o = O) => evaluateHand(cs, o).handType;
 const evalIds = (cs: Card[], o = O) => evaluateHand(cs, o).scoringCardIds;
 
@@ -86,29 +86,29 @@ describe('12 种牌型判定', () => {
   });
 });
 
-describe('四指与捷径', () => {
-  it('四指：4 张同花成同花，杂花不计', () => {
+describe('四芒与曲径', () => {
+  it('四芒：4 张同花成同花，杂花不计', () => {
     const cs = cards('Ks Qs Js 9s 2h');
     expect(evalType(cs, FF)).toBe('flush');
     expect(evalIds(cs, FF)).toEqual(['K-spades', 'Q-spades', 'J-spades', '9-spades']);
   });
 
-  it('四指：恰好打出 4 张同花也算同花', () => {
+  it('四芒：恰好打出 4 张同花也算同花', () => {
     expect(evalType(cards('2c 6c 9c Jc'), FF)).toBe('flush');
     expect(evalType(cards('2c 6c 9c Jc'), O)).toBe('high-card');
   });
 
-  it('四指：4 张成顺，多余一张不计', () => {
+  it('四芒：4 张成顺，多余一张不计', () => {
     const cs = cards('5c 6d 7h 8s Kc');
     expect(evalType(cs, FF)).toBe('straight');
     expect(evalIds(cs, FF)).toEqual(['5-clubs', '6-diamonds', '7-hearts', '8-spades']);
   });
 
-  it('四指：同花色 4 张成顺为同花顺', () => {
+  it('四芒：同花色 4 张成顺为同花顺', () => {
     expect(evalType(cards('9s 10s Js Qs 2h'), FF)).toBe('straight-flush');
   });
 
-  it('捷径：允许跳过 1 个点数，但不能跳 2 个', () => {
+  it('曲径：允许跳过 1 个点数，但不能跳 2 个', () => {
     const cs = cards('2c 3d 5s 6h 7c');
     expect(evalType(cs, SC)).toBe('straight');
     expect(evalIds(cs, SC)).toHaveLength(5);

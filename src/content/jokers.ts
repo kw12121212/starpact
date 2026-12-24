@@ -118,12 +118,12 @@ export const JOKERS: readonly JokerDef[] = [
   },
   {
     id: 'fourfold',
-    name: '四指',
+    name: '四芒',
     rarity: 'uncommon',
     cost: 5,
     desc: '顺子与同花可由 4 张牌组成。',
   },
-  { id: 'byway', name: '捷径', rarity: 'uncommon', cost: 5, desc: '顺子允许跳过 1 个点数。' },
+  { id: 'byway', name: '曲径', rarity: 'uncommon', cost: 5, desc: '顺子允许跳过 1 个点数。' },
   {
     id: 'mayhem',
     name: '混沌',

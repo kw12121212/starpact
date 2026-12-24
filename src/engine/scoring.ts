@@ -10,7 +10,7 @@ import type {
   ScoreContribution,
 } from './types';
 import { cardsByIds, evaluateHand, rankCounts } from './handEvaluator';
-import { chipValue } from './cards';
+import { cardName, chipValue } from './cards';
 import { handBase, handDef } from '../content/hands';
 import { HAND_LEVEL } from '../content/constants';
 import { JOKER_HOOKS, jokerScoreFlags, activeJokers, type EffectContext } from './jokers';
@@ -26,7 +26,7 @@ export interface ScoreContext {
   playedThisAnte: readonly string[];
   /** 当前 Boss 盲注的星蚀；小盲/大盲为 null */
   bossId: BossId | null;
-  verdantActive: boolean;
+  shadowFrondActive: boolean;
 }
 
 export interface ScoreResult {
@@ -71,7 +71,7 @@ export class ScoreAccumulator {
 }
 
 function debuffed(card: Card, ctx: ScoreContext): boolean {
-  return isCardDebuffed(card, ctx.bossId, ctx.playedThisAnte, ctx.verdantActive);
+  return isCardDebuffed(card, ctx.bossId, ctx.playedThisAnte, ctx.shadowFrondActive);
 }
 
 /** 基础筹码与倍率；晶蚀使两者各自 Math.ceil 减半，倍率最低 1 */
@@ -90,7 +90,7 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
   const counts = rankCounts(ctx.played);
 
   // 溅射：所有打出的牌都计分
-  const scoringCards = flags.splash
+  const scoringCards = flags.spatter
     ? [...ctx.played]
     : cardsByIds(ctx.played, evalRes.scoringCardIds);
 
@@ -116,10 +116,10 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
     const triggers = 1 + (flags.retriggerFirst && index === 0 ? 2 : 0);
     for (let t = 0; t < triggers; t++) {
       if (debuffed(card, ctx)) {
-        acc.record('chips', `${card.id}（禁用）`, 0);
+        acc.record('chips', `${cardName(card)}（禁用）`, 0);
         continue;
       }
-      acc.addChips(card.id, chipValue(card));
+      acc.addChips(cardName(card), chipValue(card));
       for (const joker of enabledJokers) {
         JOKER_HOOKS[joker.id].onCardScored?.(acc, card, effectCtx, joker);
       }

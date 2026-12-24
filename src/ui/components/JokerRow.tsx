@@ -26,6 +26,12 @@ export function JokerCardView({ joker, onClick, interactive = true }: { joker: O
       >
         <img className="jart" src={ART.cardBack} alt="" />
         <span className="jtag facedown">{STR.faceDown}</span>
+        {/* 曜果翻面期间：售价不可知，显示 $?；仍不可查看详情、调序或出售 */}
+        <span className="jlabel">
+          <span className="jprice" data-testid={`joker-price-${joker.uid}`}>
+            {STR.unknownPrice}
+          </span>
+        </span>
       </button>
     );
   }

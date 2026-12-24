@@ -16,7 +16,7 @@ interface Opts {
   handTypesThisRound?: ScoreContext['handTypesThisRound'];
   playedThisAnte?: string[];
   bossId?: BossId;
-  verdantActive?: boolean;
+  shadowFrondActive?: boolean;
 }
 
 function score(played: string, o: Opts = {}) {
@@ -28,7 +28,7 @@ function score(played: string, o: Opts = {}) {
     handTypesThisRound: o.handTypesThisRound ?? [],
     playedThisAnte: o.playedThisAnte ?? [],
     bossId: o.bossId ?? 'grapple',
-    verdantActive: o.verdantActive ?? false,
+    shadowFrondActive: o.shadowFrondActive ?? false,
   });
 }
 
@@ -68,8 +68,8 @@ describe('基础牌型计分', () => {
     expect(lines(score('5c 5d 3s 2h'))).toEqual([
       'chips:一对:10',
       'mult:一对:2',
-      'chips:5-clubs:5',
-      'chips:5-diamonds:5',
+      'chips:梅花5:5',
+      'chips:方片5:5',
     ]);
   });
 });
@@ -128,7 +128,7 @@ describe('契符效果', () => {
   });
 
   it('偶律：每张偶数计分牌 +4 倍率（J/Q/K 与 A 不算）', () => {
-    // 捷径下 2-4-6-8-10 成顺，5 张全计分：4 + 5×4
+    // 曲径下 2-4-6-8-10 成顺，5 张全计分：4 + 5×4
     expect(score('2c 4d 6s 8h 10c', { jokers: ['byway', 'even-cadence'] })).toMatchObject({ mult: 24 });
     // 同花顺里只有 10 是偶数：8 + 4
     expect(score('10h Jh Qh Kh Ah', { jokers: ['even-cadence'] })).toMatchObject({ mult: 12 });
@@ -162,7 +162,7 @@ describe('契符效果', () => {
     expect(score('5c 5d 3s 2h Kc', { jokers: ['night-veil'], held: '' })).toMatchObject({ mult: 2 });
   });
 
-  it('四指：4 张黑桃计分（2♥ 不计）→ 74×4=296', () => {
+  it('四芒：4 张黑桃计分（2♥ 不计）→ 74×4=296', () => {
     expect(score('Ks Qs Js 9s 2h', { jokers: ['fourfold'] })).toMatchObject({
       handType: 'flush',
       chips: 74,
@@ -171,7 +171,7 @@ describe('契符效果', () => {
     });
   });
 
-  it('捷径：2-3-5-6-7 成顺 → 53×4=212', () => {
+  it('曲径：2-3-5-6-7 成顺 → 53×4=212', () => {
     expect(score('2c 3d 5s 6h 7c', { jokers: ['byway'] })).toMatchObject({
       handType: 'straight',
       chips: 53,
@@ -213,7 +213,7 @@ describe('契符效果', () => {
       handTypesThisRound: [],
       playedThisAnte: [],
       bossId: 'grapple',
-      verdantActive: false,
+      shadowFrondActive: false,
     });
     expect([r.chips, r.mult, r.score]).toEqual([20, 2, 40]);
   });
@@ -236,11 +236,11 @@ describe('Boss 禁用与基础值修正', () => {
   it('断焰：红桃禁用但仍参与牌型；不计筹码、不进贡献明细', () => {
     const r = score('Ah Kh 5c 5d 2s', { bossId: 'flame-sever' });
     expect([r.handType, r.chips, r.mult, r.score]).toEqual(['pair', 20, 2, 40]);
-    expect(lines(r)).toEqual(['chips:一对:10', 'mult:一对:2', 'chips:5-clubs:5', 'chips:5-diamonds:5']);
+    expect(lines(r)).toEqual(['chips:一对:10', 'mult:一对:2', 'chips:梅花5:5', 'chips:方片5:5']);
     // 禁用牌是唯一计分牌时记为 +0
     const r2 = score('Ah 9d', { bossId: 'flame-sever' });
     expect([r2.chips, r2.mult, r2.score]).toEqual([5, 1, 5]);
-    expect(lines(r2)).toContain('chips:A-hearts（禁用）:0');
+    expect(lines(r2)).toContain('chips:红桃A（禁用）:0');
   });
 
   it('旧痕：本底注打出过的牌禁用 → 只剩基础筹码 5', () => {
@@ -266,7 +266,7 @@ describe('Boss 禁用与基础值修正', () => {
   });
 
   it('幽叶：全部扑克牌禁用 → 只剩基础值', () => {
-    expect(score('5c 5d', { bossId: 'shadow-frond', verdantActive: true })).toMatchObject({ chips: 10, mult: 2, score: 20 });
+    expect(score('5c 5d', { bossId: 'shadow-frond', shadowFrondActive: true })).toMatchObject({ chips: 10, mult: 2, score: 20 });
   });
 
   it('得分向下取整：15×1.5=22.5 → 22', () => {

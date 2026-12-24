@@ -56,8 +56,8 @@ export function newRun(seed: string): RunState {
     shop: null,
     lastHand: null,
     forcedCardId: null,
-    verdantActive: false,
-    crimsonPrevUid: null,
+    shadowFrondActive: false,
+    scarletPrevUid: null,
     stats: { handsPlayed: 0, blindsBeaten: 0, bestHandScore: 0 },
     uidCounter: 0,
   };
@@ -111,17 +111,17 @@ function enforceForced(s: RunState, rng: Rng): RunState {
 }
 
 /** 绯心：为本手随机禁用 1 张契符；≥2 张时不与上一手相同 */
-function pickCrimson(s: RunState, rng: Rng, excludePrev: boolean): RunState {
+function pickScarlet(s: RunState, rng: Rng, excludePrev: boolean): RunState {
   if (s.jokers.length === 0) {
-    return { ...s, jokers: [], crimsonPrevUid: null };
+    return { ...s, jokers: [], scarletPrevUid: null };
   }
-  const prev = excludePrev ? s.crimsonPrevUid : null;
+  const prev = excludePrev ? s.scarletPrevUid : null;
   const pool = excludePrev && s.jokers.length >= 2 ? s.jokers.filter((j) => j.uid !== prev) : s.jokers;
   const chosen = rng.pick(pool);
   return {
     ...s,
     jokers: s.jokers.map((j) => ({ ...j, disabled: j.uid === chosen.uid })),
-    crimsonPrevUid: chosen.uid,
+    scarletPrevUid: chosen.uid,
     rngState: rng.state,
   };
 }
@@ -145,8 +145,8 @@ function beatBlind(s: RunState): RunState {
     phase: 'cashout',
     jokers: s.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
     forcedCardId: null,
-    verdantActive: false,
-    crimsonPrevUid: null,
+    shadowFrondActive: false,
+    scarletPrevUid: null,
     stats: { ...s.stats, blindsBeaten: s.stats.blindsBeaten + 1 },
   };
 }
@@ -173,17 +173,17 @@ export function selectBlind(state: RunState): CommandResult {
     roundScore: 0,
     lastHand: null,
     forcedCardId: null,
-    verdantActive: false,
-    crimsonPrevUid: null,
+    shadowFrondActive: false,
+    scarletPrevUid: null,
     jokers: state.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
   };
   s = refill(s, rng, handSize);
   if (boss === 'sun-fruit') {
     s = { ...s, jokers: rng.shuffle(s.jokers).map((j) => ({ ...j, faceDown: true })) };
   } else if (boss === 'shadow-frond') {
-    s = { ...s, verdantActive: true };
+    s = { ...s, shadowFrondActive: true };
   } else if (boss === 'scarlet-core') {
-    s = pickCrimson(s, rng, false);
+    s = pickScarlet(s, rng, false);
   } else if (boss === 'blue-chime') {
     s = enforceForced(s, rng);
   }
@@ -232,7 +232,7 @@ export function playCards(state: RunState, cardIds: readonly string[]): CommandR
       handTypesThisRound: s.handTypesThisRound,
       playedThisAnte: state.playedThisAnte,
       bossId: boss,
-      verdantActive: s.verdantActive,
+      shadowFrondActive: s.shadowFrondActive,
     });
     hand = { ...result, rejected: false };
     s = {
@@ -254,7 +254,7 @@ export function playCards(state: RunState, cardIds: readonly string[]): CommandR
   s = refill(s, rng, s.handSize);
   if (!rejected && boss === 'grapple') s = grapple(s, rng);
   s = enforceForced(s, rng);
-  if (boss === 'scarlet-core') s = pickCrimson(s, rng, true);
+  if (boss === 'scarlet-core') s = pickScarlet(s, rng, true);
   return ok(s, { hand });
 }
 
@@ -299,10 +299,10 @@ export function sellJoker(state: RunState, uid: number): CommandResult {
     jokers: state.jokers.filter((j) => j.uid !== uid),
     money: state.money + sellPrice(jokerDef(sold.id)),
     // 幽叶：卖出 1 张契符后解除全部扑克牌禁用
-    verdantActive: false,
+    shadowFrondActive: false,
   };
   // 绯心：被禁用的契符被卖掉时立即从剩余契符重选
-  if (sold.disabled && activeBossId(s) === 'scarlet-core') s = pickCrimson(s, rng, false);
+  if (sold.disabled && activeBossId(s) === 'scarlet-core') s = pickScarlet(s, rng, false);
   return ok({ ...s, rngState: rng.state }, undefined);
 }
 

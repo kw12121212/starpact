@@ -58,12 +58,15 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     if (last && step >= total) actions.setBusy(false);
   }, [step, total, last, actions]);
 
+  // 青铃：强制牌始终在实际选牌集合里（不可取消、计入出牌/弃牌与预览），其余最多选到上限减一
+  const forced = run.forcedCardId && run.hand.some((c) => c.id === run.forcedCardId) ? run.forcedCardId : null;
+  const maxExtra = forced ? MAX_PLAY - 1 : MAX_PLAY;
   const toggle = (id: string) => {
-    if (run.forcedCardId === id) return;
+    if (id === forced) return;
     setLocalError(null);
     setSelected((sel) => {
       if (sel.includes(id)) return sel.filter((x) => x !== id);
-      if (sel.length >= MAX_PLAY) {
+      if (sel.length >= maxExtra) {
         setLocalError(STR.maxSelected);
         return sel;
       }
@@ -71,7 +74,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     });
   };
 
-  const selectedCards = cardsByIds(run.hand, selected);
+  const selection = forced && !selected.includes(forced) ? [forced, ...selected] : selected;
+  const selectedCards = cardsByIds(run.hand, selection);
   const preview = selectedCards.length > 0 ? evaluateHand(selectedCards, jokerScoreFlags(run.jokers)) : null;
   const shown = preview;
   const shownType = shown?.handType ?? last?.handType ?? null;
@@ -81,7 +85,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const animating = !!last && !last.rejected && step < total;
   const debuffed = (id: string) => {
     const card = run.hand.find((c) => c.id === id);
-    return card ? isCardDebuffed(card, boss, run.playedThisAnte, run.verdantActive) : false;
+    return card ? isCardDebuffed(card, boss, run.playedThisAnte, run.shadowFrondActive) : false;
   };
 
   return (
@@ -137,7 +141,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {!last && <span className="small muted">{STR.selectCards}</span>}
           </div>
         </section>
-        <Hand cards={run.hand} selectedIds={new Set(selected)} forcedCardId={run.forcedCardId} isDebuffed={debuffed} onToggle={toggle} />
+        <Hand cards={run.hand} selectedIds={new Set(selection)} forcedCardId={forced} isDebuffed={debuffed} onToggle={toggle} />
       </main>
 
       <section className="round-bottom">
@@ -145,8 +149,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={selected.length === 0}
-            onClick={() => actions.playCards(selected)}
+            disabled={selection.length === 0}
+            onClick={() => actions.playCards(selection)}
             data-testid="play-hand"
           >
             {STR.playHand}
@@ -154,8 +158,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <button
             type="button"
             className="btn"
-            disabled={selected.length === 0 || run.discardsLeft <= 0}
-            onClick={() => actions.discardCards(selected)}
+            disabled={selection.length === 0 || run.discardsLeft <= 0}
+            onClick={() => actions.discardCards(selection)}
             data-testid="discard-cards"
           >
             {STR.discard}

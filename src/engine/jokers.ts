@@ -122,7 +122,7 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
       if (ctx.held.length >= 1 && ctx.held.every(isBlack)) acc.xmult(jokerName(j), 3);
     },
   },
-  // 四指、捷径：由 jokerScoreFlags 处理
+  // 四芒、曲径：由 jokerScoreFlags 处理
   fourfold: {},
   byway: {},
   // 混沌：商店重摇价格，见 shop.ts
@@ -159,11 +159,11 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
 
 export interface ScoreFlags {
   /** 溅射：所有打出的牌都参与计分 */
-  splash: boolean;
-  /** 四指：顺子与同花可由 4 张组成 */
-  fourFingers: boolean;
-  /** 捷径：顺子允许跳过 1 个点数 */
-  shortcut: boolean;
+  spatter: boolean;
+  /** 四芒：顺子与同花可由 4 张组成 */
+  fourfold: boolean;
+  /** 曲径：顺子允许跳过 1 个点数 */
+  byway: boolean;
   /** 连章：第一张计分牌额外触发 2 次 */
   retriggerFirst: boolean;
 }
@@ -181,9 +181,9 @@ export function jokerScoreFlags(jokers: readonly OwnedJoker[]): ScoreFlags {
   const active = activeJokers(jokers);
   const has = (id: JokerId) => active.some((j) => j.id === id);
   return {
-    splash: has('spatter'),
-    fourFingers: has('fourfold'),
-    shortcut: has('byway'),
+    spatter: has('spatter'),
+    fourfold: has('fourfold'),
+    byway: has('byway'),
     retriggerFirst: has('reprise'),
   };
 }

@@ -21,7 +21,12 @@ if (!MAPPING) {
   console.error('用法：node scripts/derive-art.mjs --mapping <mapping.json> [--android] [--electron]');
   process.exit(1);
 }
-const SRC_ROOT = arg('--src-root') ?? '/tmp/gflow/sp';
+// 原图目录必须显式给出（不把本机路径写进公开仓库）
+const SRC_ROOT = arg('--src-root');
+if (!SRC_ROOT) {
+  console.error('用法：node scripts/derive-art.mjs --mapping <mapping.json> --src-root <原图目录> [--android] [--electron]');
+  process.exit(1);
+}
 const WANT_ANDROID = args.includes('--android');
 const WANT_ELECTRON = args.includes('--electron');
 
@@ -166,9 +171,12 @@ for (const [key, targets] of Object.entries(TARGETS)) {
     produced.push(writeDataUrl(dataUrl, rel));
   }
 }
+/** 派生文件（Android / Electron / favicon）：清单里逐个列出，带来源 key */
+const derived = [];
 if (WANT_ELECTRON && mapping['app-icon']) {
   mkdirSync(path.join(ROOT, 'build'), { recursive: true });
   writeDataUrl(await render(resolveSource(mapping['app-icon']), 512, 512, 'png', undefined, { crop: 0.09, roundRect: 0.22 }), 'build/icon.png');
+  derived.push({ rel: 'build/icon.png', key: 'app-icon', purpose: 'Electron 应用图标（electron-builder）' });
 }
 
 if (WANT_ANDROID) {
@@ -182,20 +190,25 @@ if (WANT_ANDROID) {
       for (const [density, size] of Object.entries(MIPMAP)) {
         writeDataUrl(await render(icon, size, size, 'png', undefined, { crop: 0.09 }), `android/app/src/main/res/mipmap-${density}/ic_launcher.png`);
         writeDataUrl(await render(icon, size, size, 'png', undefined, { crop: 0.09, round: true }), `android/app/src/main/res/mipmap-${density}/ic_launcher_round.png`);
+        derived.push({ rel: `android/app/src/main/res/mipmap-${density}/ic_launcher.png`, key: 'app-icon', purpose: `Android 启动器图标 ${size}×${size}` });
+        derived.push({ rel: `android/app/src/main/res/mipmap-${density}/ic_launcher_round.png`, key: 'app-icon', purpose: `Android 圆形启动器图标 ${size}×${size}` });
       }
       for (const [density, size] of Object.entries(FOREGROUND)) {
         writeDataUrl(await render(logo, size, size, 'png', undefined, { inset: 0.62 }), `android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png`);
+        derived.push({ rel: `android/app/src/main/res/mipmap-${density}/ic_launcher_foreground.png`, key: 'logo', purpose: `Android 自适应图标前景 ${size}×${size}（Logo 居中留安全区）` });
       }
       writeFileSync(
         path.join(androidRes, 'values', 'ic_launcher_background.xml'),
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#12123A</color>\n</resources>\n',
       );
+      derived.push({ rel: 'android/app/src/main/res/values/ic_launcher_background.xml', key: 'app-icon', purpose: 'Android 自适应图标背景色（取自图标的深靛底色，色值常量）' });
     }
     if (splash) {
       for (const [dir, [w, h]] of Object.entries(SPLASH)) {
         mkdirSync(path.join(androidRes, dir), { recursive: true });
         // 启动图不需要透明：用 JPG（星空渐变用 PNG 体积会大数倍）
         writeDataUrl(await render(splash, w, h, 'jpg', 0.82), `android/app/src/main/res/${dir}/splash.jpg`);
+        derived.push({ rel: `android/app/src/main/res/${dir}/splash.jpg`, key: 'splash', purpose: `Android 启动图 ${w}×${h}` });
         const stale = path.join(androidRes, dir, 'splash.png');
         if (existsSync(stale)) rmSync(stale);
       }
@@ -213,15 +226,19 @@ for (const [key, targets] of Object.entries(TARGETS)) {
   for (const [rel] of targets) {
     const abs = path.join(ROOT, rel);
     const size = existsSync(abs) ? statSync(abs).size : 0;
-    rows.push({ key, rel, size, ...e });
+    if (rel.startsWith('public/assets/gen/')) rows.push({ key, rel, size, ...e });
+    else derived.push({ rel, key, purpose: rel === 'public/favicon.png' ? '网站 favicon 64×64' : 'Electron 应用图标（electron-builder）' });
   }
 }
 const byKey = new Map();
-for (const r of rows) byKey.set(r.key, r);
-// 按实际调用顺序（mapping 的键插入顺序）
-const CALL_ORDER = Object.keys(mapping);
-const calls = [...byKey.values()].sort((a, b) => CALL_ORDER.indexOf(a.key) - CALL_ORDER.indexOf(b.key));
-const totalSpent = calls.reduce((s, c) => s + Math.max(0, (c.creditsBefore ?? 0) - (c.creditsAfter ?? 0)), 0);
+// 全部原图（含没有 web 文件的 splash），按实际调用顺序（mapping 的键插入顺序）
+const spentOf = (e) => Math.max(0, (e.creditsBefore ?? 0) - (e.creditsAfter ?? 0));
+const calls = Object.entries(mapping).map(([key, e]) => ({ key, ...e }));
+for (const c of calls) byKey.set(c.key, c);
+const totalSpent = calls.reduce((s, c) => s + spentOf(c), 0);
+// 同一文件只登记一次
+const DERIVED = [...new Map(derived.map((d) => [d.rel, d])).values()];
+const androidCount = DERIVED.filter((d) => d.rel.startsWith('android/')).length;
 
 const USE = {
   logo: '标题页主视觉（LogoMark 占位已替换）、Android 自适应图标前景',
@@ -291,7 +308,7 @@ const REVIEW = {
 
 // 批次（按调用顺序切分）：每批前后各查一次余额
 const BATCHES = [
-  { name: '公共图', keys: ['logo', 'card-back', 'table-bg', 'app-icon'] },
+  { name: '公共图', keys: ['logo', 'card-back', 'table-bg', 'app-icon', 'splash'] },
   { name: '契符', keys: JOKER_KEYS },
   { name: '星蚀', keys: BOSS_KEYS },
   { name: '牌面底图', keys: ['card-face'] },
@@ -303,7 +320,8 @@ lines.push('');
 lines.push('本游戏的位图均由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成，无任何第三方游戏素材。');
 lines.push('生成日期：2026-12-24（UTC 15:20–16:18）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。');
 lines.push('');
-lines.push('采用 52 张（原图），废弃 0 张。仓库只放派生后的文件（WebP/PNG），原图与中间图不入库；每张都经读图确认清晰、无文字、风格统一、贴合概念。');
+lines.push(`gflow 原图 ${calls.length} 张（公共图 ${calls.filter((c) => !(JOKER_KEYS.includes(c.key) || BOSS_KEYS.includes(c.key))).length}、契符 ${JOKER_KEYS.length}、星蚀 ${BOSS_KEYS.length}），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。`);
+lines.push(`仓库入库：web 文件 ${rows.length} 个（public/assets/gen，WebP）+ 派生文件 ${DERIVED.length} 个（favicon、Electron 图标${androidCount ? `、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 ${androidCount} 个` : ''}）。原图与中间图不入库。`);
 lines.push('');
 lines.push('## 批次与 credits');
 lines.push('');
@@ -315,7 +333,7 @@ for (const b of BATCHES) {
   const cs = b.keys.map((k) => byKey.get(k)).filter(Boolean);
   const before = cs[0]?.creditsBefore;
   const after = cs[cs.length - 1]?.creditsAfter;
-  const spent = cs.reduce((s, c) => s + Math.max(0, (c.creditsBefore ?? 0) - (c.creditsAfter ?? 0)), 0);
+  const spent = cs.reduce((s, c) => s + spentOf(c), 0);
   lines.push(`| ${b.name}（${cs.length} 张） | ${cs.length} | ${before} | ${after} | ${spent} |`);
 }
 lines.push('');
@@ -328,10 +346,10 @@ lines.push('');
 lines.push('| # | 键 | 模型 | 生成前余额 | 生成后余额 | 本次消耗 |');
 lines.push('|---|---|---|---|---|---|');
 calls.forEach((c, i) => {
-  lines.push(`| ${i + 1} | ${c.key} | ${c.model ?? 'NARWHAL'} | ${c.creditsBefore ?? '-'} | ${c.creditsAfter ?? '-'} | ${Math.max(0, (c.creditsBefore ?? 0) - (c.creditsAfter ?? 0))} |`);
+  lines.push(`| ${i + 1} | ${c.key} | ${c.model ?? 'NARWHAL'} | ${c.creditsBefore ?? '-'} | ${c.creditsAfter ?? '-'} | ${spentOf(c)} |`);
 });
 lines.push('');
-lines.push('## 采用的图（仓库内文件）');
+lines.push(`## 采用的图（web 文件 ${rows.length} 个）`);
 lines.push('');
 lines.push('| 文件 | 用途 | 体积 | 模型 | media id | 生成文件名 | 宽高比 | 读图结论 |');
 lines.push('|---|---|---|---|---|---|---|---|');
@@ -339,18 +357,31 @@ for (const r of rows) {
   lines.push(`| \`${r.rel}\` | ${useOf(r.key)} | ${(r.size / 1024).toFixed(1)} KB | ${r.model ?? 'NARWHAL'} | \`${r.media}\` | \`${r.media}_1.jpg\` | ${r.aspect} | ${REVIEW[r.key] ?? '采用'} |`);
 }
 lines.push('');
+lines.push(`## 派生文件（${DERIVED.length} 个：favicon / Electron / Android）`);
+lines.push('');
+lines.push('| 文件 | 用途 | 源图 key | 源图 media id | 生成文件名 | 体积 | credits |');
+lines.push('|---|---|---|---|---|---|---|');
+for (const d of DERIVED) {
+  const e = byKey.get(d.key);
+  const abs = path.join(ROOT, d.rel);
+  const size = existsSync(abs) ? statSync(abs).size : 0;
+  lines.push(`| \`${d.rel}\` | ${d.purpose} | ${d.key} | \`${e?.media}\` | \`${e?.media}_1.jpg\` | ${(size / 1024).toFixed(1)} KB | ${spentOf(e ?? {})} |`);
+}
+lines.push('');
+lines.push('派生文件不再消耗 credits（均为已采用原图的缩放 / 裁切 / 转码）。');
+lines.push('');
 lines.push('## 提示词');
 lines.push('');
 for (const [key, e] of byKey) {
   lines.push(`### ${key}`);
   lines.push('');
-  lines.push(`- 模型：${e.model ?? 'NARWHAL'}，media id：\`${e.media}\`，生成日期：2026-12-24，credits 消耗：${Math.max(0, (e.creditsBefore ?? 0) - (e.creditsAfter ?? 0))}`);
+  lines.push(`- 模型：${e.model ?? 'NARWHAL'}，media id：\`${e.media}\`，生成日期：2026-12-24，credits 消耗：${spentOf(e)}`);
   lines.push(`- prompt：${e.prompt}`);
   lines.push('');
 }
 lines.push('## 派生');
 lines.push('');
-lines.push('`scripts/derive-art.mjs --mapping <mapping.json> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。');
+lines.push('`node scripts/derive-art.mjs --mapping <mapping.json> --src-root <原图目录> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。');
 mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
 writeFileSync(path.join(ROOT, 'docs/ART_ASSETS.md'), lines.join('\n') + '\n');
 console.log(`写入 ${produced.length} 个资源与 docs/ART_ASSETS.md`);

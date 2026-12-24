@@ -166,9 +166,9 @@ export interface RunState {
   /** 青铃：当前强制选中的手牌 id */
   forcedCardId: string | null;
   /** 幽叶：是否仍在禁用全部扑克牌 */
-  verdantActive: boolean;
+  shadowFrondActive: boolean;
   /** 绯心：上一手禁用的契符 uid */
-  crimsonPrevUid: number | null;
+  scarletPrevUid: number | null;
   stats: RunStats;
   uidCounter: number;
 }

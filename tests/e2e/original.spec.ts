@@ -37,7 +37,7 @@ test.describe('original presentation', () => {
     // 每张手牌的无障碍标签都是中文点数与花色
     for (const card of await page.locator('[data-testid^="card-"]').all()) {
       const label = (await card.getAttribute('aria-label')) ?? '';
-      expect(label).toMatch(/^(2|3|4|5|6|7|8|9|10|J|Q|K|A) (spades|hearts|clubs|diamonds)/);
+      expect(label).toMatch(/^(黑桃|红桃|梅花|方片)(2|3|4|5|6|7|8|9|10|J|Q|K|A)/);
     }
     await openWithSave(page, shopState(30, ['stardust', 'gravel']));
     await page.getByTestId('continue-run').click();

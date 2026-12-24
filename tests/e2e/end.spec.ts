@@ -40,7 +40,7 @@ test.describe('run end', () => {
     const end = page.getByTestId('run-end');
     await end.waitFor();
     await expect(end).toHaveAttribute('data-outcome', 'victory');
-    await expect(end).toContainText('交班成功');
+    await expect(end).toContainText('星契兑现');
     await expect(page.getByTestId('shop-screen')).toHaveCount(0);
     await expect(page.getByTestId('run-stats')).toContainText('8');
     // 没有活动存档：再来一局直接进选盲

@@ -38,7 +38,7 @@ export const BOSSES: readonly BossDef[] = [
     reqMult: 2,
     reward: 5,
   },
-  { id: 'shackle', name: '镣铐', desc: '手牌上限 -1。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
+  { id: 'shackle', name: '星枷', desc: '手牌上限 -1。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
   {
     id: 'old-scar',
     name: '旧痕',

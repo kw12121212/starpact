@@ -93,7 +93,7 @@ describe('门槛、奖励与手牌/出牌次数修正', () => {
     expect(blindReward(at(8, 2, 'sun-fruit'))).toBe(8);
   });
 
-  it('镣铐手牌上限 -1 → 初始 7 张，补牌也到 7', () => {
+  it('星枷手牌上限 -1 → 初始 7 张，补牌也到 7', () => {
     expect(handSizeFor([], 'shackle')).toBe(7);
     const s = startBossRound('shackle');
     expect(s.hand).toHaveLength(7);
@@ -158,12 +158,12 @@ describe('常规 Boss 效果', () => {
   });
 
   it('旧痕：本底注此前打出过的牌在 Boss 盲注被禁用', () => {
-    const s = startRound('PILLAR');
+    const s = startRound('OLDCARD');
     const playedOnce = must(playCards(withHand(s, 'As 9d 7s 5h 3c 2c 3c 4c'), ids('As')));
     expect(playedOnce.playedThisAnte).toEqual(['A-spades']);
     // 小盲/大盲期间旧痕不生效
     expect(playedOnce.lastHand?.score).toBe(16);
-    const boss = withHand(startBossRound('old-scar', 'PILLAR', { playedThisAnte: ids('As') }), 'As 9d 7s 5h 3c 2c 3c 4c');
+    const boss = withHand(startBossRound('old-scar', 'OLDCARD', { playedThisAnte: ids('As') }), 'As 9d 7s 5h 3c 2c 3c 4c');
     const played = must(playCards(boss, ids('As 9d 7s 5h 3c')));
     expect(played.lastHand?.score).toBe(5);
   });
@@ -206,17 +206,17 @@ describe('终局 Boss 效果', () => {
 
   it('幽叶：全部扑克牌禁用，卖出 1 张契符后解除', () => {
     const s = must(selectBlind({ ...atAnte8('shadow-frond'), jokers: [{ uid: 1, id: 'stardust', disabled: false, faceDown: false }] }));
-    expect(s.verdantActive).toBe(true);
+    expect(s.shadowFrondActive).toBe(true);
     const debuffedPlay = must(playCards(withHand(s, HAND), ids('5c 5d')));
     // 扑克牌禁用只剩基础 10×2；独立契符星屑仍 +4 → 10×6
     expect(debuffedPlay.lastHand?.score).toBe(60);
     const sold = must(sellJoker(debuffedPlay, 1));
-    expect(sold.verdantActive).toBe(false);
+    expect(sold.shadowFrondActive).toBe(false);
     const free = must(playCards(withHand(sold, HAND), ids('5c 5d')));
     expect(free.lastHand?.score).toBe(40);
     // 无契符：整轮保持
     const none = must(selectBlind(atAnte8('shadow-frond')));
-    expect(none.verdantActive).toBe(true);
+    expect(none.shadowFrondActive).toBe(true);
   });
 
   it('绯心：每手随机禁用 1 张，两手不同；弃牌不重选；被禁用者卖出后立即重选', () => {

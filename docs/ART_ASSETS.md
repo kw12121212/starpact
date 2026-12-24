@@ -3,7 +3,8 @@
 本游戏的位图均由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成，无任何第三方游戏素材。
 生成日期：2026-12-24（UTC 15:20–16:18）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
 
-采用 52 张（原图），废弃 0 张。仓库只放派生后的文件（WebP/PNG），原图与中间图不入库；每张都经读图确认清晰、无文字、风格统一、贴合概念。
+gflow 原图 52 张（公共图 6、契符 30、星蚀 16），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。
+仓库入库：web 文件 50 个（public/assets/gen，WebP）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
 
 ## 批次与 credits
 
@@ -11,7 +12,7 @@
 
 | 批次 | 张数 | 批前余额 | 批后余额 | 实际消耗 |
 |---|---|---|---|---|
-| 公共图（4 张） | 4 | 976 | 976 | 0 |
+| 公共图（5 张） | 5 | 976 | 976 | 0 |
 | 契符（30 张） | 30 | 976 | 976 | 0 |
 | 星蚀（16 张） | 16 | 976 | 976 | 0 |
 | 牌面底图（1 张） | 1 | 976 | 976 | 0 |
@@ -28,55 +29,56 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 | 2 | card-back | NARWHAL | 976 | 976 | 0 |
 | 3 | table-bg | NARWHAL | 976 | 976 | 0 |
 | 4 | app-icon | NARWHAL | 976 | 976 | 0 |
-| 5 | stardust | NARWHAL | 976 | 976 | 0 |
-| 6 | gravel | NARWHAL | 976 | 976 | 0 |
-| 7 | twin-star | NARWHAL | 976 | 976 | 0 |
-| 8 | tri-glow | NARWHAL | 976 | 976 | 0 |
-| 9 | prism | NARWHAL | 976 | 976 | 0 |
-| 10 | afterglow | NARWHAL | 976 | 976 | 0 |
-| 11 | stockpile | NARWHAL | 976 | 976 | 0 |
-| 12 | spatter | NARWHAL | 976 | 976 | 0 |
-| 13 | ember-heart | NARWHAL | 976 | 976 | 0 |
-| 14 | dusk-blade | NARWHAL | 976 | 976 | 0 |
-| 15 | gilt | NARWHAL | 976 | 976 | 0 |
-| 16 | root-cudgel | NARWHAL | 976 | 976 | 0 |
-| 17 | even-cadence | NARWHAL | 976 | 976 | 0 |
-| 18 | odd-cadence | NARWHAL | 976 | 976 | 0 |
-| 19 | guise | NARWHAL | 976 | 976 | 0 |
-| 20 | grin | NARWHAL | 976 | 976 | 0 |
-| 21 | coffer | NARWHAL | 976 | 976 | 0 |
-| 22 | echo | NARWHAL | 976 | 976 | 0 |
-| 23 | night-veil | NARWHAL | 976 | 976 | 0 |
-| 24 | fourfold | NARWHAL | 976 | 976 | 0 |
-| 25 | byway | NARWHAL | 976 | 976 | 0 |
-| 26 | mayhem | NARWHAL | 976 | 976 | 0 |
-| 27 | hoard | NARWHAL | 976 | 976 | 0 |
-| 28 | nine-sky | NARWHAL | 976 | 976 | 0 |
-| 29 | flower-vase | NARWHAL | 976 | 976 | 0 |
-| 30 | minstrel | NARWHAL | 976 | 976 | 0 |
-| 31 | corona | NARWHAL | 976 | 976 | 0 |
-| 32 | eclipse | NARWHAL | 976 | 976 | 0 |
-| 33 | crown | NARWHAL | 976 | 976 | 0 |
-| 34 | reprise | NARWHAL | 976 | 976 | 0 |
-| 35 | grapple | NARWHAL | 976 | 976 | 0 |
-| 36 | flame-sever | NARWHAL | 976 | 976 | 0 |
-| 37 | dim-gold | NARWHAL | 976 | 976 | 0 |
-| 38 | withered-vine | NARWHAL | 976 | 976 | 0 |
-| 39 | black-thorn | NARWHAL | 976 | 976 | 0 |
-| 40 | mind-read | NARWHAL | 976 | 976 | 0 |
-| 41 | shackle | NARWHAL | 976 | 976 | 0 |
-| 42 | old-scar | NARWHAL | 976 | 976 | 0 |
-| 43 | rampart | NARWHAL | 976 | 976 | 0 |
-| 44 | silver-pin | NARWHAL | 976 | 976 | 0 |
-| 45 | crystal-etch | NARWHAL | 976 | 976 | 0 |
-| 46 | sun-fruit | NARWHAL | 976 | 976 | 0 |
-| 47 | shadow-frond | NARWHAL | 976 | 976 | 0 |
-| 48 | amethyst-colossus | NARWHAL | 976 | 976 | 0 |
-| 49 | blue-chime | NARWHAL | 976 | 976 | 0 |
-| 50 | card-face | NARWHAL | 976 | 976 | 0 |
-| 51 | scarlet-core | NARWHAL | 976 | 976 | 0 |
+| 5 | splash | NARWHAL | 976 | 976 | 0 |
+| 6 | stardust | NARWHAL | 976 | 976 | 0 |
+| 7 | gravel | NARWHAL | 976 | 976 | 0 |
+| 8 | twin-star | NARWHAL | 976 | 976 | 0 |
+| 9 | tri-glow | NARWHAL | 976 | 976 | 0 |
+| 10 | prism | NARWHAL | 976 | 976 | 0 |
+| 11 | afterglow | NARWHAL | 976 | 976 | 0 |
+| 12 | stockpile | NARWHAL | 976 | 976 | 0 |
+| 13 | spatter | NARWHAL | 976 | 976 | 0 |
+| 14 | ember-heart | NARWHAL | 976 | 976 | 0 |
+| 15 | dusk-blade | NARWHAL | 976 | 976 | 0 |
+| 16 | gilt | NARWHAL | 976 | 976 | 0 |
+| 17 | root-cudgel | NARWHAL | 976 | 976 | 0 |
+| 18 | even-cadence | NARWHAL | 976 | 976 | 0 |
+| 19 | odd-cadence | NARWHAL | 976 | 976 | 0 |
+| 20 | guise | NARWHAL | 976 | 976 | 0 |
+| 21 | grin | NARWHAL | 976 | 976 | 0 |
+| 22 | coffer | NARWHAL | 976 | 976 | 0 |
+| 23 | echo | NARWHAL | 976 | 976 | 0 |
+| 24 | night-veil | NARWHAL | 976 | 976 | 0 |
+| 25 | fourfold | NARWHAL | 976 | 976 | 0 |
+| 26 | byway | NARWHAL | 976 | 976 | 0 |
+| 27 | mayhem | NARWHAL | 976 | 976 | 0 |
+| 28 | hoard | NARWHAL | 976 | 976 | 0 |
+| 29 | nine-sky | NARWHAL | 976 | 976 | 0 |
+| 30 | flower-vase | NARWHAL | 976 | 976 | 0 |
+| 31 | minstrel | NARWHAL | 976 | 976 | 0 |
+| 32 | corona | NARWHAL | 976 | 976 | 0 |
+| 33 | eclipse | NARWHAL | 976 | 976 | 0 |
+| 34 | crown | NARWHAL | 976 | 976 | 0 |
+| 35 | reprise | NARWHAL | 976 | 976 | 0 |
+| 36 | grapple | NARWHAL | 976 | 976 | 0 |
+| 37 | flame-sever | NARWHAL | 976 | 976 | 0 |
+| 38 | dim-gold | NARWHAL | 976 | 976 | 0 |
+| 39 | withered-vine | NARWHAL | 976 | 976 | 0 |
+| 40 | black-thorn | NARWHAL | 976 | 976 | 0 |
+| 41 | mind-read | NARWHAL | 976 | 976 | 0 |
+| 42 | shackle | NARWHAL | 976 | 976 | 0 |
+| 43 | old-scar | NARWHAL | 976 | 976 | 0 |
+| 44 | rampart | NARWHAL | 976 | 976 | 0 |
+| 45 | silver-pin | NARWHAL | 976 | 976 | 0 |
+| 46 | crystal-etch | NARWHAL | 976 | 976 | 0 |
+| 47 | sun-fruit | NARWHAL | 976 | 976 | 0 |
+| 48 | shadow-frond | NARWHAL | 976 | 976 | 0 |
+| 49 | amethyst-colossus | NARWHAL | 976 | 976 | 0 |
+| 50 | blue-chime | NARWHAL | 976 | 976 | 0 |
+| 51 | card-face | NARWHAL | 976 | 976 | 0 |
+| 52 | scarlet-core | NARWHAL | 976 | 976 | 0 |
 
-## 采用的图（仓库内文件）
+## 采用的图（web 文件 50 个）
 
 | 文件 | 用途 | 体积 | 模型 | media id | 生成文件名 | 宽高比 | 读图结论 |
 |---|---|---|---|---|---|---|---|
@@ -84,8 +86,6 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 | `public/assets/gen/card-back.webp` | 曜果盲注中翻面契符的牌背 | 33.4 KB | NARWHAL | `a499d1f9-6ad6-490b-a73f-e682e4aeecbd` | `a499d1f9-6ad6-490b-a73f-e682e4aeecbd_1.jpg` | 2:3 | 黄铜八角星印 + 轨道环，米白星点铺底，对称，无文字 |
 | `public/assets/gen/card-face.webp` | 手牌牌面底图（叠加点数与花色） | 6.1 KB | NARWHAL | `f62747d5-2fc8-4d4d-b0b3-86444613552d` | `f62747d5-2fc8-4d4d-b0b3-86444613552d_1.jpg` | 2:3 | 米白羊皮纸底 + 极淡星图纹 + 细黄铜内框，无点数字母，够浅可叠深色字 |
 | `public/assets/gen/table-bg.webp` | 全站页面背景 | 11.3 KB | NARWHAL | `694e18cf-90b3-460a-9951-ba25dfdc804d` | `694e18cf-90b3-460a-9951-ba25dfdc804d_1.jpg` | 16:9 | 深靛绒面 + 淡金星座连线；原图四周有画框，派生时居中裁掉 7% |
-| `build/icon.png` | Electron 构建图标 build/icon.png、favicon、Android 启动器图标 | 170.2 KB | NARWHAL | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 1:1 | 靛底圆角方，黄铜环内金色大星叠米白星；原图有白边，派生时裁 9% 并圆角 |
-| `public/favicon.png` | Electron 构建图标 build/icon.png、favicon、Android 启动器图标 | 7.3 KB | NARWHAL | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 1:1 | 靛底圆角方，黄铜环内金色大星叠米白星；原图有白边，派生时裁 9% 并圆角 |
 | `public/assets/gen/jokers/stardust.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 14.9 KB | NARWHAL | `23bafa05-dba5-418b-950a-64ecf53d9192` | `23bafa05-dba5-418b-950a-64ecf53d9192_1.jpg` | 1:1 | 金色螺旋星云 |
 | `public/assets/gen/jokers/gravel.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 10.3 KB | NARWHAL | `2c6b434d-9835-4c2a-a169-068c4f03fa8d` | `2c6b434d-9835-4c2a-a169-068c4f03fa8d_1.jpg` | 1:1 | 金色矿石堆 |
 | `public/assets/gen/jokers/twin-star.webp` | 契符图形（对局契符栏、商店货架、契符详情） | 15.5 KB | NARWHAL | `6bd8f091-5406-4cef-a8d4-e7f741ea672d` | `6bd8f091-5406-4cef-a8d4-e7f741ea672d_1.jpg` | 1:1 | 双星以轨道相连 |
@@ -133,6 +133,42 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 | `public/assets/gen/bosses/scarlet-core.webp` | 星蚀图形（选盲/对局页星蚀面板） | 15.9 KB | NARWHAL | `22dc849c-3170-4b60-a894-d5ef4bf9e59e` | `22dc849c-3170-4b60-a894-d5ef4bf9e59e_1.jpg` | 1:1 | 绯红晶心 |
 | `public/assets/gen/bosses/blue-chime.webp` | 星蚀图形（选盲/对局页星蚀面板） | 13.8 KB | NARWHAL | `715a6b13-5d3c-4b27-b9fe-8cfaad357c44` | `715a6b13-5d3c-4b27-b9fe-8cfaad357c44_1.jpg` | 1:1 | 蓝钟 |
 
+## 派生文件（29 个：favicon / Electron / Android）
+
+| 文件 | 用途 | 源图 key | 源图 media id | 生成文件名 | 体积 | credits |
+|---|---|---|---|---|---|---|
+| `build/icon.png` | Electron 应用图标（electron-builder） | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 170.2 KB | 0 |
+| `android/app/src/main/res/mipmap-mdpi/ic_launcher.png` | Android 启动器图标 48×48 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 4.6 KB | 0 |
+| `android/app/src/main/res/mipmap-mdpi/ic_launcher_round.png` | Android 圆形启动器图标 48×48 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 4.6 KB | 0 |
+| `android/app/src/main/res/mipmap-hdpi/ic_launcher.png` | Android 启动器图标 72×72 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 8.9 KB | 0 |
+| `android/app/src/main/res/mipmap-hdpi/ic_launcher_round.png` | Android 圆形启动器图标 72×72 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 8.6 KB | 0 |
+| `android/app/src/main/res/mipmap-xhdpi/ic_launcher.png` | Android 启动器图标 96×96 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 14.0 KB | 0 |
+| `android/app/src/main/res/mipmap-xhdpi/ic_launcher_round.png` | Android 圆形启动器图标 96×96 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 13.5 KB | 0 |
+| `android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png` | Android 启动器图标 144×144 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 26.4 KB | 0 |
+| `android/app/src/main/res/mipmap-xxhdpi/ic_launcher_round.png` | Android 圆形启动器图标 144×144 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 24.9 KB | 0 |
+| `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png` | Android 启动器图标 192×192 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 41.3 KB | 0 |
+| `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.png` | Android 圆形启动器图标 192×192 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 38.7 KB | 0 |
+| `android/app/src/main/res/mipmap-mdpi/ic_launcher_foreground.png` | Android 自适应图标前景 108×108（Logo 居中留安全区） | logo | `1e72e404-f0fd-4ea5-acda-1762755c8b95` | `1e72e404-f0fd-4ea5-acda-1762755c8b95_1.jpg` | 10.4 KB | 0 |
+| `android/app/src/main/res/mipmap-hdpi/ic_launcher_foreground.png` | Android 自适应图标前景 162×162（Logo 居中留安全区） | logo | `1e72e404-f0fd-4ea5-acda-1762755c8b95` | `1e72e404-f0fd-4ea5-acda-1762755c8b95_1.jpg` | 20.9 KB | 0 |
+| `android/app/src/main/res/mipmap-xhdpi/ic_launcher_foreground.png` | Android 自适应图标前景 216×216（Logo 居中留安全区） | logo | `1e72e404-f0fd-4ea5-acda-1762755c8b95` | `1e72e404-f0fd-4ea5-acda-1762755c8b95_1.jpg` | 35.2 KB | 0 |
+| `android/app/src/main/res/mipmap-xxhdpi/ic_launcher_foreground.png` | Android 自适应图标前景 324×324（Logo 居中留安全区） | logo | `1e72e404-f0fd-4ea5-acda-1762755c8b95` | `1e72e404-f0fd-4ea5-acda-1762755c8b95_1.jpg` | 70.3 KB | 0 |
+| `android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_foreground.png` | Android 自适应图标前景 432×432（Logo 居中留安全区） | logo | `1e72e404-f0fd-4ea5-acda-1762755c8b95` | `1e72e404-f0fd-4ea5-acda-1762755c8b95_1.jpg` | 118.1 KB | 0 |
+| `android/app/src/main/res/values/ic_launcher_background.xml` | Android 自适应图标背景色（取自图标的深靛底色，色值常量） | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 0.1 KB | 0 |
+| `android/app/src/main/res/drawable/splash.jpg` | Android 启动图 480×320 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 16.0 KB | 0 |
+| `android/app/src/main/res/drawable-port-mdpi/splash.jpg` | Android 启动图 320×480 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 11.6 KB | 0 |
+| `android/app/src/main/res/drawable-port-hdpi/splash.jpg` | Android 启动图 480×800 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 25.6 KB | 0 |
+| `android/app/src/main/res/drawable-port-xhdpi/splash.jpg` | Android 启动图 720×1280 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 46.3 KB | 0 |
+| `android/app/src/main/res/drawable-port-xxhdpi/splash.jpg` | Android 启动图 960×1600 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 69.6 KB | 0 |
+| `android/app/src/main/res/drawable-port-xxxhdpi/splash.jpg` | Android 启动图 1280×1920 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 102.5 KB | 0 |
+| `android/app/src/main/res/drawable-land-mdpi/splash.jpg` | Android 启动图 480×320 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 16.0 KB | 0 |
+| `android/app/src/main/res/drawable-land-hdpi/splash.jpg` | Android 启动图 800×480 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 28.9 KB | 0 |
+| `android/app/src/main/res/drawable-land-xhdpi/splash.jpg` | Android 启动图 1280×720 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 52.1 KB | 0 |
+| `android/app/src/main/res/drawable-land-xxhdpi/splash.jpg` | Android 启动图 1600×960 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 76.3 KB | 0 |
+| `android/app/src/main/res/drawable-land-xxxhdpi/splash.jpg` | Android 启动图 1920×1280 | splash | `d6537fc4-b67c-42a1-a937-777c1c20f3b0` | `d6537fc4-b67c-42a1-a937-777c1c20f3b0_1.jpg` | 110.5 KB | 0 |
+| `public/favicon.png` | 网站 favicon 64×64 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 7.3 KB | 0 |
+
+派生文件不再消耗 credits（均为已采用原图的缩放 / 裁切 / 转码）。
+
 ## 提示词
 
 ### logo
@@ -145,11 +181,6 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 - 模型：NARWHAL，media id：`a499d1f9-6ad6-490b-a73f-e682e4aeecbd`，生成日期：2026-12-24，credits 消耗：0
 - prompt：Ornate playing card back design, perfectly symmetrical, deep indigo field with a thin brass gold double border, a central brass eight-pointed star seal, small ivory stars scattered in a regular pattern, no face, no text. Original digital illustration for an astrology-themed poker roguelite card game, clean flat-shaded painterly style, no letters, no watermark.
 
-### card-face
-
-- 模型：NARWHAL，media id：`f62747d5-2fc8-4d4d-b0b3-86444613552d`，生成日期：2026-12-24，credits 消耗：0
-- prompt：Playing card face background texture only, warm ivory parchment with a very faint star-chart pattern and a thin brass gold inner border near the edges, perfectly centered portrait card shape filling the frame, no symbols, no pips, no letters, no numbers, no characters, clean and mostly light so dark text stays readable. Original digital illustration, subtle flat style.
-
 ### table-bg
 
 - 模型：NARWHAL，media id：`694e18cf-90b3-460a-9951-ba25dfdc804d`，生成日期：2026-12-24，credits 消耗：0
@@ -159,6 +190,11 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 
 - 模型：NARWHAL，media id：`b62b8f7d-ba30-4ec6-afcd-c688c40fc112`，生成日期：2026-12-24，credits 消耗：0
 - prompt：Mobile app icon art: a brass gold five-pointed star overlapping a warm ivory five-pointed star, centered on a deep indigo rounded square with a thin brass ring, bold simple shapes, high contrast, fills the frame edge to edge, no text. Original digital illustration, clean flat style.
+
+### splash
+
+- 模型：NARWHAL，media id：`d6537fc4-b67c-42a1-a937-777c1c20f3b0`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Vertical phone splash screen art: a brass gold star seal with a thin dotted orbit ring centered in the upper middle of a deep indigo starfield, lots of empty dark space at the bottom, tiny ivory stars, no text, no characters. Original digital illustration, clean flat style, low contrast background.
 
 ### stardust
 
@@ -380,16 +416,21 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 - 模型：NARWHAL，media id：`66982496-3660-457b-9d64-719ef5897027`，生成日期：2026-12-24，credits 消耗：0
 - prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a giant colossus made of violet amethyst crystal, towering and faceless, deep indigo and black.
 
-### scarlet-core
-
-- 模型：NARWHAL，media id：`22dc849c-3170-4b60-a894-d5ef4bf9e59e`，生成日期：2026-12-24，credits 消耗：0
-- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a crimson heart-shaped core of molten light, cracked and pulsing, deep indigo and black.
-
 ### blue-chime
 
 - 模型：NARWHAL，media id：`715a6b13-5d3c-4b27-b9fe-8cfaad357c44`，生成日期：2026-12-24，credits 消耗：0
 - prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: an azure blue bell with a brass gold rim, glowing, deep indigo and black.
 
+### card-face
+
+- 模型：NARWHAL，media id：`f62747d5-2fc8-4d4d-b0b3-86444613552d`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Playing card face background texture only, warm ivory parchment with a very faint star-chart pattern and a thin brass gold inner border near the edges, perfectly centered portrait card shape filling the frame, no symbols, no pips, no letters, no numbers, no characters, clean and mostly light so dark text stays readable. Original digital illustration, subtle flat style.
+
+### scarlet-core
+
+- 模型：NARWHAL，media id：`22dc849c-3170-4b60-a894-d5ef4bf9e59e`，生成日期：2026-12-24，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a crimson heart-shaped core of molten light, cracked and pulsing, deep indigo and black.
+
 ## 派生
 
-`scripts/derive-art.mjs --mapping <mapping.json> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。
+`node scripts/derive-art.mjs --mapping <mapping.json> --src-root <原图目录> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。

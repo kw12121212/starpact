@@ -32,6 +32,11 @@ export function rankLabel(rank: Rank): string {
   }
 }
 
+/** 中文牌名：花色 + 点数，如「黑桃6」（界面与计分明细用） */
+export function cardName(card: Card): string {
+  return `${SUIT_NAME[card.suit]}${rankLabel(card.rank)}`;
+}
+
 export function labelRank(label: string): Rank | null {
   if (label === 'J') return JACK;
   if (label === 'Q') return QUEEN;

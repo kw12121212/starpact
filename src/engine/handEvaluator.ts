@@ -2,10 +2,10 @@ import type { Card, HandTypeId } from './types';
 import { ACE } from './cards';
 
 export interface EvalOptions {
-  /** 四指：顺子与同花可由 4 张牌组成 */
-  fourFingers: boolean;
-  /** 捷径：顺子允许跳过 1 个点数（相邻差可为 2） */
-  shortcut: boolean;
+  /** 四芒：顺子与同花可由 4 张牌组成 */
+  fourfold: boolean;
+  /** 曲径：顺子允许跳过 1 个点数（相邻差可为 2） */
+  byway: boolean;
 }
 
 export interface HandEval {
@@ -14,7 +14,7 @@ export interface HandEval {
   scoringCardIds: string[];
 }
 
-export const NO_EVAL_OPTIONS: EvalOptions = { fourFingers: false, shortcut: false };
+export const NO_EVAL_OPTIONS: EvalOptions = { fourfold: false, byway: false };
 
 export function rankCounts(cards: readonly Card[]): Map<number, number> {
   const counts = new Map<number, number>();
@@ -65,14 +65,14 @@ function uniqueSorted(cards: readonly Card[]): number[] {
 
 /**
  * 找出构成顺子的牌；返回 null 表示不是顺子。
- * 全部牌成顺则全算；四指下 5 张里有 1 张多余时，去掉它后剩余 4 张成顺也算。
+ * 全部牌成顺则全算；四芒下 5 张里有 1 张多余时，去掉它后剩余 4 张成顺也算。
  */
 function findStraight(cards: readonly Card[], opts: EvalOptions): Card[] | null {
-  const minLen = opts.fourFingers ? 4 : 5;
-  const maxGap = opts.shortcut ? 2 : 1;
+  const minLen = opts.fourfold ? 4 : 5;
+  const maxGap = opts.byway ? 2 : 1;
   if (cards.length < minLen) return null;
   if (formsRun(uniqueSorted(cards), maxGap)) return [...cards];
-  if (opts.fourFingers && cards.length === 5) {
+  if (opts.fourfold && cards.length === 5) {
     for (let drop = 0; drop < cards.length; drop++) {
       const rest = cards.filter((_, i) => i !== drop);
       if (formsRun(uniqueSorted(rest), maxGap)) return rest;
@@ -83,7 +83,7 @@ function findStraight(cards: readonly Card[], opts: EvalOptions): Card[] | null 
 
 /** 找出构成同花的牌；返回 null 表示不是同花 */
 function findFlush(cards: readonly Card[], opts: EvalOptions): Card[] | null {
-  const minLen = opts.fourFingers ? 4 : 5;
+  const minLen = opts.fourfold ? 4 : 5;
   if (cards.length < minLen) return null;
   const bySuit = new Map<string, Card[]>();
   for (const c of cards) {

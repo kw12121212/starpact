@@ -215,7 +215,10 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
         setState({ notice: `导入失败：${result.reason}` });
         return false;
       }
-      setState({ run: result.value, screen: 'game', hasSave: true, notice: '存档码导入成功', pendingNewGame: null });
+      // 导入的是已结束的对局：只展示终局，不留活动存档（否则「再来一局」会被覆盖确认卡住）
+      const over = isRunOver(result.value);
+      if (over) storage.clear();
+      setState({ run: result.value, screen: 'game', hasSave: !over, notice: '存档码导入成功', pendingNewGame: null });
       return true;
     },
 

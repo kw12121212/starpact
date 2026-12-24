@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { RunState } from '../../src/engine/types';
 import { createActions } from '../../src/state/actions';
 import { createStore, type Store } from '../../src/state/store';
 import { BACKUP_KEY, createStorage, SAVE_KEY, type StorageLike } from '../../src/platform/storage';
-import { parseSave } from '../../src/engine/save';
+import { parseSave, toEnvelope } from '../../src/engine/save';
+import { encodeSaveCode } from '../../src/platform/saveCode';
 import { targetScore } from '../../src/engine/bosses';
 import { ids } from './helpers';
 import { HAND, withHand, withJokers } from './runHelpers';
@@ -170,6 +172,20 @@ describe('导出与导入', () => {
 });
 
 describe('终局清理', () => {
+  it('导入已结束的对局：只展示终局，不留活动存档，再来一局不需覆盖确认', () => {
+    const { mem, store, actions } = setup();
+    actions.requestNewGame('ENDED');
+    const ended: RunState = { ...run(store), phase: 'defeat' };
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(ended)))).toBe(true);
+    expect(run(store).phase).toBe('defeat');
+    expect(store.getState().hasSave).toBe(false);
+    expect(mem.map.get(SAVE_KEY)).toBeUndefined();
+    actions.requestNewGame('FRESH');
+    expect(store.getState().pendingNewGame).toBeNull();
+    expect(store.getState().screen).toBe('game');
+    expect(run(store).seed).toBe('FRESH');
+  });
+
   it('胜利或失败后清理活动存档，返回标题不显示继续', () => {
     const { mem, store, actions } = setup();
     actions.requestNewGame('LOSE');
