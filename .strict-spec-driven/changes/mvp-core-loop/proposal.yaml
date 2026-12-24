@@ -1,0 +1,33 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: mvp-core-loop
+  status: proposed
+summary:
+  what:
+    - Web 响应式界面（桌面与手机浏览器均可玩、触屏可操作）；Electron 桌面端（Linux 可运行包）；Capacitor 包装的 Android APK（debug 签名可安装）；三端共用同一份 localStorage 版本化自动存档与 JSON 存档码（前缀 STARPACT1:）导出/导入，刷新或重开可续玩。
+    - 配套工程与证据：Vitest 单元/覆盖率门（引擎、内容、状态）、Playwright 桌面与手机视口端到端、Electron 冒烟、Android 构建校验、README/AGENTS.md/许可；公开 GitHub 仓库 dev 分支开发，全部美术、名称、文案原创且不提交密钥、token、本机绝对路径或个人数据。
+    - 在空仓库上从零搭建 Starpact（星契牌局，工作名）MVP：完整可玩的单局循环——种子化 52 张标准扑克牌、起手 8 张、出牌/弃牌、12 种牌型判定、筹码×倍率计分、30 张原创契符（牌型肉鸽增益卡，17 普通 / 9 少见 / 4 稀有）、16 个 Boss 星蚀（11 常规 + 5 终局）、底注 1–8 的三档盲注、商店买卖与重摇、回合结算经济（盲注奖励、未用出牌、利息）以及胜负终局。
+  why:
+    - 先把核心循环、计分流水线、内容数据表、版本化存档与三端打包契约固化，后续加入消耗牌、卡包、卡牌强化、更多契符与 Boss 时无需重写引擎、存档或打包骨架。
+    - 老板要一个尽量接近原版手感与数值的牌型肉鸽卡牌构筑游戏，桌面和手机都要能玩、有本地存档、公开仓库管理，并要求先交付可玩通的 MVP，再迭代内容；目前已拍板 Electron 桌面端 + Android APK、不使用 Game-Anything。
+scope:
+  in:
+    - 核心规则引擎（纯 TypeScript，无 DOM 依赖）：牌组与洗牌、手牌/弃牌堆与重洗、牌型识别（12 种）、计分流水线与契符效果钩子、16 个 Boss 星蚀效果、盲注与底注推进、商店（购买/出售/重摇）、经济结算、统计、可序列化种子 PRNG 与版本化存档结构。
+    - MVP 内容表：牌型基础筹码/倍率与升级表结构（本版等级固定 1）、30 张原创契符的数值/稀有度/售价/效果、16 个 Boss 星蚀效果与出现底注门槛、底注 1–8 分数门槛表、盲注奖励与利息/重摇数值；全部名称、描述、卡面与视觉原创。
+    - 响应式 Web UI 与交互：标题/继续/新游戏（可填种子）、选盲、对局（选牌/出牌/弃牌/契符详情与出售/排序）、结算、商店、失败/胜利终局；390×844 手机与 1280×800 桌面布局，触控目标不小于 44×44，无横向页面溢出。
+    - 本地存档与续玩：状态变更即自动保存（主存档 + 备份槽，版本化 schema），刷新/重开后继续；损坏存档回退备份并提示；存档码 Base64 JSON 导出/导入；新游戏覆盖前确认；对局结束后清理活动存档。
+    - 三端打包与运行：npm 脚本化 Web 构建；Electron 主进程（contextIsolation、无 nodeIntegration、禁用远程内容）与 electron-builder Linux 可运行产物（AppImage，备选解包目录）；Capacitor Android 工程、应用图标/名称、debug 签名 APK 可安装；README 写清各端构建/运行命令与依赖（JDK 21、Android SDK、Linux 桌面库）。
+    - 验证与文档：Vitest 单元测试与 line ≥ 80% 覆盖率门（src/engine、src/content、src/state）；Playwright 桌面与手机视口端到端（核心循环、重载续玩、触屏操作）；Electron 冒烟（启动、进入对局、重启续存档）；Android assembleDebug 构建与 APK 元数据校验；README、AGENTS.md、机制还原清单、原创边界说明。
+  out:
+    - 消耗牌（塔罗/星球/幻灵）、卡包、优惠券、标签与跳过盲注、卡牌强化/版本/蜡封、牌组与难度（Stakes）、挑战、无尽模式、图鉴与解锁、音频/音乐、多语言与设置界面。
+    - 其余 120 张对标原版的契符、其余 12 个常规 Boss 星蚀：列入后续清单，本轮不实现。
+    - 正式发布签名与分发：release keystore 由老板提供后方可签名正式 APK；Windows/macOS 安装包本机不构建不验证（只写清命令与条件）；应用商店上架、联网/云同步/账号、内购、广告。
+    - 历史存档迁移、旧版本兼容：本变更产出首版存档 schema，不做既往版本迁移。
+unchanged_behavior:
+  - 团队协作边界：本变更只由架构师（方案、验收、自审）与游戏匠（实现）完成，不引入程序员、铁匠、副脑、运维；因副脑禁用，方案与实现复核由架构师自审并注明「自审、无独立复核」。
+  - 工具链边界：不使用 Game-Anything 的模板、CLI、ga.json 或验收门禁；技术栈从零自建。
+  - 原创与公开仓库边界：玩法机制可对标类型通用规则，但名称、商标、美术、卡面、音乐、文案全部原创；不使用任何原版素材；仓库公开且不含密钥、token、本机绝对路径、个人数据；MIT 许可保持，构建产物与签名密钥不入库。
+  - 既有仓库脚手架（README、LICENSE、.gitignore、.strict-spec-driven 配置）保留，只做增量更新，不做破坏性重写。

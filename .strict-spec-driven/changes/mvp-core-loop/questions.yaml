@@ -1,0 +1,71 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: mvp-core-loop
+open:
+  - id: boss-game-name-theme
+    question: 游戏名和题材方向用哪一套？
+    context: 需要老板拍板，影响卡面、契符/星蚀命名、图标与仓库名（建议列出）。建议 A：《星契牌局 / Starpact》——占星与契约符卡题材，深靛星空 + 黄铜金，契符=星契，Boss=星蚀；仓库已按工作名 starpact 建立，改名成本低。候选 B：《月相牌局 / Moonphase》——月亮与潮汐题材；候选 C：老板另定。若本轮不单独拍板，先用 A 作为工作名交付 MVP，后续改名只动内容表与图标。
+    status: open
+    kind: requirement
+  - id: boss-save-export
+    question: 存档除了本地自动保存，要不要加导出、导入？做到什么形态？
+    context: '老板最初问存档要不要导出/导入。建议：MVP 做零原生依赖的存档码（STARPACT1: + Base64 JSON，复制/粘贴，Web/Electron/Android 三端通用），本地自动保存之外提供备份与恢复；系统文件选择/分享式的文件导入导出放 P1。也可以选择不做导出导入，或要求 MVP 就做文件级导入导出。'
+    status: open
+    kind: requirement
+  - id: android-device-smoke
+    question: 是否允许在本机已连接的 Android 设备上安装 debug APK，做一次启动与本地存档续玩的冒烟验证？
+    context: Android 的「可安装、能启动、重开能继续本地存档」最好用真机证明。建议：允许用当前已连接的 Android 设备（系统版本满足 minSdk 26）安装一次 debug 签名 APK，只做启动、开一局、杀进程重开继续的冒烟，验证后立即卸载或保留由老板决定；不读取设备里的其它数据。若不允许，则 Android 验收只有 APK 构建与元数据校验，真机行为记为未验证。
+    status: open
+    kind: technical
+resolved:
+  - id: requirement-problem
+    question: 这次开发要解决的问题是什么？
+    context: 需求方要一个尽量接近原版手感、能在桌面和手机上游玩的牌型肉鸽卡牌构筑游戏，并要公开仓库管理、本地存档。
+    answer: 需求方原话要点：开发一个类似原版的牌型肉鸽游戏，适用于各桌面和手机平台，创建公共仓库管理，有本地存档，只交给架构师和游戏匠；玩法尽量接近原版游戏。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: 做到什么程度算这轮完成？
+    context: 决定本轮 MVP 的验收范围与后续清单；需求方已明确先做核心循环再扩内容。
+    answer: 先做一个可玩的肉鸽卡牌构筑游戏 MVP：牌组/手牌/出牌计分（扑克牌型 × 筹码 × 倍率）、契符（原版对应位的增益牌）构筑、盲注/底注推进、商店购买、回合结算能玩通；桌面和手机都能玩（Web 核心 + Electron 桌面端 + Android APK），三端有本地存档，公开 GitHub 仓库管理；玩法机制、牌型公式、盲注/底注、商店、契符机制与稀有度、消耗牌、卡包、Boss 盲注按原版手感与数值逻辑，先做核心循环 MVP，把其余原版机制列成后续清单；今天交出仓库和方案，MVP 目标 3 天内能玩。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: 玩家在什么情况下开始使用它？
+    context: 决定入口、存档续玩与三端验收场景。
+    answer: 玩家在桌面（Electron 或桌面浏览器）或手机（Android APK 或手机浏览器）打开游戏，开始新一局或重开后继续上次本地存档；开发者在公开 GitHub 仓库查看、构建与管理。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: 哪些明确不做或不能做？
+    context: 红线与范围边界；需求方已多次明确。
+    answer: 不使用 Game-Anything 的模板、CLI、验收或任何代码；不得使用原版名称、商标、原版美术、卡面、音乐、文案，做原创命名和原创视觉；只交给架构师和游戏匠，不叫其他人评审或实现；不碰其他仓库、不动 dsh 本体；公开仓库不得含密钥、token、本机绝对路径、个人数据；首期先做核心循环 MVP，消耗牌、卡包、优惠券、标签、牌组/难度、挑战、无尽模式、正式签名发布与 Windows/macOS 安装包留给后续。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: 「尽量接近原版」与「只交给架构师和游戏匠」怎么落实？
+    context: 决定规则还原深度与协作流程；需求方已补充口径。
+    answer: 玩法机制可以借鉴但不得使用原版名称、商标、原版美术、卡面、音乐、文案；规则、牌型与计分公式、盲注/底注推进、商店、契符（增益牌）机制与稀有度、消耗牌、卡包、Boss 盲注等都按原版的手感和数值逻辑来做；先做核心循环 MVP，其余列清单后续做。全程只用架构师和游戏匠；副脑被禁用期间由架构师自审并注明「自审、无独立复核」。平台为 Web 核心 + Electron 桌面端 + Android APK，本地存档三端可用。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: platform-delivery
+    question: 桌面端和 Android 的交付形态是什么？
+    context: 需求方先问纯响应式 Web 还是同时 Electron/Android 安装包，随后拍板 Electron + APK。
+    answer: 老板拍板平台形态：要 Electron 桌面端和 Android APK（Web 核心 + Electron 打包桌面 + Capacitor/WebView 打包 APK）；桌面至少出 Linux 可运行包（若有 Windows/macOS 打包条件也写清），Android 出可安装 APK（签名/未签名说明清楚）；本地存档在 Web/Electron/APK 三端都要可用。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: no-game-anything
+    question: Game-Anything 还能不能用？
+    context: 最初方案方向未定；老板后拍板不用。
+    answer: 老板拍板：这个项目不使用 Game-Anything。不要用 ga 的模板、CLI、验收或任何 Game-Anything 代码/流程；技术栈和项目结构自己从零定，Electron 桌面和 Android APK 仍要做，本地存档三端可用；方案里不要引用 ga 作为工具或验收门禁。
+    status: resolved
+    kind: requirement
+    answered_by: human

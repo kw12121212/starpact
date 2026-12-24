@@ -1,0 +1,120 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+spec:
+  title: Starpact 平台打包与存档
+  path: .strict-spec-driven/specs/platform-and-save.yaml
+operations:
+  ADDED:
+    autosave-and-resume:
+      strength: MUST
+      statement: 游戏 MUST 在 Web、Electron 与 Android 三端使用同一份本地自动存档格式，并在每次状态变更后保存当前对局（含阶段、底注、盲注与 Boss、手牌、抽牌堆、弃牌堆、契符顺序与状态、星币、商店、随机数状态与统计）；刷新页面、关闭应用或重开 MUST 能从标题页「继续」精确恢复同一状态；胜利或失败后 MUST 清理活动存档；开始新局 MUST 经确认后覆盖活动存档。
+      scenarios:
+        web-reload-resume:
+          - GIVEN: 浏览器中对局进行到一半，已有出牌与弃牌记录
+          - WHEN: 刷新页面并点击继续
+          - THEN: 阶段、累计分数、手牌、抽牌堆、弃牌次数、契符、星币与种子与刷新前完全一致
+        shop-reload-resume:
+          - GIVEN: 处于商店阶段
+          - WHEN: 刷新页面并点击继续
+          - THEN: 同一货架、星币、下一次重摇价格与契符列表恢复
+        electron-restart-resume:
+          - GIVEN: Electron 应用中开始对局并完成至少一次出牌
+          - WHEN: 退出应用、重新启动并点击继续
+          - THEN: 恢复同一对局状态
+        android-restart-resume:
+          - GIVEN: 在经老板允许且可用的 Android 设备上安装 debug APK 并开始对局
+          - WHEN: 杀掉应用、重新启动并点击继续
+          - THEN: 恢复同一对局状态
+        end-clears-save:
+          - GIVEN: 对局胜利或失败
+          - WHEN: 返回标题页
+          - THEN: 标题页不显示「继续」
+    save-recovery:
+      strength: MUST
+      statement: 主存档无法解析、版本不支持或结构校验失败时，游戏 MUST 回退到最近一次有效备份并提示玩家；主存档与备份均无效时 MUST 不加载损坏对局、不静默清空存档文件，并提示存档损坏，直到玩家开始新局或导入有效存档。
+      scenarios:
+        fallback-to-backup:
+          - GIVEN: 主存档被写入非法内容，备份为上一次保存的有效存档
+          - WHEN: 打开标题页
+          - THEN: 从备份恢复并显示已回退到备份的提示
+        both-corrupt:
+          - GIVEN: 主存档与备份均为非法内容
+          - WHEN: 打开标题页
+          - THEN: 不进入对局、不显示继续、提示存档损坏，且不静默清空损坏的存档内容
+    save-code-format-and-ui:
+      strength: MUST
+      statement: '游戏 MUST 支持存档码导出与导入：存档码 MUST 为前缀 STARPACT1: 加 UTF-8 JSON 信封的 Base64；信封 MUST 含 schema 标识、version 为 1 与完整 run；导出界面 MUST 显示可选文本并支持复制；导入界面 MUST 支持粘贴文本并确认；导入 MUST 校验前缀、Base64、schema/version、字段结构与合法 id，非法时 MUST 报错且不改变当前存档，合法时 MUST 覆盖主存档并恢复到信封中的阶段与状态。'
+      scenarios:
+        save-code-roundtrip:
+          - GIVEN: 商店阶段的有效对局
+          - WHEN: 导出存档码，清空本地存档后导入该存档码
+          - THEN: 恢复到完全相同的阶段、星币、货架与契符状态
+        invalid-save-code-rejected:
+          - GIVEN: 当前存在有效存档
+          - WHEN: 分别导入空文本、错误前缀、非法 Base64、未知 version、缺字段或含非法契符 id 的存档码
+          - THEN: 均显示错误且当前存档保持不变
+        save-code-ui-copy-paste:
+          - GIVEN: 打开导出或导入对话框
+          - WHEN: 点击复制或粘贴并确认
+          - THEN: 导出文本可被选中复制；导入文本为空时确认被禁用或提示，填入合法码后可导入
+    web-build-and-verify:
+      strength: MUST
+      statement: 仓库 MUST 通过 npm run build 产出可静态部署的 Web 生产构建；构建后的应用 MUST 能在无外部网络资源的情况下完整可玩并具备本地存档；npm run verify MUST 依次完成类型检查、覆盖率不低于 80% 的单元测试（统计范围 src/engine、src/content、src/state）、Web 端到端测试与 Electron 冒烟测试，任一项失败或覆盖率不足时 MUST 以非零退出码失败。
+      scenarios:
+        build-and-serve:
+          - GIVEN: 干净安装依赖后的仓库
+          - WHEN: 运行 npm run build 并用预览服务器打开构建产物
+          - THEN: 退出码 0，可在浏览器进入标题页并完成核心操作
+        verify-gate:
+          - GIVEN: 仓库依赖已安装
+          - WHEN: 运行 npm run verify
+          - THEN: 退出码 0；把覆盖率阈值降到不满足或让任一测试失败时，命令必须退出非零
+    electron-desktop-delivery:
+      strength: MUST
+      statement: 仓库 MUST 能构建 Electron Linux 桌面产物（AppImage 与解包目录，npm run electron:build）并可离线启动完整游玩；应用窗口 MUST 启用上下文隔离与沙箱、关闭 Node 集成，且不得打开外部导航或加载远程内容；应用重启后 MUST 能继续同一本地存档；README MUST 说明 Linux 运行依赖以及 Windows/macOS 的构建条件与命令（本机只验证 Linux 产物）。
+      scenarios:
+        electron-build-artifacts:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: 退出码 0，release 目录下存在 Linux AppImage 与解包目录产物
+        electron-launch-and-play:
+          - GIVEN: 已构建的 Electron 应用
+          - WHEN: 在 Linux 图形会话（无显示时用 xvfb）启动应用
+          - THEN: 窗口显示标题页，可新开局、选盲、出牌并正常退出
+    android-apk-delivery:
+      strength: MUST
+      statement: 仓库 MUST 能通过 npm run android:build 构建 Android debug 签名 APK，包名与仓库 Capacitor 配置一致（appId io.github.kw12121212.starpact）、应用显示名 Starpact、minSdk 26、targetSdk 37，使用调试签名可安装；Android 工程 MUST 使用原创应用图标与启动图；README MUST 说明 JDK 21、Android SDK（含 Linux build-tools 与 platform 37）要求、构建命令与正式签名需另行提供密钥；npm run verify:android MUST 校验 APK 存在且元数据正确，任意校验失败时 MUST 退出非零。
+      scenarios:
+        apk-builds:
+          - GIVEN: 已安装 Android 构建依赖的仓库与环境
+          - WHEN: 运行 npm run android:build
+          - THEN: 退出码 0，生成 android/app/build/outputs/apk/debug/app-debug.apk
+        apk-metadata:
+          - GIVEN: 已生成 debug APK
+          - WHEN: 运行 npm run verify:android
+          - THEN: 校验包名 io.github.kw12121212.starpact、应用标签 Starpact、minSdk 26、targetSdk 37 与 debuggable 标志全部通过
+        apk-build-failure-is-visible:
+          - GIVEN: APK 缺失或元数据不匹配
+          - WHEN: 运行 npm run verify:android
+          - THEN: 退出码非零并指出具体失败项
+    public-repository-discipline:
+      strength: MUST
+      statement: 项目 MUST 托管在公开 GitHub 仓库的 dev 分支，源码以 MIT 许可证发布；README MUST 包含项目说明、平台与原创声明、Web/Electron/Android 构建与运行命令、存档位置与格式/存档码说明、测试命令与已知限制；仓库 MUST 不包含密钥、token、个人数据、本机绝对路径、第三方受版权保护素材、构建产物（dist、release、APK、node_modules）或签名密钥；提交 MUST 只暂存本变更涉及的文件，不使用全量添加。
+      scenarios:
+        public-visibility:
+          - GIVEN: GitHub 仓库 kw12121212/starpact
+          - WHEN: 检查仓库可见性与分支
+          - THEN: 仓库为 public，存在可访问的 dev 分支，含 README 与 LICENSE
+        hygiene-scan:
+          - GIVEN: 仓库全部已跟踪文件
+          - WHEN: 扫描密钥/token 模式、本机绝对路径、构建产物目录与签名文件
+          - THEN: 无任何命中；无第三方素材链接
+        readme-completeness:
+          - GIVEN: README.md
+          - WHEN: 核对必需内容
+          - THEN: 包含平台与原创声明、Web/Electron/Android 构建与运行命令及依赖前提、存档位置与存档码说明、测试命令与已知限制（含未验证项）
+  MODIFIED: {}
+  REMOVED: {}

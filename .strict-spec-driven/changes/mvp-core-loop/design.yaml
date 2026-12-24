@@ -1,0 +1,93 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: mvp-core-loop
+approach:
+  - 总体技术栈：从零自建单包 npm 工程（package-lock.json 锁定，Node 24 开发），TypeScript + Vite + React 19 的响应式 Web 应用是唯一核心，Electron 与 Capacitor 只作为同一份 dist 产物的容器。引擎（src/engine）与内容表（src/content）为纯 TypeScript、零 DOM 依赖；状态操作（src/state）也是纯 TypeScript；React 只做表现层。Gradle 使用 JDK 21，Android SDK 通过环境变量 ANDROID_HOME 定位；不使用任何外部游戏框架或 Game-Anything。Vite 配置 base 为相对路径（./），使同一 build 产物既能被 Web 服务器提供，也能被 Electron loadFile 与 Capacitor 加载。
+  - '模块划分与文件布局：src/engine 含 types.ts、rng.ts、cards.ts、handEvaluator.ts、scoring.ts、jokers.ts（效果钩子执行）、bosses.ts、shop.ts、economy.ts、run.ts（状态机与命令）、save.ts、stats.ts；src/content 含 constants.ts、hands.ts、jokers.ts、bosses.ts、antes.ts（内容与数值表，名称与文案也在此集中，便于改名）；src/state 含 store.ts、actions.ts（把引擎命令接到 React 与持久化）；src/platform 含 storage.ts（localStorage 适配、主/备份槽）、saveCode.ts（STARPACT1: Base64 编解码与校验）、seed.ts（新局种子生成，位于引擎外）；src/ui 含 App.tsx、screens/（Title、BlindSelect、Round、CashOut、Shop、RunEnd）、components/（Card、Hand、JokerRow、JokerDetail、ScorePanel、BlindInfo、Modal、SaveCodeDialog 等）、art/（原创 SVG）、styles/；electron/ 含 main.cjs、preload.cjs；android/ 为 Capacitor 生成的 Android 工程（只提交源码与资源，排除构建产物、local.properties、keystore）；tests/unit、tests/e2e、tests/electron；根目录配置 package.json、tsconfig.json、vite.config.ts、vitest.config.ts、playwright.config.ts、index.html、.nvmrc；scripts/ 用于跨平台 Electron 冒烟与 Android 构建/校验的 Node 脚本。E2E 依赖稳定的 data-testid（如 new-run、seed-input、blind-start、card-<id>、play-hand、discard-cards、score-total、joker-<uid>、shop-buy-<slot>、reroll-shop、leave-shop、export-save、import-save 等）。'
+  - 确定性状态与命令：RunState 保存 seed、rngState、phase（blind-select | round | cashout | shop | victory | defeat）、ante、blindIndex（small | big | boss）、当前盲注、本底注 Boss、各 Boss 出场次数、星币、契符列表（带稳定 uid）、完整牌组与抽牌堆/手牌/弃牌堆、本底注已打出牌 id 集、本手牌型记录、已用弃牌数、剩余出牌/弃牌数、回合分数、商店状态、统计与 uid 计数器。所有对局随机（洗牌、抽牌、商店选品、Boss 选取、Boss 随机效果）只经存档内 rngState 的 PRNG（种子字符串哈希 → mulberry32 状态）；引擎禁止 Math.random、Date、crypto；新局种子由 UI 的 seed.ts 用 crypto 生成字符串后传入引擎，同一 seed + 同一操作序列必须完全可复现。所有状态变更走命令：newRun、selectBlind、playCards、discardCards、sellJoker、reorderJoker、buyJoker、rerollShop、leaveShop、claimCashout、continueRun、exportSave、importSave；每次变更完成后立即持久化。阶段流转：标题 →（新局/继续）→ 选盲 → 对局 → 结算 → 商店 → 下一盲注（小→大→Boss→下一底注；第 8 底注 Boss 后结算 → 胜利）；任一盲注出牌用尽未达标 → 失败；胜利/失败后清理活动存档。
+  - 计分流水线与效果钩子（MVP 固定顺序）：1) 出牌校验（1–5 张；青铃盲注必须包含强制选中牌）；读心盲注下若打出少于 5 张，该手被拒绝：不得分、不触发任何契符效果、不记入牌型记录、不触发钩影，但仍消耗 1 次出牌并把打出的牌置入弃牌堆、补牌。2) 牌型判定：按 12 种牌型从高到低（同花五条 > 同花葫芦 > 五条 > 同花顺 > 四条 > 葫芦 > 同花 > 顺子 > 三条 > 两对 > 一对 > 高牌），A 可作高牌（A-K-Q-J-10）或低牌（A-2-3-4-5）；四指与捷径只修改顺子/同花判定。同时计算参与计分的牌：高牌只计最高一张；一对计 2 张；两对计 4 张；三条计 3 张；四条计 4 张；两对/三条/四条/一对的踢脚不计分；顺子/同花/葫芦/同花顺/同花葫芦计 5 张；五条/同花五条计 5 张；溅射生效时改为打出的全部牌都计分。3) 取牌型等级 1 的基础筹码/倍率（内容表保留每级增量字段，本版等级恒为 1）；晶蚀盲注将基础筹码与基础倍率各自减半向上取整（Math.ceil），倍率最低为 1，只影响基础值。4) 计分牌阶段：按玩家打出的牌顺序从左到右逐张结算；每张牌的触发次数 = 1 + 重触发数（连章让第一张计分牌额外触发 2 次）；每次触发若该牌被禁用（Boss 花色/人头/旧痕/幽叶等）则加 0 筹码且不触发任何「计分牌触发」契符效果，否则加该牌点数筹码（2–10 面值、J/Q/K=10、A=11），并按契符当前顺序从左到右触发其计分牌效果（炽心/暮刃/鎏金/蔓杖/偶律/奇律/假面/笑颜）。5) 留牌阶段：手牌中未打出的牌从左到右，若牌被禁用跳过；王冠对每张留牌 K 触发一次 ×1.5 倍率（多个王冠各乘一次）；留牌重触发钩子预留给 P1。6) 独立契符阶段：按当前契符顺序从左到右，跳过被禁用的契符（绯心）；翻面契符（曜果）仍按其打乱后的顺序生效；执行加筹码、加倍率、×倍率与条件判断（含一对/三条、≤3 张、剩余弃牌为 0、每剩余弃牌 +30 筹码、手牌全为黑桃或梅花、四花色、同名牌型已打出过等）。契符顺序会改变结果（例如 +4 倍率在 ×2 之前或之后）。7) 手牌得分 = Math.floor(筹码 × 倍率)（MVP 的所有倍率都是整数或 1.5 的幂，二进制可精确表示；不加额外舍入）。8) 累计到回合分数，打出牌数减 1，记录本手牌型（供回响）；若达到盲注门槛 → 结算；否则若出牌用尽 → 失败；否则补牌至手牌上限，触发钩影（打出后补牌完成，再从手牌随机弃掉最多 2 张，不补牌；被钩影弃掉的牌进入弃牌堆），再满足青铃的强制选中不变式，最后为下一手选择绯心禁用契符（若手里 ≥2 张契符，不得与上一手相同）。抽牌堆为空时用 PRNG 洗回弃牌堆再抽；每轮开始把整副牌（按当前牌组）重新洗牌并抽至手牌上限。
+  - MVP 契符内容表（30 张，全部原创名称与文案；普通 17 / 少见 9 / 稀有 4；价格与售价：售价 = max(1, floor(成本/2))）。普通：① 星屑 spark $2：+4 倍率；② 砾石 gravel $3：+50 筹码；③ 双星 twinstar $4：若打出的牌型含一对，+8 倍率；④ 三辉 trinity $5：若含三条，+12 倍率；⑤ 棱镜 prism $4：若打出的牌 ≤3 张，+15 倍率；⑥ 余晖 lastlight $4：若本轮剩余弃牌为 0，+15 倍率；⑦ 蓄势 reserve $4：每剩余 1 次弃牌 +30 筹码；⑧ 溅射 splash $3：打出的所有牌都参与计分；⑨ 炽心 emberheart $5：每张计分红桃牌 +3 倍率；⑩ 暮刃 duskblade $5：每张计分黑桃牌 +3 倍率；⑪ 鎏金 gilded $5：每张计分方片牌 +3 倍率；⑫ 蔓杖 rootclub $5：每张计分梅花牌 +3 倍率；⑬ 偶律 even $4：每张计分偶数点数牌（2/4/6/8/10）+4 倍率；⑭ 奇律 odd $4：每张计分奇数点数牌（A/3/5/7/9）+31 筹码；⑮ 假面 mask $4：每张计分人头牌（J/Q/K）+30 筹码；⑯ 笑颜 smile $4：每张计分人头牌 +5 倍率；⑰ 聚宝 coffer $5：回合结束时获得 $4。少见：⑱ 回响 echo $7：若本回合此前已打出过同名牌型，×3 倍率；⑲ 夜帷 nightfold $7：若手牌中所有牌都是黑桃或梅花且至少 1 张，×3 倍率；⑳ 四指 fourfingers $5：顺子与同花可用 4 张牌组成；㉑ 捷径 shortcut $5：顺子允许跳过 1 个点数；㉒ 混沌 chaos $6：每家商店第 1 次重摇免费（且不使后续付费重摇涨价）；㉓ 积存 hoard $6：若本轮未使用过弃牌，回合结束时每剩余 1 次弃牌 +$2；㉔ 九霄 ninecloud $6：回合结束时牌组中每张点数 9 的牌 +$1；㉕ 花器 flowerpot $7：若打出的牌包含全部四种花色，×3 倍率；㉖ 行吟 troubadour $6：手牌上限 +2，每轮出牌次数 -1。稀有：㉗ 日冕 solar $8：若打出的牌型含一对，×2 倍率；㉘ 蚀 eclipse $8：若含三条，×3 倍率；㉙ 王冠 crown $8：留牌阶段每张手中 K 给 ×1.5 倍率；㉚ 连章 chad $8：第一张计分牌额外触发 2 次。手牌上限 = 8 + 契符修正 + Boss 修正（镣铐 -1），最低 1，最高不设人为上限；每轮出牌次数 = 4 + 契符修正（行吟 -1），银针盲注固定为 1（取 min），最低 1；每轮弃牌次数恒为 3（P1 才有修正）。「一对/三条/两对/四条」等条件按牌型判定结果（包含关系）判断，不要求恰好是该牌型。
+  - MVP Boss 星蚀内容表（16 个；普通 Boss 门槛倍率除注明外为 ×2、奖励 $5，终局奖励 $8）。底注 1 起可用 8 个：① 钩影：每打出一手牌并补牌后，从手牌随机弃掉最多 2 张（不补牌）；② 断焰：所有红桃牌被禁用；③ 黯金：所有方片牌被禁用；④ 枯藤：所有梅花牌被禁用；⑤ 黑棘：所有黑桃牌被禁用；⑥ 读心：必须打出恰好 5 张牌才计分，少于 5 张的出牌被拒绝（消耗出牌、0 分）；⑦ 镣铐：手牌上限 -1；⑧ 旧痕：本底注中此前打出过的牌（按牌 id，包括小盲/大盲/本盲注早先的手牌）在本盲注中被禁用。底注 2 起追加 3 个：⑨ 壁垒：门槛倍率 ×4；⑩ 银针：本轮只能出 1 次牌（门槛倍率 ×1）；⑪ 晶蚀：牌型基础筹码与基础倍率减半（向上取整，倍率最低 1；只影响基础值，门槛倍率 ×2）。底注 8 固定从 5 个终局 Boss 中选：⑫ 曜果：进入盲注时随机打乱契符顺序并全部翻面（不可见、不可排序，效果仍按打乱后顺序生效，售价显示 $?），击败后翻回；⑬ 幽叶：所有扑克牌被禁用，直到卖掉 1 张契符（无契符则整轮保持）；⑭ 紫晶巨像：门槛倍率 ×6；⑮ 绯心：每手牌开始时随机禁用 1 张契符直到该手结束（≥2 张契符时不得连续两手禁用同一张；弃牌不重选，出牌后才换；被禁用的契符若被卖掉则立即从剩余契符中重选）；⑯ 青铃：始终强制选中 1 张随机手牌（不可取消）；该牌离开手牌后从当前手牌重新随机选 1 张；选牌、弃牌、出牌都必须包含它。Boss 选取：每个底注开始时从「最早出现底注 ≤ 当前底注」的常规 Boss（第 8 底注改用 5 个终局 Boss）中，只取本局出场次数最少的那批，再在其中等概率随机选 1 个；被选中即出场次数 +1。禁用含义：计分牌被禁用时不计筹码、不触发计分牌契符；留牌被禁用时不触发留牌效果；禁用牌仍计入牌型判定；与具体牌无关的独立契符效果仍生效。被禁用契符不提供任何效果（含其条件与倍率），界面需明确标出禁用/翻面/被禁用牌。其余 12 个常规 Boss 与跳盲标签、Boss 重摇不在本轮。
+  - 商店、经济与流程（可观察细节以 delta spec 为准）：开局星币 $4；小盲注奖励 $3、大盲注 $4、普通 Boss $5、终局 Boss $8；未用出牌每次 +$1；利息 = min($5, floor(击破盲注前的持币 / 5))，在加入任何本轮收入之前计算；结算收入 = 利息 + 未用出牌 + 盲注奖励 + 回合末契符收入（聚宝 +$4、九霄按牌组 9 的数量 +$1/张、积存在本轮未弃牌时 +$2/剩余弃牌）；不产生负债（购买/重摇需星币足够）。每轮结算确认后进入商店（胜利时不进商店）：2 个契符货架，按稀有度权重 70/25/5（普通/少见/稀有）选稀有度后在该稀有度内等概率选具体契符，允许重复；重摇替换两个货架，首价 $5、同店每付费重摇一次 +$1、离店重置；混沌让每家店第 1 次重摇免费且不计入涨价；购买需星币足够且契符槽 <5，买下即入槽；出售价 = max(1, floor(成本/2))，可在商店、选盲与对局稳定阶段（非计分中）出售；离开商店后未买货架消失。契符可通过界面按钮左右调序（曜果盲注中锁定顺序），顺序影响计分。牌组：标准 52 张，每轮开始整副重洗；抽牌堆空时洗回弃牌堆；手牌 8（Boss/契符修正）、出牌 4（银针 1、行吟 -1）、弃牌 3。底注门槛：300/800/2000/5000/11000/20000/35000/50000（底注 1–8）；终局 Boss 倍率见上；无跳盲、无优惠券、无消耗牌、无卡包。
+  - '存档与续玩：localStorage 键 starpact:save:v1（主）与 starpact:save:v1:backup（备份）；信封 { schema: "starpact-save", version: 1, run: RunState }；每次状态变更先写备份（用当前有效主档）再写主档，保存为同步写入；读档时先校验主档 schema、版本、关键字段、卡牌/契符/盲注 id 合法性，不合法则回退备份并提示，仍不合法则无活动存档并提示「存档损坏」；不静默覆盖损坏存档，直到玩家开始新局或导入新存档。victory/defeat 阶段与点击「新游戏」后清理活动存档；每次命令完成、页面 visibilitychange/pagehide 时尝试保存。存档码：STARPACT1: + Base64(UTF-8(信封 JSON))；导出显示可选文本并可复制；导入先去首尾空白、校验前缀、Base64 与完整结构，失败则报错且不改变当前存档；成功后覆盖主档并载入到对应阶段。存档恢复必须精确还原手牌、抽牌堆、弃牌堆、契符顺序、当前盲注/Boss、商店与随机数状态。'
+  - UI 与原创视觉：标题页（继续/新游戏、种子输入、存档码导出/导入入口）→ 选盲（显示底注、盲注门槛、当前 Boss 与其效果、奖励）→ 对局（顶部状态：底注/盲注、分数/门槛、星币、剩余出牌/弃牌；中部桌面与 Boss 提示；契符栏；底部手牌与出牌/弃牌按钮；契符可查看详情、左右调序、在允许阶段出售；选牌以高亮+勾选标记+上浮表示，不能只靠颜色；计分后展示牌型、筹码、倍率、本次得分与总分，并保留每手贡献明细）→ 结算（利息/未用出牌/盲注奖励/契符收入明细与确认）→ 商店（2 货架、价格、重摇、离开；购买/出售）→ 胜利/失败（本局统计、种子、新游戏）。手机 390×844 竖屏无横向页面滚动：手牌可横向滑动或紧凑排列，主操作按钮固定在底部可达区域；桌面 1280×800 利用横向空间；所有可点控件 ≥44×44 CSS 像素，弹层可关闭，正文最小字号 ≥12px 且对比度清晰；不使用仅悬停才出现的信息。视觉方向（工作名星契）：深靛夜空底、黄铜金与星光米白为主色、四花色用原创配色与图形；全部牌面、牌背、契符图形、Boss 星蚀图形、Logo、favicon、Electron 图标与 Android 图标/启动图用原创 SVG/CSS 绘制（Android 生成 PNG），不得下载或引用任何第三方美术/图标/字体/音频；字体用系统字体栈（需在目标环境实测中文渲染；若确实缺中文字体，才可引入 OFL 许可字体并附许可文件）。界面文案简体中文，文案集中在内容/字符串模块。
+  - 三端构建与脚本：package.json 提供 dev、build（tsc --noEmit + vite build）、typecheck、test:unit（vitest run）、test:coverage（vitest run --coverage）、test:e2e（npm run build + playwright test）、test:electron（scripts/run-electron-smoke.mjs；Linux 无 DISPLAY 时用 xvfb-run 包 playwright）、electron:build（npm run build + electron-builder --linux AppImage dir）、android:sync（npm run build + cap sync android）、android:build（scripts/build-android.mjs，执行 Gradle assembleDebug）、verify:android（scripts/verify-android.mjs，检查 APK 存在并用 aapt2 校验包名/应用名/版本/可调试标志）、verify（typecheck + test:coverage + test:e2e + test:electron）。Electron：electron/main.cjs 创建 BrowserWindow，加载 dist/index.html，开启 contextIsolation 与 sandbox、关闭 nodeIntegration，禁止打开新窗口与导航到非本地地址；无远程资源；electron-builder 配置 appId io.github.kw12121212.starpact、productName Starpact、linux 目标 AppImage 与 dir、输出 release/；图标用原创构建资源。Capacitor：capacitor.config 用 appId io.github.kw12121212.starpact、appName Starpact、webDir dist；npx cap add android 生成并提交 android/ 源码；替换默认图标与启动图为原创资源；构建 debug 签名 APK（android/app/build/outputs/apk/debug/app-debug.apk），不使用本地绝对路径（local.properties、keystores、构建目录全部 gitignore）；JAVA_HOME 需 JDK 21、ANDROID_HOME 需 Android SDK。本机 WSL 的 Android SDK 位于 Windows 侧时，允许在证据命令中显式传 JAVA_HOME/ANDROID_HOME 并优先调用 Windows 侧 Gradle（gradlew.bat）或经互操作构建；具体可行路径由实施者验证后写进 README（不得把本机路径提交进仓库）。已做的工具链冒烟（2026-12-24）：WSL 下 xvfb-run 启动 Electron 45 成功，electron-builder 生成 Linux AppImage 成功；Capacitor 9.2.1 在 JDK 21 + Linux 侧 Android build-tools 36.0.0 + platform android-37 + Linux Gradle wrapper 下 assembleDebug 成功，产出 app-debug.apk（minSdk 26、compileSdk/targetSdk 37）；仓库内仍须由 scripts/build-android.mjs 复现，构建环境变量写进 README（不提交本机路径、local.properties 不入库）。
+  - 测试与门禁：Vitest 单元测试放 tests/unit/*.test.ts，覆盖 rng、cards、handEvaluator（12 种牌型、A 高/低、四指、捷径、优先序）、scoring（基础分、晶蚀取整、阶段顺序、重触发、禁用、溅射）、jokers（30 张逐张断言）、content（数量/稀有度/价格/唯一 id）、bosses（16 个效果与选取/出场次数/读心拒绝/钩影/旧日痕迹/青铃/曜果/幽叶/绯心/紫晶巨像）、shop（权重、重摇价格、混沌、购买/槽满/余额、出售、离店重置）、economy（利息基数与上限、未用出牌、奖励、聚宝/九霄/积存）、run（阶段流转、胜/负、新局与继续、底注推进）、save（往返、校验、损坏回退、备份、存档码非法输入）；覆盖率统计范围 src/engine/**、src/content/**、src/state/**，line 阈值 80%，低于阈值时 vitest 退出非零（在 vitest.config.ts 的 coverage.thresholds 中强制并在 test:coverage 中执行）。Playwright：桌面 1280×800 与手机 390×844（hasTouch、isMobile、DPR 3）两个项目；webServer 启动 vite preview 指向构建产物；用例含 core-loop（新游戏→选盲→出牌/弃牌→达到门槛→结算）、shop（买/卖/重摇/资金与槽位约束）、save（刷新续玩、存档码导出导入、损坏回退）、responsive（无横向溢出、触控目标尺寸、手机完成一次选牌出牌）、终局（用存档码注入关键状态验证胜利/失败界面）。Electron 冒烟用 Playwright _electron 启动构建后的应用：标题可见、开新局、出牌、退出后重启仍能继续同一存档；无 DISPLAY 用 xvfb-run。Android 用 verify:android 校验 assembleDebug 产物与元数据；真机安装冒烟如无老板同意不自动做。E2E 用固定种子与确定性操作/存档码注入，禁止依赖随机手牌碰运气。
+  - |-
+    原版机制还原清单（分三期，公开文档中只称原版/对标原版）。MVP 本轮（核心循环）：
+    ① 基础牌局：52 张标准牌（4 花色 × 13 点数）、牌组初始 52 张、手牌上限 8、每轮 4 次出牌、3 次弃牌、契符上限 5、起始星币 $4、出牌 1–5 张、弃牌 1–5 张、补牌到上限、抽牌堆空洗回弃牌堆、每轮整副重洗；点数筹码 2–10 面值、J/Q/K=10、A=11；底注 1–8 基础门槛 300/800/2000/5000/11000/20000/35000/50000；小盲注 ×1 奖 $3、大盲注 ×1.5 奖 $4、Boss ×2 奖 $5（第 8 底注终局奖 $8，其中壁垒 ×4、银针 ×1、紫晶巨像 ×6、晶蚀 ×2）。
+    ② 牌型与计分：12 种牌型基础筹码/倍率（高牌 5×1、一对 10×2、两对 20×2、三条 30×3、顺子 30×4、同花 35×4、葫芦 40×4、四条 60×7、同花顺 100×8、五条 120×12、同花葫芦 140×14、同花五条 160×16）并保留每级增量（高牌 +10/+1、一对 +15/+1、两对 +20/+1、三条 +20/+2、顺子 +30/+3、同花 +15/+2、葫芦 +25/+2、四条 +30/+3、同花顺 +40/+4、五条 +35/+3、同花葫芦 +40/+4、同花五条 +50/+3）；牌型优先级、计分牌选取、A 高/低、筹码×倍率流水线（基础→计分牌从左到右→留牌→独立契符从左到右）、重触发、溅射、禁用牌、最终 floor(筹码×倍率)；本版牌型等级固定 1。
+    ③ 契符：30 张（普通 17/少见 9/稀有 4），5 槽，稀有度权重 70/25/5，买价 $2–$10，售价 max(1, floor(成本/2))，顺序影响计分，效果覆盖加筹码/加倍率/×倍率/花色/点数/牌型条件/计分牌触发/留牌触发/商店重摇/回合末收入/手牌与出牌次数修正/四指/捷径/溅射/重触发。不含版本、负片、复制、随机生成、成长计数与传奇契符。
+    ④ 盲注与 Boss：16 个星蚀（11 个常规 + 5 个终局），底注 1 池 8 个、底注 2 起加入 3 个、底注 8 用 5 个终局；选取按出场次数最少者；不做跳盲/标签、Boss 重摇、其余 12 个常规 Boss。
+    ⑤ 商店与经济：每轮结算后 2 契符货架；重摇 $5 起、同店每次 +$1、离店重置；利息 min($5, floor(持币/5))（按击破盲注前持币）；未用出牌 +$1；回合末契符收入；买卖与出售；卡包（含首店必出卡包）、优惠券、消耗牌不做。
+    ⑥ 存档与三端：自动存档（主+备份、版本化）、存档码导出导入、Web/Electron/Android 共用。
+    P1 下一轮优先（清单已按原版盘点，具体数值在后续 change 中落表）：
+    ① 消耗牌体系：22 张塔罗、12 张星球、18 张幻灵，2 个消耗牌槽（+1 需 P1 内容），购买/使用/出售；12 张星球对应 12 个牌型升级（按上表每级增量）；塔罗/幻灵涉及卡牌目标选择。
+    ② 卡牌强化与版本：8 种强化（奖励 +30 筹码、倍率 +4 倍率、万能牌、玻璃 ×2 倍率 1/4 碎裂、钢铁留牌 ×1.5 倍率、石头 +50 筹码、黄金回合末 $3、幸运 1/5 +20 倍率且 1/15 +$20）与 4 种版本（闪箔 +50 筹码、镭射 +10 倍率、多彩 ×1.5 倍率、负片 +1 契符槽或消耗牌槽）与 4 种蜡封（金、红、蓝、紫）及其概率/定价/牌组编辑。
+    ③ 卡包：塔罗、天体、幻灵、标准、契符五类，普通/巨型/超级三档，选牌数量、价格与首店必出契符包。
+    ④ 优惠券（全部对标券：重摇、利息、手牌/弃牌、商店折扣等）、标签与跳过盲注（完整标签体系）、商店卡池权重（契符 20 / 塔罗 4 / 星球 4）、2 卡包位 + 1 优惠券位。
+    ⑤ 其余 120 张契符（含复制类、随机生成类、成长计数类、传奇与解锁条件）与剩余 12 个常规 Boss（最常出牌型清空星币、首手明牌背面、1/7 摸牌背面、打出牌型等级 -1、打牌后摸牌背面、0 弃牌开局、禁止重复牌型、只许一种牌型、人头牌禁用、每次出牌/弃牌后必摸 3 张、每张出牌 -$1、人头牌背面）及底注 9+ 无尽模式公式、完整解锁与图鉴。
+    ⑥ 15 套牌组与 8 档难度、挑战、图鉴/解锁、原创音效与音乐、更多语言、设置（动画速度/静音）、文件级存档导入导出、Windows/macOS 打包、CI 与正式签名发布。
+    P2 更后：更多原创扩展（新契符/新 Boss/新牌组）、成就与统计、云同步（如老板要求）、触觉反馈、键盘/手柄全导航、商店上架与隐私/合规材料、性能与包体优化。
+  - 原创边界：可对标的是通用玩法机制与数值公式（牌型、筹码×倍率计分、盲注/底注、商店与经济、契符效果框架、Boss 干扰类型），标准扑克牌（52 张、4 花色、13 点数）属公有领域。必须原创的是：游戏名（工作名 Starpact / 星契牌局）、世界观与术语（星契、契符、星蚀、星币）、全部契符与 Boss 的名称与文案、牌面/牌背、图标与 Logo、界面视觉、音效与音乐（如有）、README 与宣传文字。仓库内不得出现原版游戏名称、商标、原版图片/字体/音频/代码/文案，也不得链接这些素材；对外文档只写「原版/对标原版」；不复制原版文案与美术。内部设计允许记录对标的机制效果与数值，以便实现与验收。需要老板拍板的问题：游戏名与题材方向（暂用工作名 Starpact）、存档导出导入形态（建议 MVP 用存档码），已记入 questions.yaml 的 open 问题。
+decisions:
+  stack-web-core:
+    decision: Web 核心用 TypeScript + Vite + React 19；引擎与内容为纯 TypeScript；Electron 与 Capacitor 复用同一份 dist 产物，Vite base 设为相对路径 ./。
+    rationale: 一套语言、一套测试覆盖三端；DOM/React 适合文字密集的卡牌界面、响应式与 E2E；纯引擎让确定性单测与存档序列化简单可靠；相对 base 让 Electron loadFile 与 Capacitor 本地服务都能加载资源。
+  deterministic-rng:
+    decision: 所有对局随机走存档内保存状态的种子 PRNG（字符串哈希 + mulberry32），引擎禁用 Math.random/Date/crypto；卡牌 id 固定为 rank+suit，契符用递增 uid。
+    rationale: 同种子同操作可复现，读档后随机轨迹一致，测试可写出确定断言；UI 只在开新局时用 crypto 生成种子字符串并写入 run.seed。
+  data-driven-effects:
+    decision: 30 张契符与 16 个 Boss 用类型化数据表声明，统一由计分/流程钩子在固定阶段执行；每张契符与每个 Boss 各有至少一条确定性单测。
+    rationale: 避免散落的 if 分支和难以测试的隐式顺序；P1 扩充契符/Boss 时不改流水线；内容校验测试可防漏项与重复 id。
+  versioned-localstorage:
+    decision: '存档用 localStorage 主+备份双槽的版本化 JSON 信封，每次状态变更同步写入；另提供 STARPACT1: Base64 存档码导出/导入。'
+    rationale: 三端 WebView/浏览器都原生支持且写入同步，不需原生文件插件；双槽防半写/损坏，存档码提供跨设备备份；存档仅几十 KB，配额远未触顶。
+  mvp-scope:
+    decision: MVP 为 30 契符 / 16 Boss / 12 牌型 / 三端打包与存档；消耗牌、卡包、标签、优惠券、强化、牌组难度、无尽模式等按机制清单列为 P1/P2，并预留数据字段与钩子。
+    rationale: 3 天内必须交付可玩通的核心循环；先把手感最强的计分顺序、Boss 干扰、商店经济与存档打通，内容扩充按数据表低成本累加。
+  original-ip-boundary:
+    decision: 名称、术语、卡面、图标、文案、音频全部原创；只对标通用机制与数值；公开仓库不出现原版名称、商标、素材或文案。
+    rationale: 满足需求红线与公开仓库合规，降低商标与版权风险；机制与数值不属于可受保护的表达。
+  working-name:
+    decision: 以 Starpact / 星契牌局作为工作名、仓库名与包名；所有展示名称集中在 src/content 与字符串模块，老板拍板改名时只改少数字符串与图标资源。
+    rationale: 今天必须交仓库与方案；名称问题不阻塞技术方案，同时把命名风险隔离到内容层。
+  self-review:
+    decision: 本变更仅架构师与游戏匠参与；方案与实现由架构师自审并注明「自审、无独立复核」，游戏匠不评审自己的实现，由架构师按 YAML 验收。
+    rationale: 遵守只让两人参与与副脑禁用的红线；审批者与实现者仍分离，验收证据以实跑命令为准。
+  electron-capacitor-packaging:
+    decision: Electron 开启 contextIsolation/sandbox、关闭 nodeIntegration、不加载远程内容，打 Linux AppImage 与解包目录；Capacitor 生成 Android 工程、替换原创图标启动图、产出 debug 签名 APK；正式签名与 Windows/macOS 安装包留待后续。
+    rationale: Electron 与 Capacitor 共享 Web 核心且本机工具链已验证可行；debug 签名足够 MVP 安装验证，发布密钥不应进入公开仓库；Windows/macOS 在本机无法可靠验证，只写清构建条件。
+  hand-levels-data:
+    decision: 本版牌型等级固定 1，但内容表保留 12 种牌型每级 +筹码/+倍率字段，计分按等级读取。
+    rationale: P1 星球牌升级牌型时无需改计分结构或存档迁移；同时 MVP 的牌型数值与原版基础值完全对齐。
+alternatives:
+  - option: 用 Phaser/Canvas 直接绘制整个游戏界面
+    reason: 文字密集的卡牌 UI、响应式排版、触控命中与可测试性都要自建，E2E/无障碍更差；Web 核心还要给 Electron 与 Capacitor 复用，DOM 方案风险更低。
+  - option: 用 Godot 统一导出桌面与 Android
+    reason: 与老板指定的 Web 核心 + Electron + Capacitor 形态不符，引入第三套 UI/测试工具链且 3 天内交付风险更高。
+  - option: 用 Tauri 代替 Electron
+    reason: 需要额外 Rust 工具链且 Android 打包路径不同；老板已明确 Electron 桌面端。
+  - option: 用 IndexedDB、Capacitor Preferences 插件或原生文件保存存档
+    reason: 三端适配与测试成本更高；MVP 存档只有几十 KB，localStorage 同步写入 + 主备双槽 + 存档码已满足本地保存与备份需求。
+  - option: 一轮内还原全部 150 张契符、全部消耗牌与全部 Boss
+    reason: 3 天不可完成，且大量原创文案/美术与测试会挤压核心循环；先固定 30 张/16 个覆盖全部钩子类型，P1 按清单补齐。
+  - option: 把契符效果硬编码进计分函数
+    reason: 难以逐张测试、顺序规则易散落且 P1 加卡必须改核心；数据表 + 固定阶段钩子更可验证。
+  - option: Android 用原生 Kotlin 重新实现一份客户端
+    reason: 三端逻辑分叉、维护与一致性成本高；Capacitor 复用同一 Web 核心与存档格式。
+  - option: 等待老板确定游戏名后再建仓库
+    reason: 今天必须交仓库与方案，且工作名已隔离在内容层，改名成本远低于阻塞交付。
+  - option: 把 APK/AppImage 提交进 git 或公开 Release
+    reason: 体积大且不可审计；构建产物留在本机 release/ 并 gitignore，源码可复现构建，正式签名与发布另行决定。
+risks:
+  - 3 天需同时完成引擎、内容、响应式界面、Electron 与 Android 打包及测试；若进度不足，先保证核心循环与存档，再按任务顺序补打包，任何未完成项必须明说，不得静默降级。
+  - Android 构建依赖 JDK 21 与 Android SDK；本机 WSL 的 SDK 位于 Windows 侧，Gradle 首次构建需联网下载，可能出现工具链/许可或路径问题；实施前先实测并把可行命令写进 README，若不可行立即报阻塞。
+  - Electron 二进制与 Playwright 浏览器首次安装需联网下载；无网环境无法完成 npm ci 与回归；README 写明网络前提。
+  - localStorage 可能被用户清理或系统回收；主备双槽与存档码只能防损坏，不能防主动清数据；README 说明存档仅在本机。
+  - E2E 若依赖随机牌序会抖动；必须使用固定种子、确定性操作脚本或存档码注入来构造关键状态。
+  - 公开仓库若误写原版名称、商标或引用第三方素材会违反红线；交付前必须做仓库文本扫描与人工核对，全部美术只用原创 SVG/CSS。
+  - 本机连接有用户设备，未经老板明确同意不得自动安装 APK 做真机冒烟；MVP 的 Android 验收以构建产物 + 元数据校验 + Web E2E 为准，真机冒烟另请老板确认。
+  - P1 加入卡牌强化/消耗牌/牌组修改后存档结构会扩展；首版即带 schema version 与严格校验，后续必须写迁移并保留备份。

@@ -1,0 +1,45 @@
+schema: strict-spec-driven/config/v1
+schema_version: 1
+artifact_type: workflow_config
+preferred_human_language: Chinese
+context: Starpact（星契牌局）是原创星座题材的扑克牌型肉鸽卡牌构筑游戏，玩法手感与数值对标经典牌型肉鸽。技术栈 TypeScript + Vite + React Web 核心，Electron 打包桌面端，Capacitor 包装 Android APK；三端共用本地存档与 JSON 存档码导出/导入。引擎为纯 TypeScript、种子可复现、可单元测试；UI 响应式、触屏可用。公开仓库，不得含密钥、token、本机绝对路径或第三方受版权保护的素材/名称/文案。不使用 Game-Anything 的任何模板、CLI 或验收流程。
+rules:
+  specs:
+    - Describe observable behavior only — no implementation details, technology choices, or internal structure
+    - MUST = required with no exceptions; SHOULD = default unless explicitly justified; MAY = genuinely optional
+    - Each requirement must be independently verifiable from outside the system
+  change:
+    - Implement only what is in scope in proposal.yaml — if scope needs to expand, use strict-spec-modify first, never expand silently
+    - When a requirement or task is ambiguous, ask the user before proceeding — do not assume or guess
+    - Delta specs must reflect what was actually built, not the original plan
+    - When a change carries a task list, mark each task done immediately upon completion — never batch at the end
+    - Prove every change with the complete project regression command; a task list is optional and written only for work that spans sessions
+  code:
+    - Read existing code before modifying it
+    - Implement only what the current task requires — no speculative features
+    - No abstractions for hypothetical future needs (YAGNI)
+    - 存档写入走版本化 schema 与平台存储适配层；Web、Electron、Android 共用同一存档格式。
+  test:
+    - Tests must verify observable behavior described in specs, not internal implementation details
+    - Each test must be independent — no shared mutable state between tests
+    - Prefer real dependencies over mocks for code the project owns
+    - 计分、经济、盲注、商店规则须有确定性单元测试；关键流程须有桌面与手机视口 E2E。
+  constraints:
+    - 所有游戏随机必须来自存档内保存状态的种子 PRNG，禁止 Math.random；同种子同操作序列必须可复现。
+    - 公开仓库，禁止提交密钥、token、本机绝对路径、个人数据；构建产物与签名密钥不入库、不进公开 Release。
+    - 不使用 Game-Anything 的任何模板、CLI、ga.json、验收或代码。
+    - 不得使用对标原版或其它商业游戏的名称、商标、美术、卡面、音乐、文案；名称、世界观、卡面、文案必须原创。
+review_evidence:
+  project_regression:
+    method: complete_project_regression
+    command: npm ci && npm run verify
+    meaning: npm run verify 必须完成 typecheck、引擎/内容/状态单元测试与覆盖率门（line ≥ 80%，范围 src/engine/**、src/content/**、src/state/**）、Web 生产构建、Playwright 桌面与手机视口端到端测试、Electron 冒烟测试；任一失败或覆盖率不足则退出码非零。
+    unavailable_behavior: If the command cannot run because required dependencies, services, credentials, fixtures, or other test conditions are unavailable, review or auto archive is blocked until a human prepares the environment or explicitly provides the missing evidence.
+    coverage:
+      metric: line
+      threshold: 80
+      scope:
+        include:
+          - src/engine/**
+          - src/content/**
+          - src/state/**
