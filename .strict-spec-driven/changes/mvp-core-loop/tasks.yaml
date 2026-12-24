@@ -56,7 +56,7 @@ sections:
   Testing:
     unit-suite-coverage-gate:
       text: 'Vitest 单元测试 tests/unit/*.test.ts 全量覆盖并强制覆盖率门：rng（同种子复现、状态往返）、cards（52 张、洗牌、抽弃洗回）、handEvaluator（12 种牌型、A 高/低、四指、捷径、优先序、计分牌选取、溅射）、scoring（基础值、晶蚀 ceil、阶段顺序、重触发、禁用、溅射、留牌王冠、独立契符顺序、floor、贡献明细）、jokers（30 张逐张断言）、content（30 契符 17/9/4、价格、售价、唯一 id；16 Boss 数量/最早底注/终局/倍率；12 牌型基础值与每级增量；8 底注门槛与奖励）、bosses（16 个效果与选取/出场次数/读心拒绝/钩影/旧痕/青铃/曜果/幽叶/绯心/紫晶巨像）、shop（稀有度权重 2000 样本偏差≤3 个百分点、重摇价格与离店重置、混沌首摇免费、购买/余额不足/槽满/出售/出售阶段）、economy（利息基数与上限、未用出牌、奖励、聚宝/九霄/积存）、run（阶段流转、胜/负、新局与继续、底注推进、同 seed 确定性、读心拒绝不触发钩影）、save（往返、校验、损坏回退备份、主备均坏不静默清空、备份先写、存档码非法输入/往返）、state（命令接线、自动保存、非法操作拒绝、覆盖确认）。vitest.config.ts 设 coverage.thresholds 强制 line≥80%，范围 src/engine/**、src/content/**、src/state/**，不足时 test:coverage 退出非零。基线实跑：npm run test:coverage → npm error Missing script: "test:coverage"，EXIT=1。实现后 npm run test:coverage EXIT=0 且覆盖率 ≥80%（回报实际百分比与用例数）。'
-      status: pending
+      status: complete
       command: npm run test:coverage
     e2e-playwright-desktop-mobile:
       text: 'Playwright 配置 desktop（1280×800）与 mobile（390×844，hasTouch、isMobile、DPR 3）两个项目；test:e2e = npm run build && playwright test，webServer 用 vite preview 指向构建产物；全部用固定种子/确定性操作/存档码注入，不依赖随机手牌碰运气。用例覆盖：core-loop（新游戏→选盲→出牌/弃牌→达到门槛→结算→商店）、shop（买/卖/重摇/资金与槽位约束/价格更新）、save（刷新续玩、商店刷新恢复、存档码导出导入往返、损坏回退备份提示）、responsive（桌面与手机均无横向溢出、可点控件 ≥44×44、手机完成选牌出牌）、end（通过合法存档码注入构造胜利与失败终态，返回标题后不显示继续）、original（界面中文可读、无外部域名请求）、art（标题/选盲/对局/商店/终局界面的关键图片均为本地资源加载成功、无破图，无 gflow 或外部图片请求）。不得跳过或屏蔽失败用例。基线实跑：npm run test:e2e → npm error Missing script: "test:e2e"，EXIT=1。实现后 npm run test:e2e EXIT=0（回报桌面/手机项目用例数与结果）。'
