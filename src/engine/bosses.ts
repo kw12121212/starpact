@@ -16,15 +16,21 @@ const SUIT_DEBUFF: Partial<Record<BossId, Card['suit']>> = {
 
 export function isCardDebuffed(
   card: Card,
-  bossId: BossId,
+  bossId: BossId | null,
   playedThisAnte: readonly string[],
   verdantActive: boolean,
 ): boolean {
   if (verdantActive) return true;
+  if (bossId === null) return false;
   const suit = SUIT_DEBUFF[bossId];
   if (suit && card.suit === suit) return true;
   if (bossId === 'old-scar' && playedThisAnte.includes(card.id)) return true;
   return false;
+}
+
+/** 当前正在进行的 Boss（仅 Boss 盲注时有值；小盲/大盲为 null） */
+export function activeBossId(state: Pick<RunState, 'blindIndex' | 'bossId'>): BossId | null {
+  return state.blindIndex === 2 ? state.bossId : null;
 }
 
 /** 当前盲注目标分数 */

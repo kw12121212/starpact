@@ -157,6 +157,8 @@ export interface RunState {
   handTypesThisRound: HandTypeId[];
   handsLeft: number;
   discardsLeft: number;
+  /** 本轮已用弃牌数（积存条件用） */
+  discardsUsed: number;
   handSize: number;
   roundScore: number;
   shop: ShopState | null;

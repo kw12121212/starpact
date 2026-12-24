@@ -24,7 +24,8 @@ export interface ScoreContext {
   discardsLeft: number;
   handTypesThisRound: readonly HandTypeId[];
   playedThisAnte: readonly string[];
-  bossId: BossId;
+  /** 当前 Boss 盲注的星蚀；小盲/大盲为 null */
+  bossId: BossId | null;
   verdantActive: boolean;
 }
 
@@ -74,7 +75,7 @@ function debuffed(card: Card, ctx: ScoreContext): boolean {
 }
 
 /** 基础筹码与倍率；晶蚀使两者各自 Math.ceil 减半，倍率最低 1 */
-export function baseValues(handType: HandTypeId, bossId: BossId): { chips: number; mult: number } {
+export function baseValues(handType: HandTypeId, bossId: BossId | null): { chips: number; mult: number } {
   const base = handBase(handType, HAND_LEVEL);
   if (bossId === 'crystal-etch') {
     return { chips: Math.ceil(base.chips / 2), mult: Math.max(1, Math.ceil(base.mult / 2)) };

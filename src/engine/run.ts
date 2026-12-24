@@ -1,0 +1,401 @@
+// 对局状态机与命令。所有命令是纯函数：成功返回新状态，失败返回原因且不改状态。
+import type { Card, CommandResult, HandResult, OwnedJoker, RunState } from './types';
+import { Rng } from './rng';
+import { fullDeck } from './cards';
+import { evaluateHand } from './handEvaluator';
+import { scoreHand } from './scoring';
+import { jokerScoreFlags } from './jokers';
+import { activeBossId, handSizeFor, handsPerRoundFor, pickBoss, targetScore } from './bosses';
+import { computeCashout, type CashoutBreakdown } from './economy';
+import { offerCost, rerollPrice, rollShop } from './shop';
+import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
+import { jokerDef, sellPrice } from '../content/jokers';
+
+const SELL_PHASES: readonly RunState['phase'][] = ['blind-select', 'shop', 'round'];
+/** 读心：必须打出恰好 5 张 */
+const MIND_READ_MIN = 5;
+
+function ok<T>(state: RunState, value: T): CommandResult<T> {
+  return { ok: true, state, value };
+}
+
+function fail(state: RunState, reason: string): CommandResult<never> {
+  return { ok: false, state, reason };
+}
+
+/** 新局：$4、52 张牌、底注 1、5 个空契符槽 */
+export function newRun(seed: string): RunState {
+  const trimmed = seed.trim();
+  if (!trimmed) throw new Error('种子不能为空');
+  const rng = Rng.fromSeed(trimmed);
+  const bossId = pickBoss(1, {}, rng);
+  const deck = fullDeck();
+  return {
+    schema: 'starpact-run',
+    seed: trimmed,
+    rngState: rng.state,
+    phase: 'blind-select',
+    ante: 1,
+    blindIndex: 0,
+    bossId,
+    bossAppearances: { [bossId]: 1 },
+    money: START_MONEY,
+    jokers: [],
+    jokerLimit: JOKER_SLOTS,
+    deck,
+    drawPile: rng.shuffle(deck),
+    hand: [],
+    discardPile: [],
+    playedThisAnte: [],
+    handTypesThisRound: [],
+    handsLeft: 0,
+    discardsLeft: DISCARDS_PER_ROUND,
+    discardsUsed: 0,
+    handSize: HAND_SIZE,
+    roundScore: 0,
+    shop: null,
+    lastHand: null,
+    forcedCardId: null,
+    verdantActive: false,
+    crimsonPrevUid: null,
+    stats: { handsPlayed: 0, blindsBeaten: 0, bestHandScore: 0 },
+    uidCounter: 0,
+  };
+}
+
+function takeCards(hand: readonly Card[], cardIds: readonly string[]): Card[] {
+  return cardIds.map((id) => {
+    const card = hand.find((c) => c.id === id);
+    if (!card) throw new Error(`手牌中没有 ${id}`);
+    return card;
+  });
+}
+
+/** 选牌校验：1–5 张、都在手里、不重复、青铃必须包含强制牌 */
+export function selectionError(state: RunState, cardIds: readonly string[]): string | null {
+  if (cardIds.length < MIN_PLAY || cardIds.length > MAX_PLAY) {
+    return `请选择 ${MIN_PLAY}–${MAX_PLAY} 张牌`;
+  }
+  if (new Set(cardIds).size !== cardIds.length) return '选牌重复';
+  const handIds = new Set(state.hand.map((c) => c.id));
+  if (!cardIds.every((id) => handIds.has(id))) return '所选牌不在手中';
+  if (activeBossId(state) === 'blue-chime' && state.forcedCardId && !cardIds.includes(state.forcedCardId)) {
+    return '青铃：必须包含强制选中的牌';
+  }
+  return null;
+}
+
+/** 补牌到 n 张；抽牌堆空时洗回弃牌堆 */
+function refill(s: RunState, rng: Rng, n: number): RunState {
+  const hand = [...s.hand];
+  const draw = [...s.drawPile];
+  const disc = [...s.discardPile];
+  while (hand.length < n) {
+    if (draw.length === 0) {
+      if (disc.length === 0) break;
+      draw.push(...rng.shuffle(disc));
+      disc.length = 0;
+    }
+    const card = draw.pop();
+    if (card) hand.push(card);
+  }
+  return { ...s, hand, drawPile: draw, discardPile: disc, rngState: rng.state };
+}
+
+/** 青铃不变式：强制牌离开手牌后从当前手牌重选 */
+function enforceForced(s: RunState, rng: Rng): RunState {
+  if (activeBossId(s) !== 'blue-chime') return s;
+  if (s.forcedCardId && s.hand.some((c) => c.id === s.forcedCardId)) return s;
+  const forcedCardId = s.hand.length > 0 ? rng.pick(s.hand).id : null;
+  return { ...s, forcedCardId, rngState: rng.state };
+}
+
+/** 绯心：为本手随机禁用 1 张契符；≥2 张时不与上一手相同 */
+function pickCrimson(s: RunState, rng: Rng, excludePrev: boolean): RunState {
+  if (s.jokers.length === 0) {
+    return { ...s, jokers: [], crimsonPrevUid: null };
+  }
+  const prev = excludePrev ? s.crimsonPrevUid : null;
+  const pool = excludePrev && s.jokers.length >= 2 ? s.jokers.filter((j) => j.uid !== prev) : s.jokers;
+  const chosen = rng.pick(pool);
+  return {
+    ...s,
+    jokers: s.jokers.map((j) => ({ ...j, disabled: j.uid === chosen.uid })),
+    crimsonPrevUid: chosen.uid,
+    rngState: rng.state,
+  };
+}
+
+/** 钩影：补牌后随机弃掉最多 2 张，不补回 */
+function grapple(s: RunState, rng: Rng): RunState {
+  const hand = [...s.hand];
+  const disc = [...s.discardPile];
+  const n = Math.min(2, hand.length);
+  for (let i = 0; i < n; i++) {
+    const idx = rng.int(hand.length);
+    disc.push(hand.splice(idx, 1)[0] as Card);
+  }
+  return { ...s, hand, discardPile: disc, rngState: rng.state };
+}
+
+/** 击败盲注：进入结算，清掉本轮 Boss 临时状态 */
+function beatBlind(s: RunState): RunState {
+  return {
+    ...s,
+    phase: 'cashout',
+    jokers: s.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
+    forcedCardId: null,
+    verdantActive: false,
+    crimsonPrevUid: null,
+    stats: { ...s.stats, blindsBeaten: s.stats.blindsBeaten + 1 },
+  };
+}
+
+/** 进入盲注：整副重洗、抽到手牌上限、应用 Boss 进入效果 */
+export function selectBlind(state: RunState): CommandResult {
+  if (state.phase !== 'blind-select') return fail(state, '当前不在选盲阶段');
+  const rng = new Rng(state.rngState);
+  const boss = activeBossId(state);
+  const drawPile = rng.shuffle(state.deck);
+  const handSize = handSizeFor(state.jokers, boss);
+  const handsLeft = handsPerRoundFor(state.jokers, boss);
+  let s: RunState = {
+    ...state,
+    phase: 'round',
+    drawPile,
+    hand: [],
+    discardPile: [],
+    handTypesThisRound: [],
+    handsLeft,
+    discardsLeft: DISCARDS_PER_ROUND,
+    discardsUsed: 0,
+    handSize,
+    roundScore: 0,
+    lastHand: null,
+    forcedCardId: null,
+    verdantActive: false,
+    crimsonPrevUid: null,
+    jokers: state.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
+  };
+  s = refill(s, rng, handSize);
+  if (boss === 'sun-fruit') {
+    s = { ...s, jokers: rng.shuffle(s.jokers).map((j) => ({ ...j, faceDown: true })) };
+  } else if (boss === 'shadow-frond') {
+    s = { ...s, verdantActive: true };
+  } else if (boss === 'scarlet-core') {
+    s = pickCrimson(s, rng, false);
+  } else if (boss === 'blue-chime') {
+    s = enforceForced(s, rng);
+  }
+  s = { ...s, rngState: rng.state };
+  return ok(s, undefined);
+}
+
+/** 打出一手牌 */
+export function playCards(state: RunState, cardIds: readonly string[]): CommandResult<{ hand: HandResult }> {
+  if (state.phase !== 'round') return fail(state, '当前不在对局中');
+  const error = selectionError(state, cardIds);
+  if (error) return fail(state, error);
+
+  const rng = new Rng(state.rngState);
+  const played = takeCards(state.hand, cardIds);
+  const playedSet = new Set(cardIds);
+  const boss = activeBossId(state);
+  let s: RunState = {
+    ...state,
+    hand: state.hand.filter((c) => !playedSet.has(c.id)),
+    discardPile: [...state.discardPile, ...played],
+    handsLeft: state.handsLeft - 1,
+    playedThisAnte: [...state.playedThisAnte, ...cardIds],
+    stats: { ...state.stats, handsPlayed: state.stats.handsPlayed + 1 },
+  };
+
+  // 读心：少于 5 张的出牌被拒绝——0 分、不触发契符、不记牌型、不触发钩影
+  const rejected = boss === 'mind-read' && played.length < MIND_READ_MIN;
+  let hand: HandResult;
+  if (rejected) {
+    hand = {
+      handType: evaluateHand(played, jokerScoreFlags(s.jokers)).handType,
+      scoringCardIds: [],
+      chips: 0,
+      mult: 0,
+      score: 0,
+      contributions: [],
+      rejected: true,
+    };
+  } else {
+    const result = scoreHand({
+      jokers: s.jokers,
+      played,
+      held: s.hand,
+      discardsLeft: s.discardsLeft,
+      handTypesThisRound: s.handTypesThisRound,
+      playedThisAnte: state.playedThisAnte,
+      bossId: boss,
+      verdantActive: s.verdantActive,
+    });
+    hand = { ...result, rejected: false };
+    s = {
+      ...s,
+      roundScore: s.roundScore + result.score,
+      handTypesThisRound: [...s.handTypesThisRound, result.handType],
+      stats: { ...s.stats, bestHandScore: Math.max(s.stats.bestHandScore, result.score) },
+    };
+  }
+  s = { ...s, lastHand: hand };
+
+  if (!rejected && s.roundScore >= targetScore(s)) {
+    return ok(beatBlind(s), { hand });
+  }
+  if (s.handsLeft <= 0) {
+    return ok({ ...s, phase: 'defeat' }, { hand });
+  }
+
+  s = refill(s, rng, s.handSize);
+  if (!rejected && boss === 'grapple') s = grapple(s, rng);
+  s = enforceForced(s, rng);
+  if (boss === 'scarlet-core') s = pickCrimson(s, rng, true);
+  return ok(s, { hand });
+}
+
+/** 弃牌 */
+export function discardCards(state: RunState, cardIds: readonly string[]): CommandResult {
+  if (state.phase !== 'round') return fail(state, '当前不在对局中');
+  if (state.discardsLeft <= 0) return fail(state, '本轮已无弃牌次数');
+  const error = selectionError(state, cardIds);
+  if (error) return fail(state, error);
+
+  const rng = new Rng(state.rngState);
+  const discarded = takeCards(state.hand, cardIds);
+  const set = new Set(cardIds);
+  let s: RunState = {
+    ...state,
+    hand: state.hand.filter((c) => !set.has(c.id)),
+    discardPile: [...state.discardPile, ...discarded],
+    discardsLeft: state.discardsLeft - 1,
+    discardsUsed: state.discardsUsed + 1,
+  };
+  s = refill(s, rng, s.handSize);
+  s = enforceForced(s, rng);
+  return ok(s, undefined);
+}
+
+function canAdjustJokers(state: RunState): string | null {
+  if (!SELL_PHASES.includes(state.phase)) return '当前阶段不能调整契符';
+  if (state.jokers.some((j) => j.faceDown)) return '曜果：契符翻面中，不能查看、调序或出售';
+  return null;
+}
+
+/** 出售契符 */
+export function sellJoker(state: RunState, uid: number): CommandResult {
+  const blocked = canAdjustJokers(state);
+  if (blocked) return fail(state, blocked);
+  const index = state.jokers.findIndex((j) => j.uid === uid);
+  if (index < 0) return fail(state, '没有这张契符');
+  const rng = new Rng(state.rngState);
+  const sold = state.jokers[index] as OwnedJoker;
+  let s: RunState = {
+    ...state,
+    jokers: state.jokers.filter((j) => j.uid !== uid),
+    money: state.money + sellPrice(jokerDef(sold.id)),
+    // 幽叶：卖出 1 张契符后解除全部扑克牌禁用
+    verdantActive: false,
+  };
+  // 绯心：被禁用的契符被卖掉时立即从剩余契符重选
+  if (sold.disabled && activeBossId(s) === 'scarlet-core') s = pickCrimson(s, rng, false);
+  return ok({ ...s, rngState: rng.state }, undefined);
+}
+
+/** 左右调序：dir = -1 左移 / +1 右移 */
+export function reorderJoker(state: RunState, uid: number, dir: -1 | 1): CommandResult {
+  const blocked = canAdjustJokers(state);
+  if (blocked) return fail(state, blocked);
+  const index = state.jokers.findIndex((j) => j.uid === uid);
+  if (index < 0) return fail(state, '没有这张契符');
+  const target = index + dir;
+  if (target < 0 || target >= state.jokers.length) return fail(state, dir < 0 ? '已是最左' : '已是最右');
+  const jokers = [...state.jokers];
+  [jokers[index], jokers[target]] = [jokers[target] as OwnedJoker, jokers[index] as OwnedJoker];
+  return ok({ ...state, jokers }, undefined);
+}
+
+/** 购买货架契符 */
+export function buyJoker(state: RunState, slot: number): CommandResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, '当前不在商店');
+  const offer = state.shop.offers[slot];
+  if (!offer) return fail(state, '货架不存在');
+  if (offer.sold) return fail(state, '这个货架已售出');
+  const cost = offerCost(offer);
+  if (state.money < cost) return fail(state, `星币不足（需要 $${cost}）`);
+  if (state.jokers.length >= state.jokerLimit) return fail(state, '契符槽已满');
+  const uidCounter = state.uidCounter + 1;
+  const owned: OwnedJoker = { uid: uidCounter, id: offer.jokerId, disabled: false, faceDown: false };
+  const offers = state.shop.offers.map((o, i) => (i === slot ? { ...o, sold: true } : o));
+  return ok(
+    {
+      ...state,
+      money: state.money - cost,
+      jokers: [...state.jokers, owned],
+      uidCounter,
+      shop: { ...state.shop, offers },
+    },
+    undefined,
+  );
+}
+
+/** 重摇：只换 2 个货架；价格见 rerollPrice */
+export function rerollShop(state: RunState): CommandResult {
+  if (state.phase !== 'shop' || !state.shop) return fail(state, '当前不在商店');
+  const price = rerollPrice(state.jokers, state.shop);
+  if (state.money < price) return fail(state, `星币不足（需要 $${price}）`);
+  const rng = new Rng(state.rngState);
+  const offers = rollShop(rng);
+  const shop =
+    price === 0
+      ? { offers, paidRerolls: state.shop.paidRerolls, freeRerollUsed: true }
+      : { offers, paidRerolls: state.shop.paidRerolls + 1, freeRerollUsed: state.shop.freeRerollUsed };
+  return ok({ ...state, money: state.money - price, shop, rngState: rng.state }, undefined);
+}
+
+/** 离开商店：推进到下一盲注；Boss 后进入下一底注并选定新 Boss */
+export function leaveShop(state: RunState): CommandResult {
+  if (state.phase !== 'shop') return fail(state, '当前不在商店');
+  const base: RunState = { ...state, shop: null, phase: 'blind-select' };
+  if (state.blindIndex < 2) {
+    return ok({ ...base, blindIndex: (state.blindIndex + 1) as 0 | 1 | 2 }, undefined);
+  }
+  const ante = state.ante + 1;
+  if (ante > MAX_ANTE) return fail(state, '已无更多底注');
+  const rng = new Rng(state.rngState);
+  const bossId = pickBoss(ante, state.bossAppearances, rng);
+  return ok(
+    {
+      ...base,
+      ante,
+      blindIndex: 0,
+      playedThisAnte: [],
+      bossId,
+      bossAppearances: { ...state.bossAppearances, [bossId]: (state.bossAppearances[bossId] ?? 0) + 1 },
+      rngState: rng.state,
+    },
+    undefined,
+  );
+}
+
+/** 确认结算：加入收入；击败底注 8 Boss 后直接胜利，否则进商店 */
+export function claimCashout(state: RunState): CommandResult<{ cashout: CashoutBreakdown }> {
+  if (state.phase !== 'cashout') return fail(state, '当前不在结算阶段');
+  const cashout = computeCashout(state);
+  const money = state.money + cashout.total;
+  if (state.ante >= MAX_ANTE && state.blindIndex === 2) {
+    return ok({ ...state, money, phase: 'victory' }, { cashout });
+  }
+  const rng = new Rng(state.rngState);
+  const shop = { offers: rollShop(rng), paidRerolls: 0, freeRerollUsed: false };
+  return ok({ ...state, money, phase: 'shop', shop, rngState: rng.state }, { cashout });
+}
+
+/** 结算预览（不改状态） */
+export function previewCashout(state: RunState): CashoutBreakdown {
+  return computeCashout(state);
+}
