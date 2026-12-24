@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import type { JokerId, OwnedJoker } from '../../src/engine/types';
+import { JOKERS, jokerDef, sellPrice } from '../../src/content/jokers';
+import { JOKER_HOOKS, hasJoker, jokerModifiers, jokerScoreFlags } from '../../src/engine/jokers';
+import { scoreHand, type ScoreContext } from '../../src/engine/scoring';
+import { cards } from './helpers';
+
+const own = (id: JokerId, over: Partial<OwnedJoker> = {}): OwnedJoker => ({
+  uid: 1,
+  id,
+  disabled: false,
+  faceDown: false,
+  ...over,
+});
+
+function scoreWith(id: JokerId, played: string, extra: Partial<ScoreContext> = {}) {
+  return scoreHand({
+    jokers: [own(id)],
+    played: cards(played),
+    held: [],
+    discardsLeft: 3,
+    handTypesThisRound: [],
+    playedThisAnte: [],
+    bossId: 'grapple',
+    verdantActive: false,
+    ...extra,
+  });
+}
+
+describe('契符内容表', () => {
+  it('30 张：普通 17 / 少见 9 / 稀有 4，id 唯一', () => {
+    expect(JOKERS).toHaveLength(30);
+    const byRarity = { common: 0, uncommon: 0, rare: 0 };
+    for (const j of JOKERS) byRarity[j.rarity] += 1;
+    expect(byRarity).toEqual({ common: 17, uncommon: 9, rare: 4 });
+    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(30);
+  });
+
+  it('买价与售价', () => {
+    const price = Object.fromEntries(JOKERS.map((j) => [j.id, j.cost]));
+    expect(price).toEqual({
+      stardust: 2, gravel: 3, 'twin-star': 4, 'tri-glow': 5, prism: 4, afterglow: 4, 'stockpile': 4,
+      spatter: 3, 'ember-heart': 5, 'dusk-blade': 5, gilt: 5, 'root-cudgel': 5, 'even-cadence': 4,
+      'odd-cadence': 4, guise: 4, grin: 4, coffer: 5,
+      echo: 7, 'night-veil': 7, fourfold: 5, byway: 5, mayhem: 6, hoard: 6, 'nine-sky': 6,
+      'flower-vase': 7, minstrel: 6,
+      corona: 8, eclipse: 8, crown: 8, reprise: 8,
+    });
+    expect(sellPrice(jokerDef('gravel'))).toBe(1);
+    expect(sellPrice(jokerDef('corona'))).toBe(4);
+    expect(sellPrice(jokerDef('stardust'))).toBe(1);
+    for (const j of JOKERS) expect(sellPrice(j)).toBe(Math.max(1, Math.floor(j.cost / 2)));
+  });
+
+  it('名称、说明、图形键均为非空原创中文/键名', () => {
+    for (const j of JOKERS) {
+      expect(j.name.length).toBeGreaterThan(0);
+      expect(j.desc.length).toBeGreaterThan(0);
+      expect(j.glyph.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('30 张契符逐张生效', () => {
+  const cases: Record<JokerId, () => void> = {
+    stardust: () => expect(scoreWith('stardust', '5c 5d 3s 2h')).toMatchObject({ mult: 6 }),
+    gravel: () => expect(scoreWith('gravel', '5c 5d 3s 2h')).toMatchObject({ chips: 70 }),
+    'twin-star': () => expect(scoreWith('twin-star', '5c 5d 3s 2h')).toMatchObject({ mult: 10 }),
+    'tri-glow': () => expect(scoreWith('tri-glow', '7s 7h 7c 2d 9s')).toMatchObject({ mult: 15 }),
+    prism: () => expect(scoreWith('prism', '5c 5d 3s')).toMatchObject({ mult: 17 }),
+    afterglow: () =>
+      expect(scoreWith('afterglow', '5c 5d', { discardsLeft: 0 })).toMatchObject({ mult: 17 }),
+    stockpile: () =>
+      expect(scoreWith('stockpile', '5c 5d', { discardsLeft: 3 })).toMatchObject({ chips: 110 }),
+    spatter: () =>
+      expect(scoreWith('spatter', 'Ac 9d 7s 5h 3c')).toMatchObject({ chips: 40, scoringCardIds: cards('Ac 9d 7s 5h 3c').map((c) => c.id) }),
+    'ember-heart': () => expect(scoreWith('ember-heart', 'Ah 9d 7s 5h 3c')).toMatchObject({ mult: 4 }),
+    // 同花顺 5 张同花：8 + 5×3
+    'dusk-blade': () =>
+      expect(scoreWith('dusk-blade', '2s 3s 4s 5s 6s')).toMatchObject({ mult: 23 }),
+    gilt: () => expect(scoreWith('gilt', '2d 3d 4d 5d 6d')).toMatchObject({ mult: 23 }),
+    'root-cudgel': () => expect(scoreWith('root-cudgel', '2c 3c 4c 5c 6c')).toMatchObject({ mult: 23 }),
+    'even-cadence': () => expect(scoreWith('even-cadence', '10c 4d 2s')).toMatchObject({ mult: 5 }),
+    'odd-cadence': () => expect(scoreWith('odd-cadence', 'Ac 2d 3s 4h 5c')).toMatchObject({ chips: 148 }),
+    // 皇家同花顺：J/Q/K 三张人头 → 151 + 90；倍率 8 + 15
+    guise: () => expect(scoreWith('guise', '10h Jh Qh Kh Ah')).toMatchObject({ chips: 241 }),
+    grin: () => expect(scoreWith('grin', '10h Jh Qh Kh Ah')).toMatchObject({ mult: 23 }),
+    coffer: () => expect(JOKER_HOOKS.coffer).toEqual({}),
+    echo: () =>
+      expect(scoreWith('echo', '5c 5d 3s 2h', { handTypesThisRound: ['pair'] })).toMatchObject({ mult: 6 }),
+    'night-veil': () =>
+      expect(scoreWith('night-veil', '5c 5d', { held: cards('2s 3c') })).toMatchObject({ mult: 6 }),
+    fourfold: () => expect(scoreWith('fourfold', 'Ks Qs Js 9s 2h')).toMatchObject({ handType: 'flush', score: 296 }),
+    byway: () => expect(scoreWith('byway', '2c 3d 5s 6h 7c')).toMatchObject({ handType: 'straight', score: 212 }),
+    mayhem: () => expect(jokerModifiers([own('mayhem')]).firstRerollFree).toBe(true),
+    hoard: () => expect(JOKER_HOOKS.hoard).toEqual({}),
+    'nine-sky': () => expect(JOKER_HOOKS['nine-sky']).toEqual({}),
+    'flower-vase': () => expect(scoreWith('flower-vase', '2c 3d 5s 6h 9c')).toMatchObject({ mult: 3 }),
+    minstrel: () =>
+      expect(jokerModifiers([own('minstrel')])).toMatchObject({ handSizeBonus: 2, handsPerRoundBonus: -1 }),
+    corona: () => expect(scoreWith('corona', '5c 5d 3s 2h')).toMatchObject({ mult: 4, score: 80 }),
+    eclipse: () => expect(scoreWith('eclipse', '7s 7h 7c 2d 9s')).toMatchObject({ mult: 9, score: 459 }),
+    crown: () => expect(scoreWith('crown', '5c 5d', { held: cards('Ks 2h') })).toMatchObject({ mult: 3 }),
+    reprise: () => expect(scoreWith('reprise', 'Ac 9d 7s 5h 3c')).toMatchObject({ chips: 38 }),
+  };
+
+  // 每张契符一个用例
+  for (const j of JOKERS) {
+    it(`${j.name}（${j.id}）`, () => {
+      expect(JOKER_HOOKS[j.id]).toBeDefined();
+      cases[j.id]();
+    });
+  }
+});
+
+describe('旗标与修正', () => {
+  it('旗标只看未禁用的契符', () => {
+    const jokers = [own('spatter'), own('fourfold', { disabled: true }), own('byway'), own('reprise', { disabled: true })];
+    expect(jokerScoreFlags(jokers)).toEqual({ splash: true, fourFingers: false, shortcut: true, retriggerFirst: false });
+    expect(hasJoker(jokers, 'fourfold')).toBe(false);
+    expect(hasJoker(jokers, 'spatter')).toBe(true);
+  });
+
+  it('翻面契符仍生效', () => {
+    expect(scoreWith('stardust', '5c 5d 3s 2h')).toMatchObject({ mult: 6 });
+    const r = scoreHand({
+      jokers: [own('stardust', { faceDown: true })],
+      played: cards('5c 5d 3s 2h'),
+      held: [],
+      discardsLeft: 3,
+      handTypesThisRound: [],
+      playedThisAnte: [],
+      bossId: 'grapple',
+      verdantActive: false,
+    });
+    expect(r.mult).toBe(6);
+  });
+});

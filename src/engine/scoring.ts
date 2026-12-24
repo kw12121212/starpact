@@ -1,0 +1,149 @@
+// 计分流水线（MVP 固定顺序）：
+// 1) 出牌校验在 run.ts；2) 牌型判定与计分牌；3) 基础筹码/倍率（晶蚀减半向上取整）；
+// 4) 计分牌从左到右逐张结算并触发计分牌契符；5) 留牌阶段；6) 独立契符从左到右；
+// 7) 得分 = floor(筹码 × 倍率)。
+import type {
+  BossId,
+  Card,
+  HandTypeId,
+  OwnedJoker,
+  ScoreContribution,
+} from './types';
+import { cardsByIds, evaluateHand, rankCounts } from './handEvaluator';
+import { chipValue } from './cards';
+import { handBase, handDef } from '../content/hands';
+import { HAND_LEVEL } from '../content/constants';
+import { JOKER_HOOKS, jokerScoreFlags, activeJokers, type EffectContext } from './jokers';
+import { isCardDebuffed } from './bosses';
+
+export interface ScoreContext {
+  jokers: readonly OwnedJoker[];
+  played: readonly Card[];
+  /** 未打出的手牌（按顺序） */
+  held: readonly Card[];
+  discardsLeft: number;
+  handTypesThisRound: readonly HandTypeId[];
+  playedThisAnte: readonly string[];
+  bossId: BossId;
+  verdantActive: boolean;
+}
+
+export interface ScoreResult {
+  handType: HandTypeId;
+  scoringCardIds: string[];
+  chips: number;
+  mult: number;
+  score: number;
+  contributions: ScoreContribution[];
+}
+
+export class ScoreAccumulator {
+  chips = 0;
+  mult = 0;
+  readonly contributions: ScoreContribution[] = [];
+
+  /** 记录一条贡献并更新累计值 */
+  record(kind: ScoreContribution['kind'], label: string, value: number): void {
+    if (kind === 'chips') this.chips += value;
+    else if (kind === 'mult') this.mult += value;
+    else this.mult = this.mult * value;
+    this.contributions.push({
+      kind,
+      label,
+      value,
+      multAfter: this.mult,
+      chipsAfter: this.chips,
+    });
+  }
+
+  addChips(label: string, value: number): void {
+    if (value !== 0) this.record('chips', label, value);
+  }
+
+  addMult(label: string, value: number): void {
+    if (value !== 0) this.record('mult', label, value);
+  }
+
+  xmult(label: string, factor: number): void {
+    if (factor !== 1) this.record('xmult', label, factor);
+  }
+}
+
+function debuffed(card: Card, ctx: ScoreContext): boolean {
+  return isCardDebuffed(card, ctx.bossId, ctx.playedThisAnte, ctx.verdantActive);
+}
+
+/** 基础筹码与倍率；晶蚀使两者各自 Math.ceil 减半，倍率最低 1 */
+export function baseValues(handType: HandTypeId, bossId: BossId): { chips: number; mult: number } {
+  const base = handBase(handType, HAND_LEVEL);
+  if (bossId === 'crystal-etch') {
+    return { chips: Math.ceil(base.chips / 2), mult: Math.max(1, Math.ceil(base.mult / 2)) };
+  }
+  return base;
+}
+
+/** 结算一手牌（不含出牌校验，校验在 run.ts） */
+export function scoreHand(ctx: ScoreContext): ScoreResult {
+  const flags = jokerScoreFlags(ctx.jokers);
+  const evalRes = evaluateHand(ctx.played, flags);
+  const counts = rankCounts(ctx.played);
+
+  // 溅射：所有打出的牌都计分
+  const scoringCards = flags.splash
+    ? [...ctx.played]
+    : cardsByIds(ctx.played, evalRes.scoringCardIds);
+
+  const acc = new ScoreAccumulator();
+  const effectCtx: EffectContext = {
+    played: ctx.played,
+    held: ctx.held,
+    discardsLeft: ctx.discardsLeft,
+    handTypesThisRound: ctx.handTypesThisRound,
+    handType: evalRes.handType,
+    counts,
+  };
+
+  // 3) 基础值
+  const base = baseValues(evalRes.handType, ctx.bossId);
+  const typeName = handDef(evalRes.handType).name;
+  acc.addChips(typeName, base.chips);
+  acc.addMult(typeName, base.mult);
+
+  // 4) 计分牌阶段：从左到右，每张触发 1 + 重触发 次
+  const enabledJokers = activeJokers(ctx.jokers);
+  scoringCards.forEach((card, index) => {
+    const triggers = 1 + (flags.retriggerFirst && index === 0 ? 2 : 0);
+    for (let t = 0; t < triggers; t++) {
+      if (debuffed(card, ctx)) {
+        acc.record('chips', `${card.id}（禁用）`, 0);
+        continue;
+      }
+      acc.addChips(card.id, chipValue(card));
+      for (const joker of enabledJokers) {
+        JOKER_HOOKS[joker.id].onCardScored?.(acc, card, effectCtx, joker);
+      }
+    }
+  });
+
+  // 5) 留牌阶段：手中未打出的牌从左到右
+  for (const card of ctx.held) {
+    if (debuffed(card, ctx)) continue;
+    for (const joker of enabledJokers) {
+      JOKER_HOOKS[joker.id].onHeldCard?.(acc, card, effectCtx, joker);
+    }
+  }
+
+  // 6) 独立契符阶段：按当前顺序从左到右（翻面仍生效，禁用跳过）
+  for (const joker of enabledJokers) {
+    JOKER_HOOKS[joker.id].independent?.(acc, effectCtx, joker);
+  }
+
+  return {
+    handType: evalRes.handType,
+    scoringCardIds: scoringCards.map((c) => c.id),
+    chips: acc.chips,
+    mult: acc.mult,
+    score: Math.floor(acc.chips * acc.mult),
+    contributions: acc.contributions,
+  };
+}

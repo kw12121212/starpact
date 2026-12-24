@@ -1,0 +1,210 @@
+// 契符效果钩子表：每张契符在计分流水线的固定阶段被调用。
+// 禁用（绯心）与翻面（曜果）的契符由流水线决定是否调用，这里只定义效果。
+import type { Card, HandTypeId, JokerId, OwnedJoker, Rank, Suit } from './types';
+import { chipValue, isBlack, isEvenRank, isFace, isOddRank } from './cards';
+import { hasPair, hasThree } from './handEvaluator';
+import type { ScoreAccumulator } from './scoring';
+import { jokerDef } from '../content/jokers';
+
+/** 独立契符阶段与计分牌阶段可见的上下文 */
+export interface EffectContext {
+  /** 打出的牌（按顺序） */
+  played: readonly Card[];
+  /** 留在手里的牌（按顺序） */
+  held: readonly Card[];
+  discardsLeft: number;
+  /** 本回合此前已打出的牌型 */
+  handTypesThisRound: readonly HandTypeId[];
+  /** 本手牌型 */
+  handType: HandTypeId;
+  /** 本手牌型点数计数 */
+  counts: ReadonlyMap<Rank, number>;
+}
+
+export type CardScoreHook = (
+  acc: ScoreAccumulator,
+  card: Card,
+  ctx: EffectContext,
+  joker: OwnedJoker,
+) => void;
+
+export type IndependentHook = (
+  acc: ScoreAccumulator,
+  ctx: EffectContext,
+  joker: OwnedJoker,
+) => void;
+
+export interface JokerHooks {
+  /** 计分牌阶段：每次计分牌触发时调用 */
+  onCardScored?: CardScoreHook;
+  /** 留牌阶段：每张未禁用的留牌调用 */
+  onHeldCard?: CardScoreHook;
+  /** 独立阶段：按契符顺序调用一次 */
+  independent?: IndependentHook;
+}
+
+/** 非计分类修正 */
+export interface JokerModifiers {
+  handSizeBonus: number;
+  handsPerRoundBonus: number;
+  firstRerollFree: boolean;
+}
+
+function perScored(
+  pred: (c: Card) => boolean,
+  apply: (acc: ScoreAccumulator, name: string) => void,
+): JokerHooks {
+  return {
+    onCardScored: (acc, card, _ctx, joker) => {
+      if (pred(card)) apply(acc, jokerName(joker));
+    },
+  };
+}
+
+function bySuit(suit: Suit): (c: Card) => boolean {
+  return (c) => c.suit === suit;
+}
+
+/** 贡献明细里显示的契符名 */
+export function jokerName(joker: OwnedJoker): string {
+  return jokerDef(joker.id).name;
+}
+
+const PLUS3MULT = (acc: ScoreAccumulator, name: string) => acc.addMult(name, 3);
+
+export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
+  stardust: { independent: (acc, _ctx, j) => acc.addMult(jokerName(j), 4) },
+  gravel: { independent: (acc, _ctx, j) => acc.addChips(jokerName(j), 50) },
+  'twin-star': {
+    independent: (acc, ctx, j) => {
+      if (hasPair(ctx.counts)) acc.addMult(jokerName(j), 8);
+    },
+  },
+  'tri-glow': {
+    independent: (acc, ctx, j) => {
+      if (hasThree(ctx.counts)) acc.addMult(jokerName(j), 12);
+    },
+  },
+  prism: {
+    independent: (acc, ctx, j) => {
+      if (ctx.played.length <= 3) acc.addMult(jokerName(j), 15);
+    },
+  },
+  afterglow: {
+    independent: (acc, ctx, j) => {
+      if (ctx.discardsLeft === 0) acc.addMult(jokerName(j), 15);
+    },
+  },
+  'stockpile': {
+    independent: (acc, ctx, j) => {
+      if (ctx.discardsLeft > 0) acc.addChips(jokerName(j), 30 * ctx.discardsLeft);
+    },
+  },
+  // 溅射：由 jokerScoreFlags 处理（所有打出的牌都计分）
+  spatter: {},
+  'ember-heart': perScored(bySuit('hearts'), PLUS3MULT),
+  'dusk-blade': perScored(bySuit('spades'), PLUS3MULT),
+  gilt: perScored(bySuit('diamonds'), PLUS3MULT),
+  'root-cudgel': perScored(bySuit('clubs'), PLUS3MULT),
+  'even-cadence': perScored(isEvenRank, (acc, name) => acc.addMult(name, 4)),
+  'odd-cadence': perScored(isOddRank, (acc, name) => acc.addChips(name, 31)),
+  guise: perScored(isFace, (acc, name) => acc.addChips(name, 30)),
+  grin: perScored(isFace, (acc, name) => acc.addMult(name, 5)),
+  // 聚宝：回合末收入，见 economy.ts
+  coffer: {},
+  echo: {
+    independent: (acc, ctx, j) => {
+      if (ctx.handTypesThisRound.includes(ctx.handType)) acc.xmult(jokerName(j), 3);
+    },
+  },
+  'night-veil': {
+    independent: (acc, ctx, j) => {
+      if (ctx.held.length >= 1 && ctx.held.every(isBlack)) acc.xmult(jokerName(j), 3);
+    },
+  },
+  // 四指、捷径：由 jokerScoreFlags 处理
+  fourfold: {},
+  byway: {},
+  // 混沌：商店重摇价格，见 shop.ts
+  mayhem: {},
+  // 积存、九霄：回合末收入，见 economy.ts
+  hoard: {},
+  'nine-sky': {},
+  'flower-vase': {
+    independent: (acc, ctx, j) => {
+      const suits = new Set(ctx.played.map((c) => c.suit));
+      if (suits.size === 4) acc.xmult(jokerName(j), 3);
+    },
+  },
+  // 行吟：手牌上限与出牌次数修正，见 jokerModifiers
+  minstrel: {},
+  corona: {
+    independent: (acc, ctx, j) => {
+      if (hasPair(ctx.counts)) acc.xmult(jokerName(j), 2);
+    },
+  },
+  eclipse: {
+    independent: (acc, ctx, j) => {
+      if (hasThree(ctx.counts)) acc.xmult(jokerName(j), 3);
+    },
+  },
+  crown: {
+    onHeldCard: (acc, card, _ctx, j) => {
+      if (card.rank === 13) acc.xmult(jokerName(j), 1.5);
+    },
+  },
+  // 连章：由 jokerScoreFlags 处理（第一张计分牌额外触发 2 次）
+  reprise: {},
+};
+
+export interface ScoreFlags {
+  /** 溅射：所有打出的牌都参与计分 */
+  splash: boolean;
+  /** 四指：顺子与同花可由 4 张组成 */
+  fourFingers: boolean;
+  /** 捷径：顺子允许跳过 1 个点数 */
+  shortcut: boolean;
+  /** 连章：第一张计分牌额外触发 2 次 */
+  retriggerFirst: boolean;
+}
+
+export function activeJokers(jokers: readonly OwnedJoker[]): OwnedJoker[] {
+  return jokers.filter((j) => !j.disabled);
+}
+
+export function hasJoker(jokers: readonly OwnedJoker[], id: JokerId): boolean {
+  return activeJokers(jokers).some((j) => j.id === id);
+}
+
+/** 计分前的契符旗标（只看未禁用的契符） */
+export function jokerScoreFlags(jokers: readonly OwnedJoker[]): ScoreFlags {
+  const active = activeJokers(jokers);
+  const has = (id: JokerId) => active.some((j) => j.id === id);
+  return {
+    splash: has('spatter'),
+    fourFingers: has('fourfold'),
+    shortcut: has('byway'),
+    retriggerFirst: has('reprise'),
+  };
+}
+
+/** 手牌上限与出牌次数等修正（只看未禁用的契符） */
+export function jokerModifiers(jokers: readonly OwnedJoker[]): JokerModifiers {
+  let handSizeBonus = 0;
+  let handsPerRoundBonus = 0;
+  let firstRerollFree = false;
+  for (const j of activeJokers(jokers)) {
+    if (j.id === 'minstrel') {
+      handSizeBonus += 2;
+      handsPerRoundBonus -= 1;
+    } else if (j.id === 'mayhem') {
+      firstRerollFree = true;
+    }
+  }
+  return { handSizeBonus, handsPerRoundBonus, firstRerollFree };
+}
+
+/** 每张计分牌的筹码（供流水线与测试复用） */
+export function cardChips(card: Card): number {
+  return chipValue(card);
+}
