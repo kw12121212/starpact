@@ -3,7 +3,12 @@ schema_version: 1
 artifact_type: spec_index
 schema_file: ../schemas/spec-index.yaml
 specs:
-  # Replace the sample entry below with real specs, or remove if unused.
-  - id: sample-spec
-    title: Sample Spec Title
-    path: .strict-spec-driven/specs/sample-area.yaml
+  - id: game-rules
+    title: Starpact 核心玩法规则
+    path: .strict-spec-driven/specs/game-rules.yaml
+  - id: platform-and-save
+    title: Starpact 平台打包与存档
+    path: .strict-spec-driven/specs/platform-and-save.yaml
+  - id: player-experience
+    title: Starpact 玩家界面与体验
+    path: .strict-spec-driven/specs/player-experience.yaml

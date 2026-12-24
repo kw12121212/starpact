@@ -1,0 +1,90 @@
+schema: strict-spec-driven/scene/v1
+schema_version: 1
+artifact_type: scene
+schema_file: templates/strict-spec-driven/schemas/scene.yaml
+scene:
+  id: mvp-player-run
+  title: 玩家完成一局星契对局
+area: gameplay
+status: draft
+actors:
+  - name: 玩家
+    role: 在桌面或手机上开始新局或继续存档，选盲、选牌出牌、逛商店并查看结算。
+  - name: 游戏系统
+    role: 按牌型与契符规则计分、应用 Boss 星蚀效果、结算星币、推进底注并保存本地进度。
+preconditions:
+  - 公开仓库的构建产物已打开（Web、Electron 或 Android 之一）。
+  - 设备有可用的本地存储且本地存档未被用户清除。
+main_flow:
+  start-session:
+    action: 玩家在标题页开始新游戏（可填种子）或继续上次存档，进入选盲界面。
+    covered_by:
+      - spec_id: player-experience
+        requirement_id: title-and-new-run
+  pick-blind:
+    action: 玩家查看当前底注、盲注目标和 Boss 星蚀效果与奖励，确认开始当前盲注。
+    covered_by:
+      - spec_id: player-experience
+        requirement_id: blind-select-screen
+      - spec_id: game-rules
+        requirement_id: blind-and-ante-progression
+  play-hand:
+    action: 玩家选 1–5 张牌出牌或弃牌；界面展示牌型、筹码、倍率、本次得分、累计分数与贡献明细，契符依顺序生效，Boss 星蚀效果同时作用。
+    covered_by:
+      - spec_id: game-rules
+        requirement_id: hand-evaluation-and-base-score
+      - spec_id: game-rules
+        requirement_id: joker-content-and-effects
+      - spec_id: game-rules
+        requirement_id: joker-order-and-status
+      - spec_id: game-rules
+        requirement_id: round-play-and-draw
+      - spec_id: player-experience
+        requirement_id: round-screen-feedback
+  resolve-blind:
+    action: 达到目标分数时系统结束盲注并展示结算明细，玩家确认后进入商店；出牌用尽仍未达标时系统判负并展示失败界面；击败底注 8 Boss 并结算后进入胜利界面。
+    covered_by:
+      - spec_id: game-rules
+        requirement_id: economy-and-settlement
+      - spec_id: game-rules
+        requirement_id: blind-and-ante-progression
+      - spec_id: player-experience
+        requirement_id: cashout-and-end-screens
+  shop-build:
+    action: 玩家在商店查看 2 个契符货架，购买、出售、重摇或离开；星币、槽位与重摇价格即时更新。
+    covered_by:
+      - spec_id: player-experience
+        requirement_id: shop-screen
+      - spec_id: game-rules
+        requirement_id: shop-buy-and-sell
+  advance-or-finish:
+    action: 系统推进到下一盲注或下一底注，或进入胜利/失败界面并清理活动存档，展示种子与统计。
+    covered_by:
+      - spec_id: game-rules
+        requirement_id: blind-and-ante-progression
+      - spec_id: player-experience
+        requirement_id: cashout-and-end-screens
+  autosave-resume:
+    action: 任意阶段状态变更后系统写入本地存档；玩家刷新或重开应用后点击「继续」恢复同一对局。
+    covered_by:
+      - spec_id: platform-and-save
+        requirement_id: autosave-and-resume
+exception_flows:
+  save-corrupt:
+    trigger: 主存档损坏或版本/结构校验失败
+    steps:
+      recover:
+        action: 系统回退到最近有效备份并提示玩家；主备均损坏时提示存档损坏、不加载对局并保留损坏文件。
+        covered_by:
+          - spec_id: platform-and-save
+            requirement_id: save-recovery
+  invalid-action:
+    trigger: 玩家尝试无效操作（未选牌、超过 5 张、未含青铃强制选中牌、星币不足或契符槽已满）
+    steps:
+      reject:
+        action: 系统阻止该操作、显示原因，且不改变星币、货架、手牌与存档。
+        covered_by:
+          - spec_id: player-experience
+            requirement_id: round-screen-feedback
+          - spec_id: game-rules
+            requirement_id: shop-buy-and-sell

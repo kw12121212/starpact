@@ -1,0 +1,260 @@
+schema: strict-spec-driven/main-spec/v1
+schema_version: 1
+artifact_type: main_spec
+schema_file: templates/strict-spec-driven/schemas/main-spec.yaml
+spec:
+  id: game-rules
+  title: Starpact 核心玩法规则
+requirements:
+  hand-evaluation-and-base-score:
+    strength: MUST
+    statement: 系统 MUST 按优先级（同花五条 > 同花葫芦 > 五条 > 同花顺 > 四条 > 葫芦 > 同花 > 顺子 > 三条 > 两对 > 一对 > 高牌）判定打出的 1–5 张牌，并使用基础值表：高牌 5×1、一对 10×2、两对 20×2、三条 30×3、顺子 30×4、同花 35×4、葫芦 40×4、四条 60×7、同花顺 100×8、五条 120×12、同花葫芦 140×14、同花五条 160×16。构成牌型的牌参与计分：高牌只计最高一张，一对计对子两张，两对计四张，三条计三张，四条计四张，顺子/同花/葫芦/同花顺/五条/同花葫芦/同花五条计全部 5 张；点数筹码 2–10 为面值、J/Q/K 为 10、A 为 11；A 可作 A-2-3-4-5 的低顺；每手得分 MUST 等于 floor(筹码 × 倍率)。
+    scenarios:
+      pair-base-score:
+        - GIVEN: 无契符与 Boss 效果，打出 5♣ 5♦ 3♠ 2♥
+        - WHEN: 结算这手牌
+        - THEN: 判定为一对，筹码 10+5+5=20，倍率 2，得分 40
+      ace-low-straight:
+        - GIVEN: 无契符与 Boss 效果，打出 A♠ 2♥ 3♦ 4♣ 5♠
+        - WHEN: 结算这手牌
+        - THEN: 判定为顺子，筹码 30+11+2+3+4+5=55，倍率 4，得分 220
+      straight-flush-priority:
+        - GIVEN: 无契符与 Boss 效果，打出 10♥ J♥ Q♥ K♥ A♥
+        - WHEN: 结算这手牌
+        - THEN: 判定为同花顺而非同花或顺子，筹码 100+10+10+10+10+11=151，倍率 8，得分 1208
+      high-card-only-highest-scores:
+        - GIVEN: 无契符与 Boss 效果，打出 A♣ 9♦ 7♠ 5♥ 3♣
+        - WHEN: 结算这手牌
+        - THEN: 判定为高牌，只有 A 计分，筹码 5+11=16，倍率 1，得分 16
+      four-of-a-kind-kicker:
+        - GIVEN: 无契符与 Boss 效果，打出 8♠ 8♥ 8♦ 8♣ K♦
+        - WHEN: 结算这手牌
+        - THEN: 判定为四条，4 张 8 计分而 K 不计，筹码 60+32=92，倍率 7，得分 644
+  joker-content-and-effects:
+    strength: MUST
+    statement: 系统 MUST 提供 30 张原创契符（普通 17、少见 9、稀有 4）并占用 5 个契符槽，售价 MUST 为 max(1, floor(购买价/2))，效果 MUST 与内容表一致：星屑 +4 倍率；砾石 +50 筹码；双星（打出的牌型含一对）+8 倍率；三辉（含三条）+12 倍率；棱镜（打出的牌 ≤3 张）+15 倍率；余晖（剩余弃牌为 0）+15 倍率；蓄势（每剩余 1 次弃牌）+30 筹码；溅射（打出的所有牌都参与计分）；炽心/暮刃/鎏金/蔓杖（每张计分红桃/黑桃/方片/梅花牌）+3 倍率；偶律（每张计分偶数点数牌 2/4/6/8/10）+4 倍率；奇律（每张计分奇数点数牌 A/3/5/7/9）+31 筹码；假面（每张计分人头牌 J/Q/K）+30 筹码；笑颜（每张计分人头牌）+5 倍率；聚宝（回合末 +$4）；回响（本回合此前已打出同名牌型）×3 倍率；夜帷（手牌全为黑桃或梅花且至少 1 张）×3 倍率；四芒（顺子与同花可用 4 张牌组成）；曲径（顺子可跳过 1 个点数）；混沌（每家商店第 1 次重摇免费且不计入涨价）；积存（本轮未使用过弃牌时回合末每剩余弃牌 +$2）；九霄（回合末牌组中每张点数 9 的牌 +$1）；花器（打出的牌含全部四种花色）×3 倍率；行吟（手牌上限 +2、每轮出牌次数 -1）；日冕（含一对）×2 倍率；蚀（含三条）×3 倍率；王冠（留牌阶段每张手中 K ×1.5 倍率，多个王冠各乘一次）；连章（第一张计分牌额外触发 2 次，重复其点数筹码与计分牌触发效果）。
+    scenarios:
+      crown-held-king:
+        - GIVEN: 持有王冠，手牌 5♣ 5♦ 3♠ 2♥ K♠，打出 5♣ 5♦，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 一对筹码 20、基础倍率 2，留牌 K♠ 触发 ×1.5 得倍率 3，得分 60
+      echo-repeated-hand-type:
+        - GIVEN: 持有回响，本回合此前已打出一对，现在再打出 5♣ 5♦ 3♠ 2♥，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 倍率 2×3=6，筹码 20，得分 120
+      stardust-flat-mult:
+        - GIVEN: 持有星屑，打出 5♣ 5♦ 3♠ 2♥，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 筹码 20，倍率 2+4=6，得分 120
+      twin-star-pair-mult:
+        - GIVEN: 持有双星，打出 5♣ 5♦ 3♠ 2♥，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 筹码 20，倍率 2+8=10，得分 200
+      ember-heart-per-scored-heart:
+        - GIVEN: 持有炽心，打出 A♥ 9♦ 7♠ 5♥ 3♣，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 高牌只计 A♥：筹码 5+11=16，倍率 1+3=4，得分 64
+      reprise-retrigger-first-card:
+        - GIVEN: 持有连章，打出 A♠ 9♦ 7♠ 5♥ 3♣，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 高牌 A♠ 触发 3 次：筹码 5+11×3=38，倍率 1，得分 38
+      fourfold-four-card-flush:
+        - GIVEN: 持有四芒，打出 K♠ Q♠ J♠ 9♠ 2♥，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 判定为同花，4 张黑桃计分（2♥ 不计）：筹码 35+10+10+10+9=74，倍率 4，得分 296
+      byway-skip-one-rank:
+        - GIVEN: 持有曲径，打出 2♣ 3♦ 5♠ 6♥ 7♣，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 判定为顺子：筹码 30+2+3+5+6+7=53，倍率 4，得分 212
+      spatter-all-cards-score:
+        - GIVEN: 持有溅射，打出 A♠ 9♦ 7♣ 5♥ 3♣，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 高牌但 5 张牌都计分：筹码 5+11+9+7+5+3=40，倍率 1，得分 40
+      night-veil-all-black-held:
+        - GIVEN: 持有夜帷，手牌 5♣ 5♦ 2♠ 3♣，打出 5♣ 5♦，无 Boss 效果
+        - WHEN: 结算
+        - THEN: 留牌全为黑桃或梅花且至少 1 张，倍率 2×3=6，筹码 20，得分 120
+  joker-order-and-status:
+    strength: MUST
+    statement: 契符效果（计分牌触发、留牌触发、独立效果）MUST 按契符当前顺序从左到右生效，玩家可在允许阶段左右调序并改变结果；被禁用的契符 MUST 完全不生效且界面明确标出；曜果盲注下契符翻面并锁定顺序，但效果仍按其打乱后顺序生效；契符 MUST 可在商店、选盲与对局非计分阶段出售，出售后立即移除且不再生效；购买与出售价格规则见商店要求。
+    scenarios:
+      order-change-score:
+        - GIVEN: 打出 5♣ 5♦ 3♠ 2♥（一对，筹码 20，基础倍率 2），同时持有星屑（+4 倍率）与日冕（含一对则 ×2）
+        - WHEN: 分别以星屑在左、日冕在左两种顺序结算
+        - THEN: 星屑在左得分 20×((2+4)×2)=240；日冕在左得分 20×(2×2+4)=160
+      disabled-joker-does-not-apply:
+        - GIVEN: 绯心盲注当前禁用星屑，打出 5♣ 5♦ 3♠ 2♥，无其他效果
+        - WHEN: 结算
+        - THEN: 星屑不生效，筹码 20，倍率 2，得分 40
+      sell-joker-in-stable-phase:
+        - GIVEN: 处于商店阶段，持有成本 $2 的星屑
+        - WHEN: 出售星屑
+        - THEN: 星屑被移除，星币 +$1，后续计分不再有星屑效果
+  round-play-and-draw:
+    strength: MUST
+    statement: 每轮 MUST 从洗好的牌组抽牌至手牌上限（基础 8，受效果修正，最低 1）；玩家每次 MUST 能打出或弃掉 1–5 张牌，弃牌每轮基础 3 次、出牌每轮基础 4 次（受盲注与契符修正，最低 1）；出牌或弃牌后 MUST 补牌至手牌上限；抽牌堆为空时 MUST 将弃牌堆洗回抽牌堆；每轮开始 MUST 重新洗整副牌。读心盲注下少于 5 张的出牌 MUST 被拒绝：0 分、不触发任何契符效果、不记入本回合牌型记录、不触发钩影，但仍消耗 1 次出牌并把打出的牌放入弃牌堆后补牌。钩影 MUST 在出牌结算并补牌完成后从手牌随机弃掉最多 2 张且不补牌。青铃盲注下 MUST 始终有且仅有 1 张强制选中的手牌，选牌、弃牌与出牌都必须包含它，无法取消选中；它离开手牌后 MUST 从当前手牌重新随机选中 1 张。
+    scenarios:
+      draw-back-to-hand-size:
+        - GIVEN: 手牌 8 张且抽牌堆充足，无 Boss 效果
+        - WHEN: 打出 3 张牌并结算
+        - THEN: 手牌补回到 8 张
+      reshuffle-discard-when-draw-empty:
+        - GIVEN: 手牌 8 张、抽牌堆仅剩 1 张、弃牌堆有若干张
+        - WHEN: 打出 3 张并结算后补牌
+        - THEN: 先抽掉抽牌堆最后 1 张，再把弃牌堆洗回抽牌堆并继续补到 8 张
+      grapple-discards-after-refill:
+        - GIVEN: 处于钩影盲注，手牌 8 张，打出 1 张后未达到盲注门槛且仍有出牌次数
+        - WHEN: 结算并补牌
+        - THEN: 先补牌至 8 张，再随机弃掉 2 张且不补回，下一次选牌时手牌为 6 张
+      mind-read-rejects-short-hand:
+        - GIVEN: 处于读心盲注，手牌 8 张，打出 2 张
+        - WHEN: 结算
+        - THEN: 得 0 分、消耗 1 次出牌、不触发任何契符效果、这 2 张进入弃牌堆并补牌到 8 张
+      blue-chime-forced-card-rules:
+        - GIVEN: 处于青铃盲注且手牌非空
+        - WHEN: 尝试取消强制选中牌，或出牌/弃牌时不包含它
+        - THEN: 强制选中不可取消，不包含它的出牌或弃牌不可执行；该牌被打出或弃掉后，从当前手牌重新随机选中 1 张
+  regular-boss-blind-effects:
+    strength: MUST
+    statement: 系统 MUST 实现 11 个常规 Boss 星蚀：钩影（每手出牌补牌后随机弃最多 2 张手牌）、断焰/黯金/枯藤/黑棘（分别禁用所有红桃/方片/梅花/黑桃牌）、读心（必须打出 5 张才计分）、星枷（手牌上限 -1）、旧痕（本底注此前打出过的牌在本盲注中被禁用）、壁垒（门槛 ×4）、银针（只能出 1 次牌且门槛 ×1）、晶蚀（牌型基础筹码与基础倍率减半并向上取整，倍率最低 1）。前 8 个 MUST 可从底注 1 出现，壁垒/银针/晶蚀 MUST 从底注 2 起才可出现。被禁用的牌 MUST 仍参与牌型判定但不计筹码、不触发计分牌或留牌相关契符；与具体牌无关的独立契符 MUST 仍生效。
+    scenarios:
+      suit-debuff-hearts:
+        - GIVEN: 处于断焰盲注，打出 A♥ K♥ 5♣ 5♦ 2♠，无契符
+        - WHEN: 结算
+        - THEN: 红桃 A 与 K 禁用但不影响牌型仍为一对 5；它们不计筹码，筹码 10+5+5=20，倍率 2，得分 40
+      shackle-reduces-hand-size:
+        - GIVEN: 进入星枷盲注，无其他手牌上限修正
+        - WHEN: 开始本轮抽牌
+        - THEN: 初始手牌为 7 张，之后补牌上限也是 7 张
+      old-scar-debuffs-earlier-ante-card:
+        - GIVEN: 处于旧痕盲注，A♠ 在本底注此前已被打出过且此刻在手中；打出 A♠ 9♦ 7♠ 5♥ 3♣，无契符
+        - WHEN: 结算
+        - THEN: A♠ 被禁用，仍判定为高牌但得分只含基础筹码 5，倍率 1，得分 5
+      rampart-quadruples-target:
+        - GIVEN: 底注 2 的小盲注基础门槛为 800，Boss 为壁垒，无其他门槛修正
+        - WHEN: 查看 Boss 盲注目标分数
+        - THEN: 目标分数为 800×4=3200
+      silver-pin-one-hand:
+        - GIVEN: 底注 2 的 Boss 为银针，无其他修正
+        - WHEN: 开始本轮
+        - THEN: 目标分数为 800×1=800，本轮只能出牌 1 次，仍可使用 3 次弃牌
+      crystal-etch-halves-base-only:
+        - GIVEN: 处于晶蚀盲注，打出 8♠ 8♥ 8♦ K♣ K♦（葫芦，无契符）
+        - WHEN: 结算
+        - THEN: 基础筹码 40 与基础倍率 4 各自减半向上取整为 20 与 2；牌面筹码仍为 8+8+8+10+10=44；总筹码 64，倍率 2，得分 128
+  showdown-boss-blind-effects:
+    strength: MUST
+    statement: 底注 8 的 Boss MUST 从 5 个终局 Boss 中选出，奖励均为 $8，门槛倍率除紫晶巨像为 ×6 外均为 ×2：曜果（进入盲注时随机打乱契符顺序并全部翻面，翻面期间不可查看详情、不可调序、售价显示 $?，效果仍按其打乱后顺序生效，击败后翻回并恢复）；幽叶（所有扑克牌被禁用，直到卖掉 1 张契符；无契符则整轮保持禁用）；紫晶巨像（门槛 ×6）；绯心（每手牌开始时随机禁用 1 张契符直到该手结束，弃牌不重选、出牌后更换，持有 ≥2 张契符时不得连续两手禁用同一张，被禁用契符被卖掉时立即从剩余契符重选）；青铃（强制选牌规则见对局流程要求）。
+    scenarios:
+      amethyst-colossus-six-times:
+        - GIVEN: 底注 8，基础门槛为 50000，Boss 为紫晶巨像
+        - WHEN: 查看目标分数
+        - THEN: 目标分数为 50000×6=300000，奖励 $8
+      scarlet-core-disabled-rotates:
+        - GIVEN: 处于绯心盲注并持有至少 2 张契符
+        - WHEN: 连续打出两手牌
+        - THEN: 每手随机禁用 1 张契符，第二手禁用者与第一手不同；弃牌不改变当前禁用者；被禁用契符本手不生效
+      sun-fruit-face-down-shuffle:
+        - GIVEN: 持有 2 张以上契符并进入曜果盲注
+        - WHEN: 开始盲注与之后结算
+        - THEN: 契符顺序被随机打乱且全部翻面，详情与调序不可用，效果仍按打乱后的顺序生效；击败该盲注后全部翻回可见
+      shadow-frond-until-one-joker-sold:
+        - GIVEN: 处于幽叶盲注且持有 1 张以上契符
+        - WHEN: 卖出一张契符
+        - THEN: 卖牌前所有扑克牌被禁用（仍参与牌型判定但不计筹码、不触发计牌/留牌契符）；卖出后该盲注剩余时间内所有扑克牌解除禁用
+  boss-blind-selection:
+    strength: MUST
+    statement: 每个底注开始时，Boss MUST 从最早出现底注不高于当前底注的候选常规 Boss（底注 8 改为 5 个终局 Boss）中，只取本局出场次数最少的那批并等概率随机选 1 个；被选中后其本局出场次数加 1；每个底注 MUST 只在进入时选定一次 Boss，相同种子与操作序列 MUST 得到相同的 Boss 序列。
+    scenarios:
+      no-regular-boss-repeat-in-first-run:
+        - GIVEN: 新局且种子固定，底注 1 的候选为 8 个常规 Boss，底注 2 起追加壁垒/银针/晶蚀
+        - WHEN: 依次推进到底注 7 并记录各底注 Boss
+        - THEN: 7 个常规 Boss 互不重复（每次都从出场 0 次的候选里选）
+      same-seed-same-boss-sequence:
+        - GIVEN: 两次新局使用相同种子与相同操作
+        - WHEN: 各自推进到底注 8
+        - THEN: 每一底注的 Boss 完全相同
+  blind-and-ante-progression:
+    strength: MUST
+    statement: 底注 1–8 的基础门槛 MUST 依次为 300/800/2000/5000/11000/20000/35000/50000；每个底注 MUST 按小盲注 → 大盲注 → Boss 顺序推进；小盲注门槛 ×1、奖励 $3，大盲注门槛 ×1.5、奖励 $4，常规 Boss 门槛 ×2、奖励 $5，终局 Boss 奖励 $8 并按各自倍率（壁垒 ×4、银针 ×1、紫晶巨像 ×6，其余 Boss ×2）。击败当前盲注 MUST 进入结算界面，结算确认后进入商店（击败第 8 底注 Boss 并结算后直接进入胜利界面，不进入商店）；击败第 1–7 底注 Boss 并结算、离开商店后 MUST 进入下一底注的小盲注选择。出牌次数用尽且回合累计分数低于目标 MUST 判负并结束本局；本期无底注 9 与无尽模式。
+    scenarios:
+      ante-threshold-table:
+        - GIVEN: 底注 2 与底注 8，无难度修正，Boss 为普通 ×2
+        - WHEN: 查看各盲注目标分数
+        - THEN: 底注 2 为 800/1200/1600；底注 8 为 50000/75000/100000（若 Boss 为紫晶巨像则为 300000）
+      blind-order-and-advance:
+        - GIVEN: 底注 1 新局，小盲注尚未开始
+        - WHEN: 依次击败小盲注、大盲注、底注 1 Boss 并完成结算与商店
+        - THEN: 依次进入大盲注、底注 1 Boss、底注 2 小盲注的选择界面
+      victory-after-ante-8-boss:
+        - GIVEN: 已击败底注 8 Boss 且完成结算
+        - WHEN: 确认结算
+        - THEN: 显示胜利界面且不出现商店
+  shop-offers-and-reroll:
+    strength: MUST
+    statement: 每次进入商店 MUST 生成 2 个契符货架：每个货架先按普通/少见/稀有 = 70%/25%/5% 的权重选稀有度，再在该稀有度内等概率选 1 张契符，允许重复；重摇 MUST 只替换这 2 个货架；重摇价格 MUST 从 $5 起、同一商店每付费重摇 1 次 +$1，离店后重置为 $5；持有混沌时每家商店的第一次重摇免费且不计入后续涨价；离开商店后未购买的货架商品 MUST 消失。
+    scenarios:
+      reroll-price-escalates-and-resets:
+        - GIVEN: 普通商店，星币充足，无混沌
+        - WHEN: 连续重摇两次后离开商店，再进入下一家商店
+        - THEN: 第一次重摇 $5，第二次 $6；新商店第一次重摇恢复 $5
+      chaos-first-reroll-free:
+        - GIVEN: 持有混沌的商店，星币充足
+        - WHEN: 连续重摇三次
+        - THEN: 第一次 $0，第二次 $5，第三次 $6
+      offers-two-and-vanish-on-leave:
+        - GIVEN: 进入商店
+        - WHEN: 查看货架后不购买直接离开，再进入下一家商店
+        - THEN: 每次都有 2 个契符货架；离开后原货架不再保留
+      rarity-weights:
+        - GIVEN: 固定种子下批量生成 2000 个货架的稀有度样本
+        - WHEN: 统计普通/少见/稀有占比
+        - THEN: 三者占比与 70%/25%/5% 的绝对偏差均不超过 3 个百分点
+  shop-buy-and-sell:
+    strength: MUST
+    statement: 玩家 MUST 能在商店用星币购买货架上的契符：星币不足或契符槽已满 5 个时 MUST 拒绝购买且不扣星币；卖出契符 MUST 支付 max(1, floor(购买价/2)) 星币；星币 MUST 始终不为负。出售 MUST 可在商店、选盲与对局非计分阶段执行（计分进行中不可出售）；出售立即移除契符并使其效果失效。
+    scenarios:
+      buy-blocked-when-broke:
+        - GIVEN: 商店货架契符价格 $8，玩家只有 $7
+        - WHEN: 尝试购买
+        - THEN: 购买被拒绝，星币仍为 $7，货架与契符列表不变
+      buy-blocked-when-slots-full:
+        - GIVEN: 玩家已有 5 张契符，星币充足
+        - WHEN: 尝试购买货架上的契符
+        - THEN: 购买被拒绝，星币与货架不变
+      sell-price-floor-half:
+        - GIVEN: 持有成本 $3 的砾石与成本 $8 的日冕
+        - WHEN: 分别出售
+        - THEN: 砾石得 $1（floor(1.5)），日冕得 $4，契符被移除
+  economy-and-settlement:
+    strength: MUST
+    statement: 击败盲注时 MUST 结算：利息 = min($5, floor(击破盲注前的持币 / 5))，在加入本轮任何收入之前计算；未用出牌每剩 1 次 +$1；加盲注奖励（小 $3、大 $4、普通 Boss $5、终局 Boss $8）；再加回合末契符收入（聚宝 +$4、九霄按牌组中点数 9 的牌数每张 +$1、积存在本轮未使用任何弃牌时按剩余弃牌每 1 次 +$2）。结算界面 MUST 展示各项明细与合计，玩家确认后进入商店或胜利界面；这些收入 MUST 不计入利息基数；星币不得为负。
+    scenarios:
+      cashout-interest-and-bonuses:
+        - GIVEN: 击破小盲注前持币 $24，剩余 2 次出牌，持有聚宝、九霄（牌组含 4 张 9）与积存，本轮未使用任何弃牌
+        - WHEN: 完成结算
+        - THEN: 利息 $4、未用出牌 $2、盲注奖励 $3、聚宝 $4、九霄 $4、积存 3×$2=$6，合计 +$23，星币变为 $47
+      no-interest-below-five:
+        - GIVEN: 击破小盲注前持币 $4，无回合末契符，剩余 3 次出牌
+        - WHEN: 完成结算
+        - THEN: 利息 $0，未用出牌 $3，奖励 $3，星币变为 $10
+      hoard-requires-no-discards:
+        - GIVEN: 持有积存，本轮使用过 1 次弃牌，击破盲注时剩余 2 次弃牌
+        - WHEN: 完成结算
+        - THEN: 积存回合金为 $0
+  run-setup-and-seeded-determinism:
+    strength: MUST
+    statement: 新局 MUST 以 $4 星币、52 张标准牌（4 花色 × 13 点数各 1 张）、手牌上限 8、每轮出牌 4 次、弃牌 3 次、5 个空契符槽、底注 1 开始；新局种子 MUST 可手动输入或随机生成并在界面显示；相同种子与相同操作序列 MUST 产生完全相同的洗牌、抽牌、商店货架、Boss 选择与 Boss 随机效果；所有随机状态 MUST 可随存档保存并恢复，对局随机不得依赖不可复现的系统随机或时间。
+    scenarios:
+      starting-values:
+        - GIVEN: 从标题页开始新局
+        - WHEN: 对局初始化完成
+        - THEN: 星币 $4、底注 1、手牌 8 张、每轮出牌 4 次、弃牌 3 次、契符 0 张、契符槽上限 5、牌组 52 张
+      same-seed-same-hand:
+        - GIVEN: 两次新局输入相同种子且不执行操作
+        - WHEN: 比较起手 8 张牌、抽牌堆顺序与底注 1 Boss
+        - THEN: 两次完全相同
+      rng-state-survives-save:
+        - GIVEN: 固定种子新局，执行若干出牌与弃牌后保存并重新载入
+        - WHEN: 继续执行相同操作与全新不中断的同种子对局比较
+        - THEN: 后续抽牌与商店结果完全一致

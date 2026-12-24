@@ -1,0 +1,120 @@
+schema: strict-spec-driven/main-spec/v1
+schema_version: 1
+artifact_type: main_spec
+schema_file: templates/strict-spec-driven/schemas/main-spec.yaml
+spec:
+  id: player-experience
+  title: Starpact 玩家界面与体验
+requirements:
+  title-and-new-run:
+    strength: MUST
+    statement: 标题页 MUST 显示游戏名与「新游戏」；存在有效活动存档时 MUST 显示「继续」，无有效存档时 MUST 不显示「继续」；新游戏 MUST 允许输入可选种子（留空则随机生成并显示）并在覆盖现有活动存档前请求确认，取消确认 MUST 不改动现有存档；「继续」MUST 恢复到最近保存的阶段与状态。
+    scenarios:
+      continue-visible-only-with-save:
+        - GIVEN: 分别在没有活动存档和有有效活动存档时打开标题页
+        - WHEN: 查看按钮
+        - THEN: 前者不显示「继续」，后者显示「继续」并可恢复
+      new-run-seed-visible:
+        - GIVEN: 标题页新游戏输入种子 STAR42（留空则随机）
+        - WHEN: 开始新局
+        - THEN: 对局界面显示种子，相同种子两次新局起手相同；留空时显示自动生成的种子
+      overwrite-confirm:
+        - GIVEN: 存在有效活动存档
+        - WHEN: 点击新游戏并选择取消确认
+        - THEN: 现有存档保持不变，仍可继续
+  blind-select-screen:
+    strength: MUST
+    statement: 选盲界面 MUST 在开始对局前显示当前底注、盲注类型（小盲注/大盲注/Boss 星蚀）、目标分数、奖励金额、当前底注 Boss 名称与效果说明、当前可用的出牌与弃牌次数（含契符与 Boss 修正后的值）；玩家 MUST 明确点击开始当前盲注后才进入对局；本期 MUST 不提供跳过盲注的入口。
+    scenarios:
+      shows-boss-and-target:
+        - GIVEN: 底注 1 的 Boss 为读心，当前可选小盲注
+        - WHEN: 查看选盲界面
+        - THEN: 显示底注 1、小盲注目标 300、奖励 $3、Boss 名称读心及其必须打出 5 张的效果说明
+      cannot-skip-blind:
+        - GIVEN: 选盲界面显示小盲注、大盲注与 Boss
+        - WHEN: 查看可用操作
+        - THEN: 没有跳过小盲注或大盲注的按钮或入口
+  round-screen-feedback:
+    strength: MUST
+    statement: 对局界面 MUST 显示手牌（点数、花色、禁用与强制选中标记）、当前回合分数与目标、剩余出牌与弃牌次数、契符列表（名称、效果、当前顺序、禁用与翻面状态）与当前 Boss 效果；玩家 MUST 能选择 1–5 张牌并执行出牌或弃牌，选中状态 MUST 同时用非颜色标记（如勾选或上浮）区分；出牌后 MUST 显示本次牌型、筹码、倍率、本次得分、累计分数与逐来源贡献明细；契符详情 MUST 能通过点击或触摸打开，并可在允许阶段调序或出售；禁用牌、禁用契符与翻面状态 MUST 在界面直接可见，不得只在悬停时显示。
+    scenarios:
+      play-updates-score-breakdown:
+        - GIVEN: 新局开始小盲注，手牌可用
+        - WHEN: 选择 2 张组成一对的牌并点击出牌
+        - THEN: 界面显示牌型一对、筹码、倍率、本次得分、累计分数与贡献明细，手牌与次数更新
+      joker-details-and-reorder:
+        - GIVEN: 对局中持有星屑与砾石
+        - WHEN: 打开星屑详情并点击右移，然后关闭详情
+        - THEN: 详情显示名称、效果、售价；星屑与砾石顺序交换并保留
+      status-indicators:
+        - GIVEN: 断焰盲注且绯心盲注同时存在（或分别处于对应盲注），某契符被禁用
+        - WHEN: 查看对局界面
+        - THEN: 红桃牌有禁用标记，被禁用契符有禁用标记与说明，均不依赖悬停显示
+      illegal-actions-explained:
+        - GIVEN: 未选牌、选牌超过 5 张，或青铃盲注下未包含强制选中牌
+        - WHEN: 尝试出牌或弃牌
+        - THEN: 操作不可执行并显示原因提示
+  shop-screen:
+    strength: MUST
+    statement: 商店界面 MUST 显示 2 个货架（名称、稀有度、价格、效果）、当前星币、当前持有契符及出售价、下一次重摇价格；MUST 提供购买、出售、重摇与离开操作；星币不足或契符槽已满时 MUST 明确提示并阻止无效购买；购买、出售、重摇后 MUST 立即更新星币、货架、契符列表与下一次重摇价格；离开商店 MUST 进入下一盲注选择。
+    scenarios:
+      shop-shows-and-buys:
+        - GIVEN: 商店货架有价格 $2 的星屑，玩家有 $4 且契符槽未满
+        - WHEN: 点击购买星屑
+        - THEN: 星币变为 $2，契符列表出现星屑，该货架不再可买
+      reroll-price-displayed:
+        - GIVEN: 普通商店（无混沌），星币充足
+        - WHEN: 首次重摇
+        - THEN: 星币扣除 $5，重摇按钮价格显示 $6，两个货架已替换
+      blocked-purchase-feedback:
+        - GIVEN: 星币不足或已有 5 张契符
+        - WHEN: 尝试购买货架契符
+        - THEN: 不扣星币、不新增契符，并显示无法购买的原因
+  cashout-and-end-screens:
+    strength: MUST
+    statement: 结算界面 MUST 展示盲注奖励、未用出牌、利息与每项回合末契符收入的明细及合计，并需玩家确认后才进入商店或胜利界面；胜利/失败界面 MUST 展示本局种子、到达底注、已击败盲注数、最佳单次得分与「新游戏」「返回标题」操作；进入胜利/失败界面前 MUST 已清理活动存档，返回标题后不再出现「继续」。
+    scenarios:
+      cashout-breakdown:
+        - GIVEN: 击破小盲注且剩余 2 次出牌，无回合末契符，持币 $4
+        - WHEN: 打开结算界面
+        - THEN: 显示盲注奖励 $3、未用出牌 $2、利息 $0、合计 $5；确认前不进入商店
+      end-screen-stats:
+        - GIVEN: 本局在底注 3 失败
+        - WHEN: 查看失败界面并点击返回标题
+        - THEN: 失败界面显示种子、到达底注 3、已击败盲注数、最佳单次得分与两个操作；返回标题后不显示「继续」
+  responsive-and-touch:
+    strength: MUST
+    statement: 界面 MUST 在 1280×800 桌面视口与 390×844 手机竖屏视口下完整可玩；两个视口 MUST 均无页面横向滚动；手牌 MUST 全部可访问并可选择（窄屏可横向滑动或紧凑排列）；所有可点击控件 MUST 至少 44×44 CSS 像素；核心操作 MUST 可通过触屏点按完成（新游戏、选盲、选牌、出牌、弃牌、购买、出售、重摇、离开商店、导出与导入存档码）；文字不得重叠、截断或溢出到不可读；功能不得依赖鼠标悬停。
+    scenarios:
+      mobile-viewport-flow:
+        - GIVEN: 390×844 触屏视口
+        - WHEN: 完成新游戏、选盲、选牌与出牌
+        - THEN: 全程无横向滚动、无控件重叠或被截断，出牌成功
+      desktop-layout:
+        - GIVEN: 1280×800 视口
+        - WHEN: 打开选盲、对局与商店界面
+        - THEN: 布局完整可读且无横向滚动
+      touch-targets:
+        - GIVEN: 两个视口下的所有可点击控件
+        - WHEN: 测量控件尺寸
+        - THEN: 每个可点击控件均至少 44×44 CSS 像素
+  original-presentation:
+    strength: MUST
+    statement: 游戏 MUST 以名称 Starpact（星契牌局）与原创世界观呈现；所有契符、Boss 星蚀、牌面、牌背、图标、界面视觉与文案 MUST 为原创或公有领域元素（标准扑克牌点数与花色），不得包含对标原版或其它商业游戏的名称、商标、原版美术、卡面、音乐、文案或指向这些内容的链接；牌面、牌背、契符图形、星蚀图形、背景、Logo 等关键美术 MUST 使用随仓库离线提供的 gflow 生成原创位图（应用图标与启动图由 gflow 产物派生），不得以手写 SVG 作为最终关键美术（仅界面控件符号可用 CSS/SVG）；所有视觉与字体资源 MUST 随应用离线提供，不得请求远程字体、图片、脚本或音频；界面文案 MUST 为简体中文且清晰可读。
+    scenarios:
+      offline-no-external-requests:
+        - GIVEN: 应用已构建并在离线环境加载
+        - WHEN: 完成开局、选盲与出牌等核心操作
+        - THEN: 网络请求只访问本地构建资源，没有外部域名请求
+      original-content-audit:
+        - GIVEN: 仓库全部已跟踪文件与构建产物
+        - WHEN: 执行原创性审查
+        - THEN: 不出现原版名称、商标或原版素材链接，美术均为仓库内原创 gflow 产物、由产物派生的图标/启动图或公有领域扑克牌元素，中文文案可读
+      original-joker-and-boss-names:
+        - GIVEN: 打开契符说明与 Boss 界面
+        - WHEN: 检查全部 30 张契符与 16 个 Boss 的名称与图标
+        - THEN: 均显示内容表定义的原创中文名与图标，无占位文本或原版名称
+      generated-art-in-screens:
+        - GIVEN: 构建后的应用
+        - WHEN: 打开标题、选盲、对局、商店与终局界面
+        - THEN: 牌面、牌背、契符、星蚀、背景与 Logo 均为清单记录的 gflow 生成原创位图，显示清晰、无破图、无占位文字，界面中文可读
