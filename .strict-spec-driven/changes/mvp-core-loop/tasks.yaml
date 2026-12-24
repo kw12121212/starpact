@@ -75,7 +75,7 @@ sections:
       status: complete
     full-verify-gate:
       text: '运行完整项目回归：npm ci && npm run verify（config.yaml 的 review_evidence 命令），必须依次通过 typecheck、test:coverage（line≥80%，范围 src/engine/**、src/content/**、src/state/**）、test:e2e（构建 + Playwright 桌面/手机）、test:electron；记录完整输出、覆盖率数字、用例数。随后运行 npm run android:build && npm run verify:android 并记录 APK 元数据。任一失败退出非零。基线实跑：npm ci && npm run verify → EXIT=1（npm run verify 报 Missing script: "verify"；npm ci 输出 audited 1 package 系读到上级空包，非本仓库依赖）。实现后 npm ci && npm run verify EXIT=0，Android 命令 EXIT=0。'
-      status: pending
+      status: complete
       command: npm ci && npm run verify
   Verification:
     originality-hygiene-scan:
