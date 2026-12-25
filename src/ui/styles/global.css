@@ -1352,3 +1352,43 @@ h3 {
     flex: 1 0 100%;
   }
 }
+
+/* 星券面板（商店）：待售星券卡 + 已拥有星券条 */
+.voucher-panel .shop-card {
+  margin-top: 8px;
+}
+
+.voucher-owned {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.voucher-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--tap);
+  padding: 4px 10px 4px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--ink);
+  font-size: 13px;
+  min-width: 0;
+}
+
+.voucher-chip img {
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+/* 牌面匣选项里的牌面：复用 .pcard 样式，不可点 */
+.pack-card-option {
+  flex: 0 0 auto;
+  cursor: default;
+  pointer-events: none;
+}

@@ -102,4 +102,5 @@ export const STR = {
   tagForfeited: '已失效',
   tagSmall: '小盲注',
   tagBig: '大盲注',
+  vouchers: '星券',
 } as const;

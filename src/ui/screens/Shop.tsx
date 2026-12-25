@@ -1,18 +1,90 @@
 import { useState } from 'react';
-import type { OwnedJoker } from '../../engine/types';
+import type { CardOption, OwnedJoker, VoucherId } from '../../engine/types';
 import { jokerDef, RARITY_NAME } from '../../content/jokers';
-import { CASKET_CHOICES, CASKET_SIZE_NAME, CASKET_TYPE_NAME, casketPriceFor, itemPriceFor, rerollPrice } from '../../engine/shop';
+import { CASKET_CHOICES, CASKET_PRICE, CASKET_SIZE_NAME, CASKET_TYPE_NAME, casketPriceFor, itemCost, itemPriceFor, rerollPrice } from '../../engine/shop';
 import { JokerCardView, JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
 import { ART } from '../art/images';
+import { SuitGlyph } from '../art/Suits';
 import { CONSUMABLE_KIND_NAME, consumableDef } from '../../content/consumables';
-import { cardName } from '../../engine/cards';
+import { cardName, rankLabel } from '../../engine/cards';
 import { EDITION_NAME, ENHANCEMENT_NAME } from '../../engine/cardMods';
+import { VOUCHER_PRICE, voucherDef } from '../../content/vouchers';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
+
+/** 牌面匣选项的牌面：复用扑克牌样式（只展示，不可点） */
+function CardOptionView({ option, index }: { option: CardOption; index: number }) {
+  const enhName = option.enh ? ENHANCEMENT_NAME[option.enh] : null;
+  const edName = option.ed ? EDITION_NAME[option.ed] : null;
+  return (
+    <div
+      className={`pcard suit-${option.suit} pack-card-option`}
+      data-testid={`pack-card-${index}`}
+      data-face={`${rankLabel(option.rank)}-${option.suit}`}
+      style={{ backgroundImage: `url(${ART.cardFace})` }}
+      aria-label={cardName(option)}
+    >
+      <span className="rank">{rankLabel(option.rank)}</span>
+      <SuitGlyph suit={option.suit} className="suit-sm" />
+      <SuitGlyph suit={option.suit} className="suit-big" />
+      {enhName && <span className="mod enh">{enhName}</span>}
+      {edName && <span className="mod ed">{edName}</span>}
+    </div>
+  );
+}
+
+/** 星券面板：待售星券（图像、名称、效果、$10、购买按钮）与已拥有星券列表 */
+function VoucherPanel({ run, actions }: { run: ScreenProps['state']['run'] & object; actions: ScreenProps['actions'] }) {
+  const offer = run.voucherOffer;
+  const broke = run.money < VOUCHER_PRICE;
+  return (
+    <section className="panel voucher-panel" data-testid="voucher-panel">
+      <div className="small muted">{STR.vouchers}</div>
+      {offer !== null ? (
+        <div className="shop-card voucher-offer" data-testid="voucher-offer" data-voucher={offer}>
+          <img className="pack-art" src={ART.voucher(offer)} alt="" loading="lazy" data-testid="voucher-art" />
+          <div className="info">
+            <strong data-testid="voucher-name">{voucherDef(offer).name}</strong>
+            <span className="desc">{voucherDef(offer).desc}</span>
+            <span className="small num" data-testid="voucher-price">
+              ${VOUCHER_PRICE}
+            </span>
+            <button
+              type="button"
+              className="btn btn-small btn-primary"
+              disabled={broke}
+              onClick={() => actions.buyVoucher()}
+              data-testid="voucher-buy"
+              aria-label={`购买${voucherDef(offer).name}（$${VOUCHER_PRICE}）${broke ? `：${STR.notEnoughMoney}` : ''}`}
+            >
+              {broke ? STR.notEnoughMoney : `${STR.buy} $${VOUCHER_PRICE}`}
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="small muted" data-testid="voucher-none">
+          {run.vouchers.length >= 8 ? '星券已全部拥有' : '本店没有待售星券'}
+        </div>
+      )}
+      <div className="voucher-owned" data-testid="owned-vouchers" data-count={run.vouchers.length}>
+        {run.vouchers.length === 0 ? (
+          <span className="small muted">尚未拥有星券</span>
+        ) : (
+          run.vouchers.map((id: VoucherId) => (
+            <span className="voucher-chip" key={id} data-testid={`owned-voucher-${id}`} title={voucherDef(id).desc}>
+              <img src={ART.voucher(id)} alt="" loading="lazy" />
+              <span>{voucherDef(id).name}</span>
+            </span>
+          ))
+        )}
+      </div>
+    </section>
+  );
+}
 
 export function ShopScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
@@ -52,10 +124,10 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           {pack.options.map((option, i) =>
             option.kind === 'card' ? (
               <div className="shop-card" key={i} data-testid={`pack-option-${i}`} data-option-kind="card">
-                <img className="pack-art" src={ART.cardFace} alt="" loading="lazy" data-testid={`pack-art-${i}`} />
+                <CardOptionView option={option} index={i} />
                 <div className="info">
                   <strong data-testid={`pack-card-face-${i}`}>{cardName(option)}</strong>
-                  <span className="desc">
+                  <span className="desc" data-testid={`pack-card-mods-${i}`}>
                     {option.enh ? ENHANCEMENT_NAME[option.enh] : '无附魔'}
                     {' · '}
                     {option.ed ? EDITION_NAME[option.ed] : '无星印'}
@@ -66,7 +138,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                 </div>
               </div>
             ) : option.kind === 'joker' ? (
-              <div className="shop-card" key={i} data-testid={`pack-option-${i}`}>
+              <div className="shop-card" key={i} data-testid={`pack-option-${i}`} data-option-kind="joker">
                 <JokerCardView joker={{ uid: -1 - i, id: option.jokerId, disabled: false, faceDown: false }} interactive={false} />
                 <div className="info">
                   <strong>
@@ -82,7 +154,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                 </div>
               </div>
             ) : (
-              <div className="shop-card" key={i} data-testid={`pack-option-${i}`}>
+              <div className="shop-card" key={i} data-testid={`pack-option-${i}`} data-option-kind="consumable">
                 <img className="pack-art" src={ART.consumable(option.consumableId)} alt="" loading="lazy" data-testid={`pack-art-${i}`} />
                 <div className="info">
                   <strong>
@@ -130,9 +202,11 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           {STR.money} ${run.money}
         </span>
       </div>
+      <VoucherPanel run={run} actions={actions} />
       <div className="shop-grid" data-testid="shop-offers">
         {shop.items.map((item, slot) => {
-          const cost = itemPriceFor(run, item);
+          // 已售位标价不变（内容表价）；未售位显示当前实际支付价（含商约券折扣）
+          const cost = item.sold ? itemCost(item) : itemPriceFor(run, item);
           const isJoker = item.kind === 'joker';
           const full = isJoker ? jokersFull : instrumentsFull;
           const blocked = item.sold ? '已售出' : full ? (isJoker ? STR.slotsFull : '星仪槽已满') : run.money < cost ? STR.notEnoughMoney : null;
@@ -180,9 +254,10 @@ export function ShopScreen({ state, actions }: ScreenProps) {
       <h2 className="small muted">星匣</h2>
       <div className="shop-grid" data-testid="shop-caskets">
         {shop.caskets.map((casket, slot) => {
-          const cost = casketPriceFor(run, casket.size);
+          const cost = casket.sold ? CASKET_PRICE[casket.size] : casketPriceFor(run, casket.size);
+          const needSlot = casket.type !== 'standard';
           const needJokerSlot = casket.type === 'joker';
-          const full = needJokerSlot ? jokersFull : instrumentsFull;
+          const full = !needSlot ? false : needJokerSlot ? jokersFull : instrumentsFull;
           const blocked = casket.sold ? '已售出' : full ? (needJokerSlot ? '契符槽已满' : '星仪槽已满') : run.money < cost ? STR.notEnoughMoney : null;
           const label = `${CASKET_TYPE_NAME[casket.type]}·${CASKET_SIZE_NAME[casket.size]}`;
           return (
@@ -193,6 +268,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                 <strong>{label}</strong>
                 <span className="desc">
                   {CASKET_CHOICES[casket.size]} 选 1
+                  {casket.type === 'standard' ? ' · 牌面加入牌组，不占槽位' : ''}
                 </span>
                 <span className="small num" data-testid={`casket-price-${slot}`}>
                   ${cost}
@@ -258,7 +334,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} />
       )}
       <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        出售契符或星仪可得买价的一半（最低 $1）。点星仪可查看详情、使用或出售。
+        出售契符或星仪可得买价的一半（最低 $1）。点星仪可查看详情、使用或出售。星券永久生效、不可出售。
       </div>
       <span className="small muted num" data-testid="seed">
         {STR.seed} {run.seed}

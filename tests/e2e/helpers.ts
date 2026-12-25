@@ -62,11 +62,11 @@ export function withMods(s: RunState, face: string, enh: Enhancement | null, ed:
 /** 固定货架的商店：指定商品位与星匣位 */
 export function shopWith(
   items: readonly { kind: 'joker' | 'oracle' | 'orbit'; jokerId?: JokerId | null; consumableId?: ConsumableId | null; sold?: boolean }[],
-  caskets: readonly { type: 'orbit' | 'oracle' | 'mutation' | 'joker'; size: 'small' | 'large' | 'mega'; sold?: boolean }[],
+  caskets: readonly { type: 'orbit' | 'oracle' | 'mutation' | 'joker' | 'standard'; size: 'small' | 'large' | 'mega'; sold?: boolean }[],
   money = 20,
 ): RunState {
   const base = shopState(money, []);
-  const packs: readonly { type: 'orbit' | 'oracle' | 'mutation' | 'joker'; size: 'small' | 'large' | 'mega'; sold?: boolean }[] =
+  const packs: readonly { type: 'orbit' | 'oracle' | 'mutation' | 'joker' | 'standard'; size: 'small' | 'large' | 'mega'; sold?: boolean }[] =
     caskets.length > 0 ? caskets : [{ type: 'orbit', size: 'small' }, { type: 'joker', size: 'small' }];
   return {
     ...base,
