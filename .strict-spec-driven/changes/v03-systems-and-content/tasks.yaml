@@ -16,7 +16,7 @@ sections:
       text: |
         实现 8 张星券引擎：余息券（利息上限 $7）、轻摇券（商店重摇基础价 $3；同店每次付费重摇 +$1；混沌首摇免费且不计涨价）、商约券（商店商品位与星匣标价各 -$1，最低 $1；星券本身 $10 不打折）、广契券（jokerLimit 6）、星仪券（星仪槽上限 3）、盈手券（手牌上限 +1）、回旋券（每轮弃牌 +1）、续战券（每轮出牌 +1）；购价 $10、只能商店购买、永久生效不可出售、全局限一次。购买商约券后本店未售商品位/星匣位标价立即各 -$1（最低 $1，已售位不变）；购买轻摇券后本店下次重摇价立即按 $3+本店已付费重摇次数计算（混沌首摇免费且不计入涨价）。每店待售一张星券：无待售时从未拥有星券中用对局种子 PRNG 随机 1 张；未买延续；买后本店不再售、下店抽下一张；全部拥有后不再出现；星币不足拒绝且不扣款。银针下出牌次数固定 1（续战券不生效）；绝响下弃牌固定 0（回旋券不生效）。契符、星仪、星变出售价统一按内容表基础价格 max(1,floor(基础价/2))，不按折后实付价。把星券修正接入利息、重摇价、商店/星匣价、槽位/手牌上限、弃牌/出牌次数与 UI helper；实现购买动作与校验。补单测：购买/持久化/延续/全部拥有/星币不足；当店即时改价；轻摇+混沌；出售价按内容表；银针/绝响优先级。
         基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/economy.test.ts tests/unit/run.test.ts` 退出码 0，3 个文件 32 个用例全过。
-      status: pending
+      status: complete
       command: |
         npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/economy.test.ts tests/unit/run.test.ts
     v03-skip-tags-engine:
