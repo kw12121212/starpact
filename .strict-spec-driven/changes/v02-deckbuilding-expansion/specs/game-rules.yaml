@@ -205,6 +205,46 @@ operations:
           - GIVEN: 固定种子下购买星匣后处于开匣阶段
           - WHEN: 刷新或重开并点击继续
           - THEN: 恢复同一开匣星匣、相同 3/4/5 个选项、已售状态与星币
+    straight-distinct-ranks:
+      strength: MUST
+      statement: 顺子 MUST 由互不重复的点数组成：普通模式需 5 个互不重复的连续点数；四芒生效时可从打出的牌中取 4 个互不重复的连续点数组成顺子，只计取出的牌，每个点数只计 1 张；曲径只放宽相邻点数的间隔（允许跳过 1 个点数）。同点数有多张时，取牌优先级 MUST 为：优先取能与其余牌组成同花（万华按万能花色）的那张；否则取打出顺序最前的一张。
+      scenarios:
+        fourfold-duplicate-ranks-count-once:
+          - GIVEN: 四芒生效，打出 2♣3♦4♥5♠5♣
+          - WHEN: 判定牌型
+          - THEN: 判为顺子，且只计 2♣3♦4♥5♠ 四张，重复的 5♣ 不计
+        fourfold-four-duplicate-hand-not-straight:
+          - GIVEN: 四芒生效，打出 2♣3♦4♥4♠
+          - WHEN: 判定牌型
+          - THEN: 去重后只有 3 个点数，不足以成顺，判为 pair
+        byway-needs-distinct-ranks:
+          - GIVEN: 分别测试无四芒/有曲径与四芒+曲径，打出 2♣3♦5♠6♥6♣
+          - WHEN: 判定牌型
+          - THEN: 前者判为 pair（重复点数不算顺子）；后者判为顺子且只计 2♣3♦5♠6♥，重复的 6♣ 不计
+        normal-duplicate-ranks-not-straight:
+          - GIVEN: 无四芒、无曲径，打出 2♣3♦4♥5♠5♣
+          - WHEN: 判定牌型
+          - THEN: 判为一对（pair），不是顺子；只有两张 5 计分
+    fourfold-straight-flush:
+      strength: MUST
+      statement: 四芒生效时，若打出的牌中存在 4 张点数互不重复（按曲径规则允许间隔）且同花（万华牌按万能花色）的子集，则 MUST 判定为同花顺且只计这 4 张；即使 5 张牌同时构成普通顺子、同花或其他牌型，也 MUST 按同花顺判定。若 5 张牌本身构成同花顺，则按既有规则计 5 张。非四芒模式下，未全部同花的 5 张顺子 MUST 只按顺子或其他牌型判定，不因其中 4 张同花而升级为同花顺。
+      scenarios:
+        fourfold-four-hearts-plus-off-suit-extender:
+          - GIVEN: 四芒生效，打出 2♥3♥4♥5♥6♠
+          - WHEN: 判定牌型
+          - THEN: 判为同花顺且只计 2♥3♥4♥5♥ 四张（不是同花）
+        fourfold-same-suit-copy-order-independent:
+          - GIVEN: 四芒生效，打出 5♠2♥3♥4♥5♥
+          - WHEN: 判定牌型
+          - THEN: 判为同花顺且只计 2♥3♥4♥5♥；无论出牌顺序如何结果一致
+        normal-mode-four-hearts-plus-off-suit:
+          - GIVEN: 非四芒模式，打出 2♥3♥4♥5♥6♠
+          - WHEN: 判定牌型
+          - THEN: 判为顺子（5 张），不是同花顺
+        fourfold-byway-gap-straight-flush:
+          - GIVEN: 四芒与曲径同时生效，打出 2♥3♥5♥6♥7♣
+          - WHEN: 判定牌型
+          - THEN: 判为同花顺且只计 2♥3♥5♥6♥ 四张
   MODIFIED:
     shop-offers-and-reroll:
       strength: MUST
