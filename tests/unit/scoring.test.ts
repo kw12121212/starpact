@@ -14,7 +14,7 @@ interface Opts {
   held?: string;
   discardsLeft?: number;
   handTypesThisRound?: ScoreContext['handTypesThisRound'];
-  playedThisAnte?: string[];
+  playedThisAnte?: number[];
   bossId?: BossId;
   shadowFrondActive?: boolean;
 }
@@ -38,7 +38,7 @@ describe('基础牌型计分', () => {
   it('一对：筹码 10+5+5=20，倍率 2，得分 40', () => {
     const r = score('5c 5d 3s 2h');
     expect([r.handType, r.chips, r.mult, r.score]).toEqual(['pair', 20, 2, 40]);
-    expect(r.scoringCardIds).toEqual(ids('5c 5d'));
+    expect(r.scoringCardUids).toEqual(ids('5c 5d'));
   });
 
   it('A 低顺子：30+11+2+3+4+5=55，倍率 4，得分 220', () => {
@@ -61,7 +61,7 @@ describe('基础牌型计分', () => {
   it('四条的踢脚不计：60+32=92×7=644', () => {
     const r = score('8s 8h 8d 8c Kd');
     expect([r.chips, r.mult, r.score]).toEqual([92, 7, 644]);
-    expect(r.scoringCardIds).toEqual(ids('8s 8h 8d 8c'));
+    expect(r.scoringCardUids).toEqual(ids('8s 8h 8d 8c'));
   });
 
   it('贡献明细按阶段顺序记录', () => {
@@ -111,7 +111,7 @@ describe('契符效果', () => {
   it('溅射：高牌但 5 张都计分 → 40×1', () => {
     const r = score('As 9d 7c 5h 3c', { jokers: ['spatter'] });
     expect([r.handType, r.chips, r.mult, r.score]).toEqual(['high-card', 40, 1, 40]);
-    expect(r.scoringCardIds).toHaveLength(5);
+    expect(r.scoringCardUids).toHaveLength(5);
   });
 
   it('炽心：高牌只计 A♥ → 16×4=64', () => {

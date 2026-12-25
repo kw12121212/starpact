@@ -3,23 +3,24 @@ import { PlayingCard } from './Card';
 
 export interface HandProps {
   cards: readonly Card[];
-  selectedIds: ReadonlySet<string>;
-  forcedCardId: string | null;
-  isDebuffed: (id: string) => boolean;
-  onToggle: (id: string) => void;
+  /** 已选中的牌实例 */
+  selectedUids: ReadonlySet<number>;
+  forcedCardUid: number | null;
+  isDebuffed: (uid: number) => boolean;
+  onToggle: (uid: number) => void;
 }
 
-export function Hand({ cards, selectedIds, forcedCardId, isDebuffed, onToggle }: HandProps) {
+export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle }: HandProps) {
   return (
     <div className="hand-row" data-testid="hand" role="group" aria-label="手牌">
       {cards.map((c) => (
         <PlayingCard
-          key={c.id}
+          key={c.uid}
           card={c}
-          selected={selectedIds.has(c.id) || c.id === forcedCardId}
-          forced={c.id === forcedCardId}
-          debuffed={isDebuffed(c.id)}
-          onClick={() => onToggle(c.id)}
+          selected={selectedUids.has(c.uid) || c.uid === forcedCardUid}
+          forced={c.uid === forcedCardUid}
+          debuffed={isDebuffed(c.uid)}
+          onClick={() => onToggle(c.uid)}
         />
       ))}
     </div>

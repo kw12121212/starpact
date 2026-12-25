@@ -1,6 +1,6 @@
 // 响应式：两个视口无横向溢出、可点控件 ≥44×44、手机触屏完成选牌出牌
 import { expect, test, type Page } from '@playwright/test';
-import { cashoutState, freshRound, nearlyDefeated, openWithSave, shopState } from './helpers';
+import { cashoutState, freshRound, nearlyDefeated, openWithSave, shopState, cardEl } from './helpers';
 
 async function expectNoHorizontalOverflow(page: Page, label: string) {
   const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
@@ -83,7 +83,7 @@ test.describe('responsive', () => {
 
     await openWithSave(page, nearlyDefeated());
     await page.getByTestId('continue-run').click();
-    await page.getByTestId('card-2-clubs').click();
+    await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
     await page.getByTestId('run-end').waitFor();
     await expectNoHorizontalOverflow(page, 'run-end');
@@ -95,15 +95,15 @@ test.describe('responsive', () => {
     await openWithSave(page, freshRound());
     await page.getByTestId('continue-run').tap();
     await page.getByTestId('round-screen').waitFor();
-    await page.getByTestId('card-5-clubs').tap();
-    await page.getByTestId('card-5-diamonds').tap();
-    await expect(page.getByTestId('card-5-clubs')).toHaveAttribute('aria-pressed', 'true');
+    await cardEl(page, '5-clubs').tap();
+    await cardEl(page, '5-diamonds').tap();
+    await expect(cardEl(page, '5-clubs')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('hand-type')).toHaveText('一对');
     await page.getByTestId('play-hand').tap();
     await expect(page.getByTestId('score-total')).toHaveText('40');
     await expect(page.getByTestId('hands-left')).toHaveText('3');
     // 弃牌也可触屏完成
-    await page.getByTestId('card-2-clubs').tap();
+    await cardEl(page, '2-clubs').tap();
     await page.getByTestId('discard-cards').tap();
     await expect(page.getByTestId('discards-left')).toHaveText('2');
   });

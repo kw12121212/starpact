@@ -17,14 +17,14 @@ const SUIT_DEBUFF: Partial<Record<BossId, Card['suit']>> = {
 export function isCardDebuffed(
   card: Card,
   bossId: BossId | null,
-  playedThisAnte: readonly string[],
+  playedThisAnte: readonly number[],
   shadowFrondActive: boolean,
 ): boolean {
   if (shadowFrondActive) return true;
   if (bossId === null) return false;
   const suit = SUIT_DEBUFF[bossId];
   if (suit && card.suit === suit) return true;
-  if (bossId === 'old-scar' && playedThisAnte.includes(card.id)) return true;
+  if (bossId === 'old-scar' && playedThisAnte.includes(card.uid)) return true;
   return false;
 }
 

@@ -3,7 +3,7 @@ import type { JokerId, OwnedJoker } from '../../src/engine/types';
 import { JOKERS, jokerDef, sellPrice } from '../../src/content/jokers';
 import { JOKER_HOOKS, hasJoker, jokerModifiers, jokerScoreFlags } from '../../src/engine/jokers';
 import { scoreHand, type ScoreContext } from '../../src/engine/scoring';
-import { cards } from './helpers';
+import { cards, ids } from './helpers';
 
 const own = (id: JokerId, over: Partial<OwnedJoker> = {}): OwnedJoker => ({
   uid: 1,
@@ -72,7 +72,7 @@ describe('30 张契符逐张生效', () => {
     stockpile: () =>
       expect(scoreWith('stockpile', '5c 5d', { discardsLeft: 3 })).toMatchObject({ chips: 110 }),
     spatter: () =>
-      expect(scoreWith('spatter', 'Ac 9d 7s 5h 3c')).toMatchObject({ chips: 40, scoringCardIds: cards('Ac 9d 7s 5h 3c').map((c) => c.id) }),
+      expect(scoreWith('spatter', 'Ac 9d 7s 5h 3c')).toMatchObject({ chips: 40, scoringCardUids: ids('Ac 9d 7s 5h 3c') }),
     'ember-heart': () => expect(scoreWith('ember-heart', 'Ah 9d 7s 5h 3c')).toMatchObject({ mult: 4 }),
     // 同花顺 5 张同花：8 + 5×3
     'dusk-blade': () =>

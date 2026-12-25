@@ -35,7 +35,7 @@ describe('存档信封往返', () => {
     const parsed = parseSave(serializeSave(played));
     if (!parsed.ok) throw new Error(parsed.reason);
     const restored = parsed.value.run;
-    expect(restored.hand.map((c) => c.id)).toEqual(played.hand.map((c) => c.id));
+    expect(restored.hand.map((c) => c.uid)).toEqual(played.hand.map((c) => c.uid));
     expect(restored.drawPile).toEqual(played.drawPile);
     expect(restored.discardPile).toEqual(played.discardPile);
     expect(restored.jokers.map((j) => j.uid)).toEqual(played.jokers.map((j) => j.uid));

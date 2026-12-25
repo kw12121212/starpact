@@ -7,8 +7,8 @@ export type Suit = 'spades' | 'hearts' | 'clubs' | 'diamonds';
 export type Rank = number;
 
 export interface Card {
-  /** 稳定 id：点数标签 + 花色，如 A-spades、10-hearts */
-  id: string;
+  /** 实例标识：对局内唯一、随存档保存；选牌、强制牌、旧痕、改造与复制都按它区分 */
+  uid: number;
   rank: Rank;
   suit: Suit;
 }
@@ -126,7 +126,7 @@ export interface ScoreContribution {
 
 export interface HandResult {
   handType: HandTypeId;
-  scoringCardIds: string[];
+  scoringCardUids: number[];
   chips: number;
   mult: number;
   score: number;
@@ -151,8 +151,8 @@ export interface RunState {
   drawPile: Card[];
   hand: Card[];
   discardPile: Card[];
-  /** 本底注已打出的牌 id（旧痕用） */
-  playedThisAnte: string[];
+  /** 本底注已打出的牌实例（旧痕用） */
+  playedThisAnte: number[];
   /** 本回合已打出的牌型（回响用） */
   handTypesThisRound: HandTypeId[];
   handsLeft: number;
@@ -163,14 +163,16 @@ export interface RunState {
   roundScore: number;
   shop: ShopState | null;
   lastHand: HandResult | null;
-  /** 青铃：当前强制选中的手牌 id */
-  forcedCardId: string | null;
+  /** 青铃：当前强制选中的手牌实例 */
+  forcedCardUid: number | null;
   /** 幽叶：是否仍在禁用全部扑克牌 */
   shadowFrondActive: boolean;
   /** 绯心：上一手禁用的契符 uid */
   scarletPrevUid: number | null;
   stats: RunStats;
   uidCounter: number;
+  /** 下一个可分配的牌实例 uid（标准牌组占 1–52） */
+  cardUidCounter: number;
 }
 
 export interface SaveEnvelope {

@@ -46,39 +46,47 @@ export function labelRank(label: string): Rank | null {
   return Number.isInteger(n) && n >= 2 && n <= 10 ? n : null;
 }
 
-export function cardId(rank: Rank, suit: Suit): string {
+/** 牌面标识：点数标签-花色，只用于界面属性与测试定位，不再是对局内的身份 */
+export function cardFace(rank: Rank, suit: Suit): string {
   return `${rankLabel(rank)}-${suit}`;
 }
 
-export function makeCard(rank: Rank, suit: Suit): Card {
-  return { id: cardId(rank, suit), rank, suit };
+export function makeCard(uid: number, rank: Rank, suit: Suit): Card {
+  return { uid, rank, suit };
 }
 
-/** 标准 52 张：4 花色 × 13 点数 */
+/** 标准 52 张：4 花色 × 13 点数，实例 uid 按固定顺序 1–52（v1 迁移也按此补齐） */
 export function fullDeck(): Card[] {
   const deck: Card[] = [];
+  let uid = 1;
   for (const suit of SUITS) {
     for (const rank of RANKS) {
-      deck.push(makeCard(rank, suit));
+      deck.push(makeCard(uid, rank, suit));
+      uid += 1;
     }
   }
   return deck;
 }
 
-const VALID_IDS = new Set(fullDeck().map((c) => c.id));
+export const DECK_SIZE = 52;
 
-export function isCardId(id: unknown): id is string {
-  return typeof id === 'string' && VALID_IDS.has(id);
+/** 合法的牌实例 uid：正整数 */
+export function isCardUid(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 1;
 }
 
-/** 由 id 解析牌；非法返回 null */
-export function cardById(id: string): Card | null {
-  const sep = id.indexOf('-');
-  if (sep < 0) return null;
-  const rank = labelRank(id.slice(0, sep));
-  const suit = id.slice(sep + 1);
-  if (rank === null || !(SUITS as readonly string[]).includes(suit)) return null;
-  return makeCard(rank, suit as Suit);
+/** 校验牌面：点数 2–14、花色合法 */
+export function isValidFace(card: { rank: unknown; suit: unknown }): boolean {
+  return RANKS.includes(card.rank as Rank) && (SUITS as readonly string[]).includes(card.suit as string);
+}
+
+/** 按实例 uid 从一组牌里取牌，保持给定顺序；缺失的抛错（调用方应先校验） */
+export function cardsByUids(cards: readonly Card[], uids: readonly number[]): Card[] {
+  return uids.map((uid) => {
+    const card = cards.find((c) => c.uid === uid);
+    if (!card) throw new Error(`没有 uid 为 ${uid} 的牌`);
+    return card;
+  });
 }
 
 /** 计分筹码：2–10 面值，J/Q/K=10，A=11 */

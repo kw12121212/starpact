@@ -1,5 +1,5 @@
 import type { Card as CardT } from '../../engine/types';
-import { cardName, rankLabel } from '../../engine/cards';
+import { cardFace, cardName, rankLabel } from '../../engine/cards';
 import { SuitGlyph } from '../art/Suits';
 import { ART } from '../art/images';
 
@@ -18,7 +18,8 @@ export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardP
     <button
       type="button"
       className={`pcard suit-${card.suit}${selected ? ' selected' : ''}${debuffed ? ' debuffed' : ''}${forced ? ' forced' : ''}`}
-      data-testid={`card-${card.id}`}
+      data-testid={`card-${card.uid}`}
+      data-face={cardFace(card.rank, card.suit)}
       aria-pressed={selected}
       aria-label={`${label}${debuffed ? '（禁用）' : ''}${forced ? '（强制选中）' : ''}`}
       onClick={onClick}

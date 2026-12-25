@@ -1,6 +1,6 @@
 // 核心循环：新游戏 → 选盲 → 出牌/弃牌 → 达到门槛 → 结算 → 商店
 import { expect, test } from '@playwright/test';
-import { freshRound, openWithSave } from './helpers';
+import { freshRound, openWithSave, cardEl } from './helpers';
 
 test.describe('core loop', () => {
   test('new game, blind select, play and discard through the UI', async ({ page }) => {
@@ -55,8 +55,8 @@ test.describe('core loop', () => {
     await openWithSave(page, cashoutStateReady());
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
-    await page.getByTestId('card-5-clubs').click();
-    await page.getByTestId('card-5-diamonds').click();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
     await page.getByTestId('cashout-screen').waitFor();
     await expect(page.getByTestId('cashout-blind')).toHaveText('+$3');

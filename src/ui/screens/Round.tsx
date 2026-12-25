@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import type { OwnedJoker } from '../../engine/types';
+import type { Card, OwnedJoker } from '../../engine/types';
 import { activeBossId, isCardDebuffed, targetScore } from '../../engine/bosses';
-import { cardsByIds, evaluateHand } from '../../engine/handEvaluator';
+import { evaluateHand } from '../../engine/handEvaluator';
 import { baseValues } from '../../engine/scoring';
 import { jokerScoreFlags } from '../../engine/jokers';
 import { handDef } from '../../content/hands';
@@ -17,7 +17,7 @@ const STEP_MS = 40;
 
 export function RoundScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
-  const [selected, setSelected] = useState<string[]>([]);
+  const [selected, setSelected] = useState<number[]>([]);
   const [openUid, setOpenUid] = useState<number | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -36,7 +36,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     }
   }, [run.roundScore, run.handsLeft, run.discardsLeft]);
   useEffect(() => {
-    setSelected((sel) => sel.filter((id) => run.hand.some((c) => c.id === id)));
+    setSelected((sel) => sel.filter((uid) => run.hand.some((c) => c.uid === uid)));
   }, [run.hand]);
 
   // 计分演示：贡献逐条出现，期间禁止出售/调序
@@ -59,23 +59,26 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   }, [step, total, last, actions]);
 
   // 青铃：强制牌始终在实际选牌集合里（不可取消、计入出牌/弃牌与预览），其余最多选到上限减一
-  const forced = run.forcedCardId && run.hand.some((c) => c.id === run.forcedCardId) ? run.forcedCardId : null;
+  const forced = run.forcedCardUid !== null && run.hand.some((c) => c.uid === run.forcedCardUid) ? run.forcedCardUid : null;
   const maxExtra = forced ? MAX_PLAY - 1 : MAX_PLAY;
-  const toggle = (id: string) => {
-    if (id === forced) return;
+  const toggle = (uid: number) => {
+    if (uid === forced) return;
     setLocalError(null);
     setSelected((sel) => {
-      if (sel.includes(id)) return sel.filter((x) => x !== id);
+      if (sel.includes(uid)) return sel.filter((x) => x !== uid);
       if (sel.length >= maxExtra) {
         setLocalError(STR.maxSelected);
         return sel;
       }
-      return [...sel, id];
+      return [...sel, uid];
     });
   };
 
   const selection = forced && !selected.includes(forced) ? [forced, ...selected] : selected;
-  const selectedCards = cardsByIds(run.hand, selection);
+  // 出牌后状态先更新、选择稍后才清空：这里只取仍在手里的牌，不抛错
+  const selectedCards = selection
+    .map((uid) => run.hand.find((c) => c.uid === uid))
+    .filter((c): c is Card => c !== undefined);
   const preview = selectedCards.length > 0 ? evaluateHand(selectedCards, jokerScoreFlags(run.jokers)) : null;
   const shown = preview;
   const shownType = shown?.handType ?? last?.handType ?? null;
@@ -83,8 +86,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const chips = shown ? baseValues(shown.handType, boss).chips : live ? live.chipsAfter : 0;
   const mult = shown ? baseValues(shown.handType, boss).mult : live ? live.multAfter : 0;
   const animating = !!last && !last.rejected && step < total;
-  const debuffed = (id: string) => {
-    const card = run.hand.find((c) => c.id === id);
+  const debuffed = (uid: number) => {
+    const card = run.hand.find((c) => c.uid === uid);
     return card ? isCardDebuffed(card, boss, run.playedThisAnte, run.shadowFrondActive) : false;
   };
 
@@ -141,7 +144,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {!last && <span className="small muted">{STR.selectCards}</span>}
           </div>
         </section>
-        <Hand cards={run.hand} selectedIds={new Set(selection)} forcedCardId={forced} isDebuffed={debuffed} onToggle={toggle} />
+        <Hand cards={run.hand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
       </main>
 
       <section className="round-bottom">

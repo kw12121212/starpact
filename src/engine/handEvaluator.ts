@@ -11,7 +11,7 @@ export interface EvalOptions {
 export interface HandEval {
   handType: HandTypeId;
   /** 参与计分的牌 id，按打出顺序 */
-  scoringCardIds: string[];
+  scoringCardUids: number[];
 }
 
 export const NO_EVAL_OPTIONS: EvalOptions = { fourfold: false, byway: false };
@@ -105,8 +105,8 @@ function cardsOfCount(
   return cards.filter((c) => counts.get(c.rank) === n);
 }
 
-function ids(cards: readonly Card[]): string[] {
-  return cards.map((c) => c.id);
+function uids(cards: readonly Card[]): number[] {
+  return cards.map((c) => c.uid);
 }
 
 /**
@@ -132,47 +132,42 @@ export function evaluateHand(cards: readonly Card[], opts: EvalOptions): HandEva
     straightCards.every((c) => c.suit === (flushCards[0] as Card).suit);
 
   if (five && top === 5 && sameSuitAll) {
-    return { handType: 'flush-five', scoringCardIds: ids(cards) };
+    return { handType: 'flush-five', scoringCardUids: uids(cards) };
   }
   if (five && top === 3 && second === 2 && sameSuitAll) {
-    return { handType: 'flush-house', scoringCardIds: ids(cards) };
+    return { handType: 'flush-house', scoringCardUids: uids(cards) };
   }
   if (top === 5) {
-    return { handType: 'five-of-a-kind', scoringCardIds: ids(cards) };
+    return { handType: 'five-of-a-kind', scoringCardUids: uids(cards) };
   }
   if (straightFlush) {
-    return { handType: 'straight-flush', scoringCardIds: ids(straightCards) };
+    return { handType: 'straight-flush', scoringCardUids: uids(straightCards) };
   }
   if (top === 4) {
-    return { handType: 'four-of-a-kind', scoringCardIds: ids(cardsOfCount(cards, counts, 4)) };
+    return { handType: 'four-of-a-kind', scoringCardUids: uids(cardsOfCount(cards, counts, 4)) };
   }
   if (top === 3 && second >= 2) {
-    return { handType: 'full-house', scoringCardIds: ids(cards) };
+    return { handType: 'full-house', scoringCardUids: uids(cards) };
   }
   if (flushCards) {
-    return { handType: 'flush', scoringCardIds: ids(flushCards) };
+    return { handType: 'flush', scoringCardUids: uids(flushCards) };
   }
   if (straightCards) {
-    return { handType: 'straight', scoringCardIds: ids(straightCards) };
+    return { handType: 'straight', scoringCardUids: uids(straightCards) };
   }
   if (top === 3) {
-    return { handType: 'three-of-a-kind', scoringCardIds: ids(cardsOfCount(cards, counts, 3)) };
+    return { handType: 'three-of-a-kind', scoringCardUids: uids(cardsOfCount(cards, counts, 3)) };
   }
   if (top === 2 && second === 2) {
-    return { handType: 'two-pair', scoringCardIds: ids(cardsOfCount(cards, counts, 2)) };
+    return { handType: 'two-pair', scoringCardUids: uids(cardsOfCount(cards, counts, 2)) };
   }
   if (top === 2) {
-    return { handType: 'pair', scoringCardIds: ids(cardsOfCount(cards, counts, 2)) };
+    return { handType: 'pair', scoringCardUids: uids(cardsOfCount(cards, counts, 2)) };
   }
   let best = cards[0] as Card;
   for (const c of cards) {
     if (c.rank > best.rank) best = c;
   }
-  return { handType: 'high-card', scoringCardIds: [best.id] };
+  return { handType: 'high-card', scoringCardUids: [best.uid] };
 }
 
-/** 按给定 id 集合过滤牌，保持原顺序 */
-export function cardsByIds(cards: readonly Card[], idsWanted: readonly string[]): Card[] {
-  const keep = new Set(idsWanted);
-  return cards.filter((c) => keep.has(c.id));
-}

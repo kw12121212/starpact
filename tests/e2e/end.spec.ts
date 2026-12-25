@@ -1,6 +1,6 @@
 // 终局：注入「差一手」的状态，在界面上打完最后一步构造胜利与失败；返回标题后不显示继续
 import { expect, test } from '@playwright/test';
-import { nearlyDefeated, nearlyVictorious, openWithSave } from './helpers';
+import { nearlyDefeated, nearlyVictorious, openWithSave, cardEl } from './helpers';
 
 test.describe('run end', () => {
   test('running out of hands ends in defeat and clears the active save', async ({ page }) => {
@@ -8,7 +8,7 @@ test.describe('run end', () => {
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
     await expect(page.getByTestId('hands-left')).toHaveText('1');
-    await page.getByTestId('card-2-clubs').click();
+    await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
     const end = page.getByTestId('run-end');
     await end.waitFor();
@@ -31,8 +31,8 @@ test.describe('run end', () => {
     await page.getByTestId('round-screen').waitFor();
     await expect(page.getByTestId('ante')).toHaveText('8 / 8');
     await expect(page.getByTestId('target-score')).toHaveText('300000');
-    await page.getByTestId('card-5-clubs').click();
-    await page.getByTestId('card-5-diamonds').click();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
     await page.getByTestId('cashout-screen').waitFor();
     await expect(page.getByTestId('cashout-blind')).toHaveText('+$8');

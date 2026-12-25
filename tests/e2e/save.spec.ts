@@ -1,15 +1,15 @@
 // 存档：刷新续玩、商店刷新恢复、存档码导出导入往返、损坏回退备份提示
 import { expect, test } from '@playwright/test';
 import { encodeSaveCode } from '../../src/platform/saveCode';
-import { freshRound, openWithSave, shopState } from './helpers';
+import { freshRound, openWithSave, shopState, cardEl } from './helpers';
 
 test.describe('save and resume', () => {
   test('reload mid-round keeps score, hand and counts', async ({ page }) => {
     await openWithSave(page, freshRound());
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
-    await page.getByTestId('card-5-clubs').click();
-    await page.getByTestId('card-5-diamonds').click();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
     await expect(page.getByTestId('score-total')).toHaveText('40');
     const handBefore = await page.locator('[data-testid^="card-"]').evaluateAll((els) => els.map((e) => e.getAttribute('data-testid')));
@@ -102,7 +102,7 @@ test.describe('save and resume', () => {
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
     // 再保存一次（出一张牌）让备份槽有上一份有效档
-    await page.getByTestId('card-2-clubs').click();
+    await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
     await expect(page.getByTestId('hands-left')).toHaveText('3');
     const backup = await page.evaluate(() => localStorage.getItem('starpact:save:v1:backup'));
@@ -127,8 +127,8 @@ test.describe('save and resume', () => {
     await openWithSave(page, freshRound());
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
-    await page.getByTestId('card-5-clubs').click();
-    await page.getByTestId('card-5-diamonds').click();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
     await page.reload();
     await page.getByTestId('title-screen').waitFor();

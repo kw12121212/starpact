@@ -9,8 +9,8 @@ import type {
   OwnedJoker,
   ScoreContribution,
 } from './types';
-import { cardsByIds, evaluateHand, rankCounts } from './handEvaluator';
-import { cardName, chipValue } from './cards';
+import { evaluateHand, rankCounts } from './handEvaluator';
+import { cardName, cardsByUids, chipValue } from './cards';
 import { handBase, handDef } from '../content/hands';
 import { HAND_LEVEL } from '../content/constants';
 import { JOKER_HOOKS, jokerScoreFlags, activeJokers, type EffectContext } from './jokers';
@@ -23,7 +23,7 @@ export interface ScoreContext {
   held: readonly Card[];
   discardsLeft: number;
   handTypesThisRound: readonly HandTypeId[];
-  playedThisAnte: readonly string[];
+  playedThisAnte: readonly number[];
   /** 当前 Boss 盲注的星蚀；小盲/大盲为 null */
   bossId: BossId | null;
   shadowFrondActive: boolean;
@@ -31,7 +31,7 @@ export interface ScoreContext {
 
 export interface ScoreResult {
   handType: HandTypeId;
-  scoringCardIds: string[];
+  scoringCardUids: number[];
   chips: number;
   mult: number;
   score: number;
@@ -92,7 +92,7 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
   // 溅射：所有打出的牌都计分
   const scoringCards = flags.spatter
     ? [...ctx.played]
-    : cardsByIds(ctx.played, evalRes.scoringCardIds);
+    : cardsByUids(ctx.played, evalRes.scoringCardUids);
 
   const acc = new ScoreAccumulator();
   const effectCtx: EffectContext = {
@@ -141,7 +141,7 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
 
   return {
     handType: evalRes.handType,
-    scoringCardIds: scoringCards.map((c) => c.id),
+    scoringCardUids: scoringCards.map((c) => c.uid),
     chips: acc.chips,
     mult: acc.mult,
     score: Math.floor(acc.chips * acc.mult),

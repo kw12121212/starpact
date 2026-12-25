@@ -18,15 +18,15 @@ export function startBossRound(bossId: BossId, seed = 'STAR42', over: Partial<Ru
   return { ...must(selectBlind({ ...base, blindIndex: 2, bossId })), ...over };
 }
 
-/** 换成固定手牌，并把这些牌从抽牌堆/弃牌堆移走、原手牌放回抽牌堆，保持无重复牌 */
+/** 换成固定手牌（按牌面取标准实例），并把这些牌从抽牌堆/弃牌堆移走、原手牌放回抽牌堆，保持无重复实例 */
 export function withHand(s: RunState, hand: string): RunState {
   const wanted = cards(hand);
-  const idsWanted = new Set(wanted.map((c) => c.id));
+  const wantedUids = new Set(wanted.map((c) => c.uid));
   return {
     ...s,
     hand: wanted,
-    drawPile: [...s.hand.filter((c) => !idsWanted.has(c.id)), ...s.drawPile.filter((c) => !idsWanted.has(c.id))],
-    discardPile: s.discardPile.filter((c) => !idsWanted.has(c.id)),
+    drawPile: [...s.hand.filter((c) => !wantedUids.has(c.uid)), ...s.drawPile.filter((c) => !wantedUids.has(c.uid))],
+    discardPile: s.discardPile.filter((c) => !wantedUids.has(c.uid)),
   };
 }
 
@@ -50,7 +50,7 @@ export function nearlyWon(s: RunState): RunState {
  * 返回进入 cashout 的状态。
  */
 export function winBlind(s: RunState): RunState {
-  const ready = withHand({ ...nearlyWon(s), forcedCardId: null }, HAND);
+  const ready = withHand({ ...nearlyWon(s), forcedCardUid: null }, HAND);
   return must(playCards(ready, ids('5c 5d 3s 2h 9c')));
 }
 

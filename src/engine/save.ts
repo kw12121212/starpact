@@ -1,6 +1,6 @@
 // 存档信封与校验（纯函数，不碰存储）。
 import type { Card, Phase, RunState, SaveEnvelope } from './types';
-import { cardById, isCardId } from './cards';
+import { isCardUid, isValidFace } from './cards';
 import { isBossId } from '../content/bosses';
 import { isJokerId } from '../content/jokers';
 import { HANDS } from '../content/hands';
@@ -24,11 +24,7 @@ function isInt(v: unknown, min = 0): v is number {
 
 function validCard(v: unknown): v is Card {
   if (!isObj(v)) return false;
-  const { id, rank, suit } = v;
-  if (typeof id !== 'string' || !isCardId(id)) return false;
-  if (typeof rank !== 'number' || typeof suit !== 'string') return false;
-  const parsed = cardById(id);
-  return parsed !== null && parsed.rank === rank && parsed.suit === suit;
+  return isCardUid(v.uid) && isValidFace({ rank: v.rank, suit: v.suit });
 }
 
 function cardList(v: unknown, field: string, errors: string[]): v is Card[] {
@@ -40,7 +36,7 @@ function cardList(v: unknown, field: string, errors: string[]): v is Card[] {
   for (const c of v) {
     if (!validCard(c)) {
       ok = false;
-      errors.push(`${field} 含非法牌`);
+    errors.push(`${field} 含非法牌（实例 uid 或牌面）`);
       break;
     }
   }
@@ -85,11 +81,14 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
   const discOk = cardList(v.discardPile, '弃牌堆', errors);
   if (deckOk && drawOk && handOk && discOk) {
     const all = [...(v.hand as Card[]), ...(v.drawPile as Card[]), ...(v.discardPile as Card[])];
-    if (new Set(all.map((c) => c.id)).size !== all.length) errors.push('手牌/抽牌堆/弃牌堆中有重复牌');
-    const deckIds = new Set((v.deck as Card[]).map((c) => c.id));
-    if (!all.every((c) => deckIds.has(c.id))) errors.push('存在不在牌组中的牌');
+    // 实例 uid 在牌组内唯一；手牌/抽牌堆/弃牌堆互不重复且都属于牌组
+    const deckUids = (v.deck as Card[]).map((c) => c.uid);
+    if (new Set(deckUids).size !== deckUids.length) errors.push('牌组中有重复的牌实例');
+    if (new Set(all.map((c) => c.uid)).size !== all.length) errors.push('手牌/抽牌堆/弃牌堆中有重复牌实例');
+    const deckSet = new Set(deckUids);
+    if (!all.every((c) => deckSet.has(c.uid))) errors.push('存在不在牌组中的牌');
   }
-  if (!Array.isArray(v.playedThisAnte) || !v.playedThisAnte.every((id) => isCardId(id))) errors.push('本底注出牌记录非法');
+  if (!Array.isArray(v.playedThisAnte) || !v.playedThisAnte.every(isCardUid)) errors.push('本底注出牌记录非法');
   if (!Array.isArray(v.handTypesThisRound) || !v.handTypesThisRound.every((t) => HAND_TYPES.has(t as string))) {
     errors.push('本回合牌型记录非法');
   }
@@ -114,13 +113,14 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
       errors.push('上一手记录非法');
     }
   }
-  if (v.forcedCardId !== null && !isCardId(v.forcedCardId)) errors.push('强制牌非法');
+  if (v.forcedCardUid !== null && !isCardUid(v.forcedCardUid)) errors.push('强制牌非法');
   if (typeof v.shadowFrondActive !== 'boolean') errors.push('幽叶状态非法');
   if (v.scarletPrevUid !== null && !isInt(v.scarletPrevUid, 1)) errors.push('绯心状态非法');
   if (!isObj(v.stats) || !isInt(v.stats.handsPlayed) || !isInt(v.stats.blindsBeaten) || !isInt(v.stats.bestHandScore)) {
     errors.push('统计非法');
   }
   if (!isInt(v.uidCounter)) errors.push('uid 计数器非法');
+  if (!isInt(v.cardUidCounter, 1)) errors.push('牌实例计数器非法');
   if (errors.length > 0) return { ok: false, reason: errors[0] as string };
   return { ok: true, value: v as unknown as RunState };
 }

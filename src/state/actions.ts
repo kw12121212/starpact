@@ -30,8 +30,8 @@ export interface Actions {
   dismissNotice(): void;
   setBusy(busy: boolean): void;
   selectBlind(): void;
-  playCards(cardIds: readonly string[]): void;
-  discardCards(cardIds: readonly string[]): void;
+  playCards(cardUids: readonly number[]): void;
+  discardCards(cardUids: readonly number[]): void;
   sellJoker(uid: number): void;
   reorderJoker(uid: number, dir: -1 | 1): void;
   buyJoker(slot: number): void;
@@ -158,12 +158,12 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
       run((current) => selectBlind(current));
     },
 
-    playCards(cardIds) {
-      run((current) => playCards(current, cardIds));
+    playCards(cardUids) {
+      run((current) => playCards(current, cardUids));
     },
 
-    discardCards(cardIds) {
-      run((current) => discardCards(current, cardIds));
+    discardCards(cardUids) {
+      run((current) => discardCards(current, cardUids));
     },
 
     sellJoker(uid) {

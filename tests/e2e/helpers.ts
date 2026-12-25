@@ -6,26 +6,35 @@ import { targetScore } from '../../src/engine/bosses';
 import { encodeSaveCode } from '../../src/platform/saveCode';
 import { toEnvelope } from '../../src/engine/save';
 import { serializeSave } from '../../src/engine/save';
+import { cardFace, fullDeck } from '../../src/engine/cards';
 
 export const SEED = 'E2ESEED';
 export const HAND = '5-clubs 5-diamonds 3-spades 2-hearts 9-clubs J-diamonds 2-clubs 3-hearts';
 
-function card(id: string) {
+// 标准牌组里各牌面的实例 uid（按 fullDeck 固定顺序）
+const BASE_UID = new Map(fullDeck().map((c) => [cardFace(c.rank, c.suit), c.uid]));
+
+function card(id: string): Card {
   const [rank, suit] = id.split('-') as [string, string];
   const r = rank === 'A' ? 14 : rank === 'K' ? 13 : rank === 'Q' ? 12 : rank === 'J' ? 11 : Number(rank);
-  return { id, rank: r, suit: suit as Suit } satisfies Card;
+  const uid = BASE_UID.get(id);
+  if (uid === undefined) throw new Error(`非法牌面：${id}`);
+  return { uid, rank: r, suit: suit as Suit };
 }
 
 const cards = (s: string) => s.split(/\s+/).map(card);
-const ids = (s: string) => cards(s).map((c) => c.id);
+const ids = (s: string) => cards(s).map((c) => c.uid);
+
+/** 页面上按牌面定位一张手牌（牌面只用于定位，对局身份是实例 uid） */
+export const cardEl = (page: Page, face: string) => page.locator(`[data-face="${face}"]`);
 
 function withHand(s: RunState, hand: string): RunState {
   const wanted = new Set(ids(hand));
   return {
     ...s,
     hand: cards(hand),
-    drawPile: [...s.hand.filter((c) => !wanted.has(c.id)), ...s.drawPile.filter((c) => !wanted.has(c.id))],
-    discardPile: s.discardPile.filter((c) => !wanted.has(c.id)),
+    drawPile: [...s.hand.filter((c) => !wanted.has(c.uid)), ...s.drawPile.filter((c) => !wanted.has(c.uid))],
+    discardPile: s.discardPile.filter((c) => !wanted.has(c.uid)),
   };
 }
 
@@ -98,5 +107,5 @@ export function nearlyVictorious(): RunState {
   const at8: RunState = { ...base, ante: 8, phase: 'blind-select', blindIndex: 2, bossId: 'amethyst-colossus' };
   const r = selectBlind(at8);
   if (!r.ok) throw new Error(r.reason);
-  return withHand({ ...r.state, roundScore: targetScore(r.state) - 1, forcedCardId: null }, HAND);
+  return withHand({ ...r.state, roundScore: targetScore(r.state) - 1, forcedCardUid: null }, HAND);
 }

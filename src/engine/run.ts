@@ -1,7 +1,7 @@
 // 对局状态机与命令。所有命令是纯函数：成功返回新状态，失败返回原因且不改状态。
 import type { Card, CommandResult, HandResult, OwnedJoker, RunState } from './types';
 import { Rng } from './rng';
-import { fullDeck } from './cards';
+import { cardsByUids, DECK_SIZE, fullDeck, isCardUid } from './cards';
 import { evaluateHand } from './handEvaluator';
 import { scoreHand } from './scoring';
 import { jokerScoreFlags } from './jokers';
@@ -55,31 +55,29 @@ export function newRun(seed: string): RunState {
     roundScore: 0,
     shop: null,
     lastHand: null,
-    forcedCardId: null,
+    forcedCardUid: null,
     shadowFrondActive: false,
     scarletPrevUid: null,
     stats: { handsPlayed: 0, blindsBeaten: 0, bestHandScore: 0 },
     uidCounter: 0,
+    cardUidCounter: DECK_SIZE,
   };
 }
 
-function takeCards(hand: readonly Card[], cardIds: readonly string[]): Card[] {
-  return cardIds.map((id) => {
-    const card = hand.find((c) => c.id === id);
-    if (!card) throw new Error(`手牌中没有 ${id}`);
-    return card;
-  });
+function takeCards(hand: readonly Card[], cardUids: readonly number[]): Card[] {
+  return cardsByUids(hand, cardUids);
 }
 
-/** 选牌校验：1–5 张、都在手里、不重复、青铃必须包含强制牌 */
-export function selectionError(state: RunState, cardIds: readonly string[]): string | null {
-  if (cardIds.length < MIN_PLAY || cardIds.length > MAX_PLAY) {
+/** 选牌校验：1–5 张、都是合法实例、都在手里、不重复、青铃必须包含强制牌 */
+export function selectionError(state: RunState, cardUids: readonly number[]): string | null {
+  if (cardUids.length < MIN_PLAY || cardUids.length > MAX_PLAY) {
     return `请选择 ${MIN_PLAY}–${MAX_PLAY} 张牌`;
   }
-  if (new Set(cardIds).size !== cardIds.length) return '选牌重复';
-  const handIds = new Set(state.hand.map((c) => c.id));
-  if (!cardIds.every((id) => handIds.has(id))) return '所选牌不在手中';
-  if (activeBossId(state) === 'blue-chime' && state.forcedCardId && !cardIds.includes(state.forcedCardId)) {
+  if (!cardUids.every(isCardUid)) return '所选牌非法';
+  if (new Set(cardUids).size !== cardUids.length) return '选牌重复';
+  const handUids = new Set(state.hand.map((c) => c.uid));
+  if (!cardUids.every((uid) => handUids.has(uid))) return '所选牌不在手中';
+  if (activeBossId(state) === 'blue-chime' && state.forcedCardUid !== null && !cardUids.includes(state.forcedCardUid)) {
     return '青铃：必须包含强制选中的牌';
   }
   return null;
@@ -105,9 +103,9 @@ function refill(s: RunState, rng: Rng, n: number): RunState {
 /** 青铃不变式：强制牌离开手牌后从当前手牌重选 */
 function enforceForced(s: RunState, rng: Rng): RunState {
   if (activeBossId(s) !== 'blue-chime') return s;
-  if (s.forcedCardId && s.hand.some((c) => c.id === s.forcedCardId)) return s;
-  const forcedCardId = s.hand.length > 0 ? rng.pick(s.hand).id : null;
-  return { ...s, forcedCardId, rngState: rng.state };
+  if (s.forcedCardUid !== null && s.hand.some((c) => c.uid === s.forcedCardUid)) return s;
+  const forcedCardUid = s.hand.length > 0 ? (rng.pick(s.hand) as Card).uid : null;
+  return { ...s, forcedCardUid, rngState: rng.state };
 }
 
 /** 绯心：为本手随机禁用 1 张契符；≥2 张时不与上一手相同 */
@@ -144,7 +142,7 @@ function beatBlind(s: RunState): RunState {
     ...s,
     phase: 'cashout',
     jokers: s.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
-    forcedCardId: null,
+    forcedCardUid: null,
     shadowFrondActive: false,
     scarletPrevUid: null,
     stats: { ...s.stats, blindsBeaten: s.stats.blindsBeaten + 1 },
@@ -172,7 +170,7 @@ export function selectBlind(state: RunState): CommandResult {
     handSize,
     roundScore: 0,
     lastHand: null,
-    forcedCardId: null,
+    forcedCardUid: null,
     shadowFrondActive: false,
     scarletPrevUid: null,
     jokers: state.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
@@ -191,22 +189,22 @@ export function selectBlind(state: RunState): CommandResult {
   return ok(s, undefined);
 }
 
-/** 打出一手牌 */
-export function playCards(state: RunState, cardIds: readonly string[]): CommandResult<{ hand: HandResult }> {
+/** 打出一手牌（按实例 uid） */
+export function playCards(state: RunState, cardUids: readonly number[]): CommandResult<{ hand: HandResult }> {
   if (state.phase !== 'round') return fail(state, '当前不在对局中');
-  const error = selectionError(state, cardIds);
+  const error = selectionError(state, cardUids);
   if (error) return fail(state, error);
 
   const rng = new Rng(state.rngState);
-  const played = takeCards(state.hand, cardIds);
-  const playedSet = new Set(cardIds);
+  const played = takeCards(state.hand, cardUids);
+  const playedSet = new Set(cardUids);
   const boss = activeBossId(state);
   let s: RunState = {
     ...state,
-    hand: state.hand.filter((c) => !playedSet.has(c.id)),
+    hand: state.hand.filter((c) => !playedSet.has(c.uid)),
     discardPile: [...state.discardPile, ...played],
     handsLeft: state.handsLeft - 1,
-    playedThisAnte: [...state.playedThisAnte, ...cardIds],
+    playedThisAnte: [...state.playedThisAnte, ...cardUids],
     stats: { ...state.stats, handsPlayed: state.stats.handsPlayed + 1 },
   };
 
@@ -216,7 +214,7 @@ export function playCards(state: RunState, cardIds: readonly string[]): CommandR
   if (rejected) {
     hand = {
       handType: evaluateHand(played, jokerScoreFlags(s.jokers)).handType,
-      scoringCardIds: [],
+      scoringCardUids: [],
       chips: 0,
       mult: 0,
       score: 0,
@@ -258,19 +256,19 @@ export function playCards(state: RunState, cardIds: readonly string[]): CommandR
   return ok(s, { hand });
 }
 
-/** 弃牌 */
-export function discardCards(state: RunState, cardIds: readonly string[]): CommandResult {
+/** 弃牌（按实例 uid） */
+export function discardCards(state: RunState, cardUids: readonly number[]): CommandResult {
   if (state.phase !== 'round') return fail(state, '当前不在对局中');
   if (state.discardsLeft <= 0) return fail(state, '本轮已无弃牌次数');
-  const error = selectionError(state, cardIds);
+  const error = selectionError(state, cardUids);
   if (error) return fail(state, error);
 
   const rng = new Rng(state.rngState);
-  const discarded = takeCards(state.hand, cardIds);
-  const set = new Set(cardIds);
+  const discarded = takeCards(state.hand, cardUids);
+  const set = new Set(cardUids);
   let s: RunState = {
     ...state,
-    hand: state.hand.filter((c) => !set.has(c.id)),
+    hand: state.hand.filter((c) => !set.has(c.uid)),
     discardPile: [...state.discardPile, ...discarded],
     discardsLeft: state.discardsLeft - 1,
     discardsUsed: state.discardsUsed + 1,

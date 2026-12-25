@@ -14,7 +14,7 @@ import { discardCards, leaveShop, playCards, reorderJoker, sellJoker, selectBlin
 import { claimCashout } from '../../src/engine/run';
 import { Rng } from '../../src/engine/rng';
 import { previewCashout } from '../../src/engine/run';
-import { cards, ids } from './helpers';
+import { cards, faces, ids } from './helpers';
 import { HAND, must, startBossRound, startRound, winBlind, withHand, withJokers } from './runHelpers';
 
 const jokers = (n: number) =>
@@ -140,7 +140,7 @@ describe('常规 Boss 效果', () => {
     expect(after.handTypesThisRound).toEqual([]);
     expect(after.hand).toHaveLength(8);
     expect(after.lastHand?.rejected).toBe(true);
-    expect(after.discardPile.map((c) => c.id)).toContain('5-clubs');
+    expect(faces(after.discardPile)).toContain('5-clubs');
     // 恰好 5 张正常计分
     const ok = must(playCards(withHand(after, '5c 5d 3s 2h 9c Jd 2c 3h'), ids('5c 5d 3s 2h 9c')));
     expect(ok.roundScore).toBe(120); // 一对 20 × (2+4)
@@ -160,7 +160,7 @@ describe('常规 Boss 效果', () => {
   it('旧痕：本底注此前打出过的牌在 Boss 盲注被禁用', () => {
     const s = startRound('OLDCARD');
     const playedOnce = must(playCards(withHand(s, 'As 9d 7s 5h 3c 2c 3c 4c'), ids('As')));
-    expect(playedOnce.playedThisAnte).toEqual(['A-spades']);
+    expect(playedOnce.playedThisAnte).toEqual(ids('As'));
     // 小盲/大盲期间旧痕不生效
     expect(playedOnce.lastHand?.score).toBe(16);
     const boss = withHand(startBossRound('old-scar', 'OLDCARD', { playedThisAnte: ids('As') }), 'As 9d 7s 5h 3c 2c 3c 4c');
@@ -243,22 +243,22 @@ describe('终局 Boss 效果', () => {
 
   it('青铃：强制选中 1 张，出牌/弃牌必须含它；离手后重选', () => {
     const raw = startBossRound('blue-chime');
-    expect(raw.forcedCardId).not.toBeNull();
-    expect(raw.hand.map((c) => c.id)).toContain(raw.forcedCardId ?? '');
-    const s: RunState = { ...withHand(raw, HAND), forcedCardId: '5-clubs' };
+    expect(raw.forcedCardUid).not.toBeNull();
+    expect(raw.hand.map((c) => c.uid)).toContain(raw.forcedCardUid ?? -1);
+    const s: RunState = { ...withHand(raw, HAND), forcedCardUid: ids('5c')[0] as number };
     const without = ids('3s 2h');
     const bad = playCards(s, without);
     expect(bad.ok).toBe(false);
     expect(bad.ok ? '' : bad.reason).toContain('青铃');
-    const good = must(playCards(s, [...without, '5-clubs']));
-    expect(good.forcedCardId).not.toBeNull();
-    expect(good.hand.map((c) => c.id)).toContain(good.forcedCardId ?? '');
+    const good = must(playCards(s, [...without, ids('5c')[0] as number]));
+    expect(good.forcedCardUid).not.toBeNull();
+    expect(good.hand.map((c) => c.uid)).toContain(good.forcedCardUid ?? -1);
     // 弃牌同样必须包含强制牌
     const raw2 = startBossRound('blue-chime');
-    const s2: RunState = { ...withHand(raw2, HAND), forcedCardId: '5-clubs' };
+    const s2: RunState = { ...withHand(raw2, HAND), forcedCardUid: ids('5c')[0] as number };
     const badDiscard = discardCards(s2, without);
     expect(badDiscard.ok).toBe(false);
-    expect(must(discardCards(s2, [...without, '5-clubs'])).discardsLeft).toBe(2);
+    expect(must(discardCards(s2, [...without, ids('5c')[0] as number])).discardsLeft).toBe(2);
   });
 
   it('底注 8 Boss 击败并结算后进入胜利，不进商店', () => {

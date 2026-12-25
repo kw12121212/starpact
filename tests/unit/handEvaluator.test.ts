@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { evaluateHand, hasPair, hasThree, rankCounts } from '../../src/engine/handEvaluator';
 import type { Card } from '../../src/engine/types';
+import { cardFace } from '../../src/engine/cards';
 import { cards } from './helpers';
 
 const O = { fourfold: false, byway: false };
 const FF = { fourfold: true, byway: false };
 const SC = { fourfold: false, byway: true };
 const evalType = (cs: Card[], o = O) => evaluateHand(cs, o).handType;
-const evalIds = (cs: Card[], o = O) => evaluateHand(cs, o).scoringCardIds;
+// 计分牌用牌面标签表示，便于断言
+const evalIds = (cs: Card[], o = O) => {
+  const res = evaluateHand(cs, o);
+  return cs.filter((c) => res.scoringCardUids.includes(c.uid)).map((c) => cardFace(c.rank, c.suit));
+};
 
 describe('12 种牌型判定', () => {
   it('高牌只计最高一张', () => {

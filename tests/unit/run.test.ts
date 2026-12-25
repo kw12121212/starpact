@@ -15,7 +15,7 @@ import {
 } from '../../src/engine/run';
 import { targetScore } from '../../src/engine/bosses';
 import { jokerDef } from '../../src/content/jokers';
-import { cards, ids } from './helpers';
+import { cards, faces, ids } from './helpers';
 import { clone, must, startRound, withHand, withJokers } from './runHelpers';
 
 const HAND = '5c 5d 3s 2h 9c Jd 2c 3h';
@@ -38,18 +38,18 @@ describe('新局与起始值', () => {
     expect([s.ante, s.blindIndex, s.jokers.length, s.jokerLimit, s.phase]).toEqual([1, 0, 0, 5, 'blind-select']);
     const r = must(selectBlind(s));
     expect([r.phase, r.hand.length, r.handsLeft, r.discardsLeft]).toEqual(['round', 8, 4, 3]);
-    expect(new Set([...r.hand, ...r.drawPile].map((c) => c.id)).size).toBe(52);
+    expect(new Set([...r.hand, ...r.drawPile].map((c) => c.uid)).size).toBe(52);
     expect(() => newRun('   ')).toThrow();
   });
 
   it('同种子同起手、同抽牌堆、同 Boss', () => {
     const a = must(selectBlind(newRun('STAR42')));
     const b = must(selectBlind(newRun('STAR42')));
-    expect(a.hand.map((c) => c.id)).toEqual(b.hand.map((c) => c.id));
-    expect(a.drawPile.map((c) => c.id)).toEqual(b.drawPile.map((c) => c.id));
+    expect(a.hand.map((c) => c.uid)).toEqual(b.hand.map((c) => c.uid));
+    expect(a.drawPile.map((c) => c.uid)).toEqual(b.drawPile.map((c) => c.uid));
     expect(a.bossId).toBe(b.bossId);
     const c = must(selectBlind(newRun('STAR43')));
-    expect(c.hand.map((x) => x.id)).not.toEqual(a.hand.map((x) => x.id));
+    expect(c.hand.map((x) => x.uid)).not.toEqual(a.hand.map((x) => x.uid));
   });
 
   it('随机数状态随存档保存并恢复，后续完全一致', () => {
@@ -70,10 +70,10 @@ describe('新局与起始值', () => {
 describe('出牌、弃牌与补牌', () => {
   it('打出 3 张后补回 8 张，扣 1 次出牌', () => {
     const s = startRound();
-    const three = s.hand.slice(0, 3).map((c) => c.id);
+    const three = s.hand.slice(0, 3).map((c) => c.uid);
     const after = must(playCards(s, three));
     expect([after.hand.length, after.handsLeft]).toEqual([8, 3]);
-    expect(after.discardPile.map((c) => c.id)).toEqual(three);
+    expect(after.discardPile.map((c) => c.uid)).toEqual(three);
   });
 
   it('抽牌堆只剩 1 张时先抽完，再把弃牌堆洗回继续补', () => {
@@ -89,14 +89,16 @@ describe('出牌、弃牌与补牌', () => {
     };
     const after = must(playCards(s, ids('5c 5d 3s')));
     expect(after.hand).toHaveLength(8);
-    expect(after.hand.map((c) => c.id)).toContain('K-clubs');
+    expect(faces(after.hand)).toContain('K-clubs');
     // 8 + 1 + 14 = 23 张守恒
     expect([after.drawPile.length + after.discardPile.length, after.hand.length]).toEqual([15, 8]);
   });
 
   it('非法出牌/弃牌被拒绝且状态不变', () => {
     const s = startRound();
-    for (const bad of [[], ids('5c 5d 3s 2h 9c Jd'), ['Kd-hearts'], ['5c', '5c']]) {
+    const five = ids('5c')[0] as number;
+    // 空选、超过 5 张、不存在的实例、重复实例
+    for (const bad of [[], ids('5c 5d 3s 2h 9c Jd'), [999], [five, five]]) {
       const r = playCards(s, bad);
       expect(r.ok).toBe(false);
       expect(r.state).toBe(s);
@@ -116,7 +118,7 @@ describe('出牌、弃牌与补牌', () => {
 
   it('每轮开始整副重洗', () => {
     const again = must(selectBlind({ ...startRound(), phase: 'blind-select' }));
-    expect(new Set([...again.hand, ...again.drawPile].map((c) => c.id)).size).toBe(52);
+    expect(new Set([...again.hand, ...again.drawPile].map((c) => c.uid)).size).toBe(52);
   });
 
   it('出牌用尽未达标判负', () => {
