@@ -62,7 +62,7 @@ describe('命令接线与自动保存', () => {
     expect(store.getState().notice).toContain('1–5');
     expect(store.getState().run).toBe(runBefore);
     expect(mem.map.get(SAVE_KEY)).toBe(before);
-    actions.buyJoker(0);
+    actions.buyShopItem(0);
     expect(store.getState().notice).toContain('商店');
     actions.dismissNotice();
     expect(store.getState().notice).toBeNull();

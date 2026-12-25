@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { RunState } from '../../src/engine/types';
+import type { RunState, ShopItem } from '../../src/engine/types';
 import {
-  buyJoker,
+  buyShopItem,
   claimCashout,
   discardCards,
   leaveShop,
@@ -24,10 +24,16 @@ const own = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ uid: i + 1, id: 'stardust' as const, disabled: false, faceDown: false }));
 
 /** 用一对 5 击败当前盲注并结算，返回商店状态 */
+/** 进店并把两个商品位固定为两张契符（星屑、砾石），保证用例不依赖随机货架 */
+const JOKER_ITEMS: ShopItem[] = [
+  { kind: 'joker', jokerId: 'stardust', consumableId: null, sold: false },
+  { kind: 'joker', jokerId: 'gravel', consumableId: null, sold: false },
+];
 function toShop(s: RunState, hand = HAND): RunState {
   const won = must(playCards(withHand(nearlyWon(s), hand), ids('5c 5d')));
   expect(won.phase).toBe('cashout');
-  return must(claimCashout(won));
+  const shop = must(claimCashout(won));
+  return { ...shop, shop: { ...shop.shop!, items: JOKER_ITEMS.map((it) => ({ ...it })) } };
 }
 
 describe('新局与起始值', () => {
@@ -133,7 +139,7 @@ describe('阶段流转', () => {
   it('小盲 → 结算 → 商店 → 大盲 → Boss → 底注 2 小盲', () => {
     let s = startRound('FLOW');
     s = toShop(s);
-    expect([s.phase, s.shop?.offers.length]).toEqual(['shop', 2]);
+    expect([s.phase, s.shop?.items.length]).toEqual(['shop', 2]);
     s = must(leaveShop(s));
     expect([s.phase, s.blindIndex, s.ante]).toEqual(['blind-select', 1, 1]);
     s = must(selectBlind(s));
@@ -162,7 +168,7 @@ describe('阶段流转', () => {
     expect(claimed.money).toBe(10);
     expect(claimCashout(claimed).ok).toBe(false);
     expect(leaveShop(won).ok).toBe(false);
-    expect(buyJoker(won, 0).ok).toBe(false);
+    expect(buyShopItem(won, 0).ok).toBe(false);
     expect(rerollShop(won).ok).toBe(false);
   });
 });
@@ -191,31 +197,31 @@ describe('契符买卖与调序', () => {
 describe('商店', () => {
   it('购买：扣星币、入槽、货架售出；星币不足或槽满拒绝且不变', () => {
     const shop = toShop(startRound('SHOP'));
-    const offer = shop.shop?.offers[0];
-    if (!offer) throw new Error('货架为空');
+    const offer = shop.shop?.items[0];
+    if (!offer || offer.kind !== 'joker' || !offer.jokerId) throw new Error('货架为空');
     const cost = jokerDef(offer.jokerId).cost;
     const poor = { ...shop, money: cost - 1 };
-    const r = buyJoker(poor, 0);
+    const r = buyShopItem(poor, 0);
     expect(r.ok).toBe(false);
     expect(r.ok ? '' : r.reason).toContain('星币不足');
-    expect([r.state.money, r.state.jokers.length, r.state.shop?.offers[0]?.sold]).toEqual([cost - 1, 0, false]);
+    expect([r.state.money, r.state.jokers.length, r.state.shop?.items[0]?.sold]).toEqual([cost - 1, 0, false]);
     const rich = { ...shop, money: 10 };
-    const bought = must(buyJoker(rich, 0));
-    expect([bought.money, bought.jokers.map((j) => j.id), bought.shop?.offers[0]?.sold]).toEqual([
+    const bought = must(buyShopItem(rich, 0));
+    expect([bought.money, bought.jokers.map((j) => j.id), bought.shop?.items[0]?.sold]).toEqual([
       10 - cost,
       [offer.jokerId],
       true,
     ]);
-    expect(buyJoker(bought, 0).ok).toBe(false);
+    expect(buyShopItem(bought, 0).ok).toBe(false);
     const full = { ...rich, jokers: own(5) };
-    expect(buyJoker(full, 0).ok).toBe(false);
-    expect(buyJoker({ ...rich, phase: 'round' }, 0).ok).toBe(false);
+    expect(buyShopItem(full, 0).ok).toBe(false);
+    expect(buyShopItem({ ...rich, phase: 'round' }, 0).ok).toBe(false);
   });
 
   it('重摇价格 $5 → $6，离店后重置为 $5；只换两个货架', () => {
     const shop = { ...toShop(startRound('REROLL')), money: 100 };
     const first = must(rerollShop(shop));
-    expect([first.money, first.shop?.offers.length, first.shop?.offers.every((o) => !o.sold)]).toEqual([95, 2, true]);
+    expect([first.money, first.shop?.items.length, first.shop?.items.every((o) => !o.sold)]).toEqual([95, 2, true]);
     const second = must(rerollShop(first));
     expect(second.money).toBe(89);
     const nextShop = toShop(must(selectBlind(must(leaveShop(second)))));

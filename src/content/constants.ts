@@ -11,5 +11,7 @@ export const MAX_PLAY = 5;
 export const MAX_ANTE = 8;
 export const REROLL_BASE_PRICE = 5;
 export const SHOP_SLOTS = 2;
+/** 星匣位数 */
+export const CASKET_SLOTS = 2;
 export const INTEREST_CAP = 5;
 export const INTEREST_PER = 5;

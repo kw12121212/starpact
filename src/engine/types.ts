@@ -105,7 +105,7 @@ export type BossId =
 
 export type BlindKind = 'small' | 'big' | 'boss';
 
-export type Phase = 'blind-select' | 'round' | 'cashout' | 'shop' | 'victory' | 'defeat';
+export type Phase = 'blind-select' | 'round' | 'cashout' | 'shop' | 'pack' | 'victory' | 'defeat';
 
 /** 玩家持有的契符实例；uid 由对局内递增计数器分配，稳定可序列化 */
 export interface OwnedJoker {
@@ -117,17 +117,50 @@ export interface OwnedJoker {
   faceDown: boolean;
 }
 
-export interface ShopOffer {
-  jokerId: JokerId;
+/** 商店商品位的类别 */
+export type ShopItemKind = 'joker' | 'oracle' | 'orbit';
+
+export interface ShopItem {
+  kind: ShopItemKind;
+  /** kind = joker 时的契符 */
+  jokerId: JokerId | null;
+  /** kind = oracle / orbit 时的星仪 */
+  consumableId: ConsumableId | null;
   sold: boolean;
 }
 
+export type CasketType = 'orbit' | 'oracle' | 'mutation' | 'joker';
+export type CasketSize = 'small' | 'large' | 'mega';
+
+export interface CasketOffer {
+  type: CasketType;
+  size: CasketSize;
+  sold: boolean;
+}
+
+/** 开匣阶段的一个选项 */
+export type PackOption =
+  | { kind: 'joker'; jokerId: JokerId }
+  | { kind: 'consumable'; consumableId: ConsumableId };
+
+/** 开匣阶段：所开星匣与其选项 */
+export interface PackState {
+  type: CasketType;
+  size: CasketSize;
+  options: PackOption[];
+}
+
 export interface ShopState {
-  offers: ShopOffer[];
+  /** 2 个商品位 */
+  items: ShopItem[];
+  /** 2 个星匣位 */
+  caskets: CasketOffer[];
   /** 已付费重摇次数，决定下一次重摇价格 */
   paidRerolls: number;
   /** 混沌：本店是否已用过免费重摇 */
   freeRerollUsed: boolean;
+  /** 非空表示正在开匣（phase = pack） */
+  pack: PackState | null;
 }
 
 export interface RunStats {
@@ -190,6 +223,8 @@ export interface RunState {
   handSize: number;
   roundScore: number;
   shop: ShopState | null;
+  /** 已进入过的商店数（首店第 1 个星匣位必为契符匣） */
+  shopCount: number;
   lastHand: HandResult | null;
   /** 青铃：当前强制选中的手牌实例 */
   forcedCardUid: number | null;

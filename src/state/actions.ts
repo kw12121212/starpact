@@ -1,7 +1,8 @@
 // 把引擎命令接到状态与持久化。所有数据变更都走引擎命令，不直接改 RunState。
 import type { CommandResult, JokerId, RunState } from '../engine/types';
 import {
-  buyJoker,
+  buyCasket,
+  buyShopItem,
   claimCashout,
   discardCards,
   leaveShop,
@@ -9,10 +10,13 @@ import {
   playCards,
   previewCashout,
   rerollShop,
+  pickPackOption,
   reorderJoker,
   selectBlind,
   sellJoker,
+  skipPack,
 } from '../engine/run';
+import { sellConsumable, useConsumable } from '../engine/consumables';
 import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
 import { generateSeed, normalizeSeed } from '../platform/seed';
@@ -34,7 +38,13 @@ export interface Actions {
   discardCards(cardUids: readonly number[]): void;
   sellJoker(uid: number): void;
   reorderJoker(uid: number, dir: -1 | 1): void;
-  buyJoker(slot: number): void;
+  buyShopItem(slot: number): void;
+  /** 购买星匣位：成功后进入开匣阶段 */
+  buyCasket(slot: number): void;
+  pickPackOption(index: number): void;
+  skipPack(): void;
+  useInstrument(uid: number, targets?: readonly number[]): boolean;
+  sellInstrument(uid: number): void;
   rerollShop(): void;
   leaveShop(): void;
   claimCashout(): void;
@@ -182,8 +192,28 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
       run((current) => reorderJoker(current, uid, dir));
     },
 
-    buyJoker(slot) {
-      run((current) => buyJoker(current, slot));
+    buyShopItem(slot) {
+      run((current) => buyShopItem(current, slot));
+    },
+
+    buyCasket(slot) {
+      run((current) => buyCasket(current, slot));
+    },
+
+    pickPackOption(index) {
+      run((current) => pickPackOption(current, index));
+    },
+
+    skipPack() {
+      run((current) => skipPack(current));
+    },
+
+    useInstrument(uid, targets = []) {
+      return run((current) => useConsumable(current, uid, targets)) !== null;
+    },
+
+    sellInstrument(uid) {
+      run((current) => sellConsumable(current, uid));
     },
 
     rerollShop() {

@@ -19,6 +19,7 @@ function Game() {
       case 'cashout':
         return <CashOutScreen state={state} actions={actions} />;
       case 'shop':
+      case 'pack':
         return <ShopScreen state={state} actions={actions} />;
       case 'victory':
       case 'defeat':

@@ -1,5 +1,5 @@
 // 对局状态机与命令。所有命令是纯函数：成功返回新状态，失败返回原因且不改状态。
-import type { BossId, Card, CommandResult, HandResult, OwnedJoker, RunState } from './types';
+import type { BossId, Card, CommandResult, ConsumableId, HandResult, JokerId, OwnedJoker, RunState, ShopState } from './types';
 import { Rng } from './rng';
 import { cardsByUids, DECK_SIZE, fullDeck, isCardUid } from './cards';
 import { GLASS_SHATTER_DENOM } from './cardMods';
@@ -8,7 +8,8 @@ import { scoreHand } from './scoring';
 import { jokerScoreFlags } from './jokers';
 import { activeBossId, handSizeFor, handsPerRoundFor, isCardDebuffed, pickBoss, targetScore } from './bosses';
 import { computeCashout, type CashoutBreakdown } from './economy';
-import { offerCost, rerollPrice, rollShop } from './shop';
+import { casketSlotFree, CASKET_PRICE, itemCost, rerollPrice, rollPackOptions, rollShop } from './shop';
+import { gainConsumable } from './consumables';
 import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
 import { initialHandLevels } from '../content/hands';
 import { jokerDef, sellPrice } from '../content/jokers';
@@ -58,6 +59,7 @@ export function newRun(seed: string): RunState {
     handSize: HAND_SIZE,
     roundScore: 0,
     shop: null,
+    shopCount: 0,
     lastHand: null,
     forcedCardUid: null,
     shadowFrondActive: false,
@@ -360,46 +362,91 @@ export function reorderJoker(state: RunState, uid: number, dir: -1 | 1): Command
   return ok({ ...state, jokers }, undefined);
 }
 
-/** 购买货架契符 */
-export function buyJoker(state: RunState, slot: number): CommandResult {
+/** 购买商品位（契符或星仪）：星币不足或对应槽满时拒绝且不扣款 */
+export function buyShopItem(state: RunState, slot: number): CommandResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, '当前不在商店');
-  const offer = state.shop.offers[slot];
-  if (!offer) return fail(state, '货架不存在');
-  if (offer.sold) return fail(state, '这个货架已售出');
-  const cost = offerCost(offer);
+  const item = state.shop.items[slot];
+  if (!item) return fail(state, '货架不存在');
+  if (item.sold) return fail(state, '这个货架已售出');
+  const cost = itemCost(item);
   if (state.money < cost) return fail(state, `星币不足（需要 $${cost}）`);
-  if (state.jokers.length >= state.jokerLimit) return fail(state, '契符槽已满');
-  const uidCounter = state.uidCounter + 1;
-  const owned: OwnedJoker = { uid: uidCounter, id: offer.jokerId, disabled: false, faceDown: false };
-  const offers = state.shop.offers.map((o, i) => (i === slot ? { ...o, sold: true } : o));
-  return ok(
-    {
-      ...state,
-      money: state.money - cost,
-      jokers: [...state.jokers, owned],
-      uidCounter,
-      shop: { ...state.shop, offers },
-    },
-    undefined,
-  );
+  const items = state.shop.items.map((it, i) => (i === slot ? { ...it, sold: true } : it));
+  if (item.kind === 'joker') {
+    if (state.jokers.length >= state.jokerLimit) return fail(state, '契符槽已满');
+    const uidCounter = state.uidCounter + 1;
+    const owned: OwnedJoker = { uid: uidCounter, id: item.jokerId as JokerId, disabled: false, faceDown: false };
+    return ok({ ...state, money: state.money - cost, jokers: [...state.jokers, owned], uidCounter, shop: { ...state.shop, items } }, undefined);
+  }
+  const gained = gainConsumable(state, item.consumableId as ConsumableId);
+  if (!gained.ok) return fail(state, gained.reason);
+  return ok({ ...gained.state, money: state.money - cost, shop: { ...gained.state.shop!, items } }, undefined);
 }
 
-/** 重摇：只换 2 个货架；价格见 rerollPrice */
-export function rerollShop(state: RunState): CommandResult {
+/** 购买星匣：原子扣款、标记已售、生成选项并进入开匣阶段 */
+export function buyCasket(state: RunState, slot: number): CommandResult {
   if (state.phase !== 'shop' || !state.shop) return fail(state, '当前不在商店');
+  const casket = state.shop.caskets[slot];
+  if (!casket) return fail(state, '星匣位不存在');
+  if (casket.sold) return fail(state, '这个星匣已售出');
+  const price = CASKET_PRICE[casket.size];
+  if (state.money < price) return fail(state, `星币不足（需要 $${price}）`);
+  if (!casketSlotFree(state, casket.type)) {
+    return fail(state, casket.type === 'joker' ? '契符槽已满，无法打开契符匣' : '星仪槽已满，无法打开这个星匣');
+  }
+  const rng = new Rng(state.rngState);
+  const options = rollPackOptions(rng, casket);
+  const caskets = state.shop.caskets.map((c, i) => (i === slot ? { ...c, sold: true } : c));
+  const shop = { ...state.shop, caskets, pack: { type: casket.type, size: casket.size, options } };
+  return ok({ ...state, money: state.money - price, shop, phase: 'pack', rngState: rng.state }, undefined);
+}
+
+/** 开匣：选择 1 个选项加入第一个空槽，回到商店 */
+export function pickPackOption(state: RunState, index: number): CommandResult {
+  if (state.phase !== 'pack' || !state.shop?.pack) return fail(state, '当前不在开匣');
+  const option = state.shop.pack.options[index];
+  if (!option) return fail(state, '选项不存在');
+  let s: RunState;
+  if (option.kind === 'joker') {
+    if (state.jokers.length >= state.jokerLimit) return fail(state, '契符槽已满');
+    const uidCounter = state.uidCounter + 1;
+    const owned: OwnedJoker = { uid: uidCounter, id: option.jokerId, disabled: false, faceDown: false };
+    s = { ...state, jokers: [...state.jokers, owned], uidCounter };
+  } else {
+    const gained = gainConsumable(state, option.consumableId);
+    if (!gained.ok) return fail(state, gained.reason);
+    s = gained.state;
+  }
+  return ok({ ...s, shop: { ...s.shop!, pack: null }, phase: 'shop' }, undefined);
+}
+
+/** 开匣：跳过，不获得任何牌，回到商店 */
+export function skipPack(state: RunState): CommandResult {
+  if (state.phase !== 'pack' || !state.shop?.pack) return fail(state, '当前不在开匣');
+  return ok({ ...state, shop: { ...state.shop, pack: null }, phase: 'shop' }, undefined);
+}
+
+/** 重摇：替换全部 2 个商品位与 2 个星匣位；开匣中不可重摇；价格见 rerollPrice */
+export function rerollShop(state: RunState): CommandResult {
+  if (!state.shop) return fail(state, '当前不在商店');
+  if (state.phase === 'pack') return fail(state, '开匣中不能重摇');
+  if (state.phase !== 'shop') return fail(state, '当前不在商店');
   const price = rerollPrice(state.jokers, state.shop);
   if (state.money < price) return fail(state, `星币不足（需要 $${price}）`);
   const rng = new Rng(state.rngState);
-  const offers = rollShop(rng);
-  const shop =
-    price === 0
-      ? { offers, paidRerolls: state.shop.paidRerolls, freeRerollUsed: true }
-      : { offers, paidRerolls: state.shop.paidRerolls + 1, freeRerollUsed: state.shop.freeRerollUsed };
+  const rolled = rollShop(rng, false);
+  const shop: ShopState = {
+    items: rolled.items,
+    caskets: rolled.caskets,
+    paidRerolls: price === 0 ? state.shop.paidRerolls : state.shop.paidRerolls + 1,
+    freeRerollUsed: price === 0 ? true : state.shop.freeRerollUsed,
+    pack: null,
+  };
   return ok({ ...state, money: state.money - price, shop, rngState: rng.state }, undefined);
 }
 
 /** 离开商店：推进到下一盲注；Boss 后进入下一底注并选定新 Boss */
 export function leaveShop(state: RunState): CommandResult {
+  if (state.phase === 'pack') return fail(state, '开匣中不能离开商店');
   if (state.phase !== 'shop') return fail(state, '当前不在商店');
   const base: RunState = { ...state, shop: null, phase: 'blind-select' };
   if (state.blindIndex < 2) {
@@ -432,8 +479,9 @@ export function claimCashout(state: RunState): CommandResult<{ cashout: CashoutB
     return ok({ ...state, money, phase: 'victory' }, { cashout });
   }
   const rng = new Rng(state.rngState);
-  const shop = { offers: rollShop(rng), paidRerolls: 0, freeRerollUsed: false };
-  return ok({ ...state, money, phase: 'shop', shop, rngState: rng.state }, { cashout });
+  const rolled = rollShop(rng, state.shopCount === 0);
+  const shop: ShopState = { ...rolled, paidRerolls: 0, freeRerollUsed: false, pack: null };
+  return ok({ ...state, money, phase: 'shop', shop, shopCount: state.shopCount + 1, rngState: rng.state }, { cashout });
 }
 
 /** 结算预览（不改状态） */

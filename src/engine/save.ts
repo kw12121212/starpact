@@ -4,14 +4,15 @@ import { isCardUid, isValidFace } from './cards';
 import { isEdition, isEnhancement } from './cardMods';
 import { isBossId } from '../content/bosses';
 import { isJokerId } from '../content/jokers';
-import { isConsumableId } from '../content/consumables';
+import { isConsumableId, consumableDef } from '../content/consumables';
+import { CASKET_CHOICES } from './shop';
 import { HANDS, HAND_TYPE_IDS } from '../content/hands';
 import { MAX_ANTE } from '../content/constants';
 
 export const SAVE_SCHEMA = 'starpact-save';
 export const SAVE_VERSION = 1;
 
-const PHASES: readonly Phase[] = ['blind-select', 'round', 'cashout', 'shop', 'victory', 'defeat'];
+const PHASES: readonly Phase[] = ['blind-select', 'round', 'cashout', 'shop', 'pack', 'victory', 'defeat'];
 const HAND_TYPES = new Set<string>(HANDS.map((h) => h.id));
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; reason: string };
@@ -119,16 +120,43 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
     errors.push('出牌/弃牌/手牌上限非法');
   }
   if (!isInt(v.roundScore)) errors.push('回合分数非法');
+  if (!isInt(v.shopCount)) errors.push('商店计数非法');
   if (v.shop !== null) {
-    if (
-      !isObj(v.shop) ||
-      !Array.isArray(v.shop.offers) ||
-      !v.shop.offers.every((o) => isObj(o) && isJokerId(o.jokerId) && typeof o.sold === 'boolean') ||
-      !isInt(v.shop.paidRerolls) ||
-      typeof v.shop.freeRerollUsed !== 'boolean'
-    ) {
+    const sh = v.shop;
+    const isObjOk = isObj(sh);
+    const itemsOk = isObjOk && Array.isArray(sh.items) && sh.items.length === 2 && sh.items.every((it) => {
+      if (!isObj(it) || typeof it.sold !== 'boolean') return false;
+      if (it.kind === 'joker') return isJokerId(it.jokerId) && it.consumableId === null;
+      if (it.kind === 'oracle' || it.kind === 'orbit') {
+        return it.jokerId === null && isConsumableId(it.consumableId) && consumableDef(it.consumableId).kind === it.kind;
+      }
+      return false;
+    });
+    const casketsOk = isObjOk && Array.isArray(sh.caskets) && sh.caskets.length === 2 && sh.caskets.every((c) => {
+      if (!isObj(c) || typeof c.sold !== 'boolean') return false;
+      if (c.type !== 'orbit' && c.type !== 'oracle' && c.type !== 'mutation' && c.type !== 'joker') return false;
+      return c.size === 'small' || c.size === 'large' || c.size === 'mega';
+    });
+    let packOk = true;
+    if (isObjOk && sh.pack !== null) {
+      const pk = sh.pack;
+      packOk =
+        isObj(pk) &&
+        (pk.type === 'orbit' || pk.type === 'oracle' || pk.type === 'mutation' || pk.type === 'joker') &&
+        (pk.size === 'small' || pk.size === 'large' || pk.size === 'mega') &&
+        Array.isArray(pk.options) &&
+        pk.options.length === CASKET_CHOICES[pk.size] &&
+        pk.options.every((o) =>
+          isObj(o) && (o.kind === 'joker' ? isJokerId(o.jokerId) : o.kind === 'consumable' && isConsumableId(o.consumableId)),
+        );
+    }
+    if (!isObjOk || !itemsOk || !casketsOk || !packOk || !isInt(sh.paidRerolls) || typeof sh.freeRerollUsed !== 'boolean') {
       errors.push('商店状态非法');
     }
+    // 阶段与开匣状态一致
+    if (isObjOk && (v.phase === 'pack') !== (sh.pack !== null)) errors.push('开匣阶段与状态不一致');
+  } else if (v.phase === 'shop' || v.phase === 'pack') {
+    errors.push('商店阶段缺少商店状态');
   }
   if (v.lastHand !== null) {
     const lh = v.lastHand;

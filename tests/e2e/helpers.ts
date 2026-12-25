@@ -68,7 +68,12 @@ export function shopState(money = 20, jokers: readonly JokerId[] = ['stardust', 
   const c = cashoutState(jokers);
   const r = claimCashout(c);
   if (!r.ok) throw new Error(r.reason);
-  return { ...r.state, money };
+  // 商品位固定为两张契符，保证用例不依赖随机货架
+  const items = [
+    { kind: 'joker' as const, jokerId: 'stardust' as const, consumableId: null, sold: false },
+    { kind: 'joker' as const, jokerId: 'gravel' as const, consumableId: null, sold: false },
+  ];
+  return { ...r.state, money, shop: { ...r.state.shop!, items } };
 }
 
 export function saveCodeOf(run: RunState): string {

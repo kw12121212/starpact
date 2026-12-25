@@ -1108,3 +1108,20 @@ h3 {
   .modal > * + *, .round-left > * + *, .round-main > * + *, .center-page > * + * { margin-top: 12px; }
   .round-bottom > * + *, .round > * + * { margin-top: 8px; }
 }
+
+/* —— 星匣 / 星仪占位卡（美术任务替换为生成图） —— */
+.pack-art {
+  flex: 0 0 auto;
+  width: 84px;
+  height: 112px;
+  border-radius: 12px;
+  border: 2px dashed var(--brass);
+  background: linear-gradient(160deg, var(--ink-3), var(--ink-2));
+  color: var(--brass-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 12px;
+  padding: 6px;
+}
