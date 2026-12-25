@@ -69,7 +69,7 @@ sections:
       command: set +e; hit=0; git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }; git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }; git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }; git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }; test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }; case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v02-deckbuilding-expansion) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac; echo SCAN_RC=$hit; exit $hit
     final-acceptance-evidence:
       text: 对照 proposal 逐项核对并汇总最终验收证据：32 张星仪（12 星轨/12 星谕/8 星变）、6 附魔、3 星印、4 类星匣各 3 档、2 星仪槽、商店 2 商品位+2 星匣位与权重/首店/重摇/混沌、牌型等级、v1→v2 本地与存档码迁移、开匣中途恢复、程序化音频与设置持久化、36 张新增位图（28 张 gflow 原图 + 8 张程序化占位，ART_ASSETS 如实标注待替换，不把占位写成 gflow）、README 与 MECHANICS 更新；确认没有加入范围外功能、没有商业游戏名或素材。汇总 npm ci && npm run verify、Android 构建与 verify:android、Android 模拟器冒烟、gflow 额度与 WAF 处置记录、读图结论、原创扫描输出、git 分支/状态/远端；所有命令贴退出码、计数与关键输出。证据不完整不得标完成，停报。命令 npm ci && npm run verify 的基线退出码 0。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
 testing_gates:
   validation_task: full-verify-gate
