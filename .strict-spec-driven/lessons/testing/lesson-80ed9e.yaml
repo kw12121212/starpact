@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-80ed9e
+  title: 阶段门控与牌型边界须用真实残留状态独立验收
+category: testing
+status: active
+created_at: '2026-12-25T10:18:54.516Z'
+updated_at: '2026-12-25T10:18:54.516Z'
+context: starpact v0.2 复审：门禁与 19 项任务全部通过后，仍在目标牌类星仪的非对局阶段门控、顺子点数去重与四芒 4 张同花顺上发现缺陷；此前模拟器冒烟还发现静音按钮遮挡顶栏内容。
+observation: 空手牌/常规牌型/静态页面用例未覆盖真实残留手牌、重复点数、四芒子集等边界；引擎拒绝正确不等于界面入口在正确阶段就禁用；规则多解与旧规则缺口不会自动出现在新增测试里。
+takeaway: 规则或阶段交互改动必须补真实状态与边界牌型测试：带残留手牌的商店/选盲对目标类星仪的禁用断言、顺子去重、四芒 4 张同花顺、多解 tie-break；复审要对改动涉及的旧规则一并探测，并用新截图/模拟器复验修复后的最终产物。
+applies_when: 游戏规则扩展、牌型判定、消耗牌阶段/状态门控或新增交互控件时
+occurrences:
+  - origin: starpact v02-deckbuilding-expansion 复审（2026-12-25）
+    date: '2026-12-25'
+    evidence: src/engine/consumables.ts（consumableUsableInPhase 阶段拦截）；src/engine/handEvaluator.ts（顺子点数去重、fourfold straight flush）；tests/unit/handEvaluator.test.ts；tests/e2e/instruments.spec.ts；QA 15/17 张模拟器截图

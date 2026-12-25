@@ -9,3 +9,8 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/lesson-27a736.yaml
+    lesson-80ed9e:
+      title: 阶段门控与牌型边界须用真实残留状态独立验收
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/lesson-80ed9e.yaml
