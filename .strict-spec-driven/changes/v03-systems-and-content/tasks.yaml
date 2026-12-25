@@ -37,7 +37,7 @@ sections:
       text: |
         实现 8 张新契符（总 38 张，普通 21/少见 12/稀有 5）并接入计分/经济：润色（每张带附魔的计分牌 +20 筹码）、铭印（每张带星印的计分牌 +4 倍率）、短章（打出的牌不超过 2 张时 +60 筹码）、朝露（本回合首次有效计分出牌时 +10 倍率；被读心拒绝的出牌不计入本回合牌型记录，也不消耗该首次机会）、织星（本回合此前已打出至少 2 种不同牌型时 ×2 倍率）、孤注（打出的牌恰好 1 张时 ×4 倍率）、星利（进入结算时持币 ≥$10 额外 +$2）、共鸣（本次牌型当前等级 ≥3 时 ×3 倍率）。新增所需钩子/上下文字段（当前牌型等级、有效计分首次出牌、不同牌型数、星利所需进入结算时持币）但保持既有 30 张契符行为与顺序规则；更新内容表、权重与展示文案。补单测逐一验证效果/触发条件/边界（等级 2 不触发共鸣、钱不足 $10 不触发星利、读心拒绝后朝露仍首次有效计分、跨回合/回合内计数等）及既有契符测试。
         基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/jokers.test.ts tests/unit/scoring.test.ts tests/unit/economy.test.ts tests/unit/content.test.ts` 退出码 0，4 个文件 85 个用例全过。
-      status: pending
+      status: complete
       command: |
         npm run typecheck && npx vitest run tests/unit/jokers.test.ts tests/unit/scoring.test.ts tests/unit/economy.test.ts tests/unit/content.test.ts
     v03-new-bosses-engine:
