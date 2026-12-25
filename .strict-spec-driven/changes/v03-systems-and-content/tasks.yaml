@@ -51,7 +51,7 @@ sections:
       text: |
         创建 v0.3 的 27 张程序化占位位图（8 契符、4 星蚀、8 星券、6 星签、1 牌面匣）：写一个确定性 Canvas/Playwright 生成的独立脚本（不调用 gflow、不引外部素材/模型；不修改 v0.2 的 8 个占位文件）；产物存到对应的 public/assets/gen 子目录（星券/星签为新目录）；每张 256×256、清晰、无文字水印、风格与既有深靛+黄铜+米白一致；逐张读图确认。更新 docs/ART_ASSETS.md：新增 v0.3 批次/逐张占位记录（路径、用途、生成方式、credits 0、待 gflow 替换），口径为程序生成占位不计入 gflow 原图数与 credits；不改动 v0.2 的 8 张占位记录与文件。过渡期总数（本任务完成时 v0.2 替换尚未合入）：gflow 原图 80 + v0.2 占位 8 + v0.3 占位 27 = 关键位图 115，其中 35 张占位均待 gflow 替换；v03-integrate-v02-art 合入替换后再更新为 gflow 88 + v0.3 占位 27 = 115。扩展 tests/unit/artManifest.test.ts，检查 27 张新文件存在、被引用且清单条目与总数如实标注。回报图片清单、路径、读图结论。
         基线命令实跑（2026-12-25）：`npx vitest run tests/unit/artManifest.test.ts` 退出码 0，1 个文件 4 个用例全过（新增 27 张检查在实现中扩展）。
-      status: pending
+      status: complete
       command: |
         npx vitest run tests/unit/artManifest.test.ts
     v03-ui-blind-tags:
