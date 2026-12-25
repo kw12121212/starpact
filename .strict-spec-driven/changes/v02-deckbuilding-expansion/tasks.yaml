@@ -53,7 +53,7 @@ sections:
       command: npm run test:electron && npm run electron:build
     android-build-verify:
       text: 在 JDK 21 与 Android SDK 环境变量下（路径由架构师另行提供，不写入仓库）clean 构建并校验 Android 包；记录 APK 路径、字节数、sha256、aapt2 badging 的 package/application-label/minSdk/targetSdk/debuggable 与退出码，确认 verify:android OK。命令必须退出码 0。基线（同一游戏代码）：APK 6,432,103 字节，sha256 72c6c16a0a09e707c4469f3bb086401337b512aa92856b818c6ff3fad71aeaa7，verify:android OK；以最终新构建为准。
-      status: pending
+      status: complete
       command: npm run android:build && npm run verify:android
     android-device-smoke:
       text: 用最终 debug APK 在已连接的 Android 设备上按老板批准的范围做一次冒烟（设备满足 minSdk 26；不读设备其它数据，不把序列号写进仓库，不卸载）：adb install -r 覆盖安装 → 启动 → 新局或继续 → 用一次星仪（在允许阶段生效）→ 开一次星匣（进入开匣并选取或跳过；可杀进程验证开匣中途恢复）→ 杀进程 → 重开 → 点继续 → 核对星币、星仪槽、牌型等级与牌面改造、商店或开匣状态与杀进程前一致。截图存档到 QA 目录（不入库），回报每步结果、截图文件名与脱敏后的 adb 关键输出。若设备不可用或步骤失败，立即停报，不自行扩大操作范围。基线：MVP 真机冒烟曾通过（启动→出牌→杀进程→重开继续一致）。
