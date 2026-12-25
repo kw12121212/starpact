@@ -72,7 +72,7 @@ sections:
       text: |
         更新 README、docs/MECHANICS.md 与 AGENTS.md：写入 v0.3 星券（8 张及效果/价格/立即生效/持久化）、跳过盲注与星签（6 张、Boss 不可跳、星签状态与 RNG）、牌面匣（第 5 类、权重、40%/15% 概率、加牌组不占槽）、新增 8 契符/4 星蚀、动态槽位、存档 v3 键/读取顺序/迁移（含冻结 v2 中间态与迁移星签失效状态）与 v1/v2 兼容、v0.3 27 张程序占位待替换；更新总内容计数（38 契符、15 常规+5 终局=20 星蚀、8 星券、6 星签、5 类星匣），把本期未做 P1 项列清且不把未实现写成已实现。过渡期美术口径（v0.2 替换尚未合入）：README 与 docs/ART_ASSETS.md 均须出现字面量 `gflow 原图 80`、`v0.2 占位 8`、`v0.3 占位 27`、`115`，如实写 gflow 原图 80 + v0.2 占位 8 + v0.3 占位 27 = 关键位图 115，35 张占位均不计入 gflow 数与 credits、待 gflow 替换；README 保留扫描关键词（STARPACT1、android:build、npm run verify、gflow、credits）。AGENTS 美术规则加 v0.3 占位例外并注明 v03-integrate-v02-art 替换后更新为 gflow 88 + v0.3 占位 27 = 115。不得修改 v0.2 占位图文件；不改 v0.2 已归档 change。
         基线命令实跑（2026-12-25，方案阶段）：以下文档校验退出码 1，输出 `README.md missing v0.3`（文档尚未写）；本任务完成后必须退出码 0 并输出 `V03_DOCS_OK`。
-      status: pending
+      status: complete
       command: |
         node -e "const fs=require('fs');const chk=(f,s)=>{const t=fs.readFileSync(f,'utf8');for(const x of s)if(!t.includes(x)){console.error(f+' missing '+x);process.exit(1)}};chk('README.md',['v0.3','星券','跳过盲注','牌面匣','存档 v3','gflow 原图 80','v0.2 占位 8','v0.3 占位 27','115']);chk('docs/ART_ASSETS.md',['gflow 原图 80','v0.2 占位 8','v0.3 占位 27','115','程序生成占位']);chk('docs/MECHANICS.md',['v0.3','星券','跳过盲注','牌面匣']);chk('AGENTS.md',['v0.3','程序生成占位']);console.log('V03_DOCS_OK')"
     v03-integrate-v02-art:
