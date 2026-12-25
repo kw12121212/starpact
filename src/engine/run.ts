@@ -6,11 +6,12 @@ import { GLASS_SHATTER_DENOM } from './cardMods';
 import { evaluateHand } from './handEvaluator';
 import { scoreHand } from './scoring';
 import { jokerScoreFlags } from './jokers';
-import { activeBossId, handSizeFor, handsPerRoundFor, isCardDebuffed, pickBoss, targetScore } from './bosses';
+import { activeBossId, discardsPerRoundFor, handSizeFor, handsPerRoundFor, isCardDebuffed, pickBoss, targetScore } from './bosses';
 import { computeCashout, type CashoutBreakdown } from './economy';
-import { casketSlotFree, CASKET_PRICE, itemCost, rerollPrice, rollPackOptions, rollShop } from './shop';
+import { casketPriceFor, casketSlotFree, itemPriceFor, rerollPrice, rollPackOptions, rollShop } from './shop';
 import { gainConsumable } from './consumables';
 import { rollAnteTags, tagRngFromSeed } from './skipTags';
+import { offerVoucher } from './vouchers';
 import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
 import { CONSUMABLE_SLOTS } from '../content/consumables';
 import { initialHandLevels } from '../content/hands';
@@ -203,17 +204,18 @@ export function selectBlind(state: RunState): CommandResult {
   const rng = new Rng(state.rngState);
   const boss = activeBossId(state);
   const drawPile = rng.shuffle(state.deck);
-  const handSize = handSizeFor(state.jokers, boss);
-  const handsLeft = handsPerRoundFor(state.jokers, boss);
+  const handSize = handSizeFor(state.jokers, boss, state.vouchers);
+  const handsLeft = handsPerRoundFor(state.jokers, boss, state.vouchers);
+  const discardsLeft = discardsPerRoundFor(state.jokers, boss, state.vouchers);
   let s: RunState = {
     ...state,
     phase: 'round',
     drawPile,
     hand: [],
     discardPile: [],
-    handTypesThisRound: [],
-    handsLeft,
-    discardsLeft: DISCARDS_PER_ROUND,
+      handTypesThisRound: [],
+      handsLeft,
+      discardsLeft,
     discardsUsed: 0,
     handSize,
     roundScore: 0,
@@ -378,7 +380,7 @@ export function buyShopItem(state: RunState, slot: number): CommandResult {
   const item = state.shop.items[slot];
   if (!item) return fail(state, '货架不存在');
   if (item.sold) return fail(state, '这个货架已售出');
-  const cost = itemCost(item);
+  const cost = itemPriceFor(state, item);
   if (state.money < cost) return fail(state, `星币不足（需要 $${cost}）`);
   const items = state.shop.items.map((it, i) => (i === slot ? { ...it, sold: true } : it));
   if (item.kind === 'joker') {
@@ -398,7 +400,7 @@ export function buyCasket(state: RunState, slot: number): CommandResult {
   const casket = state.shop.caskets[slot];
   if (!casket) return fail(state, '星匣位不存在');
   if (casket.sold) return fail(state, '这个星匣已售出');
-  const price = CASKET_PRICE[casket.size];
+  const price = casketPriceFor(state, casket.size);
   if (state.money < price) return fail(state, `星币不足（需要 $${price}）`);
   if (!casketSlotFree(state, casket.type)) {
     return fail(state, casket.type === 'joker' ? '契符槽已满，无法打开契符匣' : '星仪槽已满，无法打开这个星匣');
@@ -445,7 +447,7 @@ export function rerollShop(state: RunState): CommandResult {
   if (!state.shop) return fail(state, '当前不在商店');
   if (state.phase === 'pack') return fail(state, '开匣中不能重摇');
   if (state.phase !== 'shop') return fail(state, '当前不在商店');
-  const price = rerollPrice(state.jokers, state.shop);
+  const price = rerollPrice(state.jokers, state.shop, state.vouchers);
   if (state.money < price) return fail(state, `星币不足（需要 $${price}）`);
   const rng = new Rng(state.rngState);
   const rolled = rollShop(rng, false);
@@ -501,7 +503,9 @@ export function claimCashout(state: RunState): CommandResult<{ cashout: CashoutB
   const rng = new Rng(state.rngState);
   const rolled = rollShop(rng, state.shopCount === 0);
   const shop: ShopState = { ...rolled, paidRerolls: 0, freeRerollUsed: false, pack: null };
-  return ok({ ...state, money, phase: 'shop', shop, shopCount: state.shopCount + 1, rngState: rng.state }, { cashout });
+  // 进入商店：没有待售星券且仍有未拥有星券时抽 1 张（未买的待售延续到本店，不重抽）
+  const entered = offerVoucher({ ...state, money, phase: 'shop', shop, shopCount: state.shopCount + 1, rngState: rng.state }, rng);
+  return ok({ ...entered, rngState: rng.state }, { cashout });
 }
 
 /** 结算预览（不改状态） */

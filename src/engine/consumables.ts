@@ -1,7 +1,7 @@
 // 星仪（消耗牌）引擎：槽位、获得、出售、使用与效果。全部纯函数；随机只走对局种子 PRNG。
 import type { Card, CommandResult, ConsumableId, Edition, Enhancement, HandTypeId, OwnedConsumable, RunState } from './types';
 import type { ConsumableDef } from '../content/consumables';
-import { CONSUMABLE_SLOTS, consumableDef, consumableSellPrice, consumablesOfKind } from '../content/consumables';
+import { consumableDef, consumableSellPrice, consumablesOfKind } from '../content/consumables';
 import { HAND_TYPE_IDS } from '../content/hands';
 import { EDITIONS } from './cardMods';
 import { Rng } from './rng';
@@ -23,9 +23,9 @@ export function levelUpHand(s: RunState, hand: HandTypeId): RunState {
   return { ...s, handLevels: { ...s.handLevels, [hand]: s.handLevels[hand] + 1 } };
 }
 
-/** 第一个空槽的下标；槽满返回 -1 */
+/** 第一个空槽的下标；槽满（达到当前上限：基础 2，星仪券后 3）返回 -1 */
 export function freeInstrumentSlot(s: RunState): number {
-  return s.instruments.length >= CONSUMABLE_SLOTS ? -1 : s.instruments.length;
+  return s.instruments.length >= s.instrumentLimit ? -1 : s.instruments.length;
 }
 
 /** 获得一张星仪：放入第一个空槽；槽满拒绝且不产生其他效果 */

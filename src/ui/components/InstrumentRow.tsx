@@ -5,14 +5,16 @@ import { STR } from '../strings';
 
 export interface InstrumentRowProps {
   instruments: readonly OwnedConsumable[];
+  /** 星仪槽上限：基础 2，星仪券后 3 */
+  limit?: number;
   onOpen: (uid: number) => void;
   /** 整体不可点（如开匣中） */
   disabled?: boolean;
 }
 
 /** 2 个星仪槽常显：空槽可见；有星仪时显示图、名称、类别与售价，点按打开详情 */
-export function InstrumentRow({ instruments, onOpen, disabled = false }: InstrumentRowProps) {
-  const empties = Math.max(0, CONSUMABLE_SLOTS - instruments.length);
+export function InstrumentRow({ instruments, limit = CONSUMABLE_SLOTS, onOpen, disabled = false }: InstrumentRowProps) {
+  const empties = Math.max(0, limit - instruments.length);
   return (
     <div className="joker-row instrument-row" role="group" aria-label={STR.instruments} data-testid="instrument-row">
       {instruments.map((inst) => {

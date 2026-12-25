@@ -453,7 +453,7 @@ describe('v3 状态与往返', () => {
   it('v3 往返：星券、待售星券、星签状态、星仪槽上限、牌面匣开匣选项全部精确还原；选取牌面后以新实例加入牌组末尾', () => {
     const mem = memory();
     const st = createStorage(mem);
-    const base = { ...must(claimCashout(winBlind(startRound('V3ROUND')))), money: 30, instrumentLimit: 3, vouchers: ['lingering-interest' as const, 'light-shake' as const], voucherOffer: 'broad-pact' as const };
+    const base = { ...must(claimCashout(winBlind(startRound('V3ROUND')))), money: 30, instrumentLimit: 3, vouchers: ['instrument-voucher' as const, 'light-shake' as const], voucherOffer: 'broad-pact' as const };
     const packState: RunState = {
       ...base,
       instruments: [
@@ -518,7 +518,16 @@ describe('v3 状态与往返', () => {
     expect(bad({ instrumentLimit: 4 })).toBe(false);
     expect(bad({ instruments: [{ uid: 1, id: 'bounty' }, { uid: 2, id: 'bounty' }, { uid: 3, id: 'bounty' }] })).toBe(false);
     expect(bad({ jokerLimit: 7 })).toBe(false);
-    expect(validateRun({ ...s, instrumentLimit: 3, instruments: [{ uid: 1, id: 'bounty' }, { uid: 2, id: 'bounty' }, { uid: 3, id: 'bounty' }] }).ok).toBe(true);
+    // 槽上限必须与星券一致
+    expect(bad({ instrumentLimit: 3 })).toBe(false);
+    expect(bad({ instrumentLimit: 3, vouchers: ['instrument-voucher'] })).toBe(true);
+    expect(bad({ vouchers: ['instrument-voucher'] })).toBe(false);
+    expect(bad({ jokerLimit: 6 })).toBe(false);
+    expect(bad({ jokerLimit: 6, vouchers: ['broad-pact'] })).toBe(true);
+    expect(bad({ vouchers: ['broad-pact'] })).toBe(false);
+    expect(
+      validateRun({ ...s, instrumentLimit: 3, vouchers: ['instrument-voucher'], instruments: [{ uid: 1, id: 'bounty' }, { uid: 2, id: 'bounty' }, { uid: 3, id: 'bounty' }] }).ok,
+    ).toBe(true);
     const shop = must(claimCashout(winBlind(startRound('VALIDV3'))));
     const pack = (options: unknown[], type = 'standard') => ({ ...shop, phase: 'pack', shop: { ...shop.shop!, pack: { type, size: 'small', options } } });
     const card = (rank: number, suit: string) => ({ kind: 'card', rank, suit, enh: null, ed: null });

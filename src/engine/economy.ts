@@ -3,6 +3,7 @@ import type { JokerId, OwnedJoker, RunState } from './types';
 import { INTEREST_CAP, INTEREST_PER } from '../content/constants';
 import { blindReward } from './bosses';
 import { jokerDef } from '../content/jokers';
+import { interestCapFor } from './vouchers';
 
 export interface JokerIncome {
   uid: number;
@@ -25,10 +26,10 @@ export interface CashoutBreakdown {
   total: number;
 }
 
-/** 利息 = min($5, floor(持币/5))，按击破盲注前持币，在加入任何本轮收入前计算 */
-export function interestFor(money: number): number {
+/** 利息 = min(上限, floor(持币/5))，上限基础 $5、余息券 $7；按进入结算时持币，在加入任何本轮收入前计算 */
+export function interestFor(money: number, cap: number = INTEREST_CAP): number {
   if (money < 0) return 0;
-  return Math.min(INTEREST_CAP, Math.floor(money / INTEREST_PER));
+  return Math.min(cap, Math.floor(money / INTEREST_PER));
 }
 
 /** 单张契符的回合末收入 */
@@ -52,7 +53,7 @@ export function jokerEndOfRoundIncome(
 export function computeCashout(state: RunState): CashoutBreakdown {
   const reward = blindReward(state);
   const unused = Math.max(0, state.handsLeft);
-  const interest = interestFor(state.money);
+  const interest = interestFor(state.money, interestCapFor(state));
   const ctx = {
     deck9s: state.deck.filter((c) => c.rank === 9).length,
     discardsLeft: state.discardsLeft,

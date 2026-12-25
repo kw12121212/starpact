@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import type { OwnedJoker } from '../../engine/types';
-import { activeBossId, handSizeFor, handsPerRoundFor } from '../../engine/bosses';
-import { DISCARDS_PER_ROUND } from '../../content/constants';
+import { activeBossId, discardsPerRoundFor, handSizeFor, handsPerRoundFor } from '../../engine/bosses';
 import { BlindInfo } from '../components/Info';
 import { JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
-import { CONSUMABLE_SLOTS } from '../../content/consumables';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
 
@@ -27,15 +25,15 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
         <dl className="kv">
           <dt>手牌上限</dt>
           <dd className="num" data-testid="preview-hand-size">
-            {handSizeFor(run.jokers, boss)}
+            {handSizeFor(run.jokers, boss, run.vouchers)}
           </dd>
           <dt>{STR.handsLeft}</dt>
           <dd className="num" data-testid="preview-hands">
-            {handsPerRoundFor(run.jokers, boss)} 次
+            {handsPerRoundFor(run.jokers, boss, run.vouchers)} 次
           </dd>
           <dt>{STR.discardsLeft}</dt>
           <dd className="num" data-testid="preview-discards">
-            {DISCARDS_PER_ROUND} 次
+            {discardsPerRoundFor(run.jokers, boss, run.vouchers)} 次
           </dd>
         </dl>
       </section>
@@ -47,10 +45,10 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
         <div className="row-between">
           <span className="small muted">{STR.instruments}</span>
           <span className="small muted" data-testid="instrument-slots">
-            {run.instruments.length} / {CONSUMABLE_SLOTS}
+            {run.instruments.length} / {run.instrumentLimit}
           </span>
         </div>
-        <InstrumentRow instruments={run.instruments} onOpen={setOpenInst} />
+        <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
       </section>
       <div className="row wrap">
         <HandLevelsButton run={run} />

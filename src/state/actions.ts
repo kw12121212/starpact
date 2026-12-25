@@ -17,6 +17,7 @@ import {
   skipPack,
 } from '../engine/run';
 import { sellConsumable, useConsumable } from '../engine/consumables';
+import { buyVoucher } from '../engine/vouchers';
 import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
 import { generateSeed, normalizeSeed } from '../platform/seed';
@@ -47,6 +48,8 @@ export interface Actions {
   sellJoker(uid: number): void;
   reorderJoker(uid: number, dir: -1 | 1): void;
   buyShopItem(slot: number): void;
+  /** 购买当前待售星券（$10） */
+  buyVoucher(): void;
   /** 购买星匣位：成功后进入开匣阶段 */
   buyCasket(slot: number): void;
   pickPackOption(index: number): void;
@@ -207,6 +210,10 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     buyShopItem(slot) {
       run((current) => buyShopItem(current, slot), 'buy');
+    },
+
+    buyVoucher() {
+      run((current) => buyVoucher(current), 'buy');
     },
 
     buyCasket(slot) {

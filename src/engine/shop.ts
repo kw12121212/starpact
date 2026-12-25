@@ -2,11 +2,13 @@
 import type { CasketOffer, CasketSize, CasketType, CardOption, ConsumableId, JokerId, OwnedJoker, PackOption, Rarity, RunState, ShopItem } from './types';
 import { JOKERS } from '../content/jokers';
 import { CONSUMABLE_SLOTS, consumableDef, consumablesOfKind } from '../content/consumables';
-import { JOKER_SLOTS, REROLL_BASE_PRICE, SHOP_SLOTS, CASKET_SLOTS } from '../content/constants';
+import { JOKER_SLOTS, SHOP_SLOTS, CASKET_SLOTS } from '../content/constants';
 import { Rng } from './rng';
 import { hasJoker } from './jokers';
 import { EDITIONS, ENHANCEMENTS } from './cardMods';
 import { RANKS, SUITS } from './cards';
+import { applyShopDiscount, rerollBasePriceFor } from './vouchers';
+import type { VoucherId } from './types';
 
 const RARITY_WEIGHT: readonly [rarity: Rarity, cumulative: number][] = [
   ['common', 0.7],
@@ -87,6 +89,16 @@ export function itemCost(item: ShopItem): number {
   return item.consumableId ? consumableDef(item.consumableId).cost : 0;
 }
 
+/** 商品位实际支付价：内容表价格减去商约券折扣（最低 $1） */
+export function itemPriceFor(s: Pick<RunState, 'vouchers'>, item: ShopItem): number {
+  return applyShopDiscount(itemCost(item), s);
+}
+
+/** 星匣实际支付价：小 $4 / 大 $6 / 巨 $8 减去商约券折扣（最低 $1） */
+export function casketPriceFor(s: Pick<RunState, 'vouchers'>, size: CasketSize): number {
+  return applyShopDiscount(CASKET_PRICE[size], s);
+}
+
 export interface RolledShop {
   items: ShopItem[];
   caskets: CasketOffer[];
@@ -149,22 +161,26 @@ export function rollPackOptions(rng: Rng, casket: { type: CasketType; size: Cask
   return sampleDistinct(rng, pool, n).map((consumableId) => ({ kind: 'consumable', consumableId }));
 }
 
-/** 下一次重摇价格：混沌的首摇免费；其余 $5 起、同店每付费重摇 +$1 */
-export function rerollPrice(jokers: readonly OwnedJoker[], shop: { paidRerolls: number; freeRerollUsed: boolean }): number {
+/** 下一次重摇价格：混沌的首摇免费且不计涨价；其余按基础价（$5，轻摇券 $3）+ 同店已付费重摇次数 */
+export function rerollPrice(
+  jokers: readonly OwnedJoker[],
+  shop: { paidRerolls: number; freeRerollUsed: boolean },
+  vouchers: readonly VoucherId[] = [],
+): number {
   if (hasJoker(jokers, 'mayhem') && !shop.freeRerollUsed) return 0;
-  return REROLL_BASE_PRICE + shop.paidRerolls;
+  return rerollBasePriceFor({ vouchers }) + shop.paidRerolls;
 }
 
 export function nextRerollPriceLabel(state: RunState): string {
-  return `$${rerollPrice(state.jokers, state.shop ?? { paidRerolls: 0, freeRerollUsed: false })}`;
+  return `$${rerollPrice(state.jokers, state.shop ?? { paidRerolls: 0, freeRerollUsed: false }, state.vouchers)}`;
 }
 
-/** 购买某类星匣所要求的空槽是否具备 */
+/** 购买某类星匣所要求的空槽是否具备（星仪槽上限按当前上限，星仪券后为 3） */
 export function casketSlotFree(state: RunState, type: CasketType): boolean {
   // 牌面匣的牌加入牌组末尾，不占任何槽
   if (type === 'standard') return true;
   if (type === 'joker') return state.jokers.length < state.jokerLimit;
-  return state.instruments.length < CONSUMABLE_SLOTS;
+  return state.instruments.length < state.instrumentLimit;
 }
 
 export const SLOT_LIMIT = { joker: JOKER_SLOTS, instrument: CONSUMABLE_SLOTS } as const;

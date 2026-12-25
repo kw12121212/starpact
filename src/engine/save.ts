@@ -10,7 +10,8 @@ import { isVoucherId } from '../content/vouchers';
 import { isSkipTagId } from '../content/skipTags';
 import { CASKET_CHOICES } from './shop';
 import { HANDS, HAND_TYPE_IDS } from '../content/hands';
-import { MAX_ANTE } from '../content/constants';
+import { JOKER_SLOTS, MAX_ANTE } from '../content/constants';
+import { CONSUMABLE_SLOTS } from '../content/consumables';
 import { SAVE_V1_VERSION, validateRunV1 } from './saveLegacy';
 import { migrateRunV1, migrateRunV2 } from './saveMigrate';
 
@@ -119,7 +120,7 @@ function checkRun(v: unknown, mode: RunMode): ValidationResult<RunState> {
   // 星仪槽上限：v2 固定 2；v3 基础 2、星仪券后 3
   let instrumentLimit = 2;
   if (mode === 'v3') {
-    if (v.instrumentLimit !== 2 && v.instrumentLimit !== 3) errors.push('星仪槽上限非法');
+    if (v.instrumentLimit !== CONSUMABLE_SLOTS && v.instrumentLimit !== CONSUMABLE_SLOTS + 1) errors.push('星仪槽上限非法');
     else instrumentLimit = v.instrumentLimit;
   }
   if (!Array.isArray(v.instruments) || v.instruments.length > instrumentLimit) {
@@ -141,6 +142,17 @@ function checkRun(v: unknown, mode: RunMode): ValidationResult<RunState> {
       errors.push('星券列表非法');
     } else if (v.voucherOffer !== null && (!isVoucherId(v.voucherOffer) || v.vouchers.includes(v.voucherOffer))) {
       errors.push('待售星券非法');
+    }
+    // 槽上限与星券一致：广契券 → 契符槽 6，星仪券 → 星仪槽 3
+    if (Array.isArray(v.vouchers) && isInt(v.jokerLimit, 1) && v.jokerLimit !== JOKER_SLOTS + (v.vouchers.includes('broad-pact') ? 1 : 0)) {
+      errors.push('契符槽上限与星券不一致');
+    }
+    if (
+      Array.isArray(v.vouchers) &&
+      (v.instrumentLimit === CONSUMABLE_SLOTS || v.instrumentLimit === CONSUMABLE_SLOTS + 1) &&
+      v.instrumentLimit !== CONSUMABLE_SLOTS + (v.vouchers.includes('instrument-voucher') ? 1 : 0)
+    ) {
+      errors.push('星仪槽上限与星券不一致');
     }
     // 星签：恰好两张（[小盲注, 大盲注]），id 合法且互不相同，状态合法
     const tags: unknown = v.skipTags;

@@ -15,7 +15,7 @@ const joker = (id: 'coffer' | 'nine-sky' | 'hoard' | 'stardust', disabled = fals
 
 describe('回合结算经济', () => {
   it('利息 = min(5, floor(持币/5))', () => {
-    expect([0, 4, 5, 24, 25, 100].map(interestFor)).toEqual([0, 0, 1, 4, 5, 5]);
+    expect([0, 4, 5, 24, 25, 100].map((m) => interestFor(m))).toEqual([0, 0, 1, 4, 5, 5]);
   });
 
   it('回合末契符收入：聚宝 +$4、九霄每张 9 +$1、积存未弃牌时每剩余弃牌 +$2；禁用不生效', () => {

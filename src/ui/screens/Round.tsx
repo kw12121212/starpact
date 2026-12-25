@@ -6,7 +6,6 @@ import { baseValues } from '../../engine/scoring';
 import { jokerScoreFlags } from '../../engine/jokers';
 import { handDef } from '../../content/hands';
 import { MAX_PLAY } from '../../content/constants';
-import { CONSUMABLE_SLOTS } from '../../content/consumables';
 import { BlindInfo, ScorePanel } from '../components/Info';
 import { Hand } from '../components/Hand';
 import { JokerRow } from '../components/JokerRow';
@@ -119,10 +118,10 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <div className="row-between">
             <span className="small muted">{STR.instruments}</span>
             <span className="small muted" data-testid="instrument-slots">
-              {run.instruments.length} / {CONSUMABLE_SLOTS}
+              {run.instruments.length} / {run.instrumentLimit}
             </span>
           </div>
-          <InstrumentRow instruments={run.instruments} onOpen={setOpenInst} />
+          <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
         </section>
       </aside>
 

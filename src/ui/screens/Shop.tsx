@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import type { OwnedJoker } from '../../engine/types';
 import { jokerDef, RARITY_NAME } from '../../content/jokers';
-import { CASKET_CHOICES, CASKET_PRICE, CASKET_SIZE_NAME, CASKET_TYPE_NAME, itemCost, rerollPrice } from '../../engine/shop';
+import { CASKET_CHOICES, CASKET_SIZE_NAME, CASKET_TYPE_NAME, casketPriceFor, itemPriceFor, rerollPrice } from '../../engine/shop';
 import { JokerCardView, JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
 import { ART } from '../art/images';
-import { CONSUMABLE_KIND_NAME, CONSUMABLE_SLOTS, consumableDef } from '../../content/consumables';
+import { CONSUMABLE_KIND_NAME, consumableDef } from '../../content/consumables';
 import { cardName } from '../../engine/cards';
 import { EDITION_NAME, ENHANCEMENT_NAME } from '../../engine/cardMods';
 import { STR } from '../strings';
@@ -20,9 +20,9 @@ export function ShopScreen({ state, actions }: ScreenProps) {
   const [openUid, setOpenUid] = useState<number | null>(null);
   const [openInst, setOpenInst] = useState<number | null>(null);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
-  const price = rerollPrice(run.jokers, shop);
+  const price = rerollPrice(run.jokers, shop, run.vouchers);
   const jokersFull = run.jokers.length >= run.jokerLimit;
-  const instrumentsFull = run.instruments.length >= 2;
+  const instrumentsFull = run.instruments.length >= run.instrumentLimit;
 
   // 开匣阶段：展示星匣与选项，阻断商店操作
   if (run.phase === 'pack' && shop.pack) {
@@ -45,7 +45,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
             {STR.jokers}：{run.jokers.length} / {run.jokerLimit}
           </span>
           <span>
-            {STR.instruments}：{run.instruments.length} / {CONSUMABLE_SLOTS}
+            {STR.instruments}：{run.instruments.length} / {run.instrumentLimit}
           </span>
         </div>
         <div className="shop-grid" data-testid="pack-options">
@@ -132,7 +132,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
       </div>
       <div className="shop-grid" data-testid="shop-offers">
         {shop.items.map((item, slot) => {
-          const cost = itemCost(item);
+          const cost = itemPriceFor(run, item);
           const isJoker = item.kind === 'joker';
           const full = isJoker ? jokersFull : instrumentsFull;
           const blocked = item.sold ? '已售出' : full ? (isJoker ? STR.slotsFull : '星仪槽已满') : run.money < cost ? STR.notEnoughMoney : null;
@@ -180,7 +180,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
       <h2 className="small muted">星匣</h2>
       <div className="shop-grid" data-testid="shop-caskets">
         {shop.caskets.map((casket, slot) => {
-          const cost = CASKET_PRICE[casket.size];
+          const cost = casketPriceFor(run, casket.size);
           const needJokerSlot = casket.type === 'joker';
           const full = needJokerSlot ? jokersFull : instrumentsFull;
           const blocked = casket.sold ? '已售出' : full ? (needJokerSlot ? '契符槽已满' : '星仪槽已满') : run.money < cost ? STR.notEnoughMoney : null;
@@ -234,10 +234,10 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         <div className="row-between">
           <span className="small muted">{STR.instruments}</span>
           <span className="small muted" data-testid="instrument-slots">
-            {run.instruments.length} / {CONSUMABLE_SLOTS}
+            {run.instruments.length} / {run.instrumentLimit}
           </span>
         </div>
-        <InstrumentRow instruments={run.instruments} onOpen={setOpenInst} />
+        <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
       </section>
       {open && (
         <JokerDetail

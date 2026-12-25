@@ -1,9 +1,9 @@
-// 星蚀（Boss 盲注）效果与选取。
-import type { BossId, Card, OwnedJoker, RunState } from './types';
+// 星蚀（Boss 盲注）效果与选取；手牌上限 / 每轮出牌与弃牌次数的修正（契符 + 星券 + 星蚀）。
+import type { BossId, Card, OwnedJoker, RunState, VoucherId } from './types';
 import { hasSuit } from './cardMods';
 import { BOSSES, bossDef } from '../content/bosses';
 import { anteBase, blindDef, FINAL_BOSS_REWARD } from '../content/antes';
-import { HAND_SIZE, HANDS_PER_ROUND, MAX_ANTE } from '../content/constants';
+import { DISCARDS_PER_ROUND, HAND_SIZE, HANDS_PER_ROUND, MAX_ANTE } from '../content/constants';
 import { Rng } from './rng';
 import { jokerModifiers } from './jokers';
 
@@ -53,18 +53,26 @@ export function blindReward(state: Pick<RunState, 'blindIndex' | 'bossId'>): num
   return blindDef(state.blindIndex).reward;
 }
 
-/** 手牌上限：基础 + 契符修正 + Boss 修正，最低 1 */
-export function handSizeFor(jokers: readonly OwnedJoker[], bossId: BossId | null): number {
+/** 手牌上限：基础 + 契符修正 + 星券修正（盈手券 +1）+ Boss 修正，最低 1 */
+export function handSizeFor(jokers: readonly OwnedJoker[], bossId: BossId | null, vouchers: readonly VoucherId[] = []): number {
   const mods = jokerModifiers(jokers);
   const shackle = bossId === 'shackle' ? -1 : 0;
-  return Math.max(1, HAND_SIZE + mods.handSizeBonus + shackle);
+  const fullHand = vouchers.includes('full-hand') ? 1 : 0;
+  return Math.max(1, HAND_SIZE + mods.handSizeBonus + shackle + fullHand);
 }
 
-/** 每轮出牌次数：基础 + 契符修正，银针固定 1，最低 1 */
-export function handsPerRoundFor(jokers: readonly OwnedJoker[], bossId: BossId | null): number {
+/** 每轮出牌次数：基础 + 契符修正 + 星券修正（续战券 +1），银针固定 1（续战券不生效），最低 1 */
+export function handsPerRoundFor(jokers: readonly OwnedJoker[], bossId: BossId | null, vouchers: readonly VoucherId[] = []): number {
   const mods = jokerModifiers(jokers);
   if (bossId === 'silver-pin') return 1;
-  return Math.max(1, HANDS_PER_ROUND + mods.handsPerRoundBonus);
+  const extended = vouchers.includes('extended-battle') ? 1 : 0;
+  return Math.max(1, HANDS_PER_ROUND + mods.handsPerRoundBonus + extended);
+}
+
+/** 每轮弃牌次数：基础 3 + 星券修正（回旋券 +1），最低 1（绝响星蚀下固定 0，由星蚀任务接入） */
+export function discardsPerRoundFor(_jokers: readonly OwnedJoker[], _bossId: BossId | null, vouchers: readonly VoucherId[] = []): number {
+  const returning = vouchers.includes('returning-spin') ? 1 : 0;
+  return Math.max(1, DISCARDS_PER_ROUND + returning);
 }
 
 /** 某底注可选的 Boss 候选 */
