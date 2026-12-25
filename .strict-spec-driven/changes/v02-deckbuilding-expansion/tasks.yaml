@@ -25,7 +25,7 @@ sections:
       status: complete
     audio-synthesis-and-settings:
       text: 实现独立音频模块（建议 src/audio/）：用 Web Audio API 在代码内原创合成 BGM（首次用户手势后循环）与可区分的音效（选牌、出牌、弃牌、购买、出售、重摇、使用星仪、开启星匣、选取匣中项、结算、胜利、失败、无效操作）；不加载任何音频文件、远程资源或密钥；提供静音总开关；无 AudioContext 或初始化抛错时静默降级、不抛阻断错误。新增本地设置 starpact:settings:v1（保存 muted，损坏时回退为开启），与对局存档独立；新游戏、结束清空、导入存档不影响设置。用 mock AudioContext 的单测验证：关键事件触发对应音效、静音不输出、初始化失败降级、设置读写/损坏回退、清空存档不改设置。静音按钮与 UI 事件接线在后续 UI 任务完成。
-      status: pending
+      status: complete
     art-gflow-36-new-images:
       text: 生成并接入 36 张 gflow 原创图（32 张星仪 + 4 类星匣）。严格沿用老板口径与 gflow 规矩：使用 gflow 0.119.0 的 t2i（不升级 gflow、不改登录/参数/配置）；任何 gflow 调用失败、被拦截或报错立即停下，把错误原文、已做到哪一步、影响回报架构师，不自动重试、不换参数继续。只用原创星座/占星+深靛夜空+黄铜金+米白风格 prompt，不提及任何商业游戏名，不复刻其卡面/图标/角色/Logo。按类别分批，生图前查 gflow credits 余额并控制张数，批次前后记录余额与每张实际消耗；逐张读图并查看联系表确认清晰、无文字水印、无崩坏、风格与既有图一致；不可用图按规矩停报，不擅自重试。产物转 WebP 入库：public/assets/gen/consumables/<星仪id>.webp 32 张、public/assets/gen/caskets/<星匣类型id>.webp 4 张（三档可共用类型图），不提交草稿/中间图。更新 docs/ART_ASSETS.md：逐张相对路径、用途/界面位置、原创 prompt、模型、gflow media id 或生成文件名、credits、宽高比、读图结论，以及每批生图前后余额与合计；核对总数（原 52 张 + 新 36 张 = 88 张 gflow 原图；入库 web 文件与派生文件统计按实际）。替换所有占位引用，确保运行时只加载本地资源。回报图片清单、路径、credits 与读图结论。
       status: pending
