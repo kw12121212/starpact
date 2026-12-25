@@ -195,6 +195,50 @@ export async function openWithLegacySave(page: Page, run: RunStateV1, url = '/')
   await page.goto(url);
 }
 
+/**
+ * 列出被固定在右上角的静音开关压住的文字与控件（在未开弹窗的页面上调用）。
+ * 控件按盒子算；文字只看文字节点的实际矩形，块级标题的大盒子不算。
+ */
+export async function muteToggleCovering(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    // 只看页面顶部（滚动时内容从悬浮按钮下经过属正常现象）
+    window.scrollTo(0, 0);
+    const toggle = document.querySelector('[data-testid="mute-toggle"]');
+    if (!toggle) return ['mute-toggle 不存在'];
+    const t = toggle.getBoundingClientRect();
+    const hit = (r: DOMRect) => Math.min(r.right, t.right) - Math.max(r.left, t.left) > 1 && Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top) > 1;
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('h1, h2, h3, p, button, input, label, span, strong, th, td, a, img'))) {
+      if (el === toggle || toggle.contains(el) || el.contains(toggle)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (!hit(r)) continue;
+      const control = el.closest('button, input, select, textarea, a, [role="button"]') as HTMLElement | null;
+      if (control && control !== toggle && !toggle.contains(control)) {
+        if (el === control) out.push(`控件 "${el.textContent?.trim().slice(0, 14) ?? ''}" @${Math.round(r.left)},${Math.round(r.top)}`);
+        continue;
+      }
+      if (el.tagName === 'IMG') {
+        out.push(`图片 @${Math.round(r.left)},${Math.round(r.top)}`);
+        continue;
+      }
+      // 文字：只看文字节点的实际矩形
+      const range = document.createRange();
+      for (const node of Array.from(el.childNodes)) {
+        if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+        range.selectNodeContents(node);
+        for (const tr of Array.from(range.getClientRects())) {
+          if (hit(tr)) {
+            out.push(`文字 "${node.textContent.trim().slice(0, 14)}" @${Math.round(tr.left)},${Math.round(tr.top)}`);
+            break;
+          }
+        }
+      }
+    }
+    return Array.from(new Set(out));
+  });
+}
+
 /** 第一底注第三道（星蚀）的对局页，手牌固定；可指定 Boss 与持有的契符 */
 export function bossRound(bossId?: BossId, jokers: readonly JokerId[] = []): RunState {
   const base = withJokers({ ...newRun(SEED), phase: 'blind-select', blindIndex: 2, ...(bossId ? { bossId } : {}) }, jokers);

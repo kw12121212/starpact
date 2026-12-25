@@ -649,6 +649,8 @@ h3 {
   grid-template-columns: 1fr auto auto;
   gap: 12px;
   align-items: center;
+  /* 桌面端计分面板贴着页面右上角：右侧让出固定静音开关的位置 */
+  padding-right: 40px;
 }
 
 .score-big {
@@ -948,6 +950,7 @@ h3 {
   .score-panel-grid {
     grid-template-columns: 1fr auto auto;
     gap: 8px;
+    padding-right: 0;
   }
 
   .score-big {
@@ -1256,6 +1259,11 @@ h3 {
   .mute-toggle {
     top: 8px;
     right: 8px;
+  }
+
+  /* 手机单列：商店与开匣界面顶栏右侧的星币让出静音开关的位置（开关占 right 8px + 44px） */
+  .center-page > .row-between {
+    padding-right: 56px;
   }
 
   /* 手机单列：等级入口排在计分区之后 */

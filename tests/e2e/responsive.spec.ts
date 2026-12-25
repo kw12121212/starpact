@@ -1,6 +1,6 @@
 // 响应式：两个视口无横向溢出、可点控件 ≥44×44、手机触屏完成选牌出牌
 import { expect, test, type Page } from '@playwright/test';
-import { cashoutState, freshRound, nearlyDefeated, openWithSave, shopState, cardEl } from './helpers';
+import { cashoutState, freshRound, muteToggleCovering, nearlyDefeated, openWithSave, shopState, cardEl } from './helpers';
 
 async function expectNoHorizontalOverflow(page: Page, label: string) {
   const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
@@ -42,17 +42,21 @@ async function expectReadableText(page: Page, label: string) {
 
 test.describe('responsive', () => {
   test('title, blind select, round, shop, cashout and end fit the viewport', async ({ page }) => {
+    // 静音开关固定在右上角：逐屏收集被它压住的文字/控件，最后统一断言
+    const covered: { screen: string; under: string[] }[] = [];
     await page.goto('/');
     await page.getByTestId('title-screen').waitFor();
     await expectNoHorizontalOverflow(page, 'title');
     await expectTapTargets(page, 'title');
     await expectReadableText(page, 'title');
+    covered.push({ screen: 'title', under: await muteToggleCovering(page) });
 
     await page.getByTestId('new-run').click();
     await page.getByTestId('blind-select-screen').waitFor();
     await expectNoHorizontalOverflow(page, 'blind-select');
     await expectTapTargets(page, 'blind-select');
     await expectReadableText(page, 'blind-select');
+    covered.push({ screen: 'blind-select', under: await muteToggleCovering(page) });
 
     await page.getByTestId('blind-start').click();
     await page.getByTestId('round-screen').waitFor();
@@ -60,6 +64,7 @@ test.describe('responsive', () => {
     await expectNoHorizontalOverflow(page, 'round');
     await expectTapTargets(page, 'round');
     await expectReadableText(page, 'round');
+    covered.push({ screen: 'round', under: await muteToggleCovering(page) });
     // 手牌 8 张全部可见可点（横向滑动容器内）
     await expect(page.locator('[data-testid^="card-"]')).toHaveCount(8);
 
@@ -69,6 +74,7 @@ test.describe('responsive', () => {
     await expectNoHorizontalOverflow(page, 'shop');
     await expectTapTargets(page, 'shop');
     await expectReadableText(page, 'shop');
+    covered.push({ screen: 'shop', under: await muteToggleCovering(page) });
     await page.getByTestId('joker-1').click();
     await page.getByTestId('joker-detail').waitFor();
     await expectTapTargets(page, 'joker-detail');
@@ -80,6 +86,7 @@ test.describe('responsive', () => {
     await page.getByTestId('cashout-screen').waitFor();
     await expectNoHorizontalOverflow(page, 'cashout');
     await expectTapTargets(page, 'cashout');
+    covered.push({ screen: 'cashout', under: await muteToggleCovering(page) });
 
     await openWithSave(page, nearlyDefeated());
     await page.getByTestId('continue-run').click();
@@ -88,6 +95,8 @@ test.describe('responsive', () => {
     await page.getByTestId('run-end').waitFor();
     await expectNoHorizontalOverflow(page, 'run-end');
     await expectTapTargets(page, 'run-end');
+    covered.push({ screen: 'run-end', under: await muteToggleCovering(page) });
+    expect(covered.filter((c) => c.under.length > 0), '静音开关不得遮挡文字或控件').toEqual([]);
   });
 
   test('complete selection and play by touch', async ({ page, isMobile }) => {

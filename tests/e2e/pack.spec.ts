@@ -1,10 +1,10 @@
 // v0.2：商店 2 商品位 + 2 星匣位、首店契符匣、重摇 4 位同换、开匣/选取/跳过/阻断/刷新恢复。
 import { expect, test, type Page } from '@playwright/test';
-import { openWithSave, shopState, shopWith, withInstruments } from './helpers';
+import { muteToggleCovering, openWithSave, shopState, shopWith, withInstruments } from './helpers';
 
 const moneyOf = async (page: Page) => Number((await page.getByTestId('money').innerText()).replace(/\D/g, ''));
 const optionNames = (page: Page) => page.locator('[data-testid^="pack-option-"] strong').allInnerTexts();
-/** 页面无横向滚动，且所有可点控件至少 44×44 */
+/** 页面无横向滚动，所有可点控件至少 44×44，且顶部没有文字/控件被静音开关压住 */
 async function expectLayoutOk(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -15,6 +15,7 @@ async function expectLayoutOk(page: Page) {
     }).map((e) => e.getAttribute('data-testid') ?? e.textContent?.trim().slice(0, 20)),
   );
   expect(small).toEqual([]);
+  expect(await muteToggleCovering(page), '静音开关不得遮挡文字或控件').toEqual([]);
 }
 
 test.describe('商店与星匣', () => {
