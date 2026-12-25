@@ -41,7 +41,7 @@ sections:
   Testing:
     unit-suite-coverage-gate:
       text: 补齐并实跑新增引擎/内容/状态/存储/音频单测；覆盖率门保持 line ≥80%（范围 src/engine/**、src/content/**、src/state/**；如新增源目录按配置执行）；命令必须退出码 0。回报测试文件数、用例数、各项覆盖率与退出码。基线（dev 2df1b03）：typecheck + test:coverage 退出码 0，12 文件 182 用例全过，行覆盖率 96.26%（stmts 94.14 / branch 90.34 / funcs 96.03）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     e2e-playwright-desktop-mobile:
       text: 新增或更新 Playwright 用例并实跑（命令必须退出码 0）：商店 2 商品位与 2 星匣位、首店契符匣、重摇刷新 4 个位置与价格；购买星匣进入开匣、3/4/5 选项、选一/跳过/回商店/阻断非法操作；开匣中途刷新继续恢复相同选项；星仪购买、出售、使用；目标选择确认/取消与非法目标拒绝；附魔与星印标记、牌型等级显示与等级面板、计分贡献；v1 本地存档迁移与 v1 存档码导入（用自造 fixture，不读用户数据）；静音开关持久化与无 AudioContext 降级；1280×800 与 390×844 下新流程无横向滚动、控件至少 44×44。保留原核心流程/原创/响应式断言以及手机专项用例按设计 skip。回报 passed/skipped 与退出码。基线：39 passed + 1 skipped（退出码 0）。
