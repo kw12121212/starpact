@@ -30,7 +30,7 @@ sections:
       text: |
         实现第 5 类星匣「牌面匣」引擎：类型权重改为星轨 20%/星谕 20%/星变 15%/契符 25%/牌面 20%（首店第 1 个星匣位仍固定契符匣）；牌面匣不要求空槽、按尺寸生成 3/4/5 个互不重复的牌面选项（52 点数/花色池无放回），每项独立 40% 获得 6 种随机附魔之一、15% 获得 3 种随机星印之一（附魔/星印可并存、互不影响）；选牌面选项时以新 uid 把该点数/花色/附魔/星印的新牌加入牌组末尾（不进手牌/抽牌堆/弃牌堆），跳过无所得；购买牌面匣不要求空槽，价格遵循星匣标价（商约券时小/大/巨为 $3/$5/$7）；开匣阶段禁止商店其他操作；随存档保存选项并在刷新后恢复；所有随机走对局种子 PRNG。更新购买/开匣/选取动作、选项校验、卡池与价格 helper；补单测覆盖 5 类权重、牌面选项数量/不重复/概率统计（偏差 ≤3pp）、满槽仍可购买、选牌入牌组新 uid、跳过不改牌组、开匣保存恢复、随机可复现。
         基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/run.test.ts tests/unit/content.test.ts` 退出码 0，3 个文件 35 个用例全过。
-      status: pending
+      status: complete
       command: |
         npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/run.test.ts tests/unit/content.test.ts
     v03-new-jokers-engine:
