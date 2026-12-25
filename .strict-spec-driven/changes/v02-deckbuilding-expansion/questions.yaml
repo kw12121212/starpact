@@ -1,0 +1,63 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v02-deckbuilding-expansion
+open: []
+resolved:
+  - id: requirement-problem
+    question: 这次开发要解决的问题是什么？
+    context: v0.1.0 已发布，老板要求继续下一期；上期发布说明列出消耗牌、卡包、音频等未做项，需要选一个能明显提升可玩性且一期内做完的范围。
+    answer: 需求方原话要点：星契牌局 v0.1.0 已发布，老板说「清掉，然后继续下一期」；上一期未做项包括消耗牌、卡包、音频、多语言、更多契符/星蚀、无尽模式等；下一期范围按「能明显提升可玩性、且一期内做得完」来取，并优先考虑消耗牌 + 卡包 + 音频。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: 做到什么程度算这一轮完成？
+    context: 决定本期的范围、验收与顺延清单；范围建议需由架构师给出并经老板确认。
+    answer: 需求方要求先给出下一期范围与目标并写成 strict change；范围建议按能明显提升可玩性且一期内做得完来取，比如消耗牌 + 卡包 + 音频；架构师提出的 v0.2「构筑扩展」草案（32 张星仪、6 附魔、3 星印、4 类星匣各 3 档、原创程序化音频、存档 v2 迁移、36 张 gflow 新图）已由老板拍板按建议全部执行；其余 P1 内容顺延。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: 玩家在什么情况下开始使用它？
+    context: 决定新功能的入口、续玩与三端验收入口。
+    answer: v0.1.0 已发布并清理残留后，老板指示「继续下一期」；玩家在三端继续 v0.1.0 的存档或开始新局后，在商店与卡匣中购买、使用、出售星仪和开启星匣，并在对局中使用带目标的手牌效果；玩家重开或刷新时继续当前对局（含开匣中途）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: 哪些明确不做或不能做？
+    context: 红线与范围边界；老板要求沿用上期口径并在一期内做完。
+    answer: 沿用上期口径：只和游戏匠两人做、不用 Game-Anything、公开仓库、平台 Web+Electron+Android APK、本地存档/存档码三端可用、玩法尽量接近原版但名称/美术/文案/音频原创、图片资源用 gflow、不提交密钥/绝对路径/个人数据/构建产物；本期不做优惠券、标签、跳过盲注、标准牌匣、原 P1 未纳入的其余消耗牌与内容、无尽模式、牌组/难度、多语言、文件级存档、Windows/macOS 打包与正式签名。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: 「接近原版」与「一期内做完」如何在本期取舍？
+    context: 需要在机制还原与交付质量之间取舍；老板已确认本期收缩范围。
+    answer: 玩法机制对标原版的构筑主脊：消耗牌（星球升级/塔罗改造/幻灵稀有效果）、卡牌附魔/版本、卡包与商品位、商店权重与重摇；但内容量按一期内完整交付裁剪为 v0.2 草案（32 张星仪、6 附魔、3 星印、4 类星匣），剩余 P1 内容顺延；名称、文案、美术、音频全部原创，图片用 gflow 生成，音频全部用代码内原创程序化合成（Web Audio，无外部素材/网络/密钥），存档升级 v2 并兼容迁移 v1。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: scope-approved
+    question: 本期范围是否按 v0.2「构筑扩展」草案执行？
+    context: 架构师提出本期范围（32 张星仪、6 附魔、3 星印、4 类星匣各 3 档、音频、存档 v2 迁移、36 张 gflow 新图），并建议其余 P1 顺延；需要老板确认。
+    answer: 老板拍板：按 v0.2「构筑扩展」草案执行——32 张星仪（12 星轨/12 星谕/8 星变）+ 6 附魔 + 3 星印 + 4 类星匣各 3 档 + 原创程序化音频 + 存档 v2 迁移（含 v1 兼容）+ 36 张 gflow 新图；其余 P1 内容顺延。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: audio-source
+    question: 本期音频用什么来源？
+    context: 备选是 gflow audio（只支持音效、需要 ELEVENLABS_API_KEY 且当前环境未配置、没有音乐生成能力）或代码内程序化合成（Web Audio 生成 BGM + 音效，无外部素材/网络/密钥）。
+    answer: 老板拍板：本期音频全部用代码原创程序化合成（Web Audio API 生成 BGM + 音效），无外部素材、无网络、无密钥。
+    status: resolved
+    kind: technical
+    answered_by: human
+  - id: android-device-smoke
+    question: 本期是否沿用一次 Android 真机冒烟许可？
+    context: 上期许可只针对 MVP；本期最终 debug APK 需要覆盖新功能验证。建议沿用同一台已连接设备、同一限制（启动→新局或继续→用一次星仪→开一次星匣→杀进程→重开继续；不读设备其它数据、不卸载）。
+    answer: 老板拍板：沿用同一设备、同一限制做一次（启动→新局/继续→用一次星仪→开一次星匣→杀进程→重开继续；不读设备其它数据、不卸载）。
+    status: resolved
+    kind: technical
+    answered_by: human

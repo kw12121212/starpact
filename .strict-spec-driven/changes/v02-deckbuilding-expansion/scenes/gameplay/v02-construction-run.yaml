@@ -1,0 +1,140 @@
+schema: strict-spec-driven/delta-scene/v1
+schema_version: 1
+artifact_type: delta_scene
+schema_file: templates/strict-spec-driven/schemas/delta-scene.yaml
+target_scene: v02-construction-run
+scene:
+  title: 玩家构筑星仪、开匣并恢复对局
+  area: gameplay
+  actors:
+    - name: 玩家
+      role: 在桌面或手机上购买/使用星仪、开启星匣、用带改造的牌出牌，切换声音并继续或迁移旧存档。
+    - name: 游戏系统
+      role: 按牌型等级、牌面附魔与星印、契符和星蚀顺序计分，结算岁金收入，生成并保存商店/星匣/开匣状态，合成音频并在刷新后恢复进度。
+  preconditions:
+    - 应用已启动（Web、Electron 或 Android 之一），且设备有可用本地存储。
+    - 玩家从 v0.2 新局开始，或从 v0.1.0 的本地存档/存档码继续。
+operations:
+  ADDED:
+    exception_flows:
+      invalid-instrument-use:
+        trigger: 星仪使用被取消、目标数量不符、阶段不符、槽位已满、星币不足或牌组将被清空
+        steps:
+          reject-instrument:
+            action: 系统说明原因，不消耗星仪、不扣星币、不改变手牌/牌组/槽位/随机数。
+            covered_by:
+              - spec_id: game-rules
+                requirement_id: star-instrument-slots-and-actions
+              - spec_id: player-experience
+                requirement_id: round-star-instrument-ui
+              - spec_id: player-experience
+                requirement_id: shop-screen
+              - spec_id: game-rules
+                requirement_id: star-oracle-cards
+      invalid-casket-action:
+        trigger: 开匣阶段尝试重摇、离店或再购买，或购买星匣时星币不足或槽位已满
+        steps:
+          reject-casket:
+            action: 系统阻止操作并提示原因；开匣阶段只可选取或跳过，星币、选项与货架不变。
+            covered_by:
+              - spec_id: game-rules
+                requirement_id: star-casket-purchase-and-opening
+              - spec_id: player-experience
+                requirement_id: star-casket-open-screen
+              - spec_id: player-experience
+                requirement_id: shop-screen
+      save-migration-fallback:
+        trigger: v2 主档无效，或只有 v0.1.0 旧档且主档损坏，或两代主备均无效
+        steps:
+          recover-save:
+            action: 系统按 v2 主档、v2 备份、v1 主档、v1 备份顺序取首个有效存档；使用备份时提示，有效 v1 迁移并写 v2 后移除旧键；全部无效则提示存档损坏、不加载也不清空。
+            covered_by:
+              - spec_id: platform-and-save
+                requirement_id: local-save-v2-and-migration
+              - spec_id: platform-and-save
+                requirement_id: save-recovery
+      audio-unavailable:
+        trigger: AudioContext 不可用或被拒绝
+        steps:
+          degrade-audio:
+            action: 音频静默降级，游戏、存档与界面继续可用，静音开关仍可切换并持久化。
+            covered_by:
+              - spec_id: player-experience
+                requirement_id: audio-settings-and-sound
+    main_flow:
+      enter-shop:
+        action: 玩家击败盲注并结算后进入商店，看到 2 个商品位、2 个星匣位、当前星币、持有契符与星仪以及下一次重摇价格。
+        covered_by:
+          - spec_id: player-experience
+            requirement_id: shop-screen
+          - spec_id: game-rules
+            requirement_id: shop-offers-and-reroll
+      acquire-instrument:
+        action: 玩家用星币购买商品位上的星轨或星谕，或购买星匣并在开匣时选取选项，获得的星仪进入空槽。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: star-instrument-slots-and-actions
+          - spec_id: game-rules
+            requirement_id: star-casket-purchase-and-opening
+          - spec_id: player-experience
+            requirement_id: star-casket-open-screen
+      use-instrument:
+        action: 玩家在允许阶段使用星轨升级牌型，或使用星谕/星变改造手牌或获得资源；需要手牌目标时打开目标选择界面，选牌确认后生效，取消则不消耗。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: star-orbit-cards
+          - spec_id: game-rules
+            requirement_id: star-oracle-cards
+          - spec_id: game-rules
+            requirement_id: star-mutation-cards
+          - spec_id: player-experience
+            requirement_id: round-star-instrument-ui
+      open-casket:
+        action: 玩家在商店购买星匣后进入开匣阶段，查看 3/4/5 个不重复选项，选择 1 个加入槽位或跳过，随后回到商店。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: star-casket-purchase-and-opening
+          - spec_id: player-experience
+            requirement_id: star-casket-open-screen
+          - spec_id: game-rules
+            requirement_id: shop-offers-and-reroll
+      score-modified-hand:
+        action: 玩家打出或留下带附魔/星印的牌；系统按牌型等级、牌面改造、契符与星蚀顺序计分并展示牌型等级与逐来源明细；手牌中的岁金在结算时计入收入。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: card-enhancements
+          - spec_id: game-rules
+            requirement_id: card-editions
+          - spec_id: game-rules
+            requirement_id: glass-shatter
+          - spec_id: game-rules
+            requirement_id: wildcard-suit-semantics
+          - spec_id: game-rules
+            requirement_id: hand-levels-and-orbit-cards
+          - spec_id: game-rules
+            requirement_id: card-instance-identity
+          - spec_id: game-rules
+            requirement_id: economy-and-settlement
+          - spec_id: player-experience
+            requirement_id: cashout-card-income-display
+      audio-feedback:
+        action: 玩家首次操作后听到循环背景音乐与对应事件音效，并可切换静音；刷新后设置保留。
+        covered_by:
+          - spec_id: player-experience
+            requirement_id: audio-settings-and-sound
+      save-resume:
+        action: 任意阶段状态改变后系统写入 v2 本地存档；玩家刷新或重开并继续，恢复到相同状态（含开匣中途、星仪、牌面改造、等级与随机数）。
+        covered_by:
+          - spec_id: platform-and-save
+            requirement_id: local-save-v2-and-migration
+          - spec_id: platform-and-save
+            requirement_id: autosave-and-resume
+      legacy-migrate:
+        action: 持有 v0.1.0 本地存档或存档码的玩家继续或导入，系统将其迁移为 v2 并恢复对局。
+        covered_by:
+          - spec_id: platform-and-save
+            requirement_id: local-save-v2-and-migration
+          - spec_id: platform-and-save
+            requirement_id: save-code-format-and-ui
+  MODIFIED: {}
+  REMOVED: {}
