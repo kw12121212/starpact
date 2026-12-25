@@ -59,9 +59,9 @@ describe('商店货架', () => {
     expect(shop.caskets).toHaveLength(2);
   });
 
-  it('星匣类型权重 25/25/20/30、尺寸 50/30/20（偏差不超过 3 个百分点）', () => {
+  it('星匣类型权重 20/20/15/25/20（v0.3 五类）、尺寸 50/30/20（偏差不超过 3 个百分点）', () => {
     const rng = new Rng(99);
-    const types: Record<string, number> = { orbit: 0, oracle: 0, mutation: 0, joker: 0 };
+    const types: Record<string, number> = { orbit: 0, oracle: 0, mutation: 0, joker: 0, standard: 0 };
     const sizes: Record<string, number> = { small: 0, large: 0, mega: 0 };
     const n = 3000;
     for (let i = 0; i < n; i++) {
@@ -70,10 +70,11 @@ describe('商店货架', () => {
       sizes[c.size] = (sizes[c.size] ?? 0) + 1;
     }
     const pct = (v: number) => (v / n) * 100;
-    expect(Math.abs(pct(types.orbit ?? 0) - 25)).toBeLessThanOrEqual(3);
-    expect(Math.abs(pct(types.oracle ?? 0) - 25)).toBeLessThanOrEqual(3);
-    expect(Math.abs(pct(types.mutation ?? 0) - 20)).toBeLessThanOrEqual(3);
-    expect(Math.abs(pct(types.joker ?? 0) - 30)).toBeLessThanOrEqual(3);
+    expect(Math.abs(pct(types.orbit ?? 0) - 20)).toBeLessThanOrEqual(3);
+    expect(Math.abs(pct(types.oracle ?? 0) - 20)).toBeLessThanOrEqual(3);
+    expect(Math.abs(pct(types.mutation ?? 0) - 15)).toBeLessThanOrEqual(3);
+    expect(Math.abs(pct(types.joker ?? 0) - 25)).toBeLessThanOrEqual(3);
+    expect(Math.abs(pct(types.standard ?? 0) - 20)).toBeLessThanOrEqual(3);
     expect(Math.abs(pct(sizes.small ?? 0) - 50)).toBeLessThanOrEqual(3);
     expect(Math.abs(pct(sizes.large ?? 0) - 30)).toBeLessThanOrEqual(3);
     expect(Math.abs(pct(sizes.mega ?? 0) - 20)).toBeLessThanOrEqual(3);
@@ -137,7 +138,7 @@ describe('星匣与开匣', () => {
     const rerolled = must(rerollShop(shop));
     expect(JSON.stringify(rerolled.shop!.items) + JSON.stringify(rerolled.shop!.caskets[1])).not.toBe(before);
     // 重摇不再保证契符匣
-    for (let i = 0; i < 20; i++) expect(['orbit', 'oracle', 'mutation', 'joker']).toContain(rerolled.shop!.caskets[0]!.type);
+    for (let i = 0; i < 20; i++) expect(['orbit', 'oracle', 'mutation', 'joker', 'standard']).toContain(rerolled.shop!.caskets[0]!.type);
   });
 
   it('购买星轨小匣：扣 $4、标记已售、进入开匣并展示 3 个互不重复的星轨选项', () => {

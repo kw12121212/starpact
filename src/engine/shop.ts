@@ -1,4 +1,4 @@
-// 商店：2 个商品位（契符 / 星谕 / 星轨）、2 个星匣位、重摇定价与开匣选项。
+// 商店：2 个商品位（契符 / 星谕 / 星轨）、2 个星匣位（星轨 / 星谕 / 星变 / 契符 / 牌面）、重摇定价与开匣选项。
 import type { CasketOffer, CasketSize, CasketType, CardOption, ConsumableId, JokerId, OwnedJoker, PackOption, Rarity, RunState, ShopItem } from './types';
 import { JOKERS } from '../content/jokers';
 import { CONSUMABLE_SLOTS, consumableDef, consumablesOfKind } from '../content/consumables';
@@ -23,12 +23,13 @@ const ITEM_WEIGHT: readonly [ShopItem['kind'], cumulative: number][] = [
   ['orbit', 1],
 ];
 
-/** 星匣类型权重：星轨匣 25% / 星谕匣 25% / 星变匣 20% / 契符匣 30% */
+/** 星匣类型权重（v0.3 五类）：星轨匣 20% / 星谕匣 20% / 星变匣 15% / 契符匣 25% / 牌面匣 20% */
 const CASKET_WEIGHT: readonly [CasketType, cumulative: number][] = [
-  ['orbit', 0.25],
-  ['oracle', 0.5],
-  ['mutation', 0.7],
-  ['joker', 1],
+  ['orbit', 0.2],
+  ['oracle', 0.4],
+  ['mutation', 0.55],
+  ['joker', 0.8],
+  ['standard', 1],
 ];
 
 /** 星匣尺寸权重：小 50% / 大 30% / 巨 20% */
@@ -76,7 +77,7 @@ export function rollItem(rng: Rng): ShopItem {
   return { kind, jokerId: null, consumableId: rng.pick(consumablesOfKind(kind)).id, sold: false };
 }
 
-/** 一个星匣位：类型 25/25/20/30，尺寸 50/30/20 */
+/** 一个星匣位：类型 20/20/15/25/20，尺寸 50/30/20 */
 export function rollCasket(rng: Rng, forcedType: CasketType | null = null): CasketOffer {
   const type = forcedType ?? weighted(rng, CASKET_WEIGHT);
   const size = weighted(rng, SIZE_WEIGHT);
