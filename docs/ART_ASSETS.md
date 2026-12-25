@@ -1,10 +1,10 @@
 # 美术资源清单（gflow 生成 + 程序生成占位）
 
-本游戏的位图分两组：① gflow 原图 80 张（v0.1.0 的 52 张 + v0.2 的 28 张），由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成；② 程序生成占位 8 张（v0.2 星变 4 张、星匣 4 张，见「程序生成占位」一节，待 gflow 替换，不计入 gflow 原图数与 credits）。无任何第三方游戏素材。
+本游戏的位图分三组：① gflow 原图 80 张（v0.1.0 的 52 张 + v0.2 的 28 张），由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成；② v0.2 程序生成占位 8 张（星变 4 张、星匣 4 张，见「程序生成占位（8 张，待 gflow 替换）」一节）；③ v0.3 程序生成占位 27 张（契符 8、星蚀 4、星券 8、星签 6、星匣 1，见「程序生成占位（v0.3，27 张，待 gflow 替换）」一节）。两组占位均**待 gflow 替换**，不计入 gflow 原图数与 credits。无任何第三方游戏素材。
 生成日期：v0.1.0 为 2026-12-24（UTC 15:20–16:18），v0.2 为 2026-12-25（UTC 03:59–04:25）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
 
-统计口径：gflow 原图 80 张（公共图 6、契符 30、星蚀 16、星仪 28），程序化占位 8 张（星仪 4、星匣 4）；v0.2 新增位图 36 张；合计关键位图 88 张。gflow 原图全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念；占位图同样逐张读图确认清晰、无文字水印。
-仓库入库：web 文件 86 个（public/assets/gen，WebP：gflow 原图派生 78 个 + 程序占位 8 个）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
+统计口径（过渡期，v0.2 的 8 张占位尚未用 gflow 替换）：gflow 原图 80 张（公共图 6、契符 30、星蚀 16、星仪 28）+ v0.2 占位 8 张（星仪 4、星匣 4）+ v0.3 占位 27 张（契符 8、星蚀 4、星券 8、星签 6、星匣 1）= 关键位图 115 张，其中 35 张占位均待 gflow 替换、不计入 gflow 原图数与 credits。v0.2 新增位图 36 张，v0.3 新增位图 27 张。v0.2 的 8 张替换合入后口径改为 gflow 原图 88 + v0.3 占位 27 = 115。gflow 原图全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念；占位图同样逐张读图确认清晰、无文字水印。
+仓库入库：web 文件 113 个（public/assets/gen，WebP：gflow 原图派生 78 个 + 程序占位 35 个）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
 
 ## 批次与 credits
 
@@ -212,6 +212,42 @@ v0.2（2026-12-25）gflow 事故记录：星轨 12 张、星谕 12 张、星变�
 | `public/assets/gen/caskets/mutation.webp` | 星匣「星变匣」图形（商店星匣位、开匣界面；三档共用） | 8.9 KB | 同款星匣，正面紫金相间的六瓣风车；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
 | `public/assets/gen/caskets/joker.webp` | 星匣「契符匣」图形（商店星匣位、开匣界面；三档共用） | 9.1 KB | 同款星匣，正面扇开的两张契符牌，前牌带星；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
 
+## 程序生成占位（v0.3，27 张，待 gflow 替换）
+
+v0.3 新增的 27 张位图（契符 8、星蚀 4、星券 8、星签 6、牌面匣 1）按老板 2026-12-25 口径「当日不调用 gflow、新图先用程序化占位并如实标注」改为程序生成占位：**待 gflow 替换**（另批处理，不属 v0.3 本期范围），**不计入** gflow 原图数（80 张）与 credits。过渡期总数：gflow 原图 80 + v0.2 占位 8 + v0.3 占位 27 = 关键位图 115，其中 35 张占位均待替换。本节不改动 v0.2 的 8 张占位记录与文件。
+
+生成方式：`node scripts/gen-placeholder-art-v03.mjs`——独立脚本（与 v0.2 的 gen-placeholder-art.mjs 分开，不触碰它的 8 个文件），在 Playwright Chromium 内用 Canvas 2D 矢量绘制 1024×1024 原图，两步缩放到 256×256 WebP；深靛夜空 + 黄铜金 + 星光米白，与既有图同一套配色，27 张共用同一画框（契符/星蚀/星匣为圆形画框，星券为两端带缺口的票券，星签为垂挂的牌匾）；确定性伪随机，同一 key 每次输出一致；不调用任何外部服务、模型或第三方素材，图上无文字、无水印。27 张已于 2026-12-26 用 read_image 逐张读图确认（联络表 + 单图）。用 gflow 替换时删除本脚本与这 27 个文件，并更新本清单与 README 的美术来源说明。
+
+| 文件 | 用途 | 体积 | 画面（读图结论） | 生成方式 | credits |
+|---|---|---|---|---|---|
+| `public/assets/gen/jokers/polish.webp` | 契符「润色」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.4 KB | 深靛牌面带方片花色，一道米白高光扫过，三颗小星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/inscription.webp` | 契符「铭印」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.7 KB | 深靛牌面压着一枚黄铜星印封蜡，外圈八颗米白小星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/short-chapter.webp` | 契符「短章」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 9.8 KB | 红桃与黑桃两张小牌叠放，一枚黄铜书签夹在前牌；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/dawn-dew.webp` | 契符「朝露」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.4 KB | 黄铜地平线上一片绿叶托着露珠，身后是黎明的橙色光晕；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/star-weave.webp` | 契符「织星」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 9.2 KB | 两组星座被黄铜色与米白色金线交织，交点一颗星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/lone-stake.webp` | 契符「孤注」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.4 KB | 一张黑桃牌独自立在黄铜支架上，四周空旷；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/star-interest.webp` | 契符「星利」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.5 KB | 一摞黄铜星币上冒出一颗米白小星苗；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/resonance.webp` | 契符「共鸣」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 11.1 KB | 黄铜音叉顶端一颗星，向外三圈共鸣环；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/bosses/dark-lamp.webp` | 星蚀「暗灯」图形（选盲界面本底注星蚀面板） | 8.6 KB | 幽暗的灯里一顶灰暗王冠，三张灰牌绕在旁边；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/bosses/star-leak.webp` | 星蚀「漏星」图形（选盲界面本底注星蚀面板） | 8.7 KB | 裂开的深靛星币罐，一枚枚星币正从裂缝漏出；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/bosses/mute-rite.webp` | 星蚀「封仪」图形（选盲界面本底注星蚀面板） | 8.2 KB | 米白卷轴贴着黄铜封条，封条上一把锁；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/bosses/silent-echo.webp` | 星蚀「绝响」图形（选盲界面本底注星蚀面板） | 8.8 KB | 一口裂开的黄铜钟，被一道橙红斜线划过，没有声波；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/lingering-interest.webp` | 星券「余息券」图形（商店待售星券与已拥有星券列表） | 9.3 KB | 两端带缺口的黄铜票券，一弯新月悬在一摞星币上；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/light-shake.webp` | 星券「轻摇券」图形（商店待售星券与已拥有星券列表） | 9.3 KB | 票券上一颗星被两支环形箭头环绕摇动；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/merchant-pact.webp` | 星券「商约券」图形（商店待售星券与已拥有星券列表） | 9.2 KB | 票券上一杆黄铜天平，一端是牌一端是星币；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/broad-pact.webp` | 星券「广契券」图形（商店待售星券与已拥有星券列表） | 9.2 KB | 票券上一排六个牌槽，中间两个亮着；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/instrument-voucher.webp` | 星券「星仪券」图形（商店待售星券与已拥有星券列表） | 9.2 KB | 票券上三个轨道槽各托一颗星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/full-hand.webp` | 星券「盈手券」图形（商店待售星券与已拥有星券列表） | 9.9 KB | 票券上一把九张扇开的牌，最右边一张被点亮；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/returning-spin.webp` | 星券「回旋券」图形（商店待售星券与已拥有星券列表） | 9.4 KB | 票券上一张牌沿回旋箭头飞出去又回来；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/vouchers/extended-battle.webp` | 星券「续战券」图形（商店待售星券与已拥有星券列表） | 9.5 KB | 票券上一只星沙沙漏，旁边一枚加号星徽；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/tags/glean.webp` | 星签「拾遗签」图形（选盲界面星签与跳过按钮） | 9.5 KB | 垂挂的深靛牌匾上一只装满星币的小袋；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/tags/daybreak.webp` | 星签「启明签」图形（选盲界面星签与跳过按钮） | 9.2 KB | 牌匾上地平线升起的星带向上箭头；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/tags/orbit-trace.webp` | 星签「循轨签」图形（选盲界面星签与跳过按钮） | 9.7 KB | 牌匾上交错轨道环托一颗星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/tags/oracle-heed.webp` | 星签「聆谕签」图形（选盲界面星签与跳过按钮） | 10.7 KB | 牌匾上一道聆听的耳形弧线围着一颗发光星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/tags/mutation-drift.webp` | 星签「异变签」图形（选盲界面星签与跳过按钮） | 9.4 KB | 牌匾上紫金相间的六瓣风车；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/tags/whet-card.webp` | 星签「砺牌签」图形（选盲界面星签与跳过按钮） | 9.5 KB | 牌匾上一块磨石磨出带星火的方片牌边；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/caskets/standard.webp` | 星匣「牌面匣」图形（商店星匣位、开匣界面；三档共用） | 9.2 KB | 同款星匣，正面扇开的三张牌面（红桃 / 黑桃 / 方片）；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+
 ## 派生文件（29 个：favicon / Electron / Android）
 
 | 文件 | 用途 | 源图 key | 源图 media id | 生成文件名 | 体积 | credits |
@@ -249,6 +285,8 @@ v0.2（2026-12-25）gflow 事故记录：星轨 12 张、星谕 12 张、星变�
 派生文件不再消耗 credits（均为已采用原图的缩放 / 裁切 / 转码）。
 
 程序生成占位：`node scripts/gen-placeholder-art.mjs`（可选 `--sheet <本机目录>` 另存 1024 PNG 供读图核对，不入库）直接输出 256×256 WebP 到 public/assets/gen/consumables/ 与 caskets/，不经 derive-art.mjs，也不需要 mapping。
+
+v0.3 程序生成占位：`node scripts/gen-placeholder-art-v03.mjs`（同样支持 `--sheet <本机目录>`）直接输出 256×256 WebP 到 public/assets/gen/ 的 jokers/、bosses/、vouchers/、tags/ 与 caskets/standard.webp，不经 derive-art.mjs；星券与星签为新目录。
 
 ## 提示词
 
