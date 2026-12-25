@@ -150,6 +150,8 @@ describe('四芒与曲径', () => {
     expect(evalType(cards('5s 2h 3h 4h 5h'), FF)).toBe('straight-flush');
     expect(evalIds(cards('5s 2h 3h 4h 5h'), FF)).toEqual(['2-hearts', '3-hearts', '4-hearts', '5-hearts']);
     expect(evalType(cards('2h 3h 4h 5h 5s'), FF)).toBe('straight-flush');
+    expect(evalIds(cards('2h 3h 4h 5h 5s'), FF)).toEqual(['2-hearts', '3-hearts', '4-hearts', '5-hearts']);
+    expect(evalIds(cards('2h 5s 3h 4h 5h'), FF)).toEqual(['2-hearts', '3-hearts', '4-hearts', '5-hearts']);
     // 其余牌不同花：仍是顺子，只计 4 张
     expect(evalType(cards('2c 3d 4h 5s 5c'), FF)).toBe('straight');
   });
@@ -159,6 +161,31 @@ describe('四芒与曲径', () => {
     // 四芒 + 曲径：去重后 4 个点数，允许跳 1 个
     expect(evalType(cards('2c 3d 5s 6h 6c'), { fourfold: true, byway: true })).toBe('straight');
     expect(evalIds(cards('2c 3d 5s 6h 6c'), { fourfold: true, byway: true })).toEqual(['2-clubs', '3-diamonds', '5-spades', '6-hearts']);
+  });
+
+  it('四芒：5 张成顺但只有 4 张同花时判为同花顺，只计这 4 张；非四芒仍是顺子', () => {
+    expect(evalType(cards('2h 3h 4h 5h 6s'), FF)).toBe('straight-flush');
+    expect(evalIds(cards('2h 3h 4h 5h 6s'), FF)).toEqual(['2-hearts', '3-hearts', '4-hearts', '5-hearts']);
+    // 杂花的那张排在最前也一样
+    expect(evalIds(cards('6s 2h 3h 4h 5h'), FF)).toEqual(['2-hearts', '3-hearts', '4-hearts', '5-hearts']);
+    expect(evalType(cards('2h 3h 4h 5h 6s'), O)).toBe('straight');
+    expect(evalIds(cards('2h 3h 4h 5h 6s'), O)).toHaveLength(5);
+    // 没有同花的 4 张：仍是普通顺子，5 张全计
+    expect(evalType(cards('2h 3h 4s 5c 6d'), FF)).toBe('straight');
+    expect(evalIds(cards('2h 3h 4s 5c 6d'), FF)).toHaveLength(5);
+  });
+
+  it('四芒 + 曲径：4 张同花且允许跳 1 个点数时判为同花顺，只计这 4 张', () => {
+    const FB = { fourfold: true, byway: true };
+    expect(evalType(cards('2h 3h 5h 6h 7c'), FB)).toBe('straight-flush');
+    expect(evalIds(cards('2h 3h 5h 6h 7c'), FB)).toEqual(['2-hearts', '3-hearts', '5-hearts', '6-hearts']);
+    // 整手 5 张同花成顺（跳点）：仍计 5 张
+    expect(evalType(cards('2h 3h 5h 6h 7h'), FB)).toBe('straight-flush');
+    expect(evalIds(cards('2h 3h 5h 6h 7h'), FB)).toHaveLength(5);
+    // 只有曲径：5 张不同花，仍是顺子
+    expect(evalType(cards('2h 3h 5h 6h 7c'), SC)).toBe('straight');
+    // 曲径下有好几种去 1 张的组合：只要有一种 4 张同花成顺就算
+    expect(evalIds(cards('5h 6s 7h 8h 10h'), FB)).toEqual(['5-hearts', '7-hearts', '8-hearts', '10-hearts']);
   });
 });
 

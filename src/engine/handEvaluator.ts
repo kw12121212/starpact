@@ -89,6 +89,12 @@ function oneFromEach(groups: readonly (readonly Card[])[]): Card[][] {
   return combos;
 }
 
+/** 按打出顺序返回选中的牌 */
+function inPlayOrder(cards: readonly Card[], chosen: readonly Card[]): Card[] {
+  const uids = new Set(chosen.map((c) => c.uid));
+  return cards.filter((c) => uids.has(c.uid));
+}
+
 /**
  * 从各点数组各取一张作为顺子牌，按打出顺序返回。
  * 同点数有多张时，优先取能与其余牌共用同一花色的那张（万华可算任一花色），
@@ -97,8 +103,7 @@ function oneFromEach(groups: readonly (readonly Card[])[]): Card[][] {
 function pickStraightCards(cards: readonly Card[], groups: readonly (readonly Card[])[]): Card[] {
   const combos = oneFromEach(groups);
   const chosen = combos.find((combo) => sharedSuit(combo) !== null) ?? (combos[0] as Card[]);
-  const uids = new Set(chosen.map((c) => c.uid));
-  return cards.filter((c) => uids.has(c.uid));
+  return inPlayOrder(cards, chosen);
 }
 
 /**
@@ -140,6 +145,42 @@ function findFlush(cards: readonly Card[], opts: EvalOptions): { cards: Card[]; 
   return best;
 }
 
+/**
+ * 找出构成同花顺的牌；返回 null 表示不是同花顺。
+ * 同花顺的牌必须点数互不重复、成顺（A 可高可低），并共同拥有一个花色（万华可算任一花色）。
+ * - 普通模式：整手 5 张成顺且同花才算，不因其中 4 张同花而升级；
+ * - 四芒：其中 4 张成顺且同花也算，并且优先于 5 张的普通顺子 / 同花 / 其它牌型：
+ *   整手牌成顺且同花则全算；否则在每个点数各取一张的组合里去掉 1 张，剩余 4 张成顺且同花时只计这 4 张。
+ *   同点数有多张时按取牌优先级：先看能与其余牌组成同花的那张，其次才是打出顺序最前的一张。
+ */
+function findStraightFlush(cards: readonly Card[], opts: EvalOptions): Card[] | null {
+  if (cards.length < (opts.fourfold ? 4 : 5)) return null;
+  const maxGap = opts.byway ? 2 : 1;
+  const isRun = (cs: readonly Card[]) =>
+    formsRun(
+      cs.map((c) => c.rank).sort((a, b) => a - b),
+      maxGap,
+    );
+  const combos = oneFromEach(groupByRank(cards));
+  // 整手牌（没有重复点数被舍去）成顺且同花：全算
+  for (const combo of combos) {
+    if (combo.length === cards.length && isRun(combo) && sharedSuit(combo) !== null) return inPlayOrder(cards, combo);
+  }
+  if (!opts.fourfold) return null;
+  // 四芒：4 张成顺且同花，只计这 4 张
+  for (const combo of combos) {
+    if (combo.length === 4) {
+      if (isRun(combo) && sharedSuit(combo) !== null) return inPlayOrder(cards, combo);
+    } else if (combo.length === 5) {
+      for (let drop = 0; drop < combo.length; drop++) {
+        const rest = combo.filter((_, i) => i !== drop);
+        if (isRun(rest) && sharedSuit(rest) !== null) return inPlayOrder(cards, rest);
+      }
+    }
+  }
+  return null;
+}
+
 function cardsOfCount(
   cards: readonly Card[],
   counts: ReadonlyMap<number, number>,
@@ -167,11 +208,10 @@ export function evaluateHand(cards: readonly Card[], opts: EvalOptions): HandEva
   const five = cards.length === 5;
   const flushCards = findFlush(cards, opts);
   const straightCards = findStraight(cards, opts);
+  const straightFlushCards = findStraightFlush(cards, opts);
 
   const flush = flushCards;
   const sameSuitAll = five && flush !== null && flush.cards.length === cards.length;
-  // 同花顺：顺子牌共同拥有一个花色（万华可算作任一花色）
-  const straightFlush = flush !== null && straightCards !== null && sharedSuit(straightCards) !== null;
 
   if (five && top === 5 && sameSuitAll) {
     return { handType: 'flush-five', scoringCardUids: uids(cards) };
@@ -182,8 +222,8 @@ export function evaluateHand(cards: readonly Card[], opts: EvalOptions): HandEva
   if (top === 5) {
     return { handType: 'five-of-a-kind', scoringCardUids: uids(cards) };
   }
-  if (straightFlush) {
-    return { handType: 'straight-flush', scoringCardUids: uids(straightCards) };
+  if (straightFlushCards) {
+    return { handType: 'straight-flush', scoringCardUids: uids(straightFlushCards) };
   }
   if (top === 4) {
     return { handType: 'four-of-a-kind', scoringCardUids: uids(cardsOfCount(cards, counts, 4)) };

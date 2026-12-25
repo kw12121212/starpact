@@ -175,6 +175,31 @@ describe('契符效果', () => {
     });
   });
 
+  it('四芒：5 张成顺但只有 4 张同花 → 同花顺，只计这 4 张（100+14）×8=912；非四芒仍是顺子', () => {
+    expect(score('2h 3h 4h 5h 6s', { jokers: ['fourfold'] })).toMatchObject({
+      handType: 'straight-flush',
+      chips: 114,
+      mult: 8,
+      score: 912,
+    });
+    expect(score('2h 3h 4h 5h 6s', { jokers: ['fourfold'] }).scoringCardUids).toEqual(ids('2h 3h 4h 5h'));
+    expect(score('2h 3h 4h 5h 6s')).toMatchObject({ handType: 'straight', chips: 50, mult: 4, score: 200 });
+    // 6♠ 带炽核（+30 筹码）：同花顺下它不计分，筹码不变
+    const played = cards('2h 3h 4h 5h 6s').map((c) => (c.rank === 6 ? { ...c, enh: 'ember-core' as const } : c));
+    const r = scoreHand({
+      jokers: [joker('fourfold')],
+      played,
+      held: [],
+      discardsLeft: 3,
+      handTypesThisRound: [],
+      handLevels: initialHandLevels(),
+      playedThisAnte: [],
+      bossId: 'grapple',
+      shadowFrondActive: false,
+    });
+    expect(r).toMatchObject({ handType: 'straight-flush', chips: 114, mult: 8, score: 912 });
+  });
+
   it('曲径：2-3-5-6-7 成顺 → 53×4=212', () => {
     expect(score('2c 3d 5s 6h 7c', { jokers: ['byway'] })).toMatchObject({
       handType: 'straight',
