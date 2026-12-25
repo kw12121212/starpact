@@ -3,7 +3,7 @@ import type { Card, Phase, RunState, SaveEnvelope } from './types';
 import { isCardUid, isValidFace } from './cards';
 import { isBossId } from '../content/bosses';
 import { isJokerId } from '../content/jokers';
-import { HANDS } from '../content/hands';
+import { HANDS, HAND_TYPE_IDS } from '../content/hands';
 import { MAX_ANTE } from '../content/constants';
 
 export const SAVE_SCHEMA = 'starpact-save';
@@ -92,6 +92,9 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
   if (!Array.isArray(v.handTypesThisRound) || !v.handTypesThisRound.every((t) => HAND_TYPES.has(t as string))) {
     errors.push('本回合牌型记录非法');
   }
+  // 12 个牌型等级齐全且 ≥1
+  const levels = v.handLevels;
+  if (!isObj(levels) || !HAND_TYPE_IDS.every((h) => isInt(levels[h], 1))) errors.push('牌型等级非法');
   if (!isInt(v.handsLeft) || !isInt(v.discardsLeft) || !isInt(v.discardsUsed) || !isInt(v.handSize, 1)) {
     errors.push('出牌/弃牌/手牌上限非法');
   }

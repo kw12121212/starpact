@@ -83,8 +83,9 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const shown = preview;
   const shownType = shown?.handType ?? last?.handType ?? null;
   const live = last && !last.rejected && step > 0 ? last.contributions[step - 1] : null;
-  const chips = shown ? baseValues(shown.handType, boss).chips : live ? live.chipsAfter : 0;
-  const mult = shown ? baseValues(shown.handType, boss).mult : live ? live.multAfter : 0;
+  const level = shown ? run.handLevels[shown.handType] : 1;
+  const chips = shown ? baseValues(shown.handType, level, boss).chips : live ? live.chipsAfter : 0;
+  const mult = shown ? baseValues(shown.handType, level, boss).mult : live ? live.multAfter : 0;
   const animating = !!last && !last.rejected && step < total;
   const debuffed = (uid: number) => {
     const card = run.hand.find((c) => c.uid === uid);

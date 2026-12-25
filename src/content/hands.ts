@@ -1,4 +1,5 @@
-import type { HandTypeId } from '../engine/types';
+import type { HandLevels, HandTypeId } from '../engine/types';
+export type { HandLevels } from '../engine/types';
 
 export interface HandDef {
   id: HandTypeId;
@@ -6,7 +7,7 @@ export interface HandDef {
   /** 等级 1 的基础筹码与倍率 */
   baseChips: number;
   baseMult: number;
-  /** 每升 1 级增加的筹码与倍率（本版等级固定 1，字段供后续升级使用） */
+  /** 每升 1 级增加的筹码与倍率 */
   chipsPerLevel: number;
   multPerLevel: number;
 }
@@ -45,4 +46,12 @@ export function handBase(id: HandTypeId, level = 1): { chips: number; mult: numb
     chips: def.baseChips + def.chipsPerLevel * steps,
     mult: def.baseMult + def.multPerLevel * steps,
   };
+}
+
+export const HAND_TYPE_IDS: readonly HandTypeId[] = HANDS.map((h) => h.id);
+
+export function initialHandLevels(): HandLevels {
+  const levels = {} as HandLevels;
+  for (const h of HANDS) levels[h.id] = 1;
+  return levels;
 }

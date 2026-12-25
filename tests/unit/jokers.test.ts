@@ -1,3 +1,4 @@
+import { initialHandLevels } from '../../src/content/hands';
 import { describe, expect, it } from 'vitest';
 import type { JokerId, OwnedJoker } from '../../src/engine/types';
 import { JOKERS, jokerDef, sellPrice } from '../../src/content/jokers';
@@ -18,6 +19,7 @@ function scoreWith(id: JokerId, played: string, extra: Partial<ScoreContext> = {
     jokers: [own(id)],
     played: cards(played),
     held: [],
+    handLevels: initialHandLevels(),
     discardsLeft: 3,
     handTypesThisRound: [],
     playedThisAnte: [],
@@ -126,6 +128,7 @@ describe('旗标与修正', () => {
       jokers: [own('stardust', { faceDown: true })],
       played: cards('5c 5d 3s 2h'),
       held: [],
+      handLevels: initialHandLevels(),
       discardsLeft: 3,
       handTypesThisRound: [],
       playedThisAnte: [],

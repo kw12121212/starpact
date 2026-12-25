@@ -29,6 +29,9 @@ export type HandTypeId =
 
 export type Rarity = 'common' | 'uncommon' | 'rare';
 
+/** 12 个牌型的当前等级（新局均为 1，星轨升级） */
+export type HandLevels = Record<HandTypeId, number>;
+
 export type JokerId =
   | 'stardust'
   | 'gravel'
@@ -155,6 +158,8 @@ export interface RunState {
   playedThisAnte: number[];
   /** 本回合已打出的牌型（回响用） */
   handTypesThisRound: HandTypeId[];
+  /** 12 个牌型的当前等级（星轨升级） */
+  handLevels: HandLevels;
   handsLeft: number;
   discardsLeft: number;
   /** 本轮已用弃牌数（积存条件用） */

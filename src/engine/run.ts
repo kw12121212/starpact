@@ -9,6 +9,7 @@ import { activeBossId, handSizeFor, handsPerRoundFor, pickBoss, targetScore } fr
 import { computeCashout, type CashoutBreakdown } from './economy';
 import { offerCost, rerollPrice, rollShop } from './shop';
 import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
+import { initialHandLevels } from '../content/hands';
 import { jokerDef, sellPrice } from '../content/jokers';
 
 const SELL_PHASES: readonly RunState['phase'][] = ['blind-select', 'shop', 'round'];
@@ -48,6 +49,7 @@ export function newRun(seed: string): RunState {
     discardPile: [],
     playedThisAnte: [],
     handTypesThisRound: [],
+    handLevels: initialHandLevels(),
     handsLeft: 0,
     discardsLeft: DISCARDS_PER_ROUND,
     discardsUsed: 0,
@@ -228,6 +230,7 @@ export function playCards(state: RunState, cardUids: readonly number[]): Command
       held: s.hand,
       discardsLeft: s.discardsLeft,
       handTypesThisRound: s.handTypesThisRound,
+      handLevels: s.handLevels,
       playedThisAnte: state.playedThisAnte,
       bossId: boss,
       shadowFrondActive: s.shadowFrondActive,

@@ -1,3 +1,4 @@
+import { initialHandLevels } from '../../src/content/hands';
 import { describe, expect, it } from 'vitest';
 import type { BossId, JokerId, OwnedJoker } from '../../src/engine/types';
 import { baseValues, scoreHand, type ScoreContext } from '../../src/engine/scoring';
@@ -15,6 +16,8 @@ interface Opts {
   discardsLeft?: number;
   handTypesThisRound?: ScoreContext['handTypesThisRound'];
   playedThisAnte?: number[];
+  /** 牌型等级，默认全 1 */
+  handLevels?: ScoreContext['handLevels'];
   bossId?: BossId;
   shadowFrondActive?: boolean;
 }
@@ -26,6 +29,7 @@ function score(played: string, o: Opts = {}) {
     held: cards(o.held ?? ''),
     discardsLeft: o.discardsLeft ?? 3,
     handTypesThisRound: o.handTypesThisRound ?? [],
+    handLevels: o.handLevels ?? initialHandLevels(),
     playedThisAnte: o.playedThisAnte ?? [],
     bossId: o.bossId ?? 'grapple',
     shadowFrondActive: o.shadowFrondActive ?? false,
@@ -211,6 +215,7 @@ describe('契符效果', () => {
       held: [],
       discardsLeft: 3,
       handTypesThisRound: [],
+      handLevels: initialHandLevels(),
       playedThisAnte: [],
       bossId: 'grapple',
       shadowFrondActive: false,
@@ -259,10 +264,10 @@ describe('Boss 禁用与基础值修正', () => {
 
   it('晶蚀：基础筹码与倍率各自 ceil 减半，牌面筹码不变', () => {
     expect(score('8s 8h 8d Kc Kd', { bossId: 'crystal-etch' })).toMatchObject({ chips: 64, mult: 2, score: 128 });
-    expect(baseValues('high-card', 'crystal-etch')).toEqual({ chips: 3, mult: 1 });
-    expect(baseValues('pair', 'crystal-etch')).toEqual({ chips: 5, mult: 1 });
-    expect(baseValues('straight-flush', 'crystal-etch')).toEqual({ chips: 50, mult: 4 });
-    expect(baseValues('pair', 'grapple')).toEqual({ chips: 10, mult: 2 });
+    expect(baseValues('high-card', 1, 'crystal-etch')).toEqual({ chips: 3, mult: 1 });
+    expect(baseValues('pair', 1, 'crystal-etch')).toEqual({ chips: 5, mult: 1 });
+    expect(baseValues('straight-flush', 1, 'crystal-etch')).toEqual({ chips: 50, mult: 4 });
+    expect(baseValues('pair', 1, 'grapple')).toEqual({ chips: 10, mult: 2 });
   });
 
   it('幽叶：全部扑克牌禁用 → 只剩基础值', () => {

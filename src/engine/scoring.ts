@@ -5,6 +5,7 @@
 import type {
   BossId,
   Card,
+  HandLevels,
   HandTypeId,
   OwnedJoker,
   ScoreContribution,
@@ -12,7 +13,6 @@ import type {
 import { evaluateHand, rankCounts } from './handEvaluator';
 import { cardName, cardsByUids, chipValue } from './cards';
 import { handBase, handDef } from '../content/hands';
-import { HAND_LEVEL } from '../content/constants';
 import { JOKER_HOOKS, jokerScoreFlags, activeJokers, type EffectContext } from './jokers';
 import { isCardDebuffed } from './bosses';
 
@@ -23,6 +23,8 @@ export interface ScoreContext {
   held: readonly Card[];
   discardsLeft: number;
   handTypesThisRound: readonly HandTypeId[];
+  /** 12 个牌型的当前等级 */
+  handLevels: HandLevels;
   playedThisAnte: readonly number[];
   /** 当前 Boss 盲注的星蚀；小盲/大盲为 null */
   bossId: BossId | null;
@@ -74,9 +76,9 @@ function debuffed(card: Card, ctx: ScoreContext): boolean {
   return isCardDebuffed(card, ctx.bossId, ctx.playedThisAnte, ctx.shadowFrondActive);
 }
 
-/** 基础筹码与倍率；晶蚀使两者各自 Math.ceil 减半，倍率最低 1 */
-export function baseValues(handType: HandTypeId, bossId: BossId | null): { chips: number; mult: number } {
-  const base = handBase(handType, HAND_LEVEL);
+/** 基础筹码与倍率（按牌型等级）；晶蚀使两者各自 Math.ceil 减半，倍率最低 1 */
+export function baseValues(handType: HandTypeId, level: number, bossId: BossId | null): { chips: number; mult: number } {
+  const base = handBase(handType, level);
   if (bossId === 'crystal-etch') {
     return { chips: Math.ceil(base.chips / 2), mult: Math.max(1, Math.ceil(base.mult / 2)) };
   }
@@ -105,7 +107,7 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
   };
 
   // 3) 基础值
-  const base = baseValues(evalRes.handType, ctx.bossId);
+  const base = baseValues(evalRes.handType, ctx.handLevels[evalRes.handType], ctx.bossId);
   const typeName = handDef(evalRes.handType).name;
   acc.addChips(typeName, base.chips);
   acc.addMult(typeName, base.mult);
