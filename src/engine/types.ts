@@ -242,7 +242,8 @@ export interface RunState {
 
 export interface SaveEnvelope {
   schema: 'starpact-save';
-  version: 1;
+  /** 信封版本：2 为 v0.2 起；v0.1.0 的旧档为 1，只在迁移时读取（见 saveLegacy） */
+  version: 2;
   run: RunState;
 }
 

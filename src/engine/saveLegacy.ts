@@ -57,7 +57,8 @@ export interface RunStateV1 {
   handSize: number;
   roundScore: number;
   shop: ShopStateV1 | null;
-  lastHand: unknown | null;
+  /** v0.1.0 的上一手：只有牌型、筹码、倍率与分数，没有逐来源明细 */
+  lastHand: { handType: string; chips: number; mult: number; score: number } | null;
   forcedCardId: string | null;
   shadowFrondActive: boolean;
   scarletPrevUid: number | null;

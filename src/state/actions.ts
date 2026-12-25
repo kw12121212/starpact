@@ -248,7 +248,13 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
       // 导入的是已结束的对局：只展示终局，不留活动存档（否则「再来一局」会被覆盖确认卡住）
       const over = isRunOver(result.value);
       if (over) storage.clear();
-      setState({ run: result.value, screen: 'game', hasSave: !over, notice: '存档码导入成功', pendingNewGame: null });
+      setState({
+        run: result.value,
+        screen: 'game',
+        hasSave: !over,
+        notice: result.migrated ? '存档码导入成功（旧版存档已迁移）' : '存档码导入成功',
+        pendingNewGame: null,
+      });
       return true;
     },
 

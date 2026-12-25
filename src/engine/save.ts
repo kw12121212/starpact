@@ -8,9 +8,12 @@ import { isConsumableId, consumableDef } from '../content/consumables';
 import { CASKET_CHOICES } from './shop';
 import { HANDS, HAND_TYPE_IDS } from '../content/hands';
 import { MAX_ANTE } from '../content/constants';
+import { SAVE_V1_VERSION, validateRunV1 } from './saveLegacy';
+import { migrateRunV1 } from './saveMigrate';
 
 export const SAVE_SCHEMA = 'starpact-save';
-export const SAVE_VERSION = 1;
+/** 当前存档信封版本（v0.2 起）；v0.1.0 的存档为 version 1，读取时自动迁移 */
+export const SAVE_VERSION = 2;
 
 const PHASES: readonly Phase[] = ['blind-select', 'round', 'cashout', 'shop', 'pack', 'victory', 'defeat'];
 const HAND_TYPES = new Set<string>(HANDS.map((h) => h.id));
@@ -160,7 +163,17 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
   }
   if (v.lastHand !== null) {
     const lh = v.lastHand;
-    if (!isObj(lh) || !HAND_TYPES.has(lh.handType as string) || !isInt(lh.chips) || !isInt(lh.mult) || !isInt(lh.score)) {
+    if (
+      !isObj(lh) ||
+      !HAND_TYPES.has(lh.handType as string) ||
+      !isInt(lh.chips) ||
+      !isInt(lh.mult) ||
+      !isInt(lh.score) ||
+      !Array.isArray(lh.scoringCardUids) ||
+      !lh.scoringCardUids.every(isCardUid) ||
+      !Array.isArray(lh.contributions) ||
+      typeof lh.rejected !== 'boolean'
+    ) {
       errors.push('上一手记录非法');
     }
   }
@@ -189,6 +202,28 @@ export function validateEnvelope(v: unknown): ValidationResult<SaveEnvelope> {
   return { ok: true, value: { schema: SAVE_SCHEMA, version: SAVE_VERSION, run: run.value } };
 }
 
+export type AcceptResult = { ok: true; envelope: SaveEnvelope; migrated: boolean } | { ok: false; reason: string };
+
+/**
+ * 读取任一代信封：v2 直接校验；v1 先按 v1 格式校验并迁移为 v2，再校验一次。
+ * 返回的 envelope 恒为 version 2；migrated 表示来源是 v1 旧档。
+ */
+export function acceptEnvelope(v: unknown): AcceptResult {
+  if (!isObj(v)) return { ok: false, reason: '存档不是对象' };
+  if (v.schema !== SAVE_SCHEMA) return { ok: false, reason: '存档 schema 不匹配' };
+  if (v.version === SAVE_V1_VERSION) {
+    const old = validateRunV1(v.run);
+    if (!old.ok) return { ok: false, reason: `对局数据非法：${old.reason}` };
+    const run = validateRun(migrateRunV1(old.value));
+    if (!run.ok) return { ok: false, reason: `旧存档迁移失败：${run.reason}` };
+    return { ok: true, envelope: { schema: SAVE_SCHEMA, version: SAVE_VERSION, run: run.value }, migrated: true };
+  }
+  if (v.version !== SAVE_VERSION) return { ok: false, reason: '存档版本不支持' };
+  const run = validateRun(v.run);
+  if (!run.ok) return { ok: false, reason: `对局数据非法：${run.reason}` };
+  return { ok: true, envelope: { schema: SAVE_SCHEMA, version: SAVE_VERSION, run: run.value }, migrated: false };
+}
+
 export function serializeSave(run: RunState): string {
   return JSON.stringify(toEnvelope(run));
 }
@@ -202,4 +237,15 @@ export function parseSave(text: string): ValidationResult<SaveEnvelope> {
     return { ok: false, reason: '存档无法解析' };
   }
   return validateEnvelope(parsed);
+}
+
+/** 解析本地旧键（v1 主档/备份）里的文本；v1 信封会被迁移为 v2 */
+export function readLegacySave(text: string): AcceptResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    return { ok: false, reason: '存档无法解析' };
+  }
+  return acceptEnvelope(parsed);
 }

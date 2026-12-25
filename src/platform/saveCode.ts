@@ -1,6 +1,6 @@
 // 存档码：STARPACT1: + Base64(UTF-8(信封 JSON))。纯函数，无 DOM 依赖。
 import type { SaveEnvelope } from '../engine/types';
-import { validateEnvelope } from '../engine/save';
+import { acceptEnvelope } from '../engine/save';
 
 export const SAVE_CODE_PREFIX = 'STARPACT1:';
 
@@ -56,9 +56,9 @@ export function encodeSaveCode(envelope: SaveEnvelope): string {
   return SAVE_CODE_PREFIX + bytesToBase64(utf8Encode(json));
 }
 
-export type DecodeResult = { ok: true; envelope: SaveEnvelope } | { ok: false; reason: string };
+export type DecodeResult = { ok: true; envelope: SaveEnvelope; migrated: boolean } | { ok: false; reason: string };
 
-/** 去首尾空白后校验前缀、Base64、UTF-8、JSON 与结构 */
+/** 去首尾空白后校验前缀、Base64、UTF-8、JSON 与结构；version 1 的旧码会先迁移为 version 2 */
 export function decodeSaveCode(text: string): DecodeResult {
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, reason: '存档码为空' };
@@ -74,6 +74,6 @@ export function decodeSaveCode(text: string): DecodeResult {
   } catch {
     return { ok: false, reason: '存档码内容不是合法 JSON' };
   }
-  const result = validateEnvelope(parsed);
-  return result.ok ? { ok: true, envelope: result.value } : { ok: false, reason: result.reason };
+  const result = acceptEnvelope(parsed);
+  return result.ok ? { ok: true, envelope: result.envelope, migrated: result.migrated } : { ok: false, reason: result.reason };
 }

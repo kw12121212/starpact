@@ -87,8 +87,8 @@ export async function openWithSave(page: Page, run: RunState, url = '/'): Promis
   await page.addInitScript(({ t, token }) => {
     if (sessionStorage.getItem('sp-save-injected') === token) return;
     sessionStorage.setItem('sp-save-injected', token);
-    localStorage.setItem('starpact:save:v1', t as string);
-    localStorage.removeItem('starpact:save:v1:backup');
+    localStorage.setItem('starpact:save:v2', t as string);
+    localStorage.removeItem('starpact:save:v2:backup');
   }, { t: text, token });
   await page.goto(url);
 }
