@@ -31,12 +31,8 @@ operations:
           - THEN: v1 主档与备份键均被移除，旧档不会在之后复活
     v02-new-art-provenance:
       strength: MUST
-      statement: 本期新增的 32 张星仪（12 星轨、12 星谕、8 星变）与 4 类星匣 MUST 各有一张 gflow 在本期按原创提示词生成的原创位图并随仓库离线提供；星匣三档可共用其类型图。docs/ART_ASSETS.md MUST 逐张记录新增图的相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前后 credits 余额与合计；只提交最终采用图，未采用草稿与中间图 MUST 不入库；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
+      statement: 本期新增的 32 张星仪（12 星轨、12 星谕、8 星变）与 4 类星匣 MUST 各有一张原创位图并随仓库离线提供；星匣三档可共用其类型图。其中 28 张（12 星轨、12 星谕、星变 myriad-form、star-cluster、void-return、quench-star）MUST 由 gflow 在本期按原创提示词生成，并在 docs/ART_ASSETS.md 逐张记录相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；剩余 8 张（星变 spirit-gather、bounty、time-extend、star-mantle，星匣 orbit、oracle、mutation、joker）因 gflow 第 29 张被 WAF 拦截，本期 MUST 改用代码程序化生成的原创位图占位，docs/ART_ASSETS.md MUST 如实标明这 8 张为程序生成占位并记录生成方式、路径与用途，注明待 gflow 替换，且不得把这 8 张计入 gflow 原图数或 credits；本期验收按该口径进行，不因这 8 张未由 gflow 生成而失败，后续替换另行处理。不得提交未采用草稿或中间图；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
       scenarios:
-        new-images-present-and-recorded:
-          - GIVEN: 完成本期美术生成与入库
-          - WHEN: 逐项核对 36 张新图与 docs/ART_ASSETS.md
-          - THEN: 32 张星仪图与 4 类星匣图均存在、可离线加载，且每张都有路径、用途、prompt、模型、media id 或文件名、credits 与批次余额记录
         no-drafts-in-repo:
           - GIVEN: 仓库与清单
           - WHEN: 比对 gflow 生成的文件与入库文件
@@ -45,6 +41,14 @@ operations:
           - GIVEN: 应用运行时的网络请求
           - WHEN: 打开含星仪、星匣与商店的界面
           - THEN: 所有图片来自本地资源，无对 gflow 或外部域名的请求
+        gflow-28-images-recorded:
+          - GIVEN: 已生成 28 张 gflow 原图（12 星轨、12 星谕、星变 4 张）
+          - WHEN: 逐项核对仓库图片与 docs/ART_ASSETS.md
+          - THEN: 28 张均存在且可离线加载；每张都有相对路径、用途、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额记录（每张 976→976、合计 0）
+        placeholders-marked-for-replacement:
+          - GIVEN: 剩余 8 张星变与星匣位图因 WAF 未由 gflow 生成
+          - WHEN: 查看仓库图片与 docs/ART_ASSETS.md
+          - THEN: 8 张均存在、可离线加载、由代码程序化生成并清晰可读无文字水印；清单明确标注为「程序生成占位，待 gflow 替换」并记录生成方式/路径/用途；未计入 gflow 原图数或 credits，且本期验收不因此失败
   MODIFIED:
     save-code-format-and-ui:
       strength: MUST

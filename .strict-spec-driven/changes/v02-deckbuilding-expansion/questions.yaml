@@ -61,3 +61,10 @@ resolved:
     status: resolved
     kind: technical
     answered_by: human
+  - id: art-waf-placeholder
+    question: 任务 8 剩余 8 张图在 gflow 被 WAF 拦截后怎么继续？
+    context: 任务 8 生图在第 29 张 spirit-gather 被 gflow WAF 拦截（HTTP 403，PUBLIC_ERROR_UNUSUAL_ACTIVITY，未扣费），按 gflow 规矩停手未重试；需要老板决定后续美术来源与验收口径。
+    answer: 老板 2026-12-25 拍板：今天被 WAF 拦过后不再调用 gflow；剩余 8 张（星变 spirit-gather/bounty/time-extend/star-mantle，星匣 orbit/oracle/mutation/joker）先用代码程序化生成原创占位图顶上，让 v0.2 继续推进、完成提交与验收；docs/ART_ASSETS.md 如实标明这 8 张为程序生成占位、待替换；验收按程序生成图核，不卡 gflow；明天再用 gflow 生成同批图替换。
+    status: resolved
+    kind: technical
+    answered_by: human
