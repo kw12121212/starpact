@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Electron 冒烟：构建解包应用 → 启动 → 标题可见 → 开新局 → 选盲 → 出牌 → 退出 → 重启 → 「继续」恢复同一存档。
+// Electron 冒烟：构建解包应用 → 启动 → 标题可见 → 开新局 → 选盲 → 出牌 → 切静音 → 退出 → 重启 → 「继续」恢复同一存档且静音设置保留。
 // Linux 无 DISPLAY 时自动用 xvfb-run 承载；任一步失败输出原因并以非零退出码结束。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -63,6 +63,13 @@ try {
   };
   console.log(`[electron-smoke] 出牌后：分数 ${before.score}，出牌 ${before.hands}，${before.seed}`);
   if (external.length > 0) fail(`出现非本地请求：${external.join(', ')}`);
+  // v0.2：主存档为 v2；静音设置独立持久化
+  const saved = await page.evaluate(() => localStorage.getItem('starpact:save:v2'));
+  if (!saved || JSON.parse(saved).version !== 2) fail('主存档不是 version 2');
+  await page.getByTestId('mute-toggle').click();
+  if ((await page.getByTestId('mute-toggle').getAttribute('aria-pressed')) !== 'true') fail('静音开关点击后未变为静音');
+  if ((await page.evaluate(() => localStorage.getItem('starpact:save:v2'))) !== saved) fail('切换静音改动了存档');
+  console.log('[electron-smoke] 已切换静音，存档为 version 2');
   await app.close();
 
   // 第二次启动：同一 userData，「继续」恢复同一存档
@@ -81,7 +88,8 @@ try {
     fail(`重启前后状态不一致：${JSON.stringify({ before, after })}`);
   }
   if (external.length > 0) fail(`重启后出现非本地请求：${external.join(', ')}`);
-  console.log(`[electron-smoke] 重启后继续：分数 ${after.score}，出牌 ${after.hands}，手牌 ${after.hand.length} 张，与退出前一致`);
+  if ((await page.getByTestId('mute-toggle').getAttribute('aria-pressed')) !== 'true') fail('重启后静音设置未保留');
+  console.log(`[electron-smoke] 重启后继续：分数 ${after.score}，出牌 ${after.hands}，手牌 ${after.hand.length} 张，与退出前一致；静音设置已保留`);
   await app.close();
   fs.rmSync(userDataDir, { recursive: true, force: true });
   console.log('[electron-smoke] PASS');
