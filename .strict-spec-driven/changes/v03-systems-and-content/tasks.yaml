@@ -44,7 +44,7 @@ sections:
       text: |
         实现 4 个新常规星蚀（总 20 个=15 常规+5 终局）：暗灯（所有 J/Q/K 禁用；底注 2 起）、漏星（每次出牌结算后若星币>0 立即 -$1，包括击破盲注的那手；击破盲注那一手在进入结算前扣款；利息与星利按扣款后的进入结算时持币计算；底注 2 起）、封仪（仅在对局阶段不能使用星仪，选盲阶段仍可使用，出售仍可；底注 3 起）、绝响（本轮弃牌次数固定 0，回旋券不生效；底注 3 起）。被禁用牌仍参与牌型判定但不计分/不触发牌面契符；更新内容表、bossCandidates 的 minAnte 池（底注 2 起含暗灯/漏星，底注 3 起含封仪/绝响）、出场次数最少的选取逻辑（含新 id）、效果处理与说明文本；与星券（续战券/回旋券）的优先级按规格。补单测：各新星蚀效果与边界（含漏星击破盲注手扣款后利息与星利、封仪选盲阶段可用/对局阶段禁用）、minAnte 候选、15 个常规中出场最少的选取仍确定、同种子可复现，并更新既有 Boss 测试与计数。
         基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/bosses.test.ts tests/unit/content.test.ts tests/unit/run.test.ts` 退出码 0，3 个文件 43 个用例全过。
-      status: pending
+      status: complete
       command: |
         npm run typecheck && npx vitest run tests/unit/bosses.test.ts tests/unit/content.test.ts tests/unit/run.test.ts
     v03-art-placeholders:
