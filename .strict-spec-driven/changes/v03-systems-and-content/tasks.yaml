@@ -6,72 +6,145 @@ change: v03-systems-and-content
 sections:
   Implementation:
     v03-state-and-save-v3:
-      text: 建立 v0.3 状态与存档 v3：在类型中新增星券列表与待售星券、星签（当前底注小/大盲注各一）与独立星签 RNG 状态、星仪槽上限（基础 2、星仪券可到 3；契符槽上限仍为 jokerLimit 基础 5、广契券可到 6）、牌面匣/牌面选项类型；SaveEnvelope 升到 version 3。本地键改 starpact:save:v3 与 starpact:save:v3:backup；读取顺序 v3 主→v3 备→v2 主→v2 备→v1 主→v1 备，采用备份时提示，全部无效保持损坏保护；有效 v2 存档迁移 v3（保留 v2 状态，星券为空/无待售，星签 RNG 由种子派生并生成当前底注两签，当前商店不补发星券；用独立冻结的 v2 校验器校验）；v1 先经 v2 再到 v3；迁移成功写 v3 主备并移除 v1/v2 键；任何 v3 写入、v3 导入成功、清空活动存档也移除旧键。存档码前缀仍 STARPACT1:，导出 version 3，导入接受 version 1/2/3 并迁移；校验新字段、星券/星签/牌面选项与 uid 唯一性等；非法导入不改当前存档。补单测：v3 往返、v2→v3、v1→v2→v3、备份回退、清空/写入删旧键、开匣含牌面选项恢复、存档码兼容。基线（dev 9b8bec6）：npm ci && npm run verify 退出码 0（19 文件 286 用例、行覆盖 94.38%、E2E 77 passed + 1 skip、Electron PASS）。
+      text: |
+        建立 v0.3 状态与存档 v3：在类型中新增星券列表与待售星券、星签（当前底注小/大盲注各一，状态为待领取/已领取/已失效）与独立星签 RNG 状态、星仪槽上限（基础 2、星仪券可到 3；契符槽上限仍为 jokerLimit 基础 5、广契券可到 6）、牌面匣/牌面选项类型；SaveEnvelope 升到 version 3。本地键改 starpact:save:v3 与 starpact:save:v3:backup；读取顺序 v3 主→v3 备→v2 主→v2 备→v1 主→v1 备，采用备份时提示，全部无效保持损坏保护（提示损坏、不加载、不清空）。有效 v2 存档迁移 v3：保留 v2 状态，星券为空/无待售（当前商店不补发星券，下次进店起提供），星签 RNG 由种子派生并生成当前底注两签；迁移生成的星签按迁移时 phase 与当前 blindIndex 标记：早于当前 blindIndex 的星签已失效；phase 不是 blind-select 时当前 blindIndex 的星签也失效；其余待领取。v1 先经 v2 再到 v3；v1→v2 中间态 MUST 使用冻结的 v2 四类星匣权重与冻结 v2 校验，不得产出牌面匣（否则 v2 校验失败），通过后再进 v2→v3。迁移成功写 v3 主备并移除 v1/v2 键；任何 v3 写入、v3 导入成功、清空活动存档也移除旧键。存档码前缀仍 STARPACT1:，导出 version 3，导入接受 version 1/2/3 并迁移；校验新字段、星券/星签/牌面选项与 uid 唯一性、牌面选项点数花色与附魔/星印合法性；非法导入不改当前存档。补单测：v3 往返、v2→v3（含各阶段星签失效状态）、v1→v2→v3 冻结 v2 星匣、备份回退、清空/写入删旧键、开匣含牌面选项恢复、存档码兼容。
+        基线命令实跑（2026-12-25，dev 9b8bec6）：`npm run typecheck && npx vitest run tests/unit/save.test.ts tests/unit/saveMigration.test.ts tests/unit/state.test.ts` 退出码 0，3 个文件 43 个用例全过。
       status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/save.test.ts tests/unit/saveMigration.test.ts tests/unit/state.test.ts
     v03-vouchers-engine:
-      text: 实现 8 张星券的引擎：余息券（利息上限 $7）、轻摇券（重摇基础价 $3）、商约券（商店商品位与星匣各 -$1 最低 $1；星券本身 $10 不打折）、广契券（jokerLimit 6）、星仪券（星仪槽上限 3）、盈手券（手牌上限 +1）、回旋券（每轮弃牌 +1）、续战券（每轮出牌 +1）；购价 $10、只能商店购买、永久生效不可出售、全局限一次。每店待售一张星券：无待售时从未拥有的星券中用对局种子 PRNG 随机一张；未买延续到下一店；买后本店不再出售、下店抽下一张；全部拥有后不再出现；星币不足拒绝且不扣款。银针下出牌次数固定 1（续战券不生效）；绝响下本轮弃牌固定 0（回旋券不生效）。把星券修正接入利息、重摇价、商店/星匣价格、契符/星仪槽上限、手牌上限、弃牌/出牌次数及 UI 显示所需 helper；实现购买动作与校验。补内容/购买/持久化/各效果/优先级的确定性单测；适配既有测试。基线（dev 9b8bec6）：npm ci && npm run verify 退出码 0（286 用例/94.38%/77+1/Electron PASS）。
+      text: |
+        实现 8 张星券引擎：余息券（利息上限 $7）、轻摇券（商店重摇基础价 $3；同店每次付费重摇 +$1；混沌首摇免费且不计涨价）、商约券（商店商品位与星匣标价各 -$1，最低 $1；星券本身 $10 不打折）、广契券（jokerLimit 6）、星仪券（星仪槽上限 3）、盈手券（手牌上限 +1）、回旋券（每轮弃牌 +1）、续战券（每轮出牌 +1）；购价 $10、只能商店购买、永久生效不可出售、全局限一次。购买商约券后本店未售商品位/星匣位标价立即各 -$1（最低 $1，已售位不变）；购买轻摇券后本店下次重摇价立即按 $3+本店已付费重摇次数计算（混沌首摇免费且不计入涨价）。每店待售一张星券：无待售时从未拥有星券中用对局种子 PRNG 随机 1 张；未买延续；买后本店不再售、下店抽下一张；全部拥有后不再出现；星币不足拒绝且不扣款。银针下出牌次数固定 1（续战券不生效）；绝响下弃牌固定 0（回旋券不生效）。契符、星仪、星变出售价统一按内容表基础价格 max(1,floor(基础价/2))，不按折后实付价。把星券修正接入利息、重摇价、商店/星匣价、槽位/手牌上限、弃牌/出牌次数与 UI helper；实现购买动作与校验。补单测：购买/持久化/延续/全部拥有/星币不足；当店即时改价；轻摇+混沌；出售价按内容表；银针/绝响优先级。
+        基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/economy.test.ts tests/unit/run.test.ts` 退出码 0，3 个文件 32 个用例全过。
       status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/economy.test.ts tests/unit/run.test.ts
     v03-skip-tags-engine:
-      text: 实现盲注跳过与 6 张星签引擎：星签池为拾遗签（+$4）、启明签（随机 1 个牌型 +1 级）、循轨签/聆谕签/异变签（随机获得对应星轨/星谕/星变，槽满分别改为 $3/$3/$4）、砺牌签（随机取 1 张无附魔牌赋予 6 种随机附魔之一，无可选则 +$3）。每底注开始用独立随档保存的星签 RNG 为小/大盲注生成两张不同星签并保存；选盲时仅小/大盲注可跳过，Boss 不可跳过；跳过立即结算星签并直接进入同底注下一盲注，不给奖励、不进结算/商店、不计入已击败盲注、不改变出牌/弃牌次数；选开始盲注则该星签作废；星签及效果随机只用星签 RNG，不消耗主 RNG；v2 迁移生成当前底注星签由存档迁移任务协同；实现跳过动作与状态推进。补单测：跳过小→大、跳过大→Boss、Boss 拒绝、星签互异与同种子一致、开始盲注作废星签、6 种星签效果及槽满/无可强化回退、存档恢复。
+      text: |
+        实现盲注跳过与 6 张星签引擎：拾遗签 +$4；启明签从全部 12 个牌型中等概率随机 1 个并 +1 级；循轨签/聆谕签/异变签（随机获得对应星轨/星谕/星变，星仪槽满分别改为 $3/$3/$4）；砺牌签（随机取 1 张无附魔牌赋予 6 种随机附魔之一，无可选则 +$3）。每底注开始用独立随档的星签 RNG 为小/大盲注生成两张不同星签并保存，每个星签记录待领取/已领取/已失效状态；选盲时仅小/大盲注可跳过，Boss 不可跳过；跳过立即结算星签并直接进入同底注下一盲注，不给奖励、不进结算/商店、不计入已击败盲注、不改变出牌/弃牌次数；选开始盲注则该星签作废；星签及效果随机只用星签 RNG，不消耗主 RNG；v2 迁移生成的当前底注星签状态由存档任务协同。实现跳过动作与状态推进。补单测：跳过小→大、跳过大→Boss、Boss 拒绝、星签互异与同种子一致、开始盲注作废星签、6 种星签效果及槽满/无可强化回退、存档恢复。
+        基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/run.test.ts tests/unit/state.test.ts tests/unit/save.test.ts` 退出码 0，3 个文件 45 个用例全过。
       status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/run.test.ts tests/unit/state.test.ts tests/unit/save.test.ts
     v03-standard-casket-engine:
-      text: 实现第 5 类星匣「牌面匣」引擎：类型权重改为星轨 20%/星谕 20%/星变 15%/契符 25%/牌面 20%（首店第 1 个星匣位仍固定契符匣）；牌面匣不要求空槽、按尺寸生成 3/4/5 个互不重复的牌面选项（52 点数/花色池无放回），每项独立 40% 获得 6 种随机附魔之一、15% 获得 3 种随机星印之一（附魔/星印可并存、互不影响）；选牌面选项时以新 uid 把该点数/花色/附魔/星印的新牌加入牌组末尾（不进手牌/抽牌堆/弃牌堆），跳过无所得；开匣阶段禁止商店其他操作；随存档保存选项并在刷新后恢复；所有随机走对局种子 PRNG。更新购买/开匣/选取动作、选项校验、卡池与价格 helper；补单测覆盖 5 类权重、牌面选项数量/不重复/概率统计（偏差 ≤3pp）、满槽仍可购买、选牌入牌组新 uid、跳过不改牌组、开匣保存恢复、随机可复现。
+      text: |
+        实现第 5 类星匣「牌面匣」引擎：类型权重改为星轨 20%/星谕 20%/星变 15%/契符 25%/牌面 20%（首店第 1 个星匣位仍固定契符匣）；牌面匣不要求空槽、按尺寸生成 3/4/5 个互不重复的牌面选项（52 点数/花色池无放回），每项独立 40% 获得 6 种随机附魔之一、15% 获得 3 种随机星印之一（附魔/星印可并存、互不影响）；选牌面选项时以新 uid 把该点数/花色/附魔/星印的新牌加入牌组末尾（不进手牌/抽牌堆/弃牌堆），跳过无所得；购买牌面匣不要求空槽，价格遵循星匣标价（商约券时小/大/巨为 $3/$5/$7）；开匣阶段禁止商店其他操作；随存档保存选项并在刷新后恢复；所有随机走对局种子 PRNG。更新购买/开匣/选取动作、选项校验、卡池与价格 helper；补单测覆盖 5 类权重、牌面选项数量/不重复/概率统计（偏差 ≤3pp）、满槽仍可购买、选牌入牌组新 uid、跳过不改牌组、开匣保存恢复、随机可复现。
+        基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/run.test.ts tests/unit/content.test.ts` 退出码 0，3 个文件 35 个用例全过。
       status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/shop.test.ts tests/unit/run.test.ts tests/unit/content.test.ts
     v03-new-jokers-engine:
-      text: 实现 8 张新契符（总 38 张，普通 21/少见 12/稀有 5）并接入计分/经济：润色（每张带附魔的计分牌 +20 筹码）、铭印（每张带星印的计分牌 +4 倍率）、短章（打出的牌不超过 2 张时 +60 筹码）、朝露（本回合首次出牌时 +10 倍率）、织星（本回合此前已打出至少 2 种不同牌型时 ×2 倍率）、孤注（打出的牌恰好 1 张时 ×4 倍率）、星利（结算时击破盲注前持币 ≥$10 额外 +$2）、共鸣（本次牌型当前等级 ≥3 时 ×3 倍率）。新增所需钩子/上下文字段（如当前牌型等级、首次出牌、不同牌型数、星利所需持币）但保持既有 30 张契符行为与顺序规则；更新内容表、权重与展示文案。补单测逐一验证效果/触发条件/边界（等级 2 不触发共鸣、钱不足 $10 不触发星利、跨回合/回合内计数等）及既有契符测试。
+      text: |
+        实现 8 张新契符（总 38 张，普通 21/少见 12/稀有 5）并接入计分/经济：润色（每张带附魔的计分牌 +20 筹码）、铭印（每张带星印的计分牌 +4 倍率）、短章（打出的牌不超过 2 张时 +60 筹码）、朝露（本回合首次有效计分出牌时 +10 倍率；被读心拒绝的出牌不计入本回合牌型记录，也不消耗该首次机会）、织星（本回合此前已打出至少 2 种不同牌型时 ×2 倍率）、孤注（打出的牌恰好 1 张时 ×4 倍率）、星利（进入结算时持币 ≥$10 额外 +$2）、共鸣（本次牌型当前等级 ≥3 时 ×3 倍率）。新增所需钩子/上下文字段（当前牌型等级、有效计分首次出牌、不同牌型数、星利所需进入结算时持币）但保持既有 30 张契符行为与顺序规则；更新内容表、权重与展示文案。补单测逐一验证效果/触发条件/边界（等级 2 不触发共鸣、钱不足 $10 不触发星利、读心拒绝后朝露仍首次有效计分、跨回合/回合内计数等）及既有契符测试。
+        基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/jokers.test.ts tests/unit/scoring.test.ts tests/unit/economy.test.ts tests/unit/content.test.ts` 退出码 0，4 个文件 85 个用例全过。
       status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/jokers.test.ts tests/unit/scoring.test.ts tests/unit/economy.test.ts tests/unit/content.test.ts
     v03-new-bosses-engine:
-      text: 实现 4 个新常规星蚀（总 20 个=15 常规+5 终局）：暗灯（所有 J/Q/K 禁用；底注 2 起）、漏星（每次出牌后若星币>0 立即 -$1，包括击破盲注的那手；底注 2 起）、封仪（本轮不能使用星仪，出售仍可；底注 3 起）、绝响（本轮弃牌次数固定 0；底注 3 起）。被禁用牌仍参与牌型判定但不计分/不触发牌面契符；更新内容表、bossCandidates 的 minAnte 池、出场次数最少的选取逻辑（含新 id）、效果处理与说明文本；处理与星券（续战券/回旋券）的优先级。补单测：各新星蚀效果与边界、minAnte 候选、出场最少的选取在 15 个常规中仍确定、同种子可复现，并更新既有 Boss 测试与计数。
+      text: |
+        实现 4 个新常规星蚀（总 20 个=15 常规+5 终局）：暗灯（所有 J/Q/K 禁用；底注 2 起）、漏星（每次出牌结算后若星币>0 立即 -$1，包括击破盲注的那手；击破盲注那一手在进入结算前扣款；利息与星利按扣款后的进入结算时持币计算；底注 2 起）、封仪（仅在对局阶段不能使用星仪，选盲阶段仍可使用，出售仍可；底注 3 起）、绝响（本轮弃牌次数固定 0，回旋券不生效；底注 3 起）。被禁用牌仍参与牌型判定但不计分/不触发牌面契符；更新内容表、bossCandidates 的 minAnte 池（底注 2 起含暗灯/漏星，底注 3 起含封仪/绝响）、出场次数最少的选取逻辑（含新 id）、效果处理与说明文本；与星券（续战券/回旋券）的优先级按规格。补单测：各新星蚀效果与边界（含漏星击破盲注手扣款后利息与星利、封仪选盲阶段可用/对局阶段禁用）、minAnte 候选、15 个常规中出场最少的选取仍确定、同种子可复现，并更新既有 Boss 测试与计数。
+        基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/bosses.test.ts tests/unit/content.test.ts tests/unit/run.test.ts` 退出码 0，3 个文件 43 个用例全过。
       status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/bosses.test.ts tests/unit/content.test.ts tests/unit/run.test.ts
     v03-art-placeholders:
-      text: 创建 v0.3 的 27 张程序化占位位图（8 契符、4 星蚀、8 星券、6 星签、1 牌面匣）：写一个确定性 Canvas/Playwright 生成的独立脚本（不调用 gflow、不引外部素材/模型；不修改 v0.2 的 8 张占位文件）；产物存到对应的 public/assets/gen 子目录（星券/星签为新目录）；每张 256×256、清晰、无文字水印、风格与既有深靛+黄铜+米白一致；逐张读图确认。更新 docs/ART_ASSETS.md：新增 v0.3 批次/逐张占位记录（路径、用途、生成方式、credits 0、待 gflow 替换），口径为程序生成占位不计入 gflow 原图数与 credits；不改动 v0.2 的 8 张占位记录与文件；总数按实际新增核算（合并 v0.2 替换后重算）。回报图片清单、路径、读图结论。
+      text: |
+        创建 v0.3 的 27 张程序化占位位图（8 契符、4 星蚀、8 星券、6 星签、1 牌面匣）：写一个确定性 Canvas/Playwright 生成的独立脚本（不调用 gflow、不引外部素材/模型；不修改 v0.2 的 8 个占位文件）；产物存到对应的 public/assets/gen 子目录（星券/星签为新目录）；每张 256×256、清晰、无文字水印、风格与既有深靛+黄铜+米白一致；逐张读图确认。更新 docs/ART_ASSETS.md：新增 v0.3 批次/逐张占位记录（路径、用途、生成方式、credits 0、待 gflow 替换），口径为程序生成占位不计入 gflow 原图数与 credits；不改动 v0.2 的 8 张占位记录与文件。过渡期总数（本任务完成时 v0.2 替换尚未合入）：gflow 原图 80 + v0.2 占位 8 + v0.3 占位 27 = 关键位图 115，其中 35 张占位均待 gflow 替换；v03-integrate-v02-art 合入替换后再更新为 gflow 88 + v0.3 占位 27 = 115。扩展 tests/unit/artManifest.test.ts，检查 27 张新文件存在、被引用且清单条目与总数如实标注。回报图片清单、路径、读图结论。
+        基线命令实跑（2026-12-25）：`npx vitest run tests/unit/artManifest.test.ts` 退出码 0，1 个文件 4 个用例全过（新增 27 张检查在实现中扩展）。
       status: pending
+      command: |
+        npx vitest run tests/unit/artManifest.test.ts
     v03-ui-blind-tags:
-      text: 实现选盲界面与星签 UI：小盲注/大盲注显示对应星签图像、名称、效果说明与跳过按钮，Boss 不显示跳过；点击跳过后调用引擎并显示已获得星签及效果结果提示；跳过按钮/星签触及区至少 44×44，在 1280×800 与 390×844 可读可用、无横向滚动；显示当前出牌/弃牌次数时纳入星券修正；处理跳过造成的手牌/牌堆与阶段 UI 切换（跳过后直接进入下一盲注选盲）。更新 strings、样式与 E2E（跳过小→大、跳过大→Boss、Boss 无跳过、手机/桌面、刷新恢复星签状态）。
+      text: |
+        实现选盲界面与星签 UI：小盲注/大盲注显示对应星签图像、名称、效果说明与跳过按钮，Boss 不显示跳过；点击跳过后调用引擎并显示已获得星签及效果结果提示；跳过按钮/星签触及区至少 44×44，在 1280×800 与 390×844 可读可用、无横向滚动；显示当前出牌/弃牌次数时纳入星券修正（含银针/绝响优先级）；处理跳过造成的手牌/牌堆与阶段 UI 切换（跳过后直接进入下一盲注选盲）；刷新后恢复星签待领取/已领取/已失效状态。更新 strings、样式与 E2E（跳过小→大、跳过大→Boss、Boss 无跳过、手机/桌面、刷新恢复星签状态）。
+        基线命令实跑（2026-12-25）：`npm run build && npx playwright test tests/e2e/core-loop.spec.ts tests/e2e/save.spec.ts` 退出码 0，20 个用例通过（13.2s，构建通过）。
       status: pending
+      command: |
+        npm run build && npx playwright test tests/e2e/core-loop.spec.ts tests/e2e/save.spec.ts
     v03-ui-shop-vouchers-standard:
-      text: 实现商店星券与牌面匣 UI：商店显示待售星券（图像、名称、效果、$10、购买按钮）、已拥有星券、星币不足提示；未买星券跨店显示、买后本店隐藏并刷新已拥有列表；按当前上限显示契符槽与星仪槽（广契券 6、星仪券 3），购买星券后即时更新；重摇/商品/星匣价格按轻摇券/商约券显示并结算；牌面匣在商店与开匣阶段使用正确图像与名称、显示 3/4/5 个牌面选项（点数/花色、附魔/星印、图像），选择加入牌组并返回商店、跳过返回；开匣阻断与刷新恢复；适配 1280×800/390×844，触控控件 ≥44×44、无横向滚动。补/更新 E2E：买星券后槽位/价格即时变化、星币不足、待售跨店、牌面匣开匣/选牌/跳过/刷新恢复、动态 6/3 槽显示、手机桌面。
+      text: |
+        实现商店星券与牌面匣 UI：商店显示待售星券（图像、名称、效果、$10、购买按钮）、已拥有星券、星币不足提示；未买星券跨店显示、买后本店隐藏并刷新已拥有列表；按当前上限显示契符槽与星仪槽（广契券 6、星仪券 3），购买星券后即时更新；重摇/商品/星匣价格按轻摇券/商约券立即生效并显示（含购买当店未售位即时改价、轻摇券后按钮价立即变为 $3+已付费重摇次数），出售价显示按内容表基础价；牌面匣在商店与开匣阶段使用正确图像与名称、按商约券显示折后价格、显示 3/4/5 个牌面选项（点数/花色、附魔/星印、图像），选择加入牌组并返回商店、跳过返回；开匣阻断与刷新恢复；适配 1280×800/390×844，触控控件 ≥44×44、无横向滚动。补/更新 E2E：买星券后槽位/价格即时变化、星币不足、待售跨店、牌面匣开匣/选牌/跳过/刷新恢复、动态 6/3 槽显示、手机桌面。
+        基线命令实跑（2026-12-25）：`npm run build && npx playwright test tests/e2e/shop.spec.ts tests/e2e/pack.spec.ts` 退出码 0，18 个用例通过（9.2s，构建通过）。
       status: pending
+      command: |
+        npm run build && npx playwright test tests/e2e/shop.spec.ts tests/e2e/pack.spec.ts
     v03-docs:
-      text: 更新 README、docs/MECHANICS.md 与 AGENTS.md：写入 v0.3 星券（8 张及效果/价格/持久化）、跳过盲注与星签（6 张、Boss 不可跳、星签 RNG）、牌面匣（第 5 类、权重、40%/15% 概率、加牌组不占槽）、新增 8 契符/4 星蚀、动态槽位、存档 v3 键/读取顺序/迁移与 v1/v2 兼容、v0.3 27 张程序占位待替换；更新总内容计数（38 契符、15 常规+5 终局=20 星蚀、8 星券、6 星签、5 类星匣），把本期未做 P1 项列清且不把未实现写成已实现；README 保留扫描关键词且美术来源如实写 gflow 80 + v0.3 占位 27（合并 v0.2 替换后总数按实际核对）；AGENTS 美术规则加 v0.3 占位例外并提示 v0.2 替换后同步。不得修改 v0.2 占位图文件；不改 v0.2 的已归档 change。
+      text: |
+        更新 README、docs/MECHANICS.md 与 AGENTS.md：写入 v0.3 星券（8 张及效果/价格/立即生效/持久化）、跳过盲注与星签（6 张、Boss 不可跳、星签状态与 RNG）、牌面匣（第 5 类、权重、40%/15% 概率、加牌组不占槽）、新增 8 契符/4 星蚀、动态槽位、存档 v3 键/读取顺序/迁移（含冻结 v2 中间态与迁移星签失效状态）与 v1/v2 兼容、v0.3 27 张程序占位待替换；更新总内容计数（38 契符、15 常规+5 终局=20 星蚀、8 星券、6 星签、5 类星匣），把本期未做 P1 项列清且不把未实现写成已实现。过渡期美术口径（v0.2 替换尚未合入）：README 与 ART_ASSETS 如实写 gflow 原图 80 + v0.2 占位 8 + v0.3 占位 27 = 关键位图 115，35 张占位均不计入 gflow 数与 credits、待 gflow 替换；README 保留扫描关键词（STARPACT1、android:build、npm run verify、gflow、credits）。AGENTS 美术规则加 v0.3 占位例外并注明 v03-integrate-v02-art 替换后更新为 gflow 88 + v0.3 占位 27 = 115。不得修改 v0.2 占位图文件；不改 v0.2 已归档 change。
+        基线命令实跑（2026-12-25，方案阶段）：以下文档校验退出码 1，输出 `README.md missing v0.3`（文档尚未写）；本任务完成后必须退出码 0 并输出 `V03_DOCS_OK`。
       status: pending
+      command: |
+        node -e "const fs=require('fs');const chk=(f,s)=>{const t=fs.readFileSync(f,'utf8');for(const x of s)if(!t.includes(x)){console.error(f+' missing '+x);process.exit(1)}};chk('README.md',['v0.3','星券','跳过盲注','牌面匣','存档 v3','gflow 80','115']);chk('docs/MECHANICS.md',['v0.3','星券','跳过盲注','牌面匣']);chk('AGENTS.md',['v0.3','程序生成占位']);console.log('V03_DOCS_OK')"
     v03-integrate-v02-art:
-      text: 协调并入 v0.2 的 8 张 gflow 替换图（外部依赖任务）：等待架构师/Chief 通知 v0.2 占位图替换 change 已合入 dev（并完成 v0.2.0 相关流程），然后把 dev 合入本分支（或 cherry-pick 该替换提交），只接收替换后的 8 张图及对应文档/规格更新；不得用 v0.3 的占位图覆盖这 8 张替换图；解决 README/AGENTS/ART_ASSETS.md 等冲突，重算 gflow 原图/程序占位/关键位图总数与批次记录；合并后重跑受影响测试并确认 v0.2 替换资产生效。若 v0.2 替换尚未合入 dev，立即停手并向架构师报告等待，不自行生成、替代或跳过此任务。完成后回报合并 commit、冲突处理、文件检查与测试。
+      text: |
+        协调并入 v0.2 的 8 张 gflow 替换图（外部依赖任务）：等待架构师/Chief 通知 v0.2 占位图替换 change 已合入 dev（v0.2.0 发布由 Chief 另行安排，不作为本任务前置），然后 fetch 并核对 dev 已含替换提交，再把 dev 合入本分支（或 cherry-pick 该替换提交），只接收替换后的 8 张图及对应文档/规格更新；不得用 v0.3 的占位图覆盖这 8 张替换图。解决 README/AGENTS/ART_ASSETS.md 等冲突，更新最终口径为 gflow 原图 88 + v0.3 占位 27 = 关键位图 115（v0.2 占位已全部替换为 gflow 原图），保留 v0.3 的 27 张程序占位记录；重跑受影响的文档/清单测试。v03-full-verify-gate 与 v03-originality-hygiene-scan MUST 在本任务完成（替换图已并入）之后执行。若 v0.2 替换尚未合入 dev，立即停手并向架构师报告等待，不自行生成、替代或跳过此任务。完成后回报合并 commit、冲突处理、8 张图与 dev 的一致性核对输出、文档计数与测试。
+        基线命令实跑（2026-12-25）：`git diff --exit-code dev --` 下面 8 个路径退出码 0、无输出（当前 v0.3 分支与 dev 基线相同，8 个 v0.2 占位文件未改动）；v0.2 替换合入后重跑必须仍退出码 0。
       status: pending
+      command: |
+        git diff --exit-code dev -- public/assets/gen/caskets/joker.webp public/assets/gen/caskets/mutation.webp public/assets/gen/caskets/oracle.webp public/assets/gen/caskets/orbit.webp public/assets/gen/consumables/bounty.webp public/assets/gen/consumables/spirit-gather.webp public/assets/gen/consumables/star-mantle.webp public/assets/gen/consumables/time-extend.webp
   Testing:
     v03-unit-suite-coverage-gate:
-      text: 补齐并实跑 v0.3 单元测试：新增星券、星签/跳过、牌面匣、8 新契符、4 新星蚀、存档 v3 及 v1/v2 迁移、动态槽位/价格/利息/出牌弃牌次数、UI helper 等测试；覆盖率门保持 line ≥80%（含 src/audio 等按配置）。命令必须退出码 0，回报文件/用例数、行覆盖与各项覆盖。基线（dev 9b8bec6）：19 文件 286 用例，行覆盖 94.38%。
+      text: |
+        补齐并实跑 v0.3 单元测试：新增星券、星签/跳过、牌面匣、8 新契符、4 新星蚀、存档 v3 及 v1/v2 迁移（含冻结 v2 星匣与迁移星签状态）、动态槽位/价格/利息/漏星结算/出牌弃牌次数、UI helper 等测试；覆盖率门保持 line ≥80%（含 src/audio 等按配置）。命令必须退出码 0，回报文件/用例数、行覆盖与各项覆盖。必须在 v03-integrate-v02-art 完成之后作为最终树门禁运行。
+        基线命令实跑（2026-12-25）：`npm run typecheck && npm run test:coverage` 退出码 0，19 个文件 286 个用例全过，行覆盖 94.38%（语句 90.79 / 分支 87.26 / 函数 93.47）。
       status: pending
-      command: npm run typecheck && npm run test:coverage
+      command: |
+        npm run typecheck && npm run test:coverage
     v03-e2e-playwright-desktop-mobile:
-      text: 新增/更新 Playwright E2E：选盲星签与跳过（小→大、大→Boss、Boss 无跳过、跳过后状态/提示）、星券待售/购买/已拥有/动态槽位与价格、牌面匣开匣/选项/选牌/跳过/刷新恢复、新契符/新星蚀关键表现、v3 存档与 v1/v2 迁移/存档码导入、手机 390×844 与桌面 1280×800 的新流程无横向滚动及控件 ≥44px；保留既有全部用例与手机专项 skip 设计。命令必须退出码 0，回报 passed/skipped。基线：77 passed + 1 skipped。
+      text: |
+        新增/更新 Playwright E2E：选盲星签与跳过（小→大、大→Boss、Boss 无跳过、跳过后状态/提示）、星券待售/购买/已拥有/动态槽位与价格（含当店立即改价）、牌面匣开匣/选项/选牌/跳过/刷新恢复、新契符/新星蚀关键表现（含漏星击破盲注手的结算顺序）、v3 存档与 v1/v2 迁移/存档码导入、手机 390×844 与桌面 1280×800 的新流程无横向滚动及控件 ≥44px；保留既有全部用例与手机专项 skip 设计。命令必须退出码 0，回报 passed/skipped。必须在 v03-integrate-v02-art 完成之后作为最终树门禁运行。
+        基线命令实跑（2026-12-25，在 npm run verify 中执行同一命令 npm run test:e2e）：退出码 0，77 passed + 1 skipped（40.2s）。
       status: pending
-      command: npm run test:e2e
+      command: |
+        npm run test:e2e
     v03-electron-smoke-and-build:
-      text: 更新并运行 Electron 冒烟与 Linux 构建：在既有冒烟基础上覆盖 v3 存档（继续/重启恢复）及本轮关键新状态（若脚本适合可含星券/星签），保持标题→新局→选盲→出牌→退出重启→继续原断言；`npm run test:electron` 与 `npm run electron:build` 均退出码 0，回报 `[electron-smoke] PASS`、AppImage 字节数/sha256 与解包目录。基线：PASS；AppImage 129,135,104 字节（sha256 588714d0…9ccd26）。
+      text: |
+        更新并运行 Electron 冒烟与 Linux 构建：在既有冒烟基础上覆盖 v3 存档（继续/重启恢复）及本轮关键新状态（若脚本适合可含星券/星签），保持标题→新局→选盲→出牌→退出重启→继续原断言；`npm run test:electron` 与 `npm run electron:build` 均退出码 0，回报 `[electron-smoke] PASS`、AppImage 字节数/sha256 与解包目录。必须在 v03-integrate-v02-art 完成之后作为最终树门禁运行。
+        基线命令实跑（2026-12-25）：`npm run test:electron && npm run electron:build` 退出码 0，`[electron-smoke] PASS`（存档 version 2，重启后分数/出牌/手牌/静音一致），生成 `release/Starpact-0.1.0.AppImage`（129,135,120 字节）。
       status: pending
-      command: npm run test:electron && npm run electron:build
+      command: |
+        npm run test:electron && npm run electron:build
     v03-android-build-verify:
-      text: 在 JDK 21 与 Android SDK 环境变量下（路径由架构师提供，不写入仓库）clean 构建并校验 Android 包；命令必须退出码 0，记录 APK 路径、字节数、sha256、aapt2 badging 的 package/application-label/minSdk/targetSdk/debuggable。基线（v0.2 最终）：APK 6,951,628 字节 sha256 29606b57…e74852，verify:android OK。
+      text: |
+        在 JDK 21 与 Android SDK 环境变量下（路径由架构师提供，不写入仓库）clean 构建并校验 Android 包；命令必须退出码 0，记录 APK 路径、字节数、sha256、aapt2 badging 的 package/application-label/minSdk/targetSdk/debuggable。必须在 v03-integrate-v02-art 完成之后、在最终源码树上重新构建验证。
+        基线命令实跑（2026-12-25）：`npm run android:build && npm run verify:android` 退出码 0，BUILD SUCCESSFUL in 38s；APK android/app/build/outputs/apk/debug/app-debug.apk 6,951,628 字节，sha256 29606b575729c7045bb0a02477cbd2542c0c66d825085b096e468b7814e74852；verify:android 输出 package=io.github.kw12121212.starpact、application-label='Starpact'、minSdkVersion 26、targetSdkVersion 37、application-debuggable、OK。
       status: pending
-      command: npm run android:build && npm run verify:android
+      command: |
+        npm run android:build && npm run verify:android
     v03-android-emulator-smoke:
-      text: 用最终 debug APK 在 Windows 侧 Android 模拟器（AVD api31 或 Medium_Phone_API_36.1；仅用 adb -e，不碰物理设备）上做一次冒烟：启动→新局或继续→在选盲跳过一个小/大盲注并取得星签→进入商店购买一张星券（确认扣款与效果/槽位更新）→打开一个牌面匣（选择或跳过）→杀进程→重开→继续→核对星币、星券/星签、槽位上限、牌组/商店或开匣状态与杀进程前一致；记录 AVD、WebView 版本、每步结果与关键输出；截图/录屏存 QA 目录不入库；超时/失败如实记录并停报，不绕过。基线：v0.2 最终 APK 在 AVD api31（Android 12/WebView 91）84/84 PASS。
+      text: |
+        用最终 debug APK 在 Windows 侧 Android 模拟器（AVD api31 或 Medium_Phone_API_36.1；仅用 adb -e，不碰物理设备）做冒烟，按以下顺序：
+        1) 新局在选盲界面跳过小盲注，确认获得星签并直接进入大盲注选盲（无对局/结算/商店、无盲注奖励）；
+        2) 打大盲注至击破并确认结算，进入商店购买一张待售星券，确认扣款与槽位/上限/价格即时更新；
+        3) 导入一条固定的合法 v3 商店存档码（由实现内测试 helper 生成，含可买的牌面匣且星币充足；仅测试用，不记录进仓库），购买牌面匣进入开匣；
+        4) 开匣界面杀进程，重开→继续，确认恢复同一开匣界面与选项；再选择 1 张或跳过，核对牌组/商店状态；
+        5) 记录实际 AVD、Android 与 WebView 版本、每步结果与关键输出；脚本打印 RESULT PASS 且退出码 0；截图/录屏存 QA 目录不入库；失败/超时如实记录并停报，不绕过。
+        前置 adb 校验命令（必须全部成功）：见 command 字段。基线实跑（2026-12-25，AVD api31 / Android 12 / WebView 91.0.4472.114，已装 v0.2 APK）：退出码 0，输出 device、12、Current WebView package (com.google.android.webview, 91.0.4472.114)、base.apk 路径与 versionName=1.0。
       status: pending
+      command: |
+        adb -e get-state && adb -e shell getprop ro.build.version.release && adb -e shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -e shell pm path io.github.kw12121212.starpact && adb -e shell dumpsys package io.github.kw12121212.starpact | grep -m1 versionName
     v03-full-verify-gate:
-      text: 在 v0.3 最终修复后于 worktree 执行 `npm ci && npm run verify`，必须退出码 0；回报 typecheck、单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 冒烟输出与退出码。基线（dev 9b8bec6）：退出码 0，19 文件 286 用例，行覆盖 94.38%，E2E 77 passed + 1 skipped，Electron PASS。
+      text: |
+        在 v0.3 最终修复后、且 v03-integrate-v02-art 完成之后，于 worktree 执行 `npm ci && npm run verify`，必须退出码 0；回报 typecheck、单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 冒烟输出与退出码。此任务排在 Implementation 与其余 Testing 之后，不得在 v0.2 替换图合入前作为最终门禁。
+        基线命令实跑（2026-12-25）：`npm ci && npm run verify` 退出码 0（npm ci added 405 packages in 4s；19 文件 286 用例全过；行覆盖 94.38%；E2E 77 passed + 1 skipped；Electron [electron-smoke] PASS；耗时 52.89s）。
       status: pending
-      command: npm ci && npm run verify
+      command: |
+        npm ci && npm run verify
   Verification:
     v03-originality-hygiene-scan:
-      text: 在最终提交前按登记命令实跑公开仓库合规/原创扫描，须输出 README_OK、BRANCH_OK、SCAN_RC=0 且退出码 0；再自查新增代码/文档/任务不含商业游戏名称、原版英文标识、本机绝对路径、密钥、构建产物或签名文件。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。基线（dev 9b8bec6）：README_OK、BRANCH_OK、SCAN_RC=0。
+      text: |
+        在最终提交前（且 v03-integrate-v02-art 完成之后）按登记命令实跑公开仓库合规/原创扫描，须输出 README_OK、BRANCH_OK、SCAN_RC=0 且退出码 0；再自查新增代码/文档/任务不含商业游戏名称、原版英文标识、本机绝对路径、密钥、构建产物或签名文件。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。
+        基线命令实跑（2026-12-25）：退出码 0，输出 README_OK、BRANCH_OK、SCAN_RC=0。
       status: pending
       command: |
         set +e; hit=0; git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }; git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }; git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }; git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }; test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }; case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v03-systems-and-content) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac; echo SCAN_RC=$hit; exit $hit
     v03-final-acceptance-evidence:
-      text: 对照 proposal 逐项核对并汇总 v0.3 最终验收证据：星券 8 张全部效果与购买/延续/限购、跳过与 6 星签、牌面匣 5 类权重与选项/概率/加牌组、8 新契符（总 38）、4 新星蚀（总 20 含 15 常规）、动态槽位/价格/利息/次数、存档 v3 与 v1/v2 迁移、27 张程序占位及 v0.2 8 张替换图合并结果、文档更新；确认没有加入范围外功能、没有商业游戏名或素材。确认副脑方案预审与实现评审均已通过（由架构师记录）。汇总 npm ci && npm run verify、Android 构建与 verify:android、模拟器冒烟、存档迁移证据、扫描输出、提交/分支/HEAD；所有命令贴退出码、计数与关键输出。证据不完整不得标完成，停报。基线（dev 9b8bec6）：npm ci && npm run verify 退出码 0。
+      text: |
+        对照 proposal 逐项核对并汇总 v0.3 最终验收证据：星券 8 张全部效果与购买/延续/限购/当店立即生效、跳过与 6 星签（含迁移状态）、牌面匣 5 类权重与选项/概率/加牌组、8 新契符（总 38）、4 新星蚀（总 20 含 15 常规，含漏星结算顺序与封仪阶段）、动态槽位/价格/利息/次数、存档 v3 与 v1/v2 迁移（含冻结 v2 星匣与迁移星签状态）、27 张程序占位及 v0.2 8 张替换图合并结果（最终口径 gflow 88 + v0.3 占位 27 = 115）、文档更新；确认没有加入范围外功能、没有商业游戏名或素材。确认副脑方案预审与实现评审均已通过（由架构师记录）。汇总 npm ci && npm run verify、Android 构建与 verify:android、模拟器冒烟、存档迁移证据、扫描输出、提交/分支/HEAD；所有命令贴退出码、计数与关键输出。证据不完整不得标完成，停报。
+        基线命令实跑（2026-12-25）：`npm ci && npm run verify` 退出码 0（19 文件 286 用例、行覆盖 94.38%、E2E 77 passed + 1 skipped、Electron PASS）。
       status: pending
-      command: npm ci && npm run verify
+      command: |
+        npm ci && npm run verify
 testing_gates:
   validation_task: v03-full-verify-gate
   unit_test_task: v03-unit-suite-coverage-gate
