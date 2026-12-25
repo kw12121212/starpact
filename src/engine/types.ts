@@ -42,6 +42,17 @@ export type Rarity = 'common' | 'uncommon' | 'rare';
 /** 12 个牌型的当前等级（新局均为 1，星轨升级） */
 export type HandLevels = Record<HandTypeId, number>;
 
+export type ConsumableId =
+  | 'lone-star' | 'twin-birth' | 'co-shine' | 'tri-star' | 'flow-order' | 'even-glow' | 'full-hall' | 'four-signs' | 'silver-river' | 'five-lights' | 'canopy' | 'sky-vault'
+  | 'forge-star' | 'spark-flame' | 'melt-form' | 'night-watch' | 'gather-gold' | 'split-crystal' | 'frost-etch' | 'flame-etch' | 'rainbow-etch' | 'star-fall' | 'guide-star' | 'mirror-shade'
+  | 'myriad-form' | 'star-cluster' | 'void-return' | 'quench-star' | 'spirit-gather' | 'bounty' | 'time-extend' | 'star-mantle';
+
+/** 玩家持有的星仪实例（2 槽） */
+export interface OwnedConsumable {
+  uid: number;
+  id: ConsumableId;
+}
+
 export type JokerId =
   | 'stardust'
   | 'gravel'
@@ -160,6 +171,8 @@ export interface RunState {
   money: number;
   jokers: OwnedJoker[];
   jokerLimit: number;
+  /** 星仪槽（2 个） */
+  instruments: OwnedConsumable[];
   deck: Card[];
   drawPile: Card[];
   hand: Card[];
@@ -186,6 +199,8 @@ export interface RunState {
   scarletPrevUid: number | null;
   stats: RunStats;
   uidCounter: number;
+  /** 下一个可分配的星仪实例 uid */
+  instrumentCounter: number;
   /** 下一个可分配的牌实例 uid（标准牌组占 1–52） */
   cardUidCounter: number;
 }

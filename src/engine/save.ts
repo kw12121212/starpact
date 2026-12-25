@@ -4,6 +4,7 @@ import { isCardUid, isValidFace } from './cards';
 import { isEdition, isEnhancement } from './cardMods';
 import { isBossId } from '../content/bosses';
 import { isJokerId } from '../content/jokers';
+import { isConsumableId } from '../content/consumables';
 import { HANDS, HAND_TYPE_IDS } from '../content/hands';
 import { MAX_ANTE } from '../content/constants';
 
@@ -80,6 +81,20 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
     }
   }
   if (!isInt(v.jokerLimit, 1)) errors.push('契符槽数非法');
+  // 星仪：最多 2 个，uid 唯一且 ≥1，id 合法
+  if (!Array.isArray(v.instruments) || v.instruments.length > 2) {
+    errors.push('星仪槽非法');
+  } else {
+    const seen = new Set<number>();
+    for (const i of v.instruments) {
+      if (!isObj(i) || !isInt(i.uid, 1) || !isConsumableId(i.id) || seen.has(i.uid)) {
+        errors.push('星仪条目非法');
+        break;
+      }
+      seen.add(i.uid);
+    }
+  }
+  if (!isInt(v.instrumentCounter)) errors.push('星仪计数器非法');
   const deckOk = cardList(v.deck, '牌组', errors);
   const drawOk = cardList(v.drawPile, '抽牌堆', errors);
   const handOk = cardList(v.hand, '手牌', errors);

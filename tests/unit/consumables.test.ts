@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest';
 import type { HandTypeId } from '../../src/engine/types';
 import { consumableDef, consumableSellPrice, consumablesOfKind, CONSUMABLE_KIND_NAME } from '../../src/content/consumables';
 import { HAND_TYPE_IDS, handDef, initialHandLevels } from '../../src/content/hands';
-import { applyConsumableEffect, levelUpHand } from '../../src/engine/consumables';
+import { gainConsumable, levelUpHand, useConsumable } from '../../src/engine/consumables';
 import { baseValues, scoreHand } from '../../src/engine/scoring';
-import { Rng } from '../../src/engine/rng';
 import { newRun, playCards } from '../../src/engine/run';
 import { parseSave, serializeSave } from '../../src/engine/save';
 import { cards, ids } from './helpers';
 import { must, startRound, withHand } from './runHelpers';
+
 
 const ORBIT_MAP: Record<string, HandTypeId> = {
   'lone-star': 'high-card',
@@ -54,9 +54,12 @@ describe('牌型等级', () => {
   });
 
   it('双生：一对 Lv2 基础值 25×3；两对仍为 1', () => {
-    let s = startRound();
-    s = must(applyConsumableEffect(s, consumableDef('twin-birth'), [], new Rng(s.rngState)));
+    // 先获得双生再使用：一对等级 +1，两对不变，星仪被消耗
+    const gained = gainConsumable(startRound(), 'twin-birth');
+    if (!gained.ok) throw new Error(gained.reason);
+    const s = must(useConsumable(gained.state, gained.value.uid));
     expect(s.handLevels.pair).toBe(2);
+    expect(s.instruments).toHaveLength(0);
     expect(s.handLevels['two-pair']).toBe(1);
     expect(baseValues('pair', s.handLevels.pair, null)).toEqual({ chips: 25, mult: 3 });
     const r = scoreHand({

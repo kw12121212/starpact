@@ -1,4 +1,4 @@
-import type { BossId, CommandResult, JokerId, RunState } from '../../src/engine/types';
+import type { BossId, CommandResult, ConsumableId, JokerId, RunState } from '../../src/engine/types';
 import { newRun, playCards, selectBlind } from '../../src/engine/run';
 import { targetScore } from '../../src/engine/bosses';
 import { cards, ids } from './helpers';
@@ -6,6 +6,21 @@ import { cards, ids } from './helpers';
 export function must<T>(r: CommandResult<T>): RunState {
   if (!r.ok) throw new Error(`命令失败：${r.reason}`);
   return r.state;
+}
+
+/** 取命令结果的状态与返回值（失败即抛） */
+export function mustValue<T>(r: CommandResult<T>): { state: RunState; value: T } {
+  if (!r.ok) throw new Error(`命令失败：${r.reason}`);
+  return r;
+}
+
+/** 直接持有若干星仪（uid 从 1 起） */
+export function withInstruments(s: RunState, ids: readonly ConsumableId[]): RunState {
+  return {
+    ...s,
+    instruments: ids.map((id, i) => ({ uid: i + 1, id })),
+    instrumentCounter: ids.length,
+  };
 }
 
 export function startRound(seed = 'STAR42', over: Partial<RunState> = {}): RunState {

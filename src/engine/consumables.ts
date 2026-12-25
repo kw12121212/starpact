@@ -1,7 +1,14 @@
-// 星仪效果引擎（纯函数）。本文件先实现星轨的升级效果；星谕、星变在后续任务加入。
+// 星仪（消耗牌）引擎：槽位、获得、出售、使用与效果。全部纯函数；随机只走对局种子 PRNG。
+import type { Card, CommandResult, ConsumableId, Edition, Enhancement, HandTypeId, OwnedConsumable, RunState } from './types';
 import type { ConsumableDef } from '../content/consumables';
-import type { CommandResult, HandTypeId, RunState } from './types';
+import { CONSUMABLE_SLOTS, consumableDef, consumableSellPrice, consumablesOfKind } from '../content/consumables';
+import { HAND_TYPE_IDS } from '../content/hands';
+import { EDITIONS } from './cardMods';
 import { Rng } from './rng';
+import { enforceForced } from './run';
+
+/** 允许使用/出售星仪的阶段（开匣阶段在商店引擎中另行禁止） */
+export const USE_PHASES: readonly RunState['phase'][] = ['blind-select', 'shop', 'round'];
 
 function ok<T>(state: RunState, value: T): CommandResult<T> {
   return { ok: true, state, value };
@@ -16,19 +23,179 @@ export function levelUpHand(s: RunState, hand: HandTypeId): RunState {
   return { ...s, handLevels: { ...s.handLevels, [hand]: s.handLevels[hand] + 1 } };
 }
 
+/** 第一个空槽的下标；槽满返回 -1 */
+export function freeInstrumentSlot(s: RunState): number {
+  return s.instruments.length >= CONSUMABLE_SLOTS ? -1 : s.instruments.length;
+}
+
+/** 获得一张星仪：放入第一个空槽；槽满拒绝且不产生其他效果 */
+export function gainConsumable(s: RunState, id: ConsumableId): CommandResult<OwnedConsumable> {
+  if (freeInstrumentSlot(s) < 0) return fail(s, '星仪槽已满');
+  const uid = s.instrumentCounter + 1;
+  const owned: OwnedConsumable = { uid, id };
+  return ok({ ...s, instruments: [...s.instruments, owned], instrumentCounter: uid }, owned);
+}
+
+/** 出售星仪：得 max(1, floor(购买价/2))，释放槽位 */
+export function sellConsumable(state: RunState, uid: number): CommandResult {
+  if (!USE_PHASES.includes(state.phase)) return fail(state, '当前阶段不能出售星仪');
+  const owned = state.instruments.find((i) => i.uid === uid);
+  if (!owned) return fail(state, '没有这张星仪');
+  const price = consumableSellPrice(consumableDef(owned.id).cost);
+  return ok(
+    { ...state, instruments: state.instruments.filter((i) => i.uid !== uid), money: state.money + price },
+    undefined,
+  );
+}
+
+/** 星仪是否能在当前阶段使用（不含目标校验） */
+export function consumableUsableInPhase(def: ConsumableDef, phase: RunState['phase']): string | null {
+  if (!USE_PHASES.includes(phase)) return '当前阶段不能使用星仪';
+  if (def.roundOnly && phase !== 'round') return '这张星仪只能在对局中使用';
+  return null;
+}
+
+/** 从牌组各处移除若干实例 */
+function removeFromDeck(s: RunState, uids: readonly number[]): RunState {
+  const gone = new Set(uids);
+  const keep = (c: { uid: number }) => !gone.has(c.uid);
+  return {
+    ...s,
+    deck: s.deck.filter(keep),
+    hand: s.hand.filter(keep),
+    drawPile: s.drawPile.filter(keep),
+    discardPile: s.discardPile.filter(keep),
+  };
+}
+
+function modCards(s: RunState, uids: readonly number[], mod: (c: Card) => Card): RunState {
+  const hit = new Set(uids);
+  const apply = (c: Card) => (hit.has(c.uid) ? mod(c) : c);
+  return { ...s, deck: s.deck.map(apply), hand: s.hand.map(apply), drawPile: s.drawPile.map(apply), discardPile: s.discardPile.map(apply) };
+}
+
+const setEnh = (enh: Enhancement) => (c: Card) => ({ ...c, enh });
+const setEd = (ed: Edition) => (c: Card) => ({ ...c, ed });
+
+/** 随机星印：霜印、焰印、虹印之一 */
+function randomEdition(rng: Rng): Edition {
+  return rng.pick(EDITIONS);
+}
+
 /**
- * 结算一张星仪的效果（不含槽位移除与阶段校验，见 useConsumable）。
- * targets 为手牌实例 uid；无目标的星仪忽略它。
+ * 结算一张星仪的效果。调用方已校验阶段、目标与前置条件；这里按目标从左到右、按各牌说明顺序执行，
+ * 只在 state 的副本上工作，随机数全部来自 rng。
  */
-export function applyConsumableEffect(
-  s: RunState,
-  def: ConsumableDef,
-  _targets: readonly number[],
-  _rng: Rng,
-): CommandResult<undefined> {
-  if (def.kind === 'orbit') {
-    if (def.hand === null) return fail(s, '星轨未配置牌型');
-    return ok(levelUpHand(s, def.hand), undefined);
+export function applyConsumableEffect(s: RunState, def: ConsumableDef, targets: readonly number[], rng: Rng): RunState {
+  switch (def.id) {
+    case 'forge-star':
+      return modCards(s, targets, setEnh('ember-core'));
+    case 'spark-flame':
+      return modCards(s, targets, setEnh('flow-tint'));
+    case 'melt-form':
+      return modCards(s, targets, setEnh('myriad'));
+    case 'night-watch':
+      return modCards(s, targets, setEnh('iron-star'));
+    case 'gather-gold':
+      return modCards(s, targets, setEnh('gold-year'));
+    case 'split-crystal':
+      return modCards(s, targets, setEnh('glass'));
+    case 'frost-etch':
+      return modCards(s, targets, setEd('frost-mark'));
+    case 'flame-etch':
+      return modCards(s, targets, setEd('flame-mark'));
+    case 'rainbow-etch':
+      return modCards(s, targets, setEd('rainbow-mark'));
+    case 'star-fall':
+      return { ...removeFromDeck(s, targets), money: s.money + 3 * targets.length };
+    case 'void-return':
+      return { ...removeFromDeck(s, targets), money: s.money + 4 * targets.length };
+    case 'guide-star': {
+      return levelUpHand(s, rng.pick(HAND_TYPE_IDS));
+    }
+    case 'star-cluster': {
+      const first = rng.pick(HAND_TYPE_IDS);
+      const second = rng.pick(HAND_TYPE_IDS.filter((h) => h !== first));
+      return levelUpHand(levelUpHand(s, first), second);
+    }
+    case 'mirror-shade': {
+      const src = s.hand.find((c) => c.uid === targets[0]);
+      if (!src) return s;
+      const uid = s.cardUidCounter + 1;
+      const copy = { uid, rank: src.rank, suit: src.suit };
+      // 置于抽牌堆末尾（最后被抽到：补牌从数组尾弹出，所以放在数组头）
+      return { ...s, deck: [...s.deck, copy], drawPile: [copy, ...s.drawPile], cardUidCounter: uid };
+    }
+    case 'myriad-form': {
+      // 每个目标依次：附魔万华，再随机覆盖一个星印
+      let cur = modCards(s, targets, setEnh('myriad'));
+      for (const uid of targets) cur = modCards(cur, [uid], (c) => ({ ...c, ed: randomEdition(rng) }));
+      return cur;
+    }
+    case 'quench-star':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'glass', ed: 'rainbow-mark' }));
+    case 'star-mantle': {
+      let cur = s;
+      for (const uid of targets) cur = modCards(cur, [uid], (c) => ({ ...c, ed: randomEdition(rng) }));
+      return cur;
+    }
+    case 'bounty':
+      return { ...s, money: s.money + 6 };
+    case 'time-extend':
+      return { ...s, handsLeft: s.handsLeft + 1 };
+    case 'spirit-gather': {
+      // 自身稍后被移除：先把随机星轨放进移除后的第一个空槽
+      // 自身随后被移除，所以这里追加不会超槽
+      const orbit = rng.pick(consumablesOfKind('orbit'));
+      const uid = s.instrumentCounter + 1;
+      const owned: OwnedConsumable = { uid, id: orbit.id };
+      return { ...s, instruments: [...s.instruments, owned], instrumentCounter: uid };
+    }
+    default:
+      if (def.kind === 'orbit' && def.hand) return levelUpHand(s, def.hand);
+      return s;
   }
-  return fail(s, '该星仪尚未实现');
+}
+
+/**
+ * 使用星仪。校验全部通过才结算；任何拒绝都不改状态、不消耗星仪与随机数。
+ * targets：手牌实例 uid（需要目标的星仪），无目标的星仪传空数组。
+ */
+export function useConsumable(state: RunState, uid: number, targets: readonly number[] = []): CommandResult<ConsumableDef> {
+  if (!USE_PHASES.includes(state.phase)) return fail(state, '当前阶段不能使用星仪');
+  const owned = state.instruments.find((i) => i.uid === uid);
+  if (!owned) return fail(state, '没有这张星仪');
+  const def = consumableDef(owned.id);
+  const phaseReason = consumableUsableInPhase(def, state.phase);
+  if (phaseReason) return fail(state, phaseReason);
+
+  // 目标校验
+  const error = targetError(state, def, targets);
+  if (error) return fail(state, error);
+
+  // 前置条件：移除牌组至少留 1 张
+  if (def.id === 'star-fall' || def.id === 'void-return') {
+    if (state.deck.length - targets.length < 1) return fail(state, '牌组至少要保留 1 张牌');
+  }
+
+  const rng = new Rng(state.rngState);
+  let s = applyConsumableEffect(state, def, targets, rng);
+  s = { ...s, instruments: s.instruments.filter((i) => i.uid !== uid), rngState: rng.state };
+  // 青铃：强制牌被移除后按规则重选
+  if (s.phase === 'round') s = enforceForced(s, rng);
+  return ok({ ...s, rngState: rng.state }, def);
+}
+
+function targetError(state: RunState, def: ConsumableDef, targets: readonly number[]): string | null {
+  if (def.targets === null) {
+    return targets.length === 0 ? null : '这张星仪不需要选择手牌';
+  }
+  if (targets.length < def.targets.min || targets.length > def.targets.max) {
+    return `请选择 ${def.targets.min}–${def.targets.max} 张手牌`;
+  }
+  if (new Set(targets).size !== targets.length) return '目标牌重复';
+  if (state.phase !== 'round') return '需要选择手牌的星仪只能在对局中使用';
+  const hand = new Set(state.hand.map((c) => c.uid));
+  if (!targets.every((t) => hand.has(t))) return '所选牌不在手中';
+  return null;
 }

@@ -44,6 +44,7 @@ export function newRun(seed: string): RunState {
     money: START_MONEY,
     jokers: [],
     jokerLimit: JOKER_SLOTS,
+    instruments: [],
     deck,
     drawPile: rng.shuffle(deck),
     hand: [],
@@ -63,6 +64,7 @@ export function newRun(seed: string): RunState {
     scarletPrevUid: null,
     stats: { handsPlayed: 0, blindsBeaten: 0, bestHandScore: 0 },
     uidCounter: 0,
+    instrumentCounter: 0,
     cardUidCounter: DECK_SIZE,
   };
 }
@@ -103,8 +105,8 @@ function refill(s: RunState, rng: Rng, n: number): RunState {
   return { ...s, hand, drawPile: draw, discardPile: disc, rngState: rng.state };
 }
 
-/** 青铃不变式：强制牌离开手牌后从当前手牌重选 */
-function enforceForced(s: RunState, rng: Rng): RunState {
+/** 青铃不变式：强制牌离开手牌后从当前手牌重选（星仪移除强制牌后也调用） */
+export function enforceForced(s: RunState, rng: Rng): RunState {
   if (activeBossId(s) !== 'blue-chime') return s;
   if (s.forcedCardUid !== null && s.hand.some((c) => c.uid === s.forcedCardUid)) return s;
   const forcedCardUid = s.hand.length > 0 ? (rng.pick(s.hand) as Card).uid : null;

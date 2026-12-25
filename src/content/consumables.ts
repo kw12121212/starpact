@@ -1,23 +1,10 @@
 // 星仪（消耗牌）内容表：星轨（升级牌型）、星谕（牌面改造与操作）、星变（只从星变匣获得）。
 // 全部名称与文案原创；id 用原创英文短语，不与任何商业游戏的牌名重合。
-import type { HandTypeId } from '../engine/types';
+import type { ConsumableId, HandTypeId } from '../engine/types';
+
+export type { ConsumableId } from '../engine/types';
 
 export type ConsumableKind = 'orbit' | 'oracle' | 'mutation';
-
-export type ConsumableId =
-  // 星轨：12 个牌型各 1 张
-  | 'lone-star'
-  | 'twin-birth'
-  | 'co-shine'
-  | 'tri-star'
-  | 'flow-order'
-  | 'even-glow'
-  | 'full-hall'
-  | 'four-signs'
-  | 'silver-river'
-  | 'five-lights'
-  | 'canopy'
-  | 'sky-vault';
 
 export interface ConsumableDef {
   id: ConsumableId;
@@ -56,6 +43,28 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   { id: 'five-lights', kind: 'orbit', name: '五曜', cost: 3, desc: '五条等级 +1。', targets: null, roundOnly: false, hand: 'five-of-a-kind' },
   { id: 'canopy', kind: 'orbit', name: '华盖', cost: 3, desc: '同花葫芦等级 +1。', targets: null, roundOnly: false, hand: 'flush-house' },
   { id: 'sky-vault', kind: 'orbit', name: '天穹', cost: 3, desc: '同花五条等级 +1。', targets: null, roundOnly: false, hand: 'flush-five' },
+  // —— 星谕 ——
+  { id: 'forge-star', kind: 'oracle', name: '铸星', cost: 3, desc: '选择 1–2 张手牌：附魔覆盖为炽核。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'spark-flame', kind: 'oracle', name: '点焰', cost: 3, desc: '选择 1–2 张手牌：附魔覆盖为流彩。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'melt-form', kind: 'oracle', name: '融相', cost: 3, desc: '选择 1–2 张手牌：附魔覆盖为万华。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'night-watch', kind: 'oracle', name: '守夜', cost: 3, desc: '选择 1–2 张手牌：附魔覆盖为铁星。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'gather-gold', kind: 'oracle', name: '聚金', cost: 3, desc: '选择 1–2 张手牌：附魔覆盖为岁金。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'split-crystal', kind: 'oracle', name: '裂晶', cost: 3, desc: '选择 1 张手牌：附魔覆盖为琉璃。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'frost-etch', kind: 'oracle', name: '霜刻', cost: 4, desc: '选择 1 张手牌：星印覆盖为霜印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'flame-etch', kind: 'oracle', name: '焰刻', cost: 4, desc: '选择 1 张手牌：星印覆盖为焰印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'rainbow-etch', kind: 'oracle', name: '虹刻', cost: 4, desc: '选择 1 张手牌：星印覆盖为虹印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'star-fall', kind: 'oracle', name: '星陨', cost: 3, desc: '选择 1 张手牌：从牌组移除并获得 $3。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'guide-star', kind: 'oracle', name: '引航', cost: 4, desc: '随机使 1 个牌型等级 +1。', targets: null, roundOnly: false, hand: null },
+  { id: 'mirror-shade', kind: 'oracle', name: '镜影', cost: 5, desc: '选择 1 张手牌：复制一张同点数同花色、无附魔无星印的副本加入牌组，置于抽牌堆末尾。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  // —— 星变 ——
+  { id: 'myriad-form', kind: 'mutation', name: '万象', cost: 5, desc: '选择 1–2 张手牌：附魔覆盖为万华，并各随机获得霜印、焰印、虹印之一。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'star-cluster', kind: 'mutation', name: '星群', cost: 5, desc: '随机使 2 个不同牌型等级各 +1。', targets: null, roundOnly: false, hand: null },
+  { id: 'void-return', kind: 'mutation', name: '归墟', cost: 5, desc: '选择 1–2 张手牌：从牌组移除，每张获得 $4。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'quench-star', kind: 'mutation', name: '淬星', cost: 5, desc: '选择 1 张手牌：附魔覆盖为琉璃、星印覆盖为虹印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'spirit-gather', kind: 'mutation', name: '聚灵', cost: 5, desc: '获得 1 张随机星轨放入空槽。', targets: null, roundOnly: false, hand: null },
+  { id: 'bounty', kind: 'mutation', name: '丰饶', cost: 5, desc: '获得 $6。', targets: null, roundOnly: false, hand: null },
+  { id: 'time-extend', kind: 'mutation', name: '续时', cost: 5, desc: '仅对局中：本回合剩余出牌次数 +1。', targets: null, roundOnly: true, hand: null },
+  { id: 'star-mantle', kind: 'mutation', name: '星衣', cost: 5, desc: '选择 1–3 张手牌：各随机获得霜印、焰印、虹印之一。', targets: { min: 1, max: 3 }, roundOnly: false, hand: null },
 ];
 
 const BY_ID = new Map<ConsumableId, ConsumableDef>(CONSUMABLES.map((c) => [c.id, c]));
