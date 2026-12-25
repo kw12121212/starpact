@@ -57,7 +57,7 @@ sections:
       command: npm run android:build && npm run verify:android
     android-emulator-smoke:
       text: Android 模拟器冒烟（替代原真机冒烟；老板 2026-12-25 拍板本期不再使用真机，不触碰物理设备）：按 android-emulator-from-wsl 技能用 Windows 侧 Android SDK 的 emulator 与可用 AVD（Medium_Phone_API_36.1 或 api31）启动模拟器，把 v0.2 最终 debug APK 安装到模拟器 → 启动应用 → 新局或继续 → 用一次星仪（在允许阶段生效）→ 开一次星匣（进入开匣并选取或跳过；可杀进程验证开匣中途恢复）→ 杀进程 → 重开 → 点继续 → 核对星币、星仪槽、牌型等级与牌面改造、商店或开匣状态与杀进程前一致；截图或录屏存 QA 目录（不入库）。记录实际使用的 AVD、步骤、关键输出与结果；超时、无法启动、失败或环境限制如实记录并停报，不绕过、不伪报、不自行扩范围。此前实体设备已按老板口径停用，不再处理锁屏，也不再操作该设备。
-      status: pending
+      status: complete
     full-verify-gate:
       text: 最终修复后于实现 worktree 执行 npm ci && npm run verify，必须退出码 0；回报 typecheck、单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 冒烟输出与退出码。基线（dev 2df1b03）：退出码 0，12 文件 182 用例全过，行覆盖 96.26%，E2E 39 passed + 1 skipped，Electron 冒烟 PASS。
       status: pending
