@@ -95,4 +95,11 @@ export const STR = {
   goldCardIncome: '岁金卡牌收入',
   goldPerCard: '每张 +$3',
   packBlocked: '开匣中：不能重摇、离店、购买、使用或出售',
+  skipTag: '本底注星签',
+  skipBlind: '跳过盲注',
+  tagPending: '待领取',
+  tagClaimed: '已领取',
+  tagForfeited: '已失效',
+  tagSmall: '小盲注',
+  tagBig: '大盲注',
 } as const;

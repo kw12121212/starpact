@@ -16,8 +16,8 @@ test.describe('core loop', () => {
     await expect(page.getByTestId('preview-hand-size')).toHaveText('8');
     await expect(page.getByTestId('preview-hands')).toHaveText('4 次');
     await expect(page.getByTestId('preview-discards')).toHaveText('3 次');
-    // 本期没有跳过盲注入口
-    await expect(page.getByText('跳过')).toHaveCount(0);
+    // v0.3：小盲注显示星签与跳过入口
+    await expect(page.getByTestId('skip-blind')).toBeVisible();
 
     await page.getByTestId('blind-start').click();
     await page.getByTestId('round-screen').waitFor();

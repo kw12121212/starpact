@@ -1272,3 +1272,83 @@ h3 {
     padding: 0 10px;
   }
 }
+
+/* 星签面板（选盲）：本底注两张星签，当前盲注的待领取星签带跳过按钮；Boss 不显示跳过 */
+.tag-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tag-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--ink);
+  min-width: 0;
+}
+
+.tag-row[data-current='true'] {
+  border-color: var(--brass);
+}
+
+.tag-art {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  border: 2px solid var(--brass);
+  object-fit: cover;
+}
+
+.tag-row[data-current='false'] .tag-art {
+  filter: grayscale(0.6);
+  opacity: 0.7;
+}
+
+.tag-row .info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.tag-row .desc {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tag-status {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  border: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.tag-status.pending {
+  color: var(--brass-2);
+  border-color: var(--brass);
+}
+
+.tag-status.claimed {
+  color: var(--ok);
+}
+
+@media (max-width: 900px) {
+  .tag-row {
+    flex-wrap: wrap;
+  }
+  .tag-row .btn {
+    flex: 1 0 100%;
+  }
+}

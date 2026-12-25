@@ -22,6 +22,7 @@ import { buyVoucher } from '../engine/vouchers';
 import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
 import { generateSeed, normalizeSeed } from '../platform/seed';
+import { skipTagDef } from '../content/skipTags';
 import type { Store } from './store';
 import type { SfxName } from '../audio/synth';
 
@@ -188,7 +189,8 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
     },
 
     skipBlind() {
-      run((current) => skipBlind(current), 'select');
+      const result = run((current) => skipBlind(current), 'select');
+      if (result?.ok) setState({ notice: `跳过成功：获得${skipTagDef(result.value.tagId).name}，${result.value.message}` });
     },
 
     playCards(cardUids) {

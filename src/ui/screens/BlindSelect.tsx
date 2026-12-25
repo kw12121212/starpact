@@ -1,6 +1,8 @@
 import { useState } from 'react';
-import type { OwnedJoker } from '../../engine/types';
+import type { OwnedJoker, RunState } from '../../engine/types';
 import { activeBossId, discardsPerRoundFor, handSizeFor, handsPerRoundFor } from '../../engine/bosses';
+import { skipTagDef } from '../../content/skipTags';
+import { ART } from '../art/images';
 import { BlindInfo } from '../components/Info';
 import { JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
@@ -9,6 +11,46 @@ import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
+
+const TAG_STATUS_TEXT = { pending: STR.tagPending, claimed: STR.tagClaimed, forfeited: STR.tagForfeited } as const;
+
+/** 本底注的两张星签：小/大盲注各一，显示图像、名称、效果与状态；当前盲注的待领取星签带跳过按钮，Boss 不显示跳过 */
+function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['actions'] }) {
+  return (
+    <section className="panel tag-panel" data-testid="skip-tag-panel">
+      <div className="small muted">{STR.skipTag}</div>
+      <ul className="tag-list">
+        {run.skipTags.map((tag) => {
+          const def = skipTagDef(tag.id);
+          const current = run.blindIndex === tag.blindIndex;
+          const skippable = current && tag.status === 'pending';
+          return (
+            <li className="tag-row" key={tag.blindIndex} data-testid={`skip-tag-${tag.blindIndex}`} data-status={tag.status} data-current={current ? 'true' : 'false'}>
+              <img className="tag-art" src={ART.tag(tag.id)} alt="" loading="lazy" data-testid={`tag-art-${tag.blindIndex}`} />
+              <div className="info">
+                <strong>
+                  <span className="small muted">{tag.blindIndex === 0 ? STR.tagSmall : STR.tagBig} · </span>
+                  <span data-testid={`tag-name-${tag.blindIndex}`}>{def.name}</span>
+                  <span className={`tag-status ${tag.status}`} data-testid={`tag-status-${tag.blindIndex}`}>
+                    {TAG_STATUS_TEXT[tag.status]}
+                  </span>
+                </strong>
+                <span className="desc" data-testid={`tag-desc-${tag.blindIndex}`}>
+                  {def.desc}
+                </span>
+              </div>
+              {skippable && (
+                <button type="button" className="btn btn-primary" onClick={() => actions.skipBlind()} data-testid="skip-blind" aria-label={`${STR.skipBlind}：获得${def.name}`}>
+                  {STR.skipBlind}
+                </button>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
 
 export function BlindSelectScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
@@ -21,6 +63,7 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
     <div className="center-page" data-testid="blind-select-screen">
       <h1>选择盲注</h1>
       <BlindInfo run={run} />
+      <SkipTagPanel run={run} actions={actions} />
       <section className="panel" data-testid="round-preview">
         <dl className="kv">
           <dt>手牌上限</dt>
