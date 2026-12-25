@@ -9,6 +9,8 @@ import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
 import { ART } from '../art/images';
 import { CONSUMABLE_KIND_NAME, CONSUMABLE_SLOTS, consumableDef } from '../../content/consumables';
+import { cardName } from '../../engine/cards';
+import { EDITION_NAME, ENHANCEMENT_NAME } from '../../engine/cardMods';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
 
@@ -48,7 +50,22 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         </div>
         <div className="shop-grid" data-testid="pack-options">
           {pack.options.map((option, i) =>
-            option.kind === 'joker' ? (
+            option.kind === 'card' ? (
+              <div className="shop-card" key={i} data-testid={`pack-option-${i}`} data-option-kind="card">
+                <img className="pack-art" src={ART.cardFace} alt="" loading="lazy" data-testid={`pack-art-${i}`} />
+                <div className="info">
+                  <strong data-testid={`pack-card-face-${i}`}>{cardName(option)}</strong>
+                  <span className="desc">
+                    {option.enh ? ENHANCEMENT_NAME[option.enh] : '无附魔'}
+                    {' · '}
+                    {option.ed ? EDITION_NAME[option.ed] : '无星印'}
+                  </span>
+                  <button type="button" className="btn btn-small btn-primary" onClick={() => actions.pickPackOption(i)}>
+                    选择
+                  </button>
+                </div>
+              </div>
+            ) : option.kind === 'joker' ? (
               <div className="shop-card" key={i} data-testid={`pack-option-${i}`}>
                 <JokerCardView joker={{ uid: -1 - i, id: option.jokerId, disabled: false, faceDown: false }} interactive={false} />
                 <div className="info">

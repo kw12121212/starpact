@@ -27,7 +27,7 @@ describe('存档信封往返', () => {
     expect(parsed.ok).toBe(true);
     expect(parsed.ok ? parsed.value.run : null).toEqual(run);
     expect(parsed.ok ? parsed.value.schema : '').toBe('starpact-save');
-    expect(parsed.ok ? parsed.value.version : 0).toBe(2);
+    expect(parsed.ok ? parsed.value.version : 0).toBe(3);
   });
 
   it('精确还原手牌、抽牌堆、弃牌堆、契符顺序、随机数状态', () => {
@@ -65,9 +65,9 @@ describe('存档校验', () => {
     expect(validateEnvelope('x').ok).toBe(false);
     const badSchema = { ...base(), schema: 'other' };
     expect(validateEnvelope(badSchema).ok).toBe(false);
-    const badVersion = { ...base(), version: 3 };
+    const badVersion = { ...base(), version: 4 };
     expect(validateEnvelope(badVersion).ok).toBe(false);
-    const noRun = { schema: 'starpact-save', version: 2 };
+    const noRun = { schema: 'starpact-save', version: 3 };
     expect(validateEnvelope(noRun).ok).toBe(false);
     expect(parseSave('{not json').ok).toBe(false);
   });

@@ -126,8 +126,8 @@ export async function openWithSave(page: Page, run: RunState, url = '/'): Promis
     const cur = Number(sessionStorage.getItem('sp-save-seq') ?? -1);
     if (seq <= cur) return;
     sessionStorage.setItem('sp-save-seq', String(seq));
-    localStorage.setItem('starpact:save:v2', t as string);
-    localStorage.removeItem('starpact:save:v2:backup');
+    localStorage.setItem('starpact:save:v3', t as string);
+    localStorage.removeItem('starpact:save:v3:backup');
   }, { t: text, seq });
   await page.goto(url);
 }
@@ -180,7 +180,7 @@ export function v1Run(): RunStateV1 {
   };
 }
 
-/** 把 v0.1.0 形状的存档写进旧主存档槽（starpact:save:v1）后打开页面；序号规则同 openWithSave */
+/** 把 v0.1.0 形状的存档写进旧主存档槽（starpact:save:v1）后打开页面（先清掉 v3 槽）；序号规则同 openWithSave */
 export async function openWithLegacySave(page: Page, run: RunStateV1, url = '/'): Promise<void> {
   const text = JSON.stringify({ schema: 'starpact-save', version: 1, run });
   const seq = ++injectSeq;
@@ -188,8 +188,8 @@ export async function openWithLegacySave(page: Page, run: RunStateV1, url = '/')
     const cur = Number(sessionStorage.getItem('sp-save-seq') ?? -1);
     if (seq <= cur) return;
     sessionStorage.setItem('sp-save-seq', String(seq));
-    localStorage.removeItem('starpact:save:v2');
-    localStorage.removeItem('starpact:save:v2:backup');
+    localStorage.removeItem('starpact:save:v3');
+    localStorage.removeItem('starpact:save:v3:backup');
     localStorage.setItem('starpact:save:v1', t as string);
   }, { t: text, seq });
   await page.goto(url);

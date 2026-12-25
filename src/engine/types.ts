@@ -47,7 +47,31 @@ export type ConsumableId =
   | 'forge-star' | 'spark-flame' | 'melt-form' | 'night-watch' | 'gather-gold' | 'split-crystal' | 'frost-etch' | 'flame-etch' | 'rainbow-etch' | 'star-fall' | 'guide-star' | 'mirror-shade'
   | 'myriad-form' | 'star-cluster' | 'void-return' | 'quench-star' | 'spirit-gather' | 'bounty' | 'time-extend' | 'star-mantle';
 
-/** 玩家持有的星仪实例（2 槽） */
+/** 8 张星券（永久优惠券，每张全局只能获得一次） */
+export type VoucherId =
+  | 'lingering-interest'
+  | 'light-shake'
+  | 'merchant-pact'
+  | 'broad-pact'
+  | 'instrument-voucher'
+  | 'full-hand'
+  | 'returning-spin'
+  | 'extended-battle';
+
+/** 6 种星签（跳过盲注时立即结算效果） */
+export type SkipTagId = 'glean' | 'daybreak' | 'orbit-trace' | 'oracle-heed' | 'mutation-drift' | 'whet-card';
+
+/** 星签状态：待领取 / 已领取（跳过时结算） / 已失效（开始了该盲注或已错过） */
+export type TagStatus = 'pending' | 'claimed' | 'forfeited';
+
+export interface SkipTag {
+  /** 0 = 小盲注，1 = 大盲注 */
+  blindIndex: 0 | 1;
+  id: SkipTagId;
+  status: TagStatus;
+}
+
+/** 玩家持有的星仪实例（基础 2 槽，星仪券后 3 槽；上限见 RunState.instrumentLimit） */
 export interface OwnedConsumable {
   uid: number;
   id: ConsumableId;
@@ -129,7 +153,7 @@ export interface ShopItem {
   sold: boolean;
 }
 
-export type CasketType = 'orbit' | 'oracle' | 'mutation' | 'joker';
+export type CasketType = 'orbit' | 'oracle' | 'mutation' | 'joker' | 'standard';
 export type CasketSize = 'small' | 'large' | 'mega';
 
 export interface CasketOffer {
@@ -138,10 +162,20 @@ export interface CasketOffer {
   sold: boolean;
 }
 
+/** 牌面匣的选项：一张标准牌面（点数/花色），可带附魔与星印 */
+export interface CardOption {
+  kind: 'card';
+  rank: Rank;
+  suit: Suit;
+  enh: Enhancement | null;
+  ed: Edition | null;
+}
+
 /** 开匣阶段的一个选项 */
 export type PackOption =
   | { kind: 'joker'; jokerId: JokerId }
-  | { kind: 'consumable'; consumableId: ConsumableId };
+  | { kind: 'consumable'; consumableId: ConsumableId }
+  | CardOption;
 
 /** 开匣阶段：所开星匣与其选项 */
 export interface PackState {
@@ -203,9 +237,20 @@ export interface RunState {
   bossAppearances: Partial<Record<BossId, number>>;
   money: number;
   jokers: OwnedJoker[];
+  /** 契符槽上限：基础 5，购买广契券后 6 */
   jokerLimit: number;
-  /** 星仪槽（2 个） */
+  /** 星仪槽（基础 2 个，星仪券后 3 个） */
   instruments: OwnedConsumable[];
+  /** 星仪槽上限：基础 2，购买星仪券后 3 */
+  instrumentLimit: number;
+  /** 已拥有的星券（按获得顺序；每张全局只能获得一次） */
+  vouchers: VoucherId[];
+  /** 当前待售星券；null 表示本店不售星券（已购买或已全部拥有） */
+  voucherOffer: VoucherId | null;
+  /** 当前底注的两张星签：[小盲注, 大盲注] */
+  skipTags: SkipTag[];
+  /** 星签 RNG 状态：由对局种子派生，独立于主 RNG，随存档保存 */
+  tagRngState: number;
   deck: Card[];
   drawPile: Card[];
   hand: Card[];
@@ -242,8 +287,8 @@ export interface RunState {
 
 export interface SaveEnvelope {
   schema: 'starpact-save';
-  /** 信封版本：2 为 v0.2 起；v0.1.0 的旧档为 1，只在迁移时读取（见 saveLegacy） */
-  version: 2;
+  /** 信封版本：3 为 v0.3 起；v0.2 的存档为 2、v0.1.0 的为 1，只在迁移时读取（见 saveLegacy / saveMigrate） */
+  version: 3;
   run: RunState;
 }
 

@@ -226,7 +226,8 @@ test.describe('存档码 v1 导入', () => {
     await expect(page.getByTestId('round-screen')).toBeVisible();
     await expect(page.locator('.notice')).toContainText('迁移');
     await expect(page.getByTestId('instrument-empty')).toHaveCount(2);
-    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('starpact:save:v2')!)).version).toBe(2);
+    expect(JSON.parse(await page.evaluate(() => localStorage.getItem('starpact:save:v3')!)).version).toBe(3);
+    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v2'))).toBeNull();
     expect(await page.evaluate(() => localStorage.getItem('starpact:save:v1'))).toBeNull();
     await page.getByTestId('hand-levels-open').click();
     await expect(page.getByTestId('hand-level-value-pair')).toHaveText('Lv.1');

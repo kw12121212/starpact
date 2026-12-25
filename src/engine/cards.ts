@@ -32,8 +32,8 @@ export function rankLabel(rank: Rank): string {
   }
 }
 
-/** 中文牌名：花色 + 点数，如「黑桃6」（界面与计分明细用） */
-export function cardName(card: Card): string {
+/** 中文牌名：花色 + 点数，如「黑桃6」（界面与计分明细用；也接受只有牌面的对象） */
+export function cardName(card: Pick<Card, 'rank' | 'suit'>): string {
   return `${SUIT_NAME[card.suit]}${rankLabel(card.rank)}`;
 }
 

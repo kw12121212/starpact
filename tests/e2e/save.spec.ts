@@ -56,14 +56,15 @@ test.describe('save and resume', () => {
     // v0.1.0 没有星匣位：迁移时补出 2 个
     await expect(page.locator('[data-testid^="casket-slot-"]')).toHaveCount(2);
     const keys = await page.evaluate(() => ({
-      v2: localStorage.getItem('starpact:save:v2'),
+      v3: localStorage.getItem('starpact:save:v3'), v2: localStorage.getItem('starpact:save:v2'),
       v1: localStorage.getItem('starpact:save:v1'),
       v1Backup: localStorage.getItem('starpact:save:v1:backup'),
     }));
     expect(keys.v1).toBeNull();
     expect(keys.v1Backup).toBeNull();
-    expect(JSON.parse(keys.v2 ?? 'null')?.version).toBe(2);
-    // 迁移后的对局能继续玩，并以 v2 再保存
+    expect(JSON.parse(keys.v3 ?? 'null')?.version).toBe(3);
+    expect(keys.v2).toBeNull();
+    // 迁移后的对局能继续玩，并以 v3 再保存
     await expect(page.getByTestId('reroll-shop')).toContainText('$6');
     await page.getByTestId('reroll-shop').click();
     await expect(page.getByTestId('money')).toContainText('$3');
@@ -108,7 +109,7 @@ test.describe('save and resume', () => {
     await page.getByTestId('shop-screen').waitFor();
     await page.reload();
     await page.getByTestId('title-screen').waitFor();
-    const before = await page.evaluate(() => localStorage.getItem('starpact:save:v2'));
+    const before = await page.evaluate(() => localStorage.getItem('starpact:save:v3'));
     await page.getByTestId('import-save').click();
     for (const bad of ['', 'WRONG1:abc', 'STARPACT1:not*valid', `STARPACT1:${btoa('not json')}`, encodeSaveCode({ schema: 'starpact-save', version: 99 as never, run: null as never })]) {
       if (bad) await page.getByTestId('import-code-text').fill(bad);
@@ -120,7 +121,7 @@ test.describe('save and resume', () => {
       await expect(page.getByTestId('save-code-dialog').locator('[role="alert"]')).toBeVisible();
     }
     await page.getByTestId('modal-close').click();
-    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v2'))).toBe(before);
+    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v3'))).toBe(before);
     await page.getByTestId('continue-run').click();
     await page.getByTestId('shop-screen').waitFor();
     await expect(page.getByTestId('money')).toContainText('$12');
@@ -134,14 +135,14 @@ test.describe('save and resume', () => {
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
     await expect(page.getByTestId('hands-left')).toHaveText('3');
-    const backup = await page.evaluate(() => localStorage.getItem('starpact:save:v2:backup'));
+    const backup = await page.evaluate(() => localStorage.getItem('starpact:save:v3:backup'));
     expect(backup).toBeTruthy();
     // 关掉应用后再损坏主档（真实损坏发生在应用未运行时；页面卸载前会自动保存）
     await page.close();
     const next = await context.newPage();
     await next.addInitScript((b) => {
-      localStorage.setItem('starpact:save:v2', '{broken');
-      localStorage.setItem('starpact:save:v2:backup', b as string);
+      localStorage.setItem('starpact:save:v3', '{broken');
+      localStorage.setItem('starpact:save:v3:backup', b as string);
     }, backup);
     await next.goto('/');
     await next.getByTestId('title-screen').waitFor();
@@ -169,13 +170,13 @@ test.describe('save and resume', () => {
   test('both slots corrupt: no continue, no silent wipe', async ({ page }) => {
     await page.goto('/');
     await page.evaluate(() => {
-      localStorage.setItem('starpact:save:v2', 'junk-a');
-      localStorage.setItem('starpact:save:v2:backup', 'junk-b');
+      localStorage.setItem('starpact:save:v3', 'junk-a');
+      localStorage.setItem('starpact:save:v3:backup', 'junk-b');
     });
     await page.reload();
     await page.getByTestId('title-screen').waitFor();
     await expect(page.getByTestId('continue-run')).toHaveCount(0);
     await expect(page.getByTestId('load-message')).toContainText('存档损坏');
-    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v2'))).toBe('junk-a');
+    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v3'))).toBe('junk-a');
   });
 });

@@ -113,10 +113,10 @@ describe('星印', () => {
   it('存档接受带附魔/星印的牌，拒绝非法 id', () => {
     const s = withHand(startRound(), '5c 5d 3s 2h 9c Jd 2c 3h');
     const good: RunState = { ...s, hand: s.hand.map((c, i) => (i === 0 ? mod('5c', 'glass', 'rainbow-mark') : c)) };
-    const r = parseSave(JSON.stringify({ schema: 'starpact-save', version: 2, run: good }));
+    const r = parseSave(JSON.stringify({ schema: 'starpact-save', version: 3, run: good }));
     expect(r.ok).toBe(true);
     const bad: RunState = { ...s, hand: s.hand.map((c, i) => ({ ...c, enh: i === 0 ? 'laser' : null })) as unknown as Card[] };
-    expect(parseSave(JSON.stringify({ schema: 'starpact-save', version: 2, run: bad })).ok).toBe(false);
+    expect(parseSave(JSON.stringify({ schema: 'starpact-save', version: 3, run: bad })).ok).toBe(false);
   });
 });
 

@@ -63,13 +63,13 @@ try {
   };
   console.log(`[electron-smoke] 出牌后：分数 ${before.score}，出牌 ${before.hands}，${before.seed}`);
   if (external.length > 0) fail(`出现非本地请求：${external.join(', ')}`);
-  // v0.2：主存档为 v2；静音设置独立持久化
-  const saved = await page.evaluate(() => localStorage.getItem('starpact:save:v2'));
-  if (!saved || JSON.parse(saved).version !== 2) fail('主存档不是 version 2');
+  // v0.3：主存档为 v3；静音设置独立持久化
+  const saved = await page.evaluate(() => localStorage.getItem('starpact:save:v3'));
+  if (!saved || JSON.parse(saved).version !== 3) fail('主存档不是 version 3');
   await page.getByTestId('mute-toggle').click();
   if ((await page.getByTestId('mute-toggle').getAttribute('aria-pressed')) !== 'true') fail('静音开关点击后未变为静音');
-  if ((await page.evaluate(() => localStorage.getItem('starpact:save:v2'))) !== saved) fail('切换静音改动了存档');
-  console.log('[electron-smoke] 已切换静音，存档为 version 2');
+  if ((await page.evaluate(() => localStorage.getItem('starpact:save:v3'))) !== saved) fail('切换静音改动了存档');
+  console.log('[electron-smoke] 已切换静音，存档为 version 3');
   await app.close();
 
   // 第二次启动：同一 userData，「继续」恢复同一存档

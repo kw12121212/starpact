@@ -1,10 +1,12 @@
 // 商店：2 个商品位（契符 / 星谕 / 星轨）、2 个星匣位、重摇定价与开匣选项。
-import type { CasketOffer, CasketSize, CasketType, ConsumableId, JokerId, OwnedJoker, PackOption, Rarity, RunState, ShopItem } from './types';
+import type { CasketOffer, CasketSize, CasketType, CardOption, ConsumableId, JokerId, OwnedJoker, PackOption, Rarity, RunState, ShopItem } from './types';
 import { JOKERS } from '../content/jokers';
 import { CONSUMABLE_SLOTS, consumableDef, consumablesOfKind } from '../content/consumables';
 import { JOKER_SLOTS, REROLL_BASE_PRICE, SHOP_SLOTS, CASKET_SLOTS } from '../content/constants';
 import { Rng } from './rng';
 import { hasJoker } from './jokers';
+import { EDITIONS, ENHANCEMENTS } from './cardMods';
+import { RANKS, SUITS } from './cards';
 
 const RARITY_WEIGHT: readonly [rarity: Rarity, cumulative: number][] = [
   ['common', 0.7],
@@ -37,8 +39,12 @@ const SIZE_WEIGHT: readonly [CasketSize, cumulative: number][] = [
 export const CASKET_PRICE: Record<CasketSize, number> = { small: 4, large: 6, mega: 8 };
 export const CASKET_CHOICES: Record<CasketSize, number> = { small: 3, large: 4, mega: 5 };
 
-export const CASKET_TYPE_NAME: Record<CasketType, string> = { orbit: '星轨匣', oracle: '星谕匣', mutation: '星变匣', joker: '契符匣' };
+export const CASKET_TYPE_NAME: Record<CasketType, string> = { orbit: '星轨匣', oracle: '星谕匣', mutation: '星变匣', joker: '契符匣', standard: '牌面匣' };
 export const CASKET_SIZE_NAME: Record<CasketSize, string> = { small: '小', large: '大', mega: '巨' };
+
+/** 牌面匣选项：附魔概率 40%、星印概率 15%（各自独立判定，互不影响） */
+export const CARD_OPTION_ENH_CHANCE = 0.4;
+export const CARD_OPTION_ED_CHANCE = 0.15;
 
 /** 普通70% / 少见25% / 稀有5% */
 export function rollRarity(rng: Rng): Rarity {
@@ -104,6 +110,20 @@ function sampleDistinct<T>(rng: Rng, pool: readonly T[], n: number): T[] {
   return out;
 }
 
+/** 牌面匣的选项：从 52 个标准点数/花色中无放回抽取，每项独立掷附魔（40%）与星印（15%） */
+export function rollStandardOptions(rng: Rng, n: number): PackOption[] {
+  const faces: { rank: number; suit: CardOption['suit'] }[] = [];
+  for (const suit of SUITS) {
+    for (const rank of RANKS) faces.push({ rank, suit });
+  }
+  const picked = sampleDistinct(rng, faces, n);
+  return picked.map((face) => {
+    const enh = rng.next() < CARD_OPTION_ENH_CHANCE ? rng.pick(ENHANCEMENTS) : null;
+    const ed = rng.next() < CARD_OPTION_ED_CHANCE ? rng.pick(EDITIONS) : null;
+    return { kind: 'card', rank: face.rank, suit: face.suit, enh, ed };
+  });
+}
+
 /** 契符匣：按稀有度权重依次选，包内不重复；该稀有度已无可选时从全部未选契符中等概率补选 */
 function rollJokerOptions(rng: Rng, n: number): PackOption[] {
   const chosen: PackOption[] = [];
@@ -124,6 +144,7 @@ function rollJokerOptions(rng: Rng, n: number): PackOption[] {
 export function rollPackOptions(rng: Rng, casket: { type: CasketType; size: CasketSize }): PackOption[] {
   const n = CASKET_CHOICES[casket.size];
   if (casket.type === 'joker') return rollJokerOptions(rng, n);
+  if (casket.type === 'standard') return rollStandardOptions(rng, n);
   const pool = consumablesOfKind(casket.type).map((c) => c.id as ConsumableId);
   return sampleDistinct(rng, pool, n).map((consumableId) => ({ kind: 'consumable', consumableId }));
 }
@@ -140,6 +161,8 @@ export function nextRerollPriceLabel(state: RunState): string {
 
 /** 购买某类星匣所要求的空槽是否具备 */
 export function casketSlotFree(state: RunState, type: CasketType): boolean {
+  // 牌面匣的牌加入牌组末尾，不占任何槽
+  if (type === 'standard') return true;
   if (type === 'joker') return state.jokers.length < state.jokerLimit;
   return state.instruments.length < CONSUMABLE_SLOTS;
 }

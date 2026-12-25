@@ -10,7 +10,9 @@ import { activeBossId, handSizeFor, handsPerRoundFor, isCardDebuffed, pickBoss, 
 import { computeCashout, type CashoutBreakdown } from './economy';
 import { casketSlotFree, CASKET_PRICE, itemCost, rerollPrice, rollPackOptions, rollShop } from './shop';
 import { gainConsumable } from './consumables';
+import { rollAnteTags, tagRngFromSeed } from './skipTags';
 import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
+import { CONSUMABLE_SLOTS } from '../content/consumables';
 import { initialHandLevels } from '../content/hands';
 import { jokerDef, sellPrice } from '../content/jokers';
 
@@ -33,6 +35,9 @@ export function newRun(seed: string): RunState {
   const rng = Rng.fromSeed(trimmed);
   const bossId = pickBoss(1, {}, rng);
   const deck = fullDeck();
+  // 星签 RNG 由种子派生，与主 RNG 无关；底注 1 的两张星签在新局即生成
+  const tagRng = tagRngFromSeed(trimmed);
+  const skipTags = rollAnteTags(tagRng);
   return {
     schema: 'starpact-run',
     seed: trimmed,
@@ -46,6 +51,11 @@ export function newRun(seed: string): RunState {
     jokers: [],
     jokerLimit: JOKER_SLOTS,
     instruments: [],
+    instrumentLimit: CONSUMABLE_SLOTS,
+    vouchers: [],
+    voucherOffer: null,
+    skipTags,
+    tagRngState: tagRng.state,
     deck,
     drawPile: rng.shuffle(deck),
     hand: [],
@@ -406,7 +416,12 @@ export function pickPackOption(state: RunState, index: number): CommandResult {
   const option = state.shop.pack.options[index];
   if (!option) return fail(state, '选项不存在');
   let s: RunState;
-  if (option.kind === 'joker') {
+  if (option.kind === 'card') {
+    // 牌面：以新实例加入牌组末尾，不进手牌/抽牌堆/弃牌堆；不占槽
+    const uid = state.cardUidCounter + 1;
+    const card: Card = { uid, rank: option.rank, suit: option.suit, ...(option.enh ? { enh: option.enh } : {}), ...(option.ed ? { ed: option.ed } : {}) };
+    s = { ...state, deck: [...state.deck, card], cardUidCounter: uid };
+  } else if (option.kind === 'joker') {
     if (state.jokers.length >= state.jokerLimit) return fail(state, '契符槽已满');
     const uidCounter = state.uidCounter + 1;
     const owned: OwnedJoker = { uid: uidCounter, id: option.jokerId, disabled: false, faceDown: false };
@@ -456,6 +471,9 @@ export function leaveShop(state: RunState): CommandResult {
   if (ante > MAX_ANTE) return fail(state, '已无更多底注');
   const rng = new Rng(state.rngState);
   const bossId = pickBoss(ante, state.bossAppearances, rng);
+  // 新底注：用星签 RNG 重新生成小/大盲注两张星签
+  const tagRng = new Rng(state.tagRngState);
+  const skipTags = rollAnteTags(tagRng);
   return ok(
     {
       ...base,
@@ -465,6 +483,8 @@ export function leaveShop(state: RunState): CommandResult {
       bossId,
       bossAppearances: { ...state.bossAppearances, [bossId]: (state.bossAppearances[bossId] ?? 0) + 1 },
       rngState: rng.state,
+      skipTags,
+      tagRngState: tagRng.state,
     },
     undefined,
   );

@@ -147,7 +147,7 @@ describe('星匣与开匣', () => {
     expect(r.phase).toBe('pack');
     expect(r.shop!.caskets[0]!.sold).toBe(true);
     expect(r.shop!.pack!.options).toHaveLength(3);
-    const ids = r.shop!.pack!.options.map((o) => (o.kind === 'consumable' ? o.consumableId : o.jokerId));
+    const ids = r.shop!.pack!.options.map((o) => (o.kind === 'consumable' ? o.consumableId : o.kind === 'joker' ? o.jokerId : `${o.rank}-${o.suit}`));
     expect(new Set(ids).size).toBe(3);
     for (const o of r.shop!.pack!.options) {
       if (o.kind === 'consumable') expect(consumableDef(o.consumableId).kind).toBe('orbit');
@@ -160,10 +160,10 @@ describe('星匣与开匣', () => {
     expect(rollPackOptions(rng, { type: 'oracle', size: 'large' })).toHaveLength(4);
     const mega = rollPackOptions(rng, { type: 'mutation', size: 'mega' });
     expect(mega).toHaveLength(5);
-    expect(new Set(mega.map((o) => (o.kind === 'consumable' ? o.consumableId : o.jokerId))).size).toBe(5);
+    expect(new Set(mega.map((o) => (o.kind === 'consumable' ? o.consumableId : o.kind === 'joker' ? o.jokerId : `${o.rank}-${o.suit}`))).size).toBe(5);
     for (const o of mega) if (o.kind === 'consumable') expect(consumableDef(o.consumableId).kind).toBe('mutation');
     const jokers = rollPackOptions(new Rng(11), { type: 'joker', size: 'mega' });
-    expect(new Set(jokers.map((o) => (o.kind === 'joker' ? o.jokerId : o.consumableId))).size).toBe(5);
+    expect(new Set(jokers.map((o) => (o.kind === 'joker' ? o.jokerId : o.kind === 'consumable' ? o.consumableId : `${o.rank}-${o.suit}`))).size).toBe(5);
   });
 
   it('选择：加入第一个空槽并回到商店；跳过：不获得并回到商店', () => {

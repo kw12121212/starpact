@@ -15,7 +15,7 @@ test.describe('run end', () => {
     await expect(end).toHaveAttribute('data-outcome', 'defeat');
     await expect(end).toContainText('契约破裂');
     await expect(page.getByTestId('run-stats')).toContainText('E2ESEED');
-    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v2'))).toBeNull();
+    expect(await page.evaluate(() => localStorage.getItem('starpact:save:v3'))).toBeNull();
     await page.getByTestId('back-title').click();
     await page.getByTestId('title-screen').waitFor();
     await expect(page.getByTestId('continue-run')).toHaveCount(0);

@@ -1,22 +1,32 @@
 // 存档信封与校验（纯函数，不碰存储）。
-import type { Card, Phase, RunState, SaveEnvelope } from './types';
+// 当前信封 version 3；读取时 v1 先按 v1→v2→v3、v2 按 v2→v3 迁移，见 acceptEnvelope。
+import type { CasketType, Card, Phase, RunState, SaveEnvelope } from './types';
 import { isCardUid, isValidFace } from './cards';
 import { isEdition, isEnhancement } from './cardMods';
 import { isBossId } from '../content/bosses';
 import { isJokerId } from '../content/jokers';
 import { isConsumableId, consumableDef } from '../content/consumables';
+import { isVoucherId } from '../content/vouchers';
+import { isSkipTagId } from '../content/skipTags';
 import { CASKET_CHOICES } from './shop';
 import { HANDS, HAND_TYPE_IDS } from '../content/hands';
 import { MAX_ANTE } from '../content/constants';
 import { SAVE_V1_VERSION, validateRunV1 } from './saveLegacy';
-import { migrateRunV1 } from './saveMigrate';
+import { migrateRunV1, migrateRunV2 } from './saveMigrate';
 
 export const SAVE_SCHEMA = 'starpact-save';
-/** 当前存档信封版本（v0.2 起）；v0.1.0 的存档为 version 1，读取时自动迁移 */
-export const SAVE_VERSION = 2;
+/** 当前存档信封版本（v0.3 起）；v0.2 的存档为 version 2、v0.1.0 的为 version 1，读取时自动迁移 */
+export const SAVE_VERSION = 3;
+export const SAVE_V2_VERSION = 2;
+
+/** v0.2 的四类星匣（冻结，用于 v2 中间态校验） */
+const CASKET_TYPES_V2: readonly CasketType[] = ['orbit', 'oracle', 'mutation', 'joker'];
+/** v0.3 起的五类星匣 */
+const CASKET_TYPES_V3: readonly CasketType[] = [...CASKET_TYPES_V2, 'standard'];
 
 const PHASES: readonly Phase[] = ['blind-select', 'round', 'cashout', 'shop', 'pack', 'victory', 'defeat'];
 const HAND_TYPES = new Set<string>(HANDS.map((h) => h.id));
+const TAG_STATUSES = new Set(['pending', 'claimed', 'forfeited']);
 
 export type ValidationResult<T> = { ok: true; value: T } | { ok: false; reason: string };
 
@@ -46,15 +56,34 @@ function cardList(v: unknown, field: string, errors: string[]): v is Card[] {
   for (const c of v) {
     if (!validCard(c)) {
       ok = false;
-    errors.push(`${field} 含非法牌（实例 uid 或牌面）`);
+      errors.push(`${field} 含非法牌（实例 uid 或牌面）`);
       break;
     }
   }
   return ok;
 }
 
+/** 一个开匣选项是否合法（按星匣类型：牌面选项只出现在牌面匣里） */
+function validPackOption(o: unknown, type: CasketType): boolean {
+  if (!isObj(o)) return false;
+  if (o.kind === 'joker') return isJokerId(o.jokerId);
+  if (o.kind === 'consumable') return isConsumableId(o.consumableId);
+  if (o.kind === 'card') {
+    return (
+      type === 'standard' &&
+      isValidFace({ rank: o.rank, suit: o.suit }) &&
+      (o.enh === null || isEnhancement(o.enh)) &&
+      (o.ed === null || isEdition(o.ed))
+    );
+  }
+  return false;
+}
+
+/** 校验模式：v2 = 冻结的 v0.2 形状（四类星匣、无 v3 字段）；v3 = 当前形状 */
+type RunMode = 'v2' | 'v3';
+
 /** 校验 RunState 的结构与 id 合法性 */
-export function validateRun(v: unknown): ValidationResult<RunState> {
+function checkRun(v: unknown, mode: RunMode): ValidationResult<RunState> {
   const errors: string[] = [];
   if (!isObj(v)) return { ok: false, reason: '对局不是对象' };
   if (v.schema !== 'starpact-run') errors.push('对局 schema 不匹配');
@@ -84,9 +113,16 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
       uids.add(j.uid);
     }
   }
-  if (!isInt(v.jokerLimit, 1)) errors.push('契符槽数非法');
-  // 星仪：最多 2 个，uid 唯一且 ≥1，id 合法
-  if (!Array.isArray(v.instruments) || v.instruments.length > 2) {
+  // 契符槽上限：v2 固定 5；v3 基础 5、广契券后 6。持有数不得超过上限
+  if (!isInt(v.jokerLimit, 1) || v.jokerLimit > (mode === 'v3' ? 6 : 5)) errors.push('契符槽数非法');
+  else if (Array.isArray(v.jokers) && v.jokers.length > v.jokerLimit) errors.push('契符数量超过槽上限');
+  // 星仪槽上限：v2 固定 2；v3 基础 2、星仪券后 3
+  let instrumentLimit = 2;
+  if (mode === 'v3') {
+    if (v.instrumentLimit !== 2 && v.instrumentLimit !== 3) errors.push('星仪槽上限非法');
+    else instrumentLimit = v.instrumentLimit;
+  }
+  if (!Array.isArray(v.instruments) || v.instruments.length > instrumentLimit) {
     errors.push('星仪槽非法');
   } else {
     const seen = new Set<number>();
@@ -99,6 +135,25 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
     }
   }
   if (!isInt(v.instrumentCounter)) errors.push('星仪计数器非法');
+  if (mode === 'v3') {
+    // 星券：id 合法且不重复；待售星券为 null 或未拥有的合法星券
+    if (!Array.isArray(v.vouchers) || !v.vouchers.every(isVoucherId) || new Set(v.vouchers).size !== v.vouchers.length) {
+      errors.push('星券列表非法');
+    } else if (v.voucherOffer !== null && (!isVoucherId(v.voucherOffer) || v.vouchers.includes(v.voucherOffer))) {
+      errors.push('待售星券非法');
+    }
+    // 星签：恰好两张（[小盲注, 大盲注]），id 合法且互不相同，状态合法
+    const tags: unknown = v.skipTags;
+    if (!Array.isArray(tags) || tags.length !== 2) {
+      errors.push('星签非法');
+    } else {
+      const [first, second] = tags as [unknown, unknown];
+      const validTag = (t: unknown, blindIndex: 0 | 1) =>
+        isObj(t) && t.blindIndex === blindIndex && isSkipTagId(t.id) && typeof t.status === 'string' && TAG_STATUSES.has(t.status);
+      if (!validTag(first, 0) || !validTag(second, 1) || !isObj(first) || !isObj(second) || first.id === second.id) errors.push('星签非法');
+    }
+    if (!isInt(v.tagRngState, -2147483648)) errors.push('星签随机数状态非法');
+  }
   const deckOk = cardList(v.deck, '牌组', errors);
   const drawOk = cardList(v.drawPile, '抽牌堆', errors);
   const handOk = cardList(v.hand, '手牌', errors);
@@ -124,6 +179,7 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
   }
   if (!isInt(v.roundScore)) errors.push('回合分数非法');
   if (!isInt(v.shopCount)) errors.push('商店计数非法');
+  const casketTypes = mode === 'v3' ? CASKET_TYPES_V3 : CASKET_TYPES_V2;
   if (v.shop !== null) {
     const sh = v.shop;
     const isObjOk = isObj(sh);
@@ -137,21 +193,29 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
     });
     const casketsOk = isObjOk && Array.isArray(sh.caskets) && sh.caskets.length === 2 && sh.caskets.every((c) => {
       if (!isObj(c) || typeof c.sold !== 'boolean') return false;
-      if (c.type !== 'orbit' && c.type !== 'oracle' && c.type !== 'mutation' && c.type !== 'joker') return false;
+      if (!casketTypes.includes(c.type as CasketType)) return false;
       return c.size === 'small' || c.size === 'large' || c.size === 'mega';
     });
     let packOk = true;
     if (isObjOk && sh.pack !== null) {
       const pk = sh.pack;
-      packOk =
-        isObj(pk) &&
-        (pk.type === 'orbit' || pk.type === 'oracle' || pk.type === 'mutation' || pk.type === 'joker') &&
-        (pk.size === 'small' || pk.size === 'large' || pk.size === 'mega') &&
-        Array.isArray(pk.options) &&
-        pk.options.length === CASKET_CHOICES[pk.size] &&
-        pk.options.every((o) =>
-          isObj(o) && (o.kind === 'joker' ? isJokerId(o.jokerId) : o.kind === 'consumable' && isConsumableId(o.consumableId)),
-        );
+      if (!isObj(pk) || !casketTypes.includes(pk.type as CasketType)) {
+        packOk = false;
+      } else {
+        const type = pk.type as CasketType;
+        const options = Array.isArray(pk.options) ? pk.options : [];
+        const sizeOk = pk.size === 'small' || pk.size === 'large' || pk.size === 'mega';
+        const cards = options.filter((o) => isObj(o) && o.kind === 'card');
+        // 牌面匣只有牌面选项且点数/花色互不重复；其它星匣没有牌面选项
+        const kindOk = type === 'standard' ? cards.length === options.length : cards.length === 0;
+        const faces = new Set(cards.map((o) => `${(o as Record<string, unknown>).rank}-${(o as Record<string, unknown>).suit}`));
+        packOk =
+          sizeOk &&
+          options.length === CASKET_CHOICES[pk.size as keyof typeof CASKET_CHOICES] &&
+          kindOk &&
+          faces.size === cards.length &&
+          options.every((o) => validPackOption(o, type));
+      }
     }
     if (!isObjOk || !itemsOk || !casketsOk || !packOk || !isInt(sh.paidRerolls) || typeof sh.freeRerollUsed !== 'boolean') {
       errors.push('商店状态非法');
@@ -189,6 +253,16 @@ export function validateRun(v: unknown): ValidationResult<RunState> {
   return { ok: true, value: v as unknown as RunState };
 }
 
+/** 校验当前（v3）对局 */
+export function validateRun(v: unknown): ValidationResult<RunState> {
+  return checkRun(v, 'v3');
+}
+
+/** 校验冻结的 v0.2 对局形状：四类星匣、星仪最多 2、契符槽 5；v3 字段不参与（迁移时忽略） */
+export function validateRunV2(v: unknown): ValidationResult<RunState> {
+  return checkRun(v, 'v2');
+}
+
 export function toEnvelope(run: RunState): SaveEnvelope {
   return { schema: SAVE_SCHEMA, version: SAVE_VERSION, run };
 }
@@ -202,26 +276,37 @@ export function validateEnvelope(v: unknown): ValidationResult<SaveEnvelope> {
   return { ok: true, value: { schema: SAVE_SCHEMA, version: SAVE_VERSION, run: run.value } };
 }
 
-export type AcceptResult = { ok: true; envelope: SaveEnvelope; migrated: boolean } | { ok: false; reason: string };
+export type AcceptResult = { ok: true; envelope: SaveEnvelope; migrated: boolean; fromVersion: number } | { ok: false; reason: string };
 
 /**
- * 读取任一代信封：v2 直接校验；v1 先按 v1 格式校验并迁移为 v2，再校验一次。
- * 返回的 envelope 恒为 version 2；migrated 表示来源是 v1 旧档。
+ * 读取任一代信封并统一返回 version 3：
+ * - v3 直接校验；
+ * - v2 先按冻结的 v0.2 规则校验，再迁移为 v3 并再校验一次；
+ * - v1 先按 v1 格式校验并迁移为 v2（冻结 v2 星匣权重），通过冻结 v2 校验后再迁移为 v3 并校验。
+ * migrated 表示来源是旧档；fromVersion 是来源信封的版本。
  */
 export function acceptEnvelope(v: unknown): AcceptResult {
   if (!isObj(v)) return { ok: false, reason: '存档不是对象' };
   if (v.schema !== SAVE_SCHEMA) return { ok: false, reason: '存档 schema 不匹配' };
+  const finish = (run: unknown, fromVersion: number): AcceptResult => {
+    const checked = validateRun(run);
+    if (!checked.ok) return { ok: false, reason: fromVersion === SAVE_VERSION ? `对局数据非法：${checked.reason}` : `旧存档迁移失败：${checked.reason}` };
+    return { ok: true, envelope: { schema: SAVE_SCHEMA, version: SAVE_VERSION, run: checked.value }, migrated: fromVersion !== SAVE_VERSION, fromVersion };
+  };
   if (v.version === SAVE_V1_VERSION) {
     const old = validateRunV1(v.run);
     if (!old.ok) return { ok: false, reason: `对局数据非法：${old.reason}` };
-    const run = validateRun(migrateRunV1(old.value));
-    if (!run.ok) return { ok: false, reason: `旧存档迁移失败：${run.reason}` };
-    return { ok: true, envelope: { schema: SAVE_SCHEMA, version: SAVE_VERSION, run: run.value }, migrated: true };
+    const mid = validateRunV2(migrateRunV1(old.value));
+    if (!mid.ok) return { ok: false, reason: `旧存档迁移失败（v1→v2）：${mid.reason}` };
+    return finish(migrateRunV2(mid.value), SAVE_V1_VERSION);
+  }
+  if (v.version === SAVE_V2_VERSION) {
+    const old = validateRunV2(v.run);
+    if (!old.ok) return { ok: false, reason: `对局数据非法：${old.reason}` };
+    return finish(migrateRunV2(old.value), SAVE_V2_VERSION);
   }
   if (v.version !== SAVE_VERSION) return { ok: false, reason: '存档版本不支持' };
-  const run = validateRun(v.run);
-  if (!run.ok) return { ok: false, reason: `对局数据非法：${run.reason}` };
-  return { ok: true, envelope: { schema: SAVE_SCHEMA, version: SAVE_VERSION, run: run.value }, migrated: false };
+  return finish(v.run, SAVE_VERSION);
 }
 
 export function serializeSave(run: RunState): string {
@@ -239,7 +324,7 @@ export function parseSave(text: string): ValidationResult<SaveEnvelope> {
   return validateEnvelope(parsed);
 }
 
-/** 解析本地旧键（v1 主档/备份）里的文本；v1 信封会被迁移为 v2 */
+/** 解析旧键（v1 / v2 的主档或备份）里的文本；旧信封会被迁移为 v3 */
 export function readLegacySave(text: string): AcceptResult {
   let parsed: unknown;
   try {

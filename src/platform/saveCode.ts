@@ -58,7 +58,7 @@ export function encodeSaveCode(envelope: SaveEnvelope): string {
 
 export type DecodeResult = { ok: true; envelope: SaveEnvelope; migrated: boolean } | { ok: false; reason: string };
 
-/** 去首尾空白后校验前缀、Base64、UTF-8、JSON 与结构；version 1 的旧码会先迁移为 version 2 */
+/** 去首尾空白后校验前缀、Base64、UTF-8、JSON 与结构；version 1 / 2 的旧码会先迁移为 version 3 */
 export function decodeSaveCode(text: string): DecodeResult {
   const trimmed = text.trim();
   if (!trimmed) return { ok: false, reason: '存档码为空' };
