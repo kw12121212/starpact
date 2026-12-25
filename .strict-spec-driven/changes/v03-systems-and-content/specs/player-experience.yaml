@@ -1,0 +1,125 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: player-experience
+operations:
+  ADDED:
+    v03-voucher-shop-ui:
+      strength: MUST
+      statement: 商店界面 MUST 显示当前待售星券（图像、名称、效果、价格与购买按钮）和已拥有星券列表；待售星券未购买时 MUST 在本店及之后进入的商店保持显示；购买成功后本店待售星券不再显示、已拥有星券列表即时更新；星币不足时 MUST 明确提示或禁用并阻止购买且不扣星币；界面 MUST 按当前契符与星仪槽上限显示（购买广契券后契符 6、购买星仪券后星仪 3），购买星券后即时更新上限与列表。
+      scenarios:
+        voucher-offer-displayed:
+          - GIVEN: 商店有待售余息券，玩家星币至少 $10
+          - WHEN: 查看商店
+          - THEN: 显示余息券图像、名称、效果、价格 $10 与购买按钮；已拥有星券列表可见
+        voucher-buy-updates-ui:
+          - GIVEN: 商店待售广契券，玩家星币 $20
+          - WHEN: 点击购买广契券
+          - THEN: 星币显示 $10，已拥有星券列表出现广契券，待售星券消失，契符槽上限显示为 6
+        voucher-insufficient-ui:
+          - GIVEN: 待售星券价格 $10，玩家星币 $9
+          - WHEN: 点击购买
+          - THEN: 购买被阻止并显示原因，星币与已拥有星券不变
+    v03-blind-skip-tag-ui:
+      strength: MUST
+      statement: 选盲界面 MUST 为小盲注和大盲注的星签显示图像、名称、效果说明与跳过按钮；Boss 星蚀 MUST 不显示跳过按钮；点击跳过后 MUST 立即进入同底注的下一盲注并在界面上显示已获得的星签与效果结果；星签信息与跳过按钮 MUST 可读且可触屏点按。
+      scenarios:
+        blind-skip-ui-shows-tag:
+          - GIVEN: 底注 1 小盲注，星签为拾遗签
+          - WHEN: 查看选盲界面
+          - THEN: 显示拾遗签图像、名称、效果「获得 $4」与跳过按钮
+        blind-skip-ui-applies-tag:
+          - GIVEN: 选盲界面显示星签与跳过按钮
+          - WHEN: 点击跳过
+          - THEN: 界面转到同底注大盲注选盲并显示已获得星签及效果提示；星币/状态按星签更新
+        blind-skip-ui-boss-no-button:
+          - GIVEN: Boss 星蚀选盲阶段
+          - WHEN: 查看界面
+          - THEN: 不显示跳过按钮或可跳过的星签
+    v03-standard-casket-ui:
+      strength: MUST
+      statement: 商店星匣位与开匣阶段 MUST 将牌面匣按星匣展示（名称、类型、尺寸、价格、选项数量）；开匣阶段每个牌面选项 MUST 显示点数与花色、附魔与星印名称（若有）及牌面图像；选择后该牌加入牌组并返回商店，跳过不获得任何牌并返回商店；开匣阶段 MUST 继续阻断重摇、离开商店、再次购买与使用/出售，并保留刷新/重启后的同一开匣状态。
+      scenarios:
+        pack-screen-shows-card-options:
+          - GIVEN: 购买牌面匣（小）后进入开匣阶段
+          - WHEN: 查看开匣界面
+          - THEN: 显示牌面匣名称、尺寸、价格；3 个牌面选项各显示点数/花色、附魔与星印（若有）及牌面图像
+        pack-screen-card-pick-and-skip:
+          - GIVEN: 牌面匣开匣阶段存在可选项
+          - WHEN: 选择一个牌面选项；另一局点击跳过
+          - THEN: 选择后该牌加入牌组末尾并返回商店；跳过后牌组不变并返回商店
+        pack-screen-standard-blocks-actions:
+          - GIVEN: 牌面匣开匣阶段
+          - WHEN: 尝试重摇、离店、购卡或使用出售星仪
+          - THEN: 操作被阻止并有可见提示；刷新后恢复同一开匣界面与选项
+    v03-responsive-and-touch:
+      strength: MUST
+      statement: 新增操作（选盲跳过与星签查看、查看已拥有星券/购买星券、在牌面匣开匣中选择牌面或跳过、购买星券后动态槽位显示）MUST 在 1280×800 桌面与 390×844 手机竖屏视口下可触屏点按完成；所有可点控件 MUST 至少 44×44 CSS 像素；两个视口 MUST 均无页面横向滚动；文字不得重叠、截断或溢出到不可读；跳过按钮、星签、星券与牌面选项在窄屏可用。
+      scenarios:
+        mobile-v03-flows:
+          - GIVEN: 390×844 手机竖屏
+          - WHEN: 跳过盲注并查看星签、在商店购买星券并查看已拥有列表、打开牌面匣选牌或跳过
+          - THEN: 所有操作可点按完成、无横向滚动、控件至少 44×44、文字可读
+        desktop-v03-flows:
+          - GIVEN: 1280×800 桌面视口
+          - WHEN: 查看带星签的选盲界面、带星券的商店与牌面匣开匣选项
+          - THEN: 信息不重叠、不截断、无横向滚动，所有新增操作可点按
+  MODIFIED:
+    blind-select-screen:
+      strength: MUST
+      statement: 选盲界面 MUST 在开始对局前显示当前底注、盲注类型（小盲注/大盲注/Boss 星蚀）、目标分数、奖励金额、当前底注 Boss 名称与效果说明、当前可用的出牌与弃牌次数（含契符、星券与 Boss 修正后的值）；小盲注与大盲注 MUST 显示该盲注对应的星签（图像、名称、效果）和跳过按钮，Boss 星蚀 MUST 不显示跳过入口；玩家 MUST 明确点击开始当前盲注后才进入对局；跳过盲注 MUST 按盲注跳过规则直接进入同底注的下一盲注并显示获得的星签效果提示。
+      scenarios:
+        shows-boss-targets-and-tags:
+          - GIVEN: 底注 1 小盲注选盲阶段
+          - WHEN: 查看选盲界面
+          - THEN: 显示底注/盲注/目标/奖励/Boss 名称与效果、修正后的出牌与弃牌次数、小盲注星签图像/名称/效果与跳过按钮
+        skip-small-updates-ui:
+          - GIVEN: 选盲界面显示小盲注星签
+          - WHEN: 点击跳过
+          - THEN: 进入大盲注选盲界面并显示已获得星签与其效果提示；大盲注显示自己的星签与跳过按钮
+        boss-has-no-skip:
+          - GIVEN: Boss 星蚀的选盲阶段
+          - WHEN: 查看界面
+          - THEN: 不显示任何跳过按钮或可跳过的星签
+    round-star-instrument-ui:
+      strength: MUST
+      statement: 对局、选盲与商店界面 MUST 按当前星仪槽上限显示星仪槽（基础 2，购买星仪券后为 3）（空槽可见；有星仪时显示名称、类别、短效果与出售价），玩家 MUST 能点按或触摸打开星仪详情并执行使用或出售；对需要手牌目标的星仪，点使用 MUST 打开目标选择界面，从当前手牌按该牌规定的 1–N 张范围选择不重复的牌并确认或取消，确认后才生效；阶段不符、目标数不符或槽满等非法操作 MUST 明确提示且不改状态。手牌 MUST 在牌面直接显示附魔与星印名称或标记（不得只在悬停时显示）；出牌结果 MUST 显示本次牌型、其当前等级与逐来源贡献明细（含牌面附魔与星印带来的加成）；界面 MUST 可查看全部 12 个牌型的当前等级。
+      scenarios:
+        target-picker-use-flow:
+          - GIVEN: 对局中持有铸星且手牌有 2 张可选牌
+          - WHEN: 打开铸星详情、点使用、在目标选择界面选 1 张并确认
+          - THEN: 目标选择界面显示手牌，确认后目标附魔变为炽核，铸星被消耗，槽位与手牌标记更新
+        target-picker-cancel-no-change:
+          - GIVEN: 对局中打开铸星的目标选择界面并选了 1 张
+          - WHEN: 点击取消
+          - THEN: 不改动任何牌与星仪，铸星仍在槽位
+        badges-and-hand-levels:
+          - GIVEN: 手牌含带炽核与霜印的牌，一对等级为 2
+          - WHEN: 打出该牌并查看结果与牌型等级面板
+          - THEN: 牌面直接显示附魔与星印标记；结果区显示牌型为 Lv.2 并把来自附魔/星印的加成列入贡献；等级面板列出 12 个牌型的当前等级
+        three-slots-after-instrument-voucher:
+          - GIVEN: 已购买星仪券且当前持有 3 张星仪
+          - WHEN: 进入对局、选盲或商店界面
+          - THEN: 显示 3 个星仪槽及对应星仪，不再显示空槽；刷新/重开后仍为 3 槽
+    shop-screen:
+      strength: MUST
+      statement: 商店界面 MUST 显示 2 个商品位（类别、名称、契符稀有度或星仪类别、价格、效果与已售状态）、2 个星匣位（类型、尺寸、选项数量、价格与已售状态）、当前星币、当前持有契符与星仪及其出售价、下一次重摇价格；MUST 提供购买、出售契符或星仪、在允许阶段使用星仪、重摇与离开操作。星币不足、契符槽或星仪槽已满当前上限时 MUST 明确提示并阻止无效购买且不扣星币；购买、出售、使用、重摇后 MUST 立即更新星币、商品位、星匣位、契符与星仪列表、下一次重摇价格；购买星匣后 MUST 进入开匣界面，选择或跳过后回到商店；离开商店 MUST 进入下一盲注选择。
+      scenarios:
+        shop-shows-buys-four-offers:
+          - GIVEN: 商店有价格 $2 的星屑与价格 $3 的星谕，玩家有 $10 且对应槽位未满
+          - WHEN: 依次购买两者
+          - THEN: 星币变 $5，星屑进入契符列表，星谕进入第一个星仪槽，两个商品位均显示已售且不可再买
+        reroll-price-displayed:
+          - GIVEN: 普通商店（无混沌），星币充足
+          - WHEN: 首次重摇
+          - THEN: 星币扣 $5，重摇按钮价格显示 $6，2 个商品位与 2 个星匣位全部替换
+        blocked-purchase-feedback:
+          - GIVEN: 星币不足、契符槽已满或星仪槽已满
+          - WHEN: 尝试购买对应商品或星匣
+          - THEN: 不扣星币、不新增牌或改变槽位，并显示无法购买的原因
+        sell-star-instrument-in-shop:
+          - GIVEN: 持有 $4 星谕与 $5 星变，商店阶段
+          - WHEN: 分别出售它们
+          - THEN: 星币分别增加 max(1,floor(4/2))=$2 与 max(1,floor(5/2))=$2，星仪槽移除对应牌
+  REMOVED: {}

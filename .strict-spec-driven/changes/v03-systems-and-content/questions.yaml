@@ -1,0 +1,63 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v03-systems-and-content
+open: []
+resolved:
+  - id: requirement-problem
+    question: 这次开发要解决的问题是什么？
+    context: v0.2 已完成核心构筑扩展并归档在 dev，但上期从 P1 顺延的优惠券、跳过盲注/标签、标准牌匣与更多契符/星蚀仍未实现。
+    answer: 需求方原话要点：v0.2 验收完成后，老板按上轮建议继续下一版 v0.3，范围是系统机制（优惠券、跳过盲注、标签、标准牌匣）加内容补齐（更多契符与星蚀）；玩法仍尽量贴近原版，名称/美术/文案原创。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: 做到什么程度算这一轮完成？
+    context: 决定本期的范围、验收与顺延清单；老板已定方向，架构师据此把内容量收敛为一期可交付。
+    answer: 需求方要求现在启动 v0.3：系统机制（优惠券、跳过盲注、标签、标准牌匣）与内容补齐（更多契符与星蚀）都要做；从 dev 9b8bec6 另开 strict change 和独立 worktree/分支，不冲突 v0.2 保留的 worktree；v0.3 新图先用程序化占位并如实标注，等 gflow 恢复后替换；v0.3 分支要在合并前拿到 v0.2 的 8 张替换图，别互相覆盖。副脑参与方案预审和实现评审，通过才算交付。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: 什么情况下开始和验收它？
+    context: 决定入口、存档迁移、平台与合并协调。
+    answer: 老板在 v0.2 最终验收后说「现在就可以开始下一版」并确认按建议范围现在启动；玩家在 v0.3 新局、v2/v1 迁移存档或存档码中进入商城/选盲/开匣使用新系统与新内容；开发者从 dev 的独立分支构建并验收。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: 哪些明确不做或不能做？
+    context: 红线与本期边界。
+    answer: 继续只用架构师、游戏匠以及老板本次点名的副脑（只审不改），不用 Game-Anything，不动其它仓库；公开仓库，三端本地存档/存档码可用；名称/美术/文案原创，玩法尽量贴近原版；今天不调用 gflow；不改 v0.2 保留的 worktree/分支，不把 v0.2 的 8 张替换图覆盖掉；本期不做余下消耗牌、其余牌面改造、超出本期数量的契符/星蚀、无尽/牌组/难度、多语言、文件级存档、Windows/macOS、正式签名与发布（v0.2.0 发布由 Chief 另指名单人）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: 「更多契符与星蚀」及新内容量如何定？
+    context: 老板定了方向未给具体张数；架构师按「一期内能做完、明显提升可玩性」收敛并在方案中固化，交副脑预审。
+    answer: 老板拍板范围按上轮建议：系统机制（优惠券、跳过盲注、标签、标准牌匣）+ 内容补齐（更多契符与星蚀），玩法尽量贴近原版、名称/美术/文案原创。具体内容量由架构师按一期可交付收敛为：8 张星券、6 种星签、牌面匣、8 张新契符与 4 个新常规星蚀，并写入 strict change 供预审与验收。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: v03-reviewers
+    question: 本轮谁参与方案预审和实现评审？
+    context: 此前约定只由架构师和游戏匠协作；老板补充要求副脑参与审核。
+    answer: 老板 2026-12-25 补充：v0.3 这次需要副脑参与审核；方案预审和实现评审都让副脑过一遍（副脑只审不改、给通过/需改+问题清单，评审通过才算交付）；不要因「只架构师+游戏匠」把副脑排除。额度已查：副脑（agy）周剩余约 76%，可派。其余口径不变：不用 Game-Anything，今天不调用 gflow，只动 starpact 仓库。
+    status: resolved
+    kind: technical
+    answered_by: human
+  - id: v03-art-placeholder
+    question: v0.3 新图与 v0.2 换图怎么安排？
+    context: gflow 在今天第 29 张被 WAF 拦截后仍处于恢复观察；明天 10:00 按计划替换 v0.2 的 8 张占位图并发布 v0.2.0。
+    answer: Chief 口径：今天不调用 gflow；v0.3 需要的新图先用程序化占位并如实标注，等 gflow 恢复后再替换；v0.2 的 8 张占位图替换与 v0.2.0 发布仍按明天 10:00 的定时任务走，v0.3 分支要能在之后拿到替换后的图，合并时别互相覆盖。
+    status: resolved
+    kind: technical
+    answered_by: human
+  - id: v03-v02-integration
+    question: v0.3 分支如何取得 v0.2 的替换图？
+    context: v0.3 从 dev 9b8bec6 起分支；v0.2 的 8 张图替换将是独立的后续 change，合入 dev 后发布 v0.2.0，之后 v0.3 才能拿到替换图。
+    answer: 架构师决策（Chief 授权由我定并写清）：v0.2 的 8 张占位图替换在 dev 独立完成后，v0.3 在最终归档/合并前把 dev 合入本分支（或 cherry-pick 替换提交），只接收替换图及对应文档/规格更新；v0.3 不修改 v0.2 的 8 张占位文件；合并冲突时 ART_ASSETS/README 以两份改动实际内容合并、总数重算；之后重跑全量门禁。
+    status: resolved
+    kind: technical
+    answered_by: human

@@ -1,0 +1,77 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+operations:
+  ADDED:
+    v03-new-art-provenance:
+      strength: MUST
+      statement: 本期新增的 8 张契符、4 个星蚀、8 张星券、6 张星签与 1 张牌面匣图（共 27 张）MUST 各有一张原创位图并随仓库离线提供；因今天不调用 gflow，本期这 27 张 MUST 由代码程序化生成原创占位图，docs/ART_ASSETS.md MUST 如实标注为「程序生成占位，待 gflow 替换」并记录生成方式、路径、用途与 credits 0，不得把这 27 张计入 gflow 原图数或 credits；本期验收按该口径进行，不因这些图未由 gflow 生成而失败，后续 gflow 替换另行处理。不得提交未采用草稿或中间图；运行时只加载本地资源，不得请求 gflow 或任何外部域名。本期修改 MUST NOT 覆盖或修改 v0.2 的 8 张占位图文件；等 v0.2 替换合并后，v0.2 的替换图 MUST 保持生效。
+      scenarios:
+        v03-placeholders-present-recorded:
+          - GIVEN: 完成 v0.3 美术占位
+          - WHEN: 核对 27 张新图与 docs/ART_ASSETS.md
+          - THEN: 27 张均存在、可离线加载、由代码程序化生成并清晰可读；清单如实标注程序生成占位/待 gflow 替换、生成方式、路径、用途、credits 0，且未计入 gflow 原图数
+        v03-v02-assets-untouched:
+          - GIVEN: v0.2 的 8 张占位图文件
+          - WHEN: 比较 v0.3 分支相对基线的改动
+          - THEN: v0.3 的改动不包含 v0.2 那 8 个占位图文件的覆盖或删除
+        v03-runtime-offline:
+          - GIVEN: 应用运行时
+          - WHEN: 打开含新契符、星蚀、星券、星签与牌面匣的界面
+          - THEN: 所有图像来自本地资源，无对 gflow 或外部域名的请求
+  MODIFIED:
+    save-code-format-and-ui:
+      strength: MUST
+      statement: '游戏 MUST 支持存档码导出与导入：存档码 MUST 为前缀 STARPACT1: 加 UTF-8 JSON 信封的 Base64；导出信封 MUST 含 schema 标识、version 为 3 与完整 run；导入 MUST 接受 version 1、version 2 与 version 3 的有效信封，version 1 MUST 先按 v1→v2→v3 迁移、version 2 MUST 按 v2→v3 迁移后恢复；导出界面 MUST 显示可选文本并支持复制；导入界面 MUST 支持粘贴文本并确认；导入 MUST 校验前缀、Base64、schema/version、字段结构、牌实例标识唯一性与合法 id，非法时 MUST 报错且不改变当前存档，合法时 MUST 以 v3 覆盖主存档并恢复到信封中的阶段与状态（含开匣阶段与牌面选项）。'
+      scenarios:
+        save-code-roundtrip-v3:
+          - GIVEN: 处于商店/对局/开匣阶段的有效 v3 对局（含星券、星签、牌面选项等状态）
+          - WHEN: 导出存档码，清空本地存档后导入该存档码
+          - THEN: 恢复到完全相同的阶段、星币、货架、星匣、星券、星签、槽位、牌面改造与契符状态
+        save-code-imports-v2-migrates:
+          - GIVEN: 一份有效的 v0.2 存档码（信封 version 2）
+          - WHEN: 粘贴并确认导入
+          - THEN: 按 v2→v3 规则迁移后恢复对应阶段；星券为空、无待售星券，星签按种子生成，其它 v2 状态保留
+        save-code-imports-v1-migrates:
+          - GIVEN: 一份有效的 v0.1.0 存档码（信封 version 1）
+          - WHEN: 粘贴并确认导入
+          - THEN: 按 v1→v2→v3 迁移后恢复；牌型等级、星仪、附魔/星印、星券与迁移字段符合各版本默认
+        invalid-save-code-rejected:
+          - GIVEN: 当前存在有效 v3 存档
+          - WHEN: 分别导入空文本、错误前缀、非法 Base64、未知 version、缺字段、含非法契符 id 或牌实例标识重复的存档码
+          - THEN: 均显示错误且当前存档保持不变
+        save-code-ui-copy-paste:
+          - GIVEN: 打开导出或导入对话框
+          - WHEN: 点击复制，或粘贴文本并确认
+          - THEN: 导出文本可被选中复制；导入文本为空时确认被禁用或提示，填入合法码后可导入
+    local-save-v2-and-migration:
+      strength: MUST
+      statement: 本地存档 MUST 使用信封 version 3 与键 starpact:save:v3（备份键 starpact:save:v3:backup），保存并恢复完整对局状态（含牌张实例标识、12 个牌型等级、星仪槽与当前上限、每张牌的附魔与星印、2 个商品位、2 个星匣位、开匣中的星匣与选项（含牌面选项）、星券与待售星券、当前底注星签与星签 RNG 状态、随机数状态与统计）。读取 MUST 按 v3 主档、v3 备份、v2 主档、v2 备份、v1 主档、v1 备份的顺序取首个有效存档；采用备份时 MUST 提示回退了备份；所有代主备均无效时 MUST 不加载、不静默清空并提示存档损坏。有效 v2 存档 MUST 迁移为 v3：保留 v2 全部状态，星券列表为空、无待售星券、星签 RNG 状态由对局种子派生，并为当前底注生成小盲注与大盲注两张不同星签；当前商店不补发星券，之后进入的商店起正常提供；迁移前 MUST 通过 v2 字段校验。有效 v1 存档 MUST 依次按 v1→v2→v3 迁移。迁移成功后 MUST 写入 v3 主档与备份并移除 v1、v2 旧键；任何 v3 写入、v3 导入成功或清空活动存档 MUST 移除 v1、v2 旧键。刷新或重开后「继续」MUST 精确恢复保存时的状态（含开匣中途、牌面匣选项、星签与星券）。
+      scenarios:
+        v2-shop-save-migrates-v3:
+          - GIVEN: 本地只有 v2 主档，处于商店阶段
+          - WHEN: 打开游戏并继续
+          - THEN: 迁移为 v3：原商店与进度保留；星券为空、无待售星券（下次进店起提供）；星签已为当前底注生成；写 v3 主备并删除 v2/v1 旧键
+        v2-backup-fallback-migrates-v3:
+          - GIVEN: 无 v3 存档，v2 主档损坏但 v2 备份有效
+          - WHEN: 打开游戏并继续
+          - THEN: 提示已回退到备份，从 v2 备份迁移为 v3 并写 v3 主/备、移除旧键
+        v1-save-migrates-through-v2-v3:
+          - GIVEN: 本地只有有效 v1 存档
+          - WHEN: 打开游戏并继续
+          - THEN: 依次 v1→v2→v3 迁移，恢复牌组与进度，并补齐 v2/v3 默认字段与当前底注星签
+        pack-phase-resume-v3:
+          - GIVEN: v3 存档保存于开匣阶段且含牌面匣选项、随机数状态与星签/星券
+          - WHEN: 刷新或重开应用后点击继续
+          - THEN: 精确恢复同一开匣界面、相同选项、已售状态、星币、星券与对局状态
+        all-generations-invalid:
+          - GIVEN: v3、v2、v1 的主备存档均损坏或结构非法
+          - WHEN: 打开游戏
+          - THEN: 不加载对局、不清空存档文件，显示存档损坏提示
+        clear-and-writes-remove-legacy-keys:
+          - GIVEN: 本地存在 v1/v2 旧键
+          - WHEN: 写入 v3 存档、导入成功或对局结束清空活动存档
+          - THEN: v1 与 v2 的主备键均被移除，旧档不会在之后复活
+  REMOVED: {}

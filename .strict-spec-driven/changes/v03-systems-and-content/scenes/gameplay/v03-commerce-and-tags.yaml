@@ -1,0 +1,136 @@
+schema: strict-spec-driven/delta-scene/v1
+schema_version: 1
+artifact_type: delta_scene
+schema_file: templates/strict-spec-driven/schemas/delta-scene.yaml
+target_scene: v03-commerce-and-tags
+scene:
+  title: 玩家使用星券、跳过盲注与星签并开启牌面匣
+  area: gameplay
+  actors:
+    - name: 玩家
+      role: 在选盲界面跳过盲注领取星签、在商店购买星券、开牌面匣选牌，并用新契符与星蚀推进对局。
+    - name: 游戏系统
+      role: 按种子生成星签/星券/牌面选项、结算星签与星券效果、校验新规则与存档 v3 迁移，并在三端恢复状态。
+  preconditions:
+    - 应用已启动（Web、Electron 或 Android 之一），且设备有可用本地存储。
+    - 玩家从 v0.3 新局开始，或从 v0.2/v0.1 本地存档或存档码迁移。
+operations:
+  ADDED:
+    exception_flows:
+      invalid-skip:
+        trigger: 在 Boss 星蚀尝试跳过，或开始盲注后再尝试跳过/领取已失效星签
+        steps:
+          reject-skip:
+            action: 系统拒绝跳过且不改变状态；Boss 不显示跳过入口；已开始盲注的星签不再可领取。
+            covered_by:
+              - spec_id: game-rules
+                requirement_id: blind-skip-mechanics
+              - spec_id: player-experience
+                requirement_id: v03-blind-skip-tag-ui
+      tag-fallback:
+        trigger: 星签将发放星仪但星仪槽已满，或砺牌签时牌组没有无附魔牌
+        steps:
+          fallback-tag:
+            action: 按星签说明改为获得 $3/$4，不发放星仪、不修改牌面，并显示提示；状态与随机数按星签规则结算。
+            covered_by:
+              - spec_id: game-rules
+                requirement_id: tag-content-and-effects
+              - spec_id: player-experience
+                requirement_id: v03-blind-skip-tag-ui
+      voucher-reject:
+        trigger: 星币不足时尝试购买星券，或拥有全部星券后查看商店
+        steps:
+          reject-voucher:
+            action: 拒绝购买并提示原因且不扣星币、不加入已拥有；全部拥有后不再出现待售星券。
+            covered_by:
+              - spec_id: game-rules
+                requirement_id: voucher-system
+              - spec_id: player-experience
+                requirement_id: v03-voucher-shop-ui
+      standard-casket-block:
+        trigger: 牌面匣开匣阶段尝试重摇、离店、再次购买或使用/出售星仪
+        steps:
+          block-shop:
+            action: 系统阻断操作并给出可见提示；开匣中只能选择牌面或跳过；刷新/重启后恢复同一开匣与选项。
+            covered_by:
+              - spec_id: game-rules
+                requirement_id: star-casket-purchase-and-opening
+              - spec_id: player-experience
+                requirement_id: v03-standard-casket-ui
+      save-migration-fallback:
+        trigger: v3 主档无效，或只有 v2/v1 旧档，或全部主备均损坏
+        steps:
+          recover-save:
+            action: 按 v3 主档、v3 备份、v2 主备、v1 主备顺序取首个有效存档；使用备份时提示，旧档迁移到 v3 后写新主备并移除旧键；全部无效则提示损坏、不加载也不清空。
+            covered_by:
+              - spec_id: platform-and-save
+                requirement_id: local-save-v2-and-migration
+              - spec_id: platform-and-save
+                requirement_id: save-recovery
+    main_flow:
+      enter-blind-select:
+        action: 玩家进入选盲界面，看到当前底注、目标、奖励、Boss 名称与效果、修正后的出牌/弃牌次数；小盲注与大盲注各显示星签图像、名称、效果和跳过按钮，Boss 不显示跳过。
+        covered_by:
+          - spec_id: player-experience
+            requirement_id: blind-select-screen
+          - spec_id: player-experience
+            requirement_id: v03-blind-skip-tag-ui
+          - spec_id: game-rules
+            requirement_id: blind-skip-mechanics
+      skip-blind-gain-tag:
+        action: 玩家跳过一个可跳过盲注；系统立即结算对应星签效果并在界面提示，直接进入同底注下一盲注（无盲注奖励、无结算、无商店），Boss 星蚀不可跳过。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: blind-skip-mechanics
+          - spec_id: game-rules
+            requirement_id: tag-content-and-effects
+          - spec_id: player-experience
+            requirement_id: v03-blind-skip-tag-ui
+          - spec_id: game-rules
+            requirement_id: blind-and-ante-progression
+      shop-voucher:
+        action: 玩家在商店查看待售星券与已拥有星券；购买后扣 $10、永久获得对应效果并即时更新槽位/上限；未买星券延续到下一家商店，买后本店不再出售星券、下次进店再抽下一张；星币不足时购买被拒。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: voucher-system
+          - spec_id: player-experience
+            requirement_id: v03-voucher-shop-ui
+          - spec_id: game-rules
+            requirement_id: shop-offers-and-reroll
+          - spec_id: game-rules
+            requirement_id: economy-and-settlement
+      open-standard-casket:
+        action: 玩家购买牌面匣并进入开匣，查看 3/4/5 张牌面（点数、花色、附魔、星印与图像），选择 1 张加入牌组末尾或跳过，返回商店；购买不要求空槽，开匣中其他商店操作被阻断。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: standard-casket-options
+          - spec_id: game-rules
+            requirement_id: star-casket-purchase-and-opening
+          - spec_id: player-experience
+            requirement_id: v03-standard-casket-ui
+      play-new-content:
+        action: 玩家进入盲注：新契符按条件/顺序生效，新星蚀按暗灯/漏星/封仪/绝响的规则作用；星券修正后的手牌上限、弃牌/出牌次数与槽位上限在各阶段生效。
+        covered_by:
+          - spec_id: game-rules
+            requirement_id: joker-content-and-effects
+          - spec_id: game-rules
+            requirement_id: regular-boss-blind-effects
+          - spec_id: game-rules
+            requirement_id: round-play-and-draw
+          - spec_id: game-rules
+            requirement_id: star-instrument-slots-and-actions
+          - spec_id: game-rules
+            requirement_id: shop-buy-and-sell
+          - spec_id: player-experience
+            requirement_id: round-star-instrument-ui
+      save-v3-resume:
+        action: 玩家在任意阶段（含带星券/星签或在牌面匣开匣中）刷新或重开并继续，系统从 v3 存档精确恢复；v0.2/v0.1 的本地存档或存档码在读取时自动迁移为 v3。
+        covered_by:
+          - spec_id: platform-and-save
+            requirement_id: local-save-v2-and-migration
+          - spec_id: platform-and-save
+            requirement_id: save-code-format-and-ui
+          - spec_id: platform-and-save
+            requirement_id: autosave-and-resume
+  MODIFIED: {}
+  REMOVED: {}
