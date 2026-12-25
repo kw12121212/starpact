@@ -23,7 +23,7 @@ sections:
       text: |
         实现盲注跳过与 6 张星签引擎：拾遗签 +$4；启明签从全部 12 个牌型中等概率随机 1 个并 +1 级；循轨签/聆谕签/异变签（随机获得对应星轨/星谕/星变，星仪槽满分别改为 $3/$3/$4）；砺牌签（随机取 1 张无附魔牌赋予 6 种随机附魔之一，无可选则 +$3）。每底注开始用独立随档的星签 RNG 为小/大盲注生成两张不同星签并保存，每个星签记录待领取/已领取/已失效状态；选盲时仅小/大盲注可跳过，Boss 不可跳过；跳过立即结算星签并直接进入同底注下一盲注，不给奖励、不进结算/商店、不计入已击败盲注、不改变出牌/弃牌次数；选开始盲注则该星签作废；星签及效果随机只用星签 RNG，不消耗主 RNG；v2 迁移生成的当前底注星签状态由存档任务协同。实现跳过动作与状态推进。补单测：跳过小→大、跳过大→Boss、Boss 拒绝、星签互异与同种子一致、开始盲注作废星签、6 种星签效果及槽满/无可强化回退、存档恢复。
         基线命令实跑（2026-12-25）：`npm run typecheck && npx vitest run tests/unit/run.test.ts tests/unit/state.test.ts tests/unit/save.test.ts` 退出码 0，3 个文件 45 个用例全过。
-      status: pending
+      status: complete
       command: |
         npm run typecheck && npx vitest run tests/unit/run.test.ts tests/unit/state.test.ts tests/unit/save.test.ts
     v03-standard-casket-engine:
