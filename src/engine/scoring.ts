@@ -104,6 +104,7 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
     discardsLeft: ctx.discardsLeft,
     handTypesThisRound: ctx.handTypesThisRound,
     handType: evalRes.handType,
+    handLevel: ctx.handLevels[evalRes.handType],
     counts,
   };
 

@@ -15,7 +15,7 @@ export const RARITY_NAME: Record<Rarity, string> = {
   rare: '稀有',
 };
 
-/** 30 张原创契符：普通 17 / 少见 9 / 稀有 4 */
+/** 38 张原创契符：普通 21 / 少见 12 / 稀有 5 */
 export const JOKERS: readonly JokerDef[] = [
   // 普通
   { id: 'stardust', name: '星屑', rarity: 'common', cost: 2, desc: '+4 倍率。' },
@@ -107,6 +107,11 @@ export const JOKERS: readonly JokerDef[] = [
   { id: 'guise', name: '假面', rarity: 'common', cost: 4, desc: '每张计分的人头牌（J/Q/K），+30 筹码。' },
   { id: 'grin', name: '笑颜', rarity: 'common', cost: 4, desc: '每张计分的人头牌（J/Q/K），+5 倍率。' },
   { id: 'coffer', name: '聚宝', rarity: 'common', cost: 5, desc: '回合结束时获得 $4。' },
+  // 普通（v0.3 新增）
+  { id: 'polish', name: '润色', rarity: 'common', cost: 5, desc: '每张带附魔的计分牌，+20 筹码。' },
+  { id: 'inscription', name: '铭印', rarity: 'common', cost: 5, desc: '每张带星印的计分牌，+4 倍率。' },
+  { id: 'short-chapter', name: '短章', rarity: 'common', cost: 5, desc: '打出的牌不超过 2 张时，+60 筹码。' },
+  { id: 'dawn-dew', name: '朝露', rarity: 'common', cost: 6, desc: '本回合首次有效计分的出牌，+10 倍率。' },
   // 少见
   { id: 'echo', name: '回响', rarity: 'uncommon', cost: 7, desc: '本回合此前已打出同名牌型时，倍率 ×3。' },
   {
@@ -159,6 +164,10 @@ export const JOKERS: readonly JokerDef[] = [
     cost: 6,
     desc: '手牌上限 +2，每轮出牌次数 -1。',
   },
+  // 少见（v0.3 新增）
+  { id: 'star-weave', name: '织星', rarity: 'uncommon', cost: 7, desc: '本回合此前已打出至少 2 种不同牌型时，倍率 ×2。' },
+  { id: 'lone-stake', name: '孤注', rarity: 'uncommon', cost: 7, desc: '打出的牌恰好 1 张时，倍率 ×4。' },
+  { id: 'star-interest', name: '星利', rarity: 'uncommon', cost: 6, desc: '进入结算时若持有至少 $10，获得 $2。' },
   // 稀有
   { id: 'corona', name: '日冕', rarity: 'rare', cost: 8, desc: '打出的牌型含一对时，倍率 ×2。' },
   { id: 'eclipse', name: '蚀', rarity: 'rare', cost: 8, desc: '打出的牌型含三条时，倍率 ×3。' },
@@ -176,6 +185,8 @@ export const JOKERS: readonly JokerDef[] = [
     cost: 8,
     desc: '第一张计分牌额外触发 2 次。',
   },
+  // 稀有（v0.3 新增）
+  { id: 'resonance', name: '共鸣', rarity: 'rare', cost: 8, desc: '打出的牌型当前等级至少 3 时，倍率 ×3。' },
 ];
 
 const JOKER_BY_ID = new Map(JOKERS.map((j) => [j.id, j]));

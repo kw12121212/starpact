@@ -30,12 +30,12 @@ function scoreWith(id: JokerId, played: string, extra: Partial<ScoreContext> = {
 }
 
 describe('契符内容表', () => {
-  it('30 张：普通 17 / 少见 9 / 稀有 4，id 唯一', () => {
-    expect(JOKERS).toHaveLength(30);
+  it('38 张：普通 21 / 少见 12 / 稀有 5，id 唯一', () => {
+    expect(JOKERS).toHaveLength(38);
     const byRarity = { common: 0, uncommon: 0, rare: 0 };
     for (const j of JOKERS) byRarity[j.rarity] += 1;
-    expect(byRarity).toEqual({ common: 17, uncommon: 9, rare: 4 });
-    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(30);
+    expect(byRarity).toEqual({ common: 21, uncommon: 12, rare: 5 });
+    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(38);
   });
 
   it('买价与售价', () => {
@@ -44,9 +44,10 @@ describe('契符内容表', () => {
       stardust: 2, gravel: 3, 'twin-star': 4, 'tri-glow': 5, prism: 4, afterglow: 4, 'stockpile': 4,
       spatter: 3, 'ember-heart': 5, 'dusk-blade': 5, gilt: 5, 'root-cudgel': 5, 'even-cadence': 4,
       'odd-cadence': 4, guise: 4, grin: 4, coffer: 5,
+      polish: 5, inscription: 5, 'short-chapter': 5, 'dawn-dew': 6,
       echo: 7, 'night-veil': 7, fourfold: 5, byway: 5, mayhem: 6, hoard: 6, 'nine-sky': 6,
-      'flower-vase': 7, minstrel: 6,
-      corona: 8, eclipse: 8, crown: 8, reprise: 8,
+      'flower-vase': 7, minstrel: 6, 'star-weave': 7, 'lone-stake': 7, 'star-interest': 6,
+      corona: 8, eclipse: 8, crown: 8, reprise: 8, resonance: 8,
     });
     expect(sellPrice(jokerDef('gravel'))).toBe(1);
     expect(sellPrice(jokerDef('corona'))).toBe(4);
@@ -62,7 +63,7 @@ describe('契符内容表', () => {
   });
 });
 
-describe('30 张契符逐张生效', () => {
+describe('38 张契符逐张生效', () => {
   const cases: Record<JokerId, () => void> = {
     stardust: () => expect(scoreWith('stardust', '5c 5d 3s 2h')).toMatchObject({ mult: 6 }),
     gravel: () => expect(scoreWith('gravel', '5c 5d 3s 2h')).toMatchObject({ chips: 70 }),
@@ -103,6 +104,15 @@ describe('30 张契符逐张生效', () => {
     eclipse: () => expect(scoreWith('eclipse', '7s 7h 7c 2d 9s')).toMatchObject({ mult: 9, score: 459 }),
     crown: () => expect(scoreWith('crown', '5c 5d', { held: cards('Ks 2h') })).toMatchObject({ mult: 3 }),
     reprise: () => expect(scoreWith('reprise', 'Ac 9d 7s 5h 3c')).toMatchObject({ chips: 38 }),
+    // v0.3 新增 8 张（详细用例见 newJokers.test.ts）
+    polish: () => expect(scoreWith('polish', '5c 5d 3s 2h')).toMatchObject({ chips: 20 }),
+    inscription: () => expect(scoreWith('inscription', '5c 5d 3s 2h')).toMatchObject({ mult: 2 }),
+    'short-chapter': () => expect(scoreWith('short-chapter', '5c 5d')).toMatchObject({ chips: 80 }),
+    'dawn-dew': () => expect(scoreWith('dawn-dew', '5c 5d')).toMatchObject({ mult: 12 }),
+    'star-weave': () => expect(scoreWith('star-weave', '5c 5d')).toMatchObject({ mult: 2 }),
+    'lone-stake': () => expect(scoreWith('lone-stake', '5c')).toMatchObject({ mult: 4 }),
+    'star-interest': () => expect(JOKER_HOOKS['star-interest']).toEqual({}),
+    resonance: () => expect(scoreWith('resonance', '5c 5d')).toMatchObject({ mult: 2 }),
   };
 
   // 每张契符一个用例

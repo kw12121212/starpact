@@ -107,7 +107,15 @@ export type JokerId =
   | 'corona'
   | 'eclipse'
   | 'crown'
-  | 'reprise';
+  | 'reprise'
+  | 'polish'
+  | 'inscription'
+  | 'short-chapter'
+  | 'dawn-dew'
+  | 'star-weave'
+  | 'lone-stake'
+  | 'star-interest'
+  | 'resonance';
 
 export type BossId =
   | 'grapple'

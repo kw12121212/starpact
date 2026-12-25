@@ -35,7 +35,7 @@ export function interestFor(money: number, cap: number = INTEREST_CAP): number {
 /** 单张契符的回合末收入 */
 export function jokerEndOfRoundIncome(
   joker: OwnedJoker,
-  ctx: { deck9s: number; discardsLeft: number; discardsUsed: number },
+  ctx: { deck9s: number; discardsLeft: number; discardsUsed: number; money?: number },
 ): number {
   if (joker.disabled) return 0;
   switch (joker.id) {
@@ -45,6 +45,9 @@ export function jokerEndOfRoundIncome(
       return ctx.deck9s;
     case 'hoard':
       return ctx.discardsUsed === 0 ? 2 * ctx.discardsLeft : 0;
+    // 星利：进入结算时持币至少 $10 额外 +$2（不计入利息基数）
+    case 'star-interest':
+      return (ctx.money ?? 0) >= 10 ? 2 : 0;
     default:
       return 0;
   }
@@ -58,6 +61,7 @@ export function computeCashout(state: RunState): CashoutBreakdown {
     deck9s: state.deck.filter((c) => c.rank === 9).length,
     discardsLeft: state.discardsLeft,
     discardsUsed: state.discardsUsed,
+    money: state.money,
   };
   const jokerIncome = state.jokers
     .map((j) => ({ uid: j.uid, jokerId: j.id, amount: jokerEndOfRoundIncome(j, ctx) }))

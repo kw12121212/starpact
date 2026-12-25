@@ -18,6 +18,8 @@ export interface EffectContext {
   handTypesThisRound: readonly HandTypeId[];
   /** 本手牌型 */
   handType: HandTypeId;
+  /** 本手牌型的当前等级 */
+  handLevel: number;
   /** 本手牌型点数计数 */
   counts: ReadonlyMap<Rank, number>;
 }
@@ -158,6 +160,43 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
   },
   // 连章：由 jokerScoreFlags 处理（第一张计分牌额外触发 2 次）
   reprise: {},
+  // —— v0.3 新增 ——
+  // 润色：每张带附魔的计分牌 +20 筹码
+  polish: perScored((c) => c.enh !== undefined && c.enh !== null, (acc, name) => acc.addChips(name, 20)),
+  // 铭印：每张带星印的计分牌 +4 倍率
+  inscription: perScored((c) => c.ed !== undefined && c.ed !== null, (acc, name) => acc.addMult(name, 4)),
+  // 短章：打出的牌不超过 2 张时 +60 筹码
+  'short-chapter': {
+    independent: (acc, ctx, j) => {
+      if (ctx.played.length <= 2) acc.addChips(jokerName(j), 60);
+    },
+  },
+  // 朝露：本回合首次有效计分出牌 +10 倍率（被读心拒绝的出牌不记入牌型记录，也不消耗首次机会）
+  'dawn-dew': {
+    independent: (acc, ctx, j) => {
+      if (ctx.handTypesThisRound.length === 0) acc.addMult(jokerName(j), 10);
+    },
+  },
+  // 织星：本回合此前已打出至少 2 种不同牌型时 ×2
+  'star-weave': {
+    independent: (acc, ctx, j) => {
+      if (new Set(ctx.handTypesThisRound).size >= 2) acc.xmult(jokerName(j), 2);
+    },
+  },
+  // 孤注：打出的牌恰好 1 张时 ×4
+  'lone-stake': {
+    independent: (acc, ctx, j) => {
+      if (ctx.played.length === 1) acc.xmult(jokerName(j), 4);
+    },
+  },
+  // 星利：回合末收入，见 economy.ts
+  'star-interest': {},
+  // 共鸣：本次牌型当前等级 ≥3 时 ×3
+  resonance: {
+    independent: (acc, ctx, j) => {
+      if (ctx.handLevel >= 3) acc.xmult(jokerName(j), 3);
+    },
+  },
 };
 
 export interface ScoreFlags {
