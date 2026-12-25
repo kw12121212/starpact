@@ -15,6 +15,7 @@ import { cardName, cardsByUids, chipValue } from './cards';
 import { handBase, handDef } from '../content/hands';
 import { JOKER_HOOKS, jokerScoreFlags, activeJokers, type EffectContext } from './jokers';
 import { isCardDebuffed } from './bosses';
+import { applyCardMods, applyHeldCardMods } from './cardMods';
 
 export interface ScoreContext {
   jokers: readonly OwnedJoker[];
@@ -122,6 +123,8 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
         continue;
       }
       acc.addChips(cardName(card), chipValue(card));
+      // 点数筹码 → 牌面附魔/星印（筹码 → 加性倍率 → 乘性倍率）→ 该牌的契符
+      applyCardMods(acc, card);
       for (const joker of enabledJokers) {
         JOKER_HOOKS[joker.id].onCardScored?.(acc, card, effectCtx, joker);
       }
@@ -131,6 +134,8 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
   // 5) 留牌阶段：手中未打出的牌从左到右
   for (const card of ctx.held) {
     if (debuffed(card, ctx)) continue;
+    // 先结算该留牌自身的铁星，再触发留牌契符
+    applyHeldCardMods(acc, card);
     for (const joker of enabledJokers) {
       JOKER_HOOKS[joker.id].onHeldCard?.(acc, card, effectCtx, joker);
     }

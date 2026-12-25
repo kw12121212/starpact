@@ -1,5 +1,6 @@
 // 星蚀（Boss 盲注）效果与选取。
 import type { BossId, Card, OwnedJoker, RunState } from './types';
+import { hasSuit } from './cardMods';
 import { BOSSES, bossDef } from '../content/bosses';
 import { anteBase, blindDef, FINAL_BOSS_REWARD } from '../content/antes';
 import { HAND_SIZE, HANDS_PER_ROUND, MAX_ANTE } from '../content/constants';
@@ -23,7 +24,8 @@ export function isCardDebuffed(
   if (shadowFrondActive) return true;
   if (bossId === null) return false;
   const suit = SUIT_DEBUFF[bossId];
-  if (suit && card.suit === suit) return true;
+  // 万华视为四种花色：被任一花色星蚀禁用
+  if (suit && hasSuit(card, suit)) return true;
   if (bossId === 'old-scar' && playedThisAnte.includes(card.uid)) return true;
   return false;
 }

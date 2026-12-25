@@ -6,11 +6,21 @@ export type Suit = 'spades' | 'hearts' | 'clubs' | 'diamonds';
 /** 2–10 为面值，11=J，12=Q，13=K，14=A */
 export type Rank = number;
 
+/** 附魔（每张牌最多 1 种，后施加覆盖）：炽核 +30 筹码、流彩 +4 倍率、万华 万能花色、铁星 留牌 ×1.5、岁金 回合末留手 +$3、琉璃 ×2 且 1/4 碎裂 */
+export type Enhancement = 'ember-core' | 'flow-tint' | 'myriad' | 'iron-star' | 'gold-year' | 'glass';
+
+/** 星印（每张牌最多 1 种，后施加覆盖）：霜印 +50 筹码、焰印 +10 倍率、虹印 ×1.5 */
+export type Edition = 'frost-mark' | 'flame-mark' | 'rainbow-mark';
+
 export interface Card {
   /** 实例标识：对局内唯一、随存档保存；选牌、强制牌、旧痕、改造与复制都按它区分 */
   uid: number;
   rank: Rank;
   suit: Suit;
+  /** 附魔；缺省为无 */
+  enh?: Enhancement | null;
+  /** 星印；缺省为无 */
+  ed?: Edition | null;
 }
 
 export type HandTypeId =

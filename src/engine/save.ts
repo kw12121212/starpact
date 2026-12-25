@@ -1,6 +1,7 @@
 // 存档信封与校验（纯函数，不碰存储）。
 import type { Card, Phase, RunState, SaveEnvelope } from './types';
 import { isCardUid, isValidFace } from './cards';
+import { isEdition, isEnhancement } from './cardMods';
 import { isBossId } from '../content/bosses';
 import { isJokerId } from '../content/jokers';
 import { HANDS, HAND_TYPE_IDS } from '../content/hands';
@@ -24,7 +25,11 @@ function isInt(v: unknown, min = 0): v is number {
 
 function validCard(v: unknown): v is Card {
   if (!isObj(v)) return false;
-  return isCardUid(v.uid) && isValidFace({ rank: v.rank, suit: v.suit });
+  if (!isCardUid(v.uid) || !isValidFace({ rank: v.rank, suit: v.suit })) return false;
+  // 附魔/星印可缺省或为 null，存在则必须是合法 id
+  if (v.enh !== undefined && v.enh !== null && !isEnhancement(v.enh)) return false;
+  if (v.ed !== undefined && v.ed !== null && !isEdition(v.ed)) return false;
+  return true;
 }
 
 function cardList(v: unknown, field: string, errors: string[]): v is Card[] {

@@ -1,11 +1,12 @@
 // 对局状态机与命令。所有命令是纯函数：成功返回新状态，失败返回原因且不改状态。
-import type { Card, CommandResult, HandResult, OwnedJoker, RunState } from './types';
+import type { BossId, Card, CommandResult, HandResult, OwnedJoker, RunState } from './types';
 import { Rng } from './rng';
 import { cardsByUids, DECK_SIZE, fullDeck, isCardUid } from './cards';
+import { GLASS_SHATTER_DENOM } from './cardMods';
 import { evaluateHand } from './handEvaluator';
 import { scoreHand } from './scoring';
 import { jokerScoreFlags } from './jokers';
-import { activeBossId, handSizeFor, handsPerRoundFor, pickBoss, targetScore } from './bosses';
+import { activeBossId, handSizeFor, handsPerRoundFor, isCardDebuffed, pickBoss, targetScore } from './bosses';
 import { computeCashout, type CashoutBreakdown } from './economy';
 import { offerCost, rerollPrice, rollShop } from './shop';
 import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
@@ -138,6 +139,37 @@ function grapple(s: RunState, rng: Rng): RunState {
   return { ...s, hand, discardPile: disc, rngState: rng.state };
 }
 
+/**
+ * 琉璃：计分完成后、胜负判定与补牌之前，按本次计分牌从左到右，
+ * 对每张实际参与计分且未被禁用的琉璃牌各掷 1 次 1/4（重触发多次也只掷 1 次），掷中即从牌组与弃牌堆移除。
+ */
+function shatterGlass(
+  s: RunState,
+  rng: Rng,
+  scoringUids: readonly number[],
+  played: readonly Card[],
+  boss: BossId | null,
+  pre: { playedThisAnte: readonly number[]; shadowFrondActive: boolean },
+): RunState {
+  const rolled = new Set<number>();
+  const broken = new Set<number>();
+  for (const uid of scoringUids) {
+    if (rolled.has(uid)) continue;
+    rolled.add(uid);
+    const card = played.find((c) => c.uid === uid);
+    if (!card || card.enh !== 'glass') continue;
+    if (isCardDebuffed(card, boss, pre.playedThisAnte, pre.shadowFrondActive)) continue;
+    if (rng.int(GLASS_SHATTER_DENOM) === 0) broken.add(uid);
+  }
+  if (broken.size === 0) return { ...s, rngState: rng.state };
+  return {
+    ...s,
+    deck: s.deck.filter((c) => !broken.has(c.uid)),
+    discardPile: s.discardPile.filter((c) => !broken.has(c.uid)),
+    rngState: rng.state,
+  };
+}
+
 /** 击败盲注：进入结算，清掉本轮 Boss 临时状态 */
 function beatBlind(s: RunState): RunState {
   return {
@@ -244,6 +276,12 @@ export function playCards(state: RunState, cardUids: readonly number[]): Command
     };
   }
   s = { ...s, lastHand: hand };
+  if (!rejected) {
+    s = shatterGlass(s, rng, hand.scoringCardUids, played, boss, {
+      playedThisAnte: state.playedThisAnte,
+      shadowFrondActive: s.shadowFrondActive,
+    });
+  }
 
   if (!rejected && s.roundScore >= targetScore(s)) {
     return ok(beatBlind(s), { hand });

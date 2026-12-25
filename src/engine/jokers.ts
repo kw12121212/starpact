@@ -1,7 +1,8 @@
 // 契符效果钩子表：每张契符在计分流水线的固定阶段被调用。
 // 禁用（绯心）与翻面（曜果）的契符由流水线决定是否调用，这里只定义效果。
 import type { Card, HandTypeId, JokerId, OwnedJoker, Rank, Suit } from './types';
-import { chipValue, isBlack, isEvenRank, isFace, isOddRank } from './cards';
+import { chipValue, isEvenRank, isFace, isOddRank, SUITS } from './cards';
+import { hasSuit } from './cardMods';
 import { hasPair, hasThree } from './handEvaluator';
 import type { ScoreAccumulator } from './scoring';
 import { jokerDef } from '../content/jokers';
@@ -62,7 +63,8 @@ function perScored(
 }
 
 function bySuit(suit: Suit): (c: Card) => boolean {
-  return (c) => c.suit === suit;
+  // 万华牌视为任一花色
+  return (c) => hasSuit(c, suit);
 }
 
 /** 贡献明细里显示的契符名 */
@@ -119,7 +121,8 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
   },
   'night-veil': {
     independent: (acc, ctx, j) => {
-      if (ctx.held.length >= 1 && ctx.held.every(isBlack)) acc.xmult(jokerName(j), 3);
+      // 留牌全为黑桃或梅花（万华可算作其中之一）且至少 1 张
+      if (ctx.held.length >= 1 && ctx.held.every((c) => hasSuit(c, 'spades') || hasSuit(c, 'clubs'))) acc.xmult(jokerName(j), 3);
     },
   },
   // 四芒、曲径：由 jokerScoreFlags 处理
@@ -132,8 +135,8 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
   'nine-sky': {},
   'flower-vase': {
     independent: (acc, ctx, j) => {
-      const suits = new Set(ctx.played.map((c) => c.suit));
-      if (suits.size === 4) acc.xmult(jokerName(j), 3);
+      // 打出的牌含全部四种花色（万华可算作任一花色）
+      if (SUITS.every((suit) => ctx.played.some((c) => hasSuit(c, suit)))) acc.xmult(jokerName(j), 3);
     },
   },
   // 行吟：手牌上限与出牌次数修正，见 jokerModifiers

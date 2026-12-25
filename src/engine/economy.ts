@@ -10,11 +10,18 @@ export interface JokerIncome {
   amount: number;
 }
 
+/** 回合末仍留在手中的岁金牌收入（无论是否被禁用） */
+export const GOLD_CARD_INCOME = 3;
+
 export interface CashoutBreakdown {
   blindReward: number;
   unusedHands: number;
   interest: number;
   jokerIncome: JokerIncome[];
+  /** 岁金牌张数 */
+  goldCards: number;
+  /** 岁金收入合计 */
+  goldCardIncome: number;
   total: number;
 }
 
@@ -54,8 +61,11 @@ export function computeCashout(state: RunState): CashoutBreakdown {
   const jokerIncome = state.jokers
     .map((j) => ({ uid: j.uid, jokerId: j.id, amount: jokerEndOfRoundIncome(j, ctx) }))
     .filter((entry) => entry.amount > 0);
-  const total = reward + unused + interest + jokerIncome.reduce((sum, e) => sum + e.amount, 0);
-  return { blindReward: reward, unusedHands: unused, interest, jokerIncome, total };
+  // 岁金：击破盲注时仍留在手中的每张 +$3，不计入利息基数
+  const goldCards = state.hand.filter((c) => c.enh === 'gold-year').length;
+  const goldCardIncome = goldCards * GOLD_CARD_INCOME;
+  const total = reward + unused + interest + jokerIncome.reduce((sum, e) => sum + e.amount, 0) + goldCardIncome;
+  return { blindReward: reward, unusedHands: unused, interest, jokerIncome, goldCards, goldCardIncome, total };
 }
 
 export function incomeLabel(jokerId: JokerId): string {

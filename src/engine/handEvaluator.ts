@@ -1,5 +1,6 @@
 import type { Card, HandTypeId } from './types';
-import { ACE } from './cards';
+import { ACE, SUITS } from './cards';
+import { hasSuit, sharedSuit } from './cardMods';
 
 export interface EvalOptions {
   /** 四芒：顺子与同花可由 4 张牌组成 */
@@ -81,20 +82,19 @@ function findStraight(cards: readonly Card[], opts: EvalOptions): Card[] | null 
   return null;
 }
 
-/** 找出构成同花的牌；返回 null 表示不是同花 */
-function findFlush(cards: readonly Card[], opts: EvalOptions): Card[] | null {
+/**
+ * 找出构成同花的牌及其花色；返回 null 表示不是同花。
+ * 万华牌视为四种花色，所以按每个候选花色统计「可算作该花色」的牌，取能覆盖最多牌的花色。
+ */
+function findFlush(cards: readonly Card[], opts: EvalOptions): { cards: Card[]; suit: Card['suit'] } | null {
   const minLen = opts.fourfold ? 4 : 5;
   if (cards.length < minLen) return null;
-  const bySuit = new Map<string, Card[]>();
-  for (const c of cards) {
-    const list = bySuit.get(c.suit) ?? [];
-    list.push(c);
-    bySuit.set(c.suit, list);
+  let best: { cards: Card[]; suit: Card['suit'] } | null = null;
+  for (const suit of SUITS) {
+    const list = cards.filter((c) => hasSuit(c, suit));
+    if (list.length >= minLen && (best === null || list.length > best.cards.length)) best = { cards: list, suit };
   }
-  for (const list of bySuit.values()) {
-    if (list.length >= minLen) return list;
-  }
-  return null;
+  return best;
 }
 
 function cardsOfCount(
@@ -125,11 +125,10 @@ export function evaluateHand(cards: readonly Card[], opts: EvalOptions): HandEva
   const flushCards = findFlush(cards, opts);
   const straightCards = findStraight(cards, opts);
 
-  const sameSuitAll = five && flushCards !== null && flushCards.length === cards.length;
-  const straightFlush =
-    flushCards !== null &&
-    straightCards !== null &&
-    straightCards.every((c) => c.suit === (flushCards[0] as Card).suit);
+  const flush = flushCards;
+  const sameSuitAll = five && flush !== null && flush.cards.length === cards.length;
+  // 同花顺：顺子牌共同拥有一个花色（万华可算作任一花色）
+  const straightFlush = flush !== null && straightCards !== null && sharedSuit(straightCards) !== null;
 
   if (five && top === 5 && sameSuitAll) {
     return { handType: 'flush-five', scoringCardUids: uids(cards) };
@@ -149,8 +148,8 @@ export function evaluateHand(cards: readonly Card[], opts: EvalOptions): HandEva
   if (top === 3 && second >= 2) {
     return { handType: 'full-house', scoringCardUids: uids(cards) };
   }
-  if (flushCards) {
-    return { handType: 'flush', scoringCardUids: uids(flushCards) };
+  if (flush) {
+    return { handType: 'flush', scoringCardUids: uids(flush.cards) };
   }
   if (straightCards) {
     return { handType: 'straight', scoringCardUids: uids(straightCards) };
