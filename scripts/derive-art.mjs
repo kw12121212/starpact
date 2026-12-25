@@ -2,7 +2,7 @@
 // 把 gflow 生成的原图派生成仓库内使用的资源（缩放 / 转码 / 裁切），并生成 docs/ART_ASSETS.md 清单。
 // 原图与 mapping.json 留在本机（不入库）；本脚本只把最终采用图写进仓库。
 //
-// 用法：node scripts/derive-art.mjs --mapping /path/mapping.json [--android] [--electron]
+// 用法：node scripts/derive-art.mjs --mapping /path/mapping.json --src-root <原图目录> [--android] [--electron] [--no-manifest] [--rows-json <path>]
 //   mapping.json: { key: { media, sourceFile, prompt, aspect, model, creditsBefore, creditsAfter } }
 // 依赖 Playwright Chromium 做像素处理（不引入原生图像库）。
 import { chromium } from '@playwright/test';
@@ -29,6 +29,9 @@ if (!SRC_ROOT) {
 }
 const WANT_ANDROID = args.includes('--android');
 const WANT_ELECTRON = args.includes('--electron');
+// --no-manifest：只派生资源，不重写 docs/ART_ASSETS.md（增量批次用）；--rows-json <path> 把本批清单行导出供手工并入清单
+const NO_MANIFEST = args.includes('--no-manifest');
+const ROWS_JSON = arg('--rows-json');
 
 const mapping = JSON.parse(readFileSync(MAPPING, 'utf8'));
 
@@ -42,6 +45,16 @@ const BOSS_KEYS = [
   'grapple', 'flame-sever', 'dim-gold', 'withered-vine', 'black-thorn', 'mind-read', 'shackle', 'old-scar', 'rampart',
   'silver-pin', 'crystal-etch', 'sun-fruit', 'shadow-frond', 'amethyst-colossus', 'scarlet-core', 'blue-chime',
 ];
+/** v0.2 星仪：12 星轨 + 12 星谕 + 8 星变 */
+const CONSUMABLE_KEYS = [
+  'lone-star', 'twin-birth', 'co-shine', 'tri-star', 'flow-order', 'even-glow', 'full-hall', 'four-signs', 'silver-river',
+  'five-lights', 'canopy', 'sky-vault',
+  'forge-star', 'spark-flame', 'melt-form', 'night-watch', 'gather-gold', 'split-crystal', 'frost-etch', 'flame-etch',
+  'rainbow-etch', 'star-fall', 'guide-star', 'mirror-shade',
+  'myriad-form', 'star-cluster', 'void-return', 'quench-star', 'spirit-gather', 'bounty', 'time-extend', 'star-mantle',
+];
+/** v0.2 星匣：三档共用类型图 */
+const CASKET_KEYS = ['orbit', 'oracle', 'mutation', 'joker'];
 
 /** @type {Record<string, Array<[string, number, number, 'webp'|'png', number?, object?]>>} */
 const TARGETS = {
@@ -58,6 +71,8 @@ const TARGETS = {
 };
 for (const k of JOKER_KEYS) TARGETS[k] = [[`public/assets/gen/jokers/${k}.webp`, 256, 256, 'webp', 0.85]];
 for (const k of BOSS_KEYS) TARGETS[k] = [[`public/assets/gen/bosses/${k}.webp`, 256, 256, 'webp', 0.85]];
+for (const k of CONSUMABLE_KEYS) TARGETS[k] = [[`public/assets/gen/consumables/${k}.webp`, 256, 256, 'webp', 0.85]];
+for (const k of CASKET_KEYS) TARGETS[k] = [[`public/assets/gen/caskets/${k}.webp`, 256, 256, 'webp', 0.85]];
 
 /** Android：由 app-icon（前景用 logo）与 splash 派生 */
 const MIPMAP = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
@@ -78,7 +93,7 @@ await page.setContent('<html><body></body></html>');
 function resolveSource(entry) {
   const unc = /\\\\wsl\.localhost\\[^\\]+\\(.*)$/.exec(entry.sourceFile ?? '');
   const candidates = [entry.sourceFile, unc ? `/${unc[1].replace(/\\/g, '/')}` : '', `${SRC_ROOT}/${entry.media}_1.jpg`];
-  for (const dir of ['shared', 'jokers', 'bosses']) candidates.push(`${SRC_ROOT}/${dir}/${entry.media}_1.jpg`);
+  for (const dir of ['shared', 'jokers', 'bosses', 'consumables', 'caskets']) candidates.push(`${SRC_ROOT}/${dir}/${entry.media}_1.jpg`);
   for (const c of candidates) if (c && existsSync(c)) return c;
   throw new Error(`找不到原图：${entry.media}`);
 }
@@ -248,7 +263,21 @@ const USE = {
   'card-face': '手牌牌面底图（叠加点数与花色）',
   'table-bg': '全站页面背景',
 };
-const useOf = (k) => USE[k] ?? (JOKER_KEYS.includes(k) ? '契符图形（对局契符栏、商店货架、契符详情）' : '星蚀图形（选盲/对局页星蚀面板）');
+const USE_KIND = {
+  consumable: '星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情）',
+  casket: '星匣图形（商店星匣位、开匣界面；三档共用类型图）',
+};
+const useOf = (k) =>
+  USE[k] ??
+  (JOKER_KEYS.includes(k)
+    ? '契符图形（对局契符栏、商店货架、契符详情）'
+    : BOSS_KEYS.includes(k)
+      ? '星蚀图形（选盲/对局页星蚀面板）'
+      : CONSUMABLE_KEYS.includes(k)
+        ? USE_KIND.consumable
+        : CASKET_KEYS.includes(k)
+          ? USE_KIND.casket
+          : '图形');
 
 // 逐图读图结论（2026-12-24 用 read_image 逐张看过；全部采用，无废稿）
 const REVIEW = {
@@ -312,12 +341,16 @@ const BATCHES = [
   { name: '契符', keys: JOKER_KEYS },
   { name: '星蚀', keys: BOSS_KEYS },
   { name: '牌面底图', keys: ['card-face'] },
+  { name: '星轨', keys: CONSUMABLE_KEYS.slice(0, 12) },
+  { name: '星谕', keys: CONSUMABLE_KEYS.slice(12, 24) },
+  { name: '星变', keys: CONSUMABLE_KEYS.slice(24) },
+  { name: '星匣', keys: CASKET_KEYS },
 ];
 
 const lines = [];
-lines.push('# 美术资源清单（gflow 生成）');
+lines.push('# 美术资源清单（gflow 生成 + 程序生成占位）');
 lines.push('');
-lines.push('本游戏的位图均由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成，无任何第三方游戏素材。');
+lines.push('本游戏的位图分两组：① gflow 原图，由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成；② 程序生成占位 8 张（v0.2 星变 4 张、星匣 4 张，由 scripts/gen-placeholder-art.mjs 生成，待 gflow 替换，不计入 gflow 原图数与 credits）。无任何第三方游戏素材。');
 lines.push('生成日期：2026-12-24（UTC 15:20–16:18）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。');
 lines.push('');
 lines.push(`gflow 原图 ${calls.length} 张（公共图 ${calls.filter((c) => !(JOKER_KEYS.includes(c.key) || BOSS_KEYS.includes(c.key))).length}、契符 ${JOKER_KEYS.length}、星蚀 ${BOSS_KEYS.length}），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。`);
@@ -382,6 +415,14 @@ for (const [key, e] of byKey) {
 lines.push('## 派生');
 lines.push('');
 lines.push('`node scripts/derive-art.mjs --mapping <mapping.json> --src-root <原图目录> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。');
-mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
-writeFileSync(path.join(ROOT, 'docs/ART_ASSETS.md'), lines.join('\n') + '\n');
-console.log(`写入 ${produced.length} 个资源与 docs/ART_ASSETS.md`);
+if (ROWS_JSON) {
+  writeFileSync(ROWS_JSON, JSON.stringify({ rows, calls }, null, 2));
+  console.log(`清单行已导出 ${ROWS_JSON}`);
+}
+if (!NO_MANIFEST) {
+  mkdirSync(path.join(ROOT, 'docs'), { recursive: true });
+  writeFileSync(path.join(ROOT, 'docs/ART_ASSETS.md'), lines.join('\n') + '\n');
+  console.log(`写入 ${produced.length} 个资源与 docs/ART_ASSETS.md`);
+} else {
+  console.log(`写入 ${produced.length} 个资源（--no-manifest：未改 docs/ART_ASSETS.md）`);
+}

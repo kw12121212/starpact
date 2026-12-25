@@ -1109,19 +1109,13 @@ h3 {
   .round-bottom > * + *, .round > * + * { margin-top: 8px; }
 }
 
-/* —— 星匣 / 星仪占位卡（美术任务替换为生成图） —— */
+/* —— 星仪 / 星匣图（28 张 gflow 生成 + 8 张程序生成占位，1:1）—— */
 .pack-art {
   flex: 0 0 auto;
-  width: 84px;
-  height: 112px;
+  width: 96px;
+  height: 96px;
   border-radius: 12px;
-  border: 2px dashed var(--brass);
-  background: linear-gradient(160deg, var(--ink-3), var(--ink-2));
-  color: var(--brass-2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  font-size: 12px;
-  padding: 6px;
+  border: 2px solid var(--brass);
+  object-fit: cover;
+  background: var(--ink-2);
 }

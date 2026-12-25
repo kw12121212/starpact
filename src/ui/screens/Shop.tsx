@@ -5,6 +5,7 @@ import { CONSUMABLE_KIND_NAME, consumableDef, consumableSellPrice } from '../../
 import { CASKET_CHOICES, CASKET_PRICE, CASKET_SIZE_NAME, CASKET_TYPE_NAME, itemCost, rerollPrice } from '../../engine/shop';
 import { JokerCardView, JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
+import { ART } from '../art/images';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
 
@@ -53,6 +54,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
               </div>
             ) : (
               <div className="shop-card" key={i} data-testid={`pack-option-${i}`}>
+                <img className="pack-art" src={ART.consumable(option.consumableId)} alt="" loading="lazy" data-testid={`pack-art-${i}`} />
                 <div className="info">
                   <strong>
                     {consumableDef(option.consumableId).name}
@@ -101,9 +103,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
               {isJoker ? (
                 <JokerCardView joker={{ uid: -1 - slot, id: item.jokerId!, disabled: false, faceDown: false }} interactive={false} />
               ) : (
-                <div className="pack-art" data-testid={`shop-item-kind-${slot}`}>
-                  {CONSUMABLE_KIND_NAME[consumableDef(item.consumableId!).kind]}
-                </div>
+                <img className="pack-art" src={ART.consumable(item.consumableId!)} alt="" loading="lazy" />
               )}
               <div className="info">
                 <strong>
@@ -147,9 +147,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           const label = `${CASKET_TYPE_NAME[casket.type]}·${CASKET_SIZE_NAME[casket.size]}`;
           return (
             <div className="shop-card" key={slot} data-testid={`casket-slot-${slot}`}>
-              <div className="pack-art" data-testid={`casket-type-${slot}`}>
-                {CASKET_TYPE_NAME[casket.type]}
-              </div>
+              <img className="pack-art" src={ART.casket(casket.type)} alt="" loading="lazy" data-testid={`casket-art-${slot}`} data-casket-type={casket.type} />
               <div className="info">
                 <strong>{label}</strong>
                 <span className="desc">

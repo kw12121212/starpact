@@ -1,10 +1,10 @@
-# 美术资源清单（gflow 生成）
+# 美术资源清单（gflow 生成 + 程序生成占位）
 
-本游戏的位图均由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成，无任何第三方游戏素材。
-生成日期：2026-12-24（UTC 15:20–16:18）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
+本游戏的位图分两组：① gflow 原图 80 张（v0.1.0 的 52 张 + v0.2 的 28 张），由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成；② 程序生成占位 8 张（v0.2 星变 4 张、星匣 4 张，见「程序生成占位」一节，待 gflow 替换，不计入 gflow 原图数与 credits）。无任何第三方游戏素材。
+生成日期：v0.1.0 为 2026-12-24（UTC 15:20–16:18），v0.2 为 2026-12-25（UTC 03:59–04:25）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
 
-gflow 原图 52 张（公共图 6、契符 30、星蚀 16），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。
-仓库入库：web 文件 50 个（public/assets/gen，WebP）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
+统计口径：gflow 原图 80 张（公共图 6、契符 30、星蚀 16、星仪 28），程序化占位 8 张（星仪 4、星匣 4）；v0.2 新增位图 36 张；合计关键位图 88 张。gflow 原图全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念；占位图同样逐张读图确认清晰、无文字水印。
+仓库入库：web 文件 86 个（public/assets/gen，WebP：gflow 原图派生 78 个 + 程序占位 8 个）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
 
 ## 批次与 credits
 
@@ -16,10 +16,16 @@ gflow 原图 52 张（公共图 6、契符 30、星蚀 16），全部采用、�
 | 契符（30 张） | 30 | 976 | 976 | 0 |
 | 星蚀（16 张） | 16 | 976 | 976 | 0 |
 | 牌面底图（1 张） | 1 | 976 | 976 | 0 |
+| 星轨（v0.2，12 张） | 12 | 976 | 976 | 0 |
+| 星谕（v0.2，12 张） | 12 | 976 | 976 | 0 |
+| 星变（v0.2，4 张） | 4 | 976 | 976 | 0 |
+| 星匣（v0.2） | 0 | - | - | - |
 
-合计消耗 credits：0（余额 976 → 976）。
+合计消耗 credits：0（v0.1.0 与 v0.2 余额均为 976 → 976）。
 
 gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：① `gflow image batch … --project` 报 `No such option '--project'`（退出码 2）；② `gflow image t2i --prompts-file … --json` 报 `--json is single-prompt only`（`charged: no`）。
+
+v0.2（2026-12-25）gflow 事故记录：星轨 12 张、星谕 12 张、星变前 4 张各自单独调用一次 t2i，逐张前后余额均为 976 → 976、合计消耗 0。第 29 张 spirit-gather 提交时被 WAF 拦截（HTTP 403，`PUBLIC_ERROR_UNUSUAL_ACTIVITY`，`charged: no`，未扣费、未生成），按规矩立即停手、未重试、未再发起任何 gflow 调用；老板 2026-12-25 决定当日不再调用 gflow，剩余 8 张（星变 4 张、星匣 4 张）改为程序生成占位，次日另批用 gflow 替换。另如实记录：v0.2 第一张 lone-star 生成成功（exit 0），但本机 runner 未识别返回字段 `media_name` 而自停，按原返回手工登记并修正解析后继续，未重复生成。
 
 ## 逐张记录
 
@@ -77,8 +83,36 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 | 50 | blue-chime | NARWHAL | 976 | 976 | 0 |
 | 51 | card-face | NARWHAL | 976 | 976 | 0 |
 | 52 | scarlet-core | NARWHAL | 976 | 976 | 0 |
+| 53 | lone-star | NARWHAL | 976 | 976 | 0 |
+| 54 | twin-birth | NARWHAL | 976 | 976 | 0 |
+| 55 | co-shine | NARWHAL | 976 | 976 | 0 |
+| 56 | tri-star | NARWHAL | 976 | 976 | 0 |
+| 57 | flow-order | NARWHAL | 976 | 976 | 0 |
+| 58 | even-glow | NARWHAL | 976 | 976 | 0 |
+| 59 | full-hall | NARWHAL | 976 | 976 | 0 |
+| 60 | four-signs | NARWHAL | 976 | 976 | 0 |
+| 61 | silver-river | NARWHAL | 976 | 976 | 0 |
+| 62 | five-lights | NARWHAL | 976 | 976 | 0 |
+| 63 | canopy | NARWHAL | 976 | 976 | 0 |
+| 64 | sky-vault | NARWHAL | 976 | 976 | 0 |
+| 65 | forge-star | NARWHAL | 976 | 976 | 0 |
+| 66 | spark-flame | NARWHAL | 976 | 976 | 0 |
+| 67 | melt-form | NARWHAL | 976 | 976 | 0 |
+| 68 | night-watch | NARWHAL | 976 | 976 | 0 |
+| 69 | gather-gold | NARWHAL | 976 | 976 | 0 |
+| 70 | split-crystal | NARWHAL | 976 | 976 | 0 |
+| 71 | frost-etch | NARWHAL | 976 | 976 | 0 |
+| 72 | flame-etch | NARWHAL | 976 | 976 | 0 |
+| 73 | rainbow-etch | NARWHAL | 976 | 976 | 0 |
+| 74 | star-fall | NARWHAL | 976 | 976 | 0 |
+| 75 | guide-star | NARWHAL | 976 | 976 | 0 |
+| 76 | mirror-shade | NARWHAL | 976 | 976 | 0 |
+| 77 | myriad-form | NARWHAL | 976 | 976 | 0 |
+| 78 | star-cluster | NARWHAL | 976 | 976 | 0 |
+| 79 | void-return | NARWHAL | 976 | 976 | 0 |
+| 80 | quench-star | NARWHAL | 976 | 976 | 0 |
 
-## 采用的图（web 文件 50 个）
+## 采用的 gflow 图（web 文件 78 个）
 
 | 文件 | 用途 | 体积 | 模型 | media id | 生成文件名 | 宽高比 | 读图结论 |
 |---|---|---|---|---|---|---|---|
@@ -132,6 +166,51 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 | `public/assets/gen/bosses/amethyst-colossus.webp` | 星蚀图形（选盲/对局页星蚀面板） | 17.6 KB | NARWHAL | `66982496-3660-457b-9d64-719ef5897027` | `66982496-3660-457b-9d64-719ef5897027_1.jpg` | 1:1 | 紫晶巨人 |
 | `public/assets/gen/bosses/scarlet-core.webp` | 星蚀图形（选盲/对局页星蚀面板） | 15.9 KB | NARWHAL | `22dc849c-3170-4b60-a894-d5ef4bf9e59e` | `22dc849c-3170-4b60-a894-d5ef4bf9e59e_1.jpg` | 1:1 | 绯红晶心 |
 | `public/assets/gen/bosses/blue-chime.webp` | 星蚀图形（选盲/对局页星蚀面板） | 13.8 KB | NARWHAL | `715a6b13-5d3c-4b27-b9fe-8cfaad357c44` | `715a6b13-5d3c-4b27-b9fe-8cfaad357c44_1.jpg` | 1:1 | 蓝钟 |
+| `public/assets/gen/consumables/lone-star.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 7.0 KB | NARWHAL | `5fd24c20-401a-4e80-be6a-6faed63683a0` | `5fd24c20-401a-4e80-be6a-6faed63683a0_1.jpg` | 1:1 | 单颗黄铜大星居中，细轨道环带刻度，四周留白安静 |
+| `public/assets/gen/consumables/twin-birth.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 12.4 KB | NARWHAL | `e65b1f04-a8e8-4023-8b92-2660fb7a4e0a` | `e65b1f04-a8e8-4023-8b92-2660fb7a4e0a_1.jpg` | 1:1 | 两颗同款星并排以短弧相连，同处一环 |
+| `public/assets/gen/consumables/co-shine.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 12.1 KB | NARWHAL | `e258d40b-dba8-47a5-beed-cc8c12454149` | `e258d40b-dba8-47a5-beed-cc8c12454149_1.jpg` | 1:1 | 两对星各自以弧相连，共处同一轨道环 |
+| `public/assets/gen/consumables/tri-star.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 14.1 KB | NARWHAL | `08fb86d0-c5be-4fd5-a9db-f41ff3debe5b` | `08fb86d0-c5be-4fd5-a9db-f41ff3debe5b_1.jpg` | 1:1 | 三星成三角以星座线相连；外环有极小占星符号装饰，256px 下几乎不可见 |
+| `public/assets/gen/consumables/flow-order.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 13.4 KB | NARWHAL | `0c81c7bf-49c2-480c-a527-4472239a0f9c` | `0c81c7bf-49c2-480c-a527-4472239a0f9c_1.jpg` | 1:1 | 五星沿螺旋轨道渐次变大，似踏步上行 |
+| `public/assets/gen/consumables/even-glow.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 15.4 KB | NARWHAL | `299b63e6-4002-4578-943f-0762b17d7bd0` | `299b63e6-4002-4578-943f-0762b17d7bd0_1.jpg` | 1:1 | 五颗同款米白星带同色光晕排成弧线 |
+| `public/assets/gen/consumables/full-hall.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 14.8 KB | NARWHAL | `574e69c9-ab6d-440f-87a6-e16ccaa66d71` | `574e69c9-ab6d-440f-87a6-e16ccaa66d71_1.jpg` | 1:1 | 三大星簇拥、下方两小星，双层华丽轨道环 |
+| `public/assets/gen/consumables/four-signs.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 13.9 KB | NARWHAL | `a6b74e37-b5ba-46ec-bfef-791b826d71ac` | `a6b74e37-b5ba-46ec-bfef-791b826d71ac_1.jpg` | 1:1 | 四星立于罗盘式轨道环的四个方位 |
+| `public/assets/gen/consumables/silver-river.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 17.7 KB | NARWHAL | `15c07746-0551-4ec8-87aa-f37b13e82183` | `15c07746-0551-4ec8-87aa-f37b13e82183_1.jpg` | 1:1 | 星河沿螺旋轨道带流淌，细星点点 |
+| `public/assets/gen/consumables/five-lights.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 15.6 KB | NARWHAL | `0210997c-6338-472d-8eb5-1055b445dc73` | `0210997c-6338-472d-8eb5-1055b445dc73_1.jpg` | 1:1 | 五盏黄铜灯状星以链相连成环，色调偏暖橙 |
+| `public/assets/gen/consumables/canopy.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 16.8 KB | NARWHAL | `dfed4e28-cdcf-4fac-ae28-3a4b95d3f0b6` | `dfed4e28-cdcf-4fac-ae28-3a4b95d3f0b6_1.jpg` | 1:1 | 穹顶华盖垂挂星月，地面星图纹（极小符号） |
+| `public/assets/gen/consumables/sky-vault.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 24.7 KB | NARWHAL | `a8a3377d-4bea-45cb-9472-ba19e45d6983` | `a8a3377d-4bea-45cb-9472-ba19e45d6983_1.jpg` | 1:1 | 黄铜肋拱穹顶，顶点群星闪耀 |
+| `public/assets/gen/consumables/forge-star.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 15.8 KB | NARWHAL | `d337ff9d-095a-42ca-b694-1bf23d6a7fee` | `d337ff9d-095a-42ca-b694-1bf23d6a7fee_1.jpg` | 1:1 | 锤击铁砧上的星，火花四溅 |
+| `public/assets/gen/consumables/spark-flame.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 13.0 KB | NARWHAL | `6e89fa45-d972-452d-aa5c-dc1f20e4895c` | `6e89fa45-d972-452d-aa5c-dc1f20e4895c_1.jpg` | 1:1 | 黄铜烛芯点燃星火；环上有花色小符号 |
+| `public/assets/gen/consumables/melt-form.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 12.6 KB | NARWHAL | `8b3cffb7-b343-4a8c-8706-da7009957f6a` | `8b3cffb7-b343-4a8c-8706-da7009957f6a_1.jpg` | 1:1 | 星熔成液金滴落，重塑为新月的形状 |
+| `public/assets/gen/consumables/night-watch.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 12.1 KB | NARWHAL | `9bb612ed-19a0-48b3-8083-7fe732570eff` | `9bb612ed-19a0-48b3-8083-7fe732570eff_1.jpg` | 1:1 | 黄铜灯内亮星，置于夜色石台之上 |
+| `public/assets/gen/consumables/gather-gold.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 21.2 KB | NARWHAL | `c96513c8-9ae0-4b52-8dd5-89faa6f6a397` | `c96513c8-9ae0-4b52-8dd5-89faa6f6a397_1.jpg` | 1:1 | 黄铜罗盘吸引星形金币；罗盘环有十二宫小符号 |
+| `public/assets/gen/consumables/split-crystal.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 15.7 KB | NARWHAL | `ef6cb0be-0ed1-4372-a925-2cdf2e9faf3c` | `ef6cb0be-0ed1-4372-a925-2cdf2e9faf3c_1.jpg` | 1:1 | 晶体星裂成两半，中隙透光 |
+| `public/assets/gen/consumables/frost-etch.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 13.5 KB | NARWHAL | `62ab4903-4130-43a4-bd4e-09642b084349` | `62ab4903-4130-43a4-bd4e-09642b084349_1.jpg` | 1:1 | 黄铜刻笔在冰面上刻星，霜晶细密 |
+| `public/assets/gen/consumables/flame-etch.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 13.9 KB | NARWHAL | `63a1b3b4-7964-446b-8cc8-4d3e84dcbfc9` | `63a1b3b4-7964-446b-8cc8-4d3e84dcbfc9_1.jpg` | 1:1 | 火焰在黄铜牌上刻星，边框有极小装饰纹 |
+| `public/assets/gen/consumables/rainbow-etch.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 12.7 KB | NARWHAL | `dd2e091f-7bb6-4fcc-b08c-21876c898b9e` | `dd2e091f-7bb6-4fcc-b08c-21876c898b9e_1.jpg` | 1:1 | 棱镜分光成虹，星在中央 |
+| `public/assets/gen/consumables/star-fall.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 15.8 KB | NARWHAL | `caf31b6d-547b-4c3d-a912-8c9aea122551` | `caf31b6d-547b-4c3d-a912-8c9aea122551_1.jpg` | 1:1 | 流星坠散，长尾发光 |
+| `public/assets/gen/consumables/guide-star.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 14.3 KB | NARWHAL | `f96114ac-c849-46f9-8447-d6b078bf998e` | `f96114ac-c849-46f9-8447-d6b078bf998e_1.jpg` | 1:1 | 罗盘玫瑰指向一颗引路星 |
+| `public/assets/gen/consumables/mirror-shade.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 15.3 KB | NARWHAL | `165666de-46c1-404b-8385-2eab84e6bc7a` | `165666de-46c1-404b-8385-2eab84e6bc7a_1.jpg` | 1:1 | 星与黄铜镜中的倒影相对 |
+| `public/assets/gen/consumables/myriad-form.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 11.0 KB | NARWHAL | `d84c0c74-0282-4117-9444-c42df5ae5c37` | `d84c0c74-0282-4117-9444-c42df5ae5c37_1.jpg` | 1:1 | 黄铜万花筒内多种星形图案 |
+| `public/assets/gen/consumables/star-cluster.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 15.7 KB | NARWHAL | `62aa25bb-09b0-4c36-b4bb-53c707bcff1e` | `62aa25bb-09b0-4c36-b4bb-53c707bcff1e_1.jpg` | 1:1 | 群星紧簇，以星座线相连 |
+| `public/assets/gen/consumables/void-return.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 13.0 KB | NARWHAL | `08e1b67f-c8ae-450f-b00a-4b66b8f45d7a` | `08e1b67f-c8ae-450f-b00a-4b66b8f45d7a_1.jpg` | 1:1 | 暗渊吸入星屑，边缘一圈黄铜环 |
+| `public/assets/gen/consumables/quench-star.webp` | 星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 19.5 KB | NARWHAL | `0a57f760-b735-4b44-a3b2-45bc2c50421d` | `0a57f760-b735-4b44-a3b2-45bc2c50421d_1.jpg` | 1:1 | 烧红的星淬入水中，蒸汽升腾，黄铜钳夹持 |
+
+## 程序生成占位（8 张，待 gflow 替换）
+
+这 8 张原计划用 gflow 生成（v0.2 清单的第 29–36 张）：第 29 张 spirit-gather 被 WAF 拦截后，按老板 2026-12-25 指示当日不再调用 gflow，改为程序生成占位；**待 gflow 替换**（次日另批处理，不属 v0.2 本期范围）。它们**不计入** gflow 原图数（80 张）与 credits。
+
+生成方式：`node scripts/gen-placeholder-art.mjs`——在 Playwright Chromium 内用 Canvas 2D 矢量绘制 1024×1024 原图，两步缩放到 256×256 WebP；深靛夜空 + 黄铜金 + 星光米白，与既有 gflow 图同一套配色，8 张共用同一画框；确定性伪随机，同一 key 每次输出一致；不调用任何外部服务、模型或第三方素材，图上无文字、无水印。8 张已于 2026-12-25 用 read_image 逐张读图确认。用 gflow 替换时删除本脚本与这 8 个文件，并更新本清单与 README 的美术来源说明。
+
+| 文件 | 用途 | 体积 | 画面（读图结论） | 生成方式 | credits |
+|---|---|---|---|---|---|
+| `public/assets/gen/consumables/spirit-gather.webp` | 星仪「聚灵」图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 10.5 KB | 黄铜螺旋星轨由外向内收束，三缕米白灵光沿轨汇入中央的空槽；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
+| `public/assets/gen/consumables/bounty.webp` | 星仪「丰饶」图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 9.7 KB | 黄铜碗盛满星币与米白星，碗身刻星纹；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
+| `public/assets/gen/consumables/time-extend.webp` | 星仪「续时」图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 8.9 KB | 黄铜横梁沙漏，金色星沙正从上腔流入下腔；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
+| `public/assets/gen/consumables/star-mantle.webp` | 星仪「星衣」图形（对局星仪栏、商店商品位与开匣选项、星仪详情） | 10.0 KB | 缀满星辰的深靛斗篷，黄铜领扣，胸前三枚彩印（霜蓝、焰橙、虹粉）；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
+| `public/assets/gen/caskets/orbit.webp` | 星匣「星轨匣」图形（商店星匣位、开匣界面；三档共用） | 9.3 KB | 靛底黄铜包边星匣，正面交错轨道环托一颗米白星；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
+| `public/assets/gen/caskets/oracle.webp` | 星匣「星谕匣」图形（商店星匣位、开匣界面；三档共用） | 9.1 KB | 同款星匣，正面黄铜菱形星徽与八方光芒；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
+| `public/assets/gen/caskets/mutation.webp` | 星匣「星变匣」图形（商店星匣位、开匣界面；三档共用） | 8.9 KB | 同款星匣，正面紫金相间的六瓣风车；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
+| `public/assets/gen/caskets/joker.webp` | 星匣「契符匣」图形（商店星匣位、开匣界面；三档共用） | 9.1 KB | 同款星匣，正面扇开的两张契符牌，前牌带星；无文字无水印 | `node scripts/gen-placeholder-art.mjs` | 0 |
 
 ## 派生文件（29 个：favicon / Electron / Android）
 
@@ -168,6 +247,8 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 | `public/favicon.png` | 网站 favicon 64×64 | app-icon | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112` | `b62b8f7d-ba30-4ec6-afcd-c688c40fc112_1.jpg` | 7.3 KB | 0 |
 
 派生文件不再消耗 credits（均为已采用原图的缩放 / 裁切 / 转码）。
+
+程序生成占位：`node scripts/gen-placeholder-art.mjs`（可选 `--sheet <本机目录>` 另存 1024 PNG 供读图核对，不入库）直接输出 256×256 WebP 到 public/assets/gen/consumables/ 与 caskets/，不经 derive-art.mjs，也不需要 mapping。
 
 ## 提示词
 
@@ -430,6 +511,145 @@ gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：�
 
 - 模型：NARWHAL，media id：`22dc849c-3170-4b60-a894-d5ef4bf9e59e`，生成日期：2026-12-24，credits 消耗：0
 - prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a crimson heart-shaped core of molten light, cracked and pulsing, deep indigo and black.
+### lone-star
+
+- 序号 #53（v0.2）；模型：NARWHAL，media id：`5fd24c20-401a-4e80-be6a-6faed63683a0`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A single large brass gold five-pointed star shining alone at the exact center of one thin circular orbit ring, a few tiny ivory tick marks along the ring, vast quiet space around it
+
+### twin-birth
+
+- 序号 #54（v0.2）；模型：NARWHAL，media id：`e65b1f04-a8e8-4023-8b92-2660fb7a4e0a`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Two identical brass gold stars side by side, joined by a short glowing arc, enclosed together in one thin orbit ring
+
+### co-shine
+
+- 序号 #55（v0.2）；模型：NARWHAL，media id：`e258d40b-dba8-47a5-beed-cc8c12454149`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Two separate pairs of brass gold stars, each pair linked by a short arc, both pairs resting on the same shared orbit ring
+
+### tri-star
+
+- 序号 #56（v0.2）；模型：NARWHAL，media id：`08fb86d0-c5be-4fd5-a9db-f41ff3debe5b`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Three equal brass gold stars arranged in a triangle and connected by thin constellation lines inside a circular orbit ring
+
+### flow-order
+
+- 序号 #57（v0.2）；模型：NARWHAL，media id：`0c81c7bf-49c2-480c-a527-4472239a0f9c`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Five stars of steadily growing size placed one after another along a sweeping curved orbit path, like stepping stones rising to the right
+
+### even-glow
+
+- 序号 #58（v0.2）；模型：NARWHAL，media id：`299b63e6-4002-4578-943f-0762b17d7bd0`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Five matching stars with identical warm ivory halos arranged in a gentle arc, all glowing the same color inside one orbit ring
+
+### full-hall
+
+- 序号 #59（v0.2）；模型：NARWHAL，media id：`574e69c9-ab6d-440f-87a6-e16ccaa66d71`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Three brass gold stars clustered tightly together above two smaller stars below, all gathered inside a grand double orbit ring like a full hall
+
+### four-signs
+
+- 序号 #60（v0.2）；模型：NARWHAL，media id：`a6b74e37-b5ba-46ec-bfef-791b826d71ac`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Four brass gold stars standing at the four cardinal points of a compass-like orbit ring, thin lines marking the four directions
+
+### silver-river
+
+- 序号 #61（v0.2）；模型：NARWHAL，media id：`15c07746-0551-4ec8-87aa-f37b13e82183`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A flowing river of tiny ivory and silver stars winding along a spiral orbit band, like a milky river in the sky
+
+### five-lights
+
+- 序号 #62（v0.2）；模型：NARWHAL，media id：`0210997c-6338-472d-8eb5-1055b445dc73`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Five bright brass lantern-like stars burning in a tight ring formation, evenly spaced, strong glow
+
+### canopy
+
+- 序号 #63（v0.2）；模型：NARWHAL，media id：`dfed4e28-cdcf-4fac-ae28-3a4b95d3f0b6`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A domed canopy of stars, curved constellation lines forming an awning overhead with brass gold stars hanging beneath it
+
+### sky-vault
+
+- 序号 #64（v0.2）；模型：NARWHAL，media id：`a8a3377d-4bea-45cb-9472-ba19e45d6983`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A grand vaulted dome of night sky with five brass gold stars shining at its apex, brass ribs curving upward
+
+### forge-star
+
+- 序号 #65（v0.2）；模型：NARWHAL，media id：`d337ff9d-095a-42ca-b694-1bf23d6a7fee`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold hammer striking a small glowing star on an anvil, bright sparks flying, star being forged
+
+### spark-flame
+
+- 序号 #66（v0.2）；模型：NARWHAL，media id：`6e89fa45-d972-452d-aa5c-dc1f20e4895c`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold taper lighting a star like a candle, a warm flame blooming at the star's tip
+
+### melt-form
+
+- 序号 #67（v0.2）；模型：NARWHAL，media id：`8b3cffb7-b343-4a8c-8706-da7009957f6a`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold star melting into liquid gold that drips down and reshapes into a new form
+
+### night-watch
+
+- 序号 #68（v0.2）；模型：NARWHAL，media id：`9bb612ed-19a0-48b3-8083-7fe732570eff`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold lantern with a bright star glowing inside, standing watch over a quiet night
+
+### gather-gold
+
+- 序号 #69（v0.2）；模型：NARWHAL，media id：`c96513c8-9ae0-4b52-8dd5-89faa6f6a397`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold lodestone compass pulling golden star-shaped coins toward it from all sides
+
+### split-crystal
+
+- 序号 #70（v0.2）；模型：NARWHAL，media id：`ef6cb0be-0ed1-4372-a925-2cdf2e9faf3c`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A translucent crystal star splitting into two clean halves, glassy facets catching ivory light
+
+### frost-etch
+
+- 序号 #71（v0.2）；模型：NARWHAL，media id：`62ab4903-4130-43a4-bd4e-09642b084349`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A star etched into frosted ice by a brass gold stylus, fine frost crystals and cold ivory light
+
+### flame-etch
+
+- 序号 #72（v0.2）；模型：NARWHAL，media id：`63a1b3b4-7964-446b-8cc8-4d3e84dcbfc9`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A star etched into a brass gold tablet by a small bright flame, glowing ember lines
+
+### rainbow-etch
+
+- 序号 #73（v0.2）；模型：NARWHAL，media id：`dd2e091f-7bb6-4fcc-b08c-21876c898b9e`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A star etched by a prism that splits light into soft rainbow streaks, brass gold prism
+
+### star-fall
+
+- 序号 #74（v0.2）；模型：NARWHAL，media id：`caf31b6d-547b-4c3d-a912-8c9aea122551`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A shooting star falling and burning down through the night sky, breaking into fragments with a long glowing trail
+
+### guide-star
+
+- 序号 #75（v0.2）；模型：NARWHAL，media id：`f96114ac-c849-46f9-8447-d6b078bf998e`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold compass rose whose needle points to one bright guiding star above
+
+### mirror-shade
+
+- 序号 #76（v0.2）；模型：NARWHAL，media id：`165666de-46c1-404b-8385-2eab84e6bc7a`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Two identical stars facing each other across a brass gold mirror, one real and one reflection
+
+### myriad-form
+
+- 序号 #77（v0.2）；模型：NARWHAL，media id：`d84c0c74-0282-4117-9444-c42df5ae5c37`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold kaleidoscope revealing a shifting pattern of many different star shapes inside, ivory and gold
+
+### star-cluster
+
+- 序号 #78（v0.2）；模型：NARWHAL，media id：`62aa25bb-09b0-4c36-b4bb-53c707bcff1e`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A dense tight cluster of many brass gold stars bound together by thin constellation lines
+
+### void-return
+
+- 序号 #79（v0.2）；模型：NARWHAL，media id：`08e1b67f-c8ae-450f-b00a-4b66b8f45d7a`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A dark void pulling fragments of stars inward, a thin brass gold ring marking its edge, deep indigo darkness at the center
+
+### quench-star
+
+- 序号 #80（v0.2）；模型：NARWHAL，media id：`0a57f760-b735-4b44-a3b2-45bc2c50421d`，生成日期：2026-12-25，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A red-hot glowing star being plunged into water, steam rising, brass gold tongs holding it
 
 ## 派生
 
