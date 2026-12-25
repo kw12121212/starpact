@@ -21,10 +21,14 @@ const jokers = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ uid: i + 1, id: 'stardust' as const, disabled: false, faceDown: false }));
 
 describe('Boss 候选与选取', () => {
-  it('底注 1 有 8 个候选，底注 2 起 11 个，底注 8 为 5 个终局', () => {
+  it('底注 1 有 8 个候选，底注 2 起 13 个（追加暗灯/漏星），底注 3 起 15 个（追加封仪/绝响），底注 8 为 5 个终局', () => {
     expect(bossCandidates(1)).toHaveLength(8);
-    expect(bossCandidates(2)).toHaveLength(11);
-    expect(bossCandidates(7)).toHaveLength(11);
+    expect(bossCandidates(2)).toHaveLength(13);
+    expect(bossCandidates(2)).toEqual(expect.arrayContaining(['dark-lamp', 'star-leak']));
+    expect(bossCandidates(2)).not.toEqual(expect.arrayContaining(['mute-rite', 'silent-echo']));
+    expect(bossCandidates(3)).toHaveLength(15);
+    expect(bossCandidates(7)).toHaveLength(15);
+    expect(bossCandidates(7)).toEqual(expect.arrayContaining(['mute-rite', 'silent-echo']));
     expect(bossCandidates(8)).toHaveLength(5);
     expect(bossCandidates(8)).toEqual(['sun-fruit', 'shadow-frond', 'amethyst-colossus', 'scarlet-core', 'blue-chime']);
   });

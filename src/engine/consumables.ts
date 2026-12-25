@@ -1,11 +1,12 @@
 // 星仪（消耗牌）引擎：槽位、获得、出售、使用与效果。全部纯函数；随机只走对局种子 PRNG。
-import type { Card, CommandResult, ConsumableId, Edition, Enhancement, HandTypeId, OwnedConsumable, RunState } from './types';
+import type { BossId, Card, CommandResult, ConsumableId, Edition, Enhancement, HandTypeId, OwnedConsumable, RunState } from './types';
 import type { ConsumableDef } from '../content/consumables';
 import { consumableDef, consumableSellPrice, consumablesOfKind } from '../content/consumables';
 import { HAND_TYPE_IDS } from '../content/hands';
 import { EDITIONS } from './cardMods';
 import { Rng } from './rng';
 import { enforceForced } from './run';
+import { activeBossId } from './bosses';
 
 /** 允许使用/出售星仪的阶段（开匣阶段在商店引擎中另行禁止） */
 export const USE_PHASES: readonly RunState['phase'][] = ['blind-select', 'shop', 'round'];
@@ -51,9 +52,13 @@ export function sellConsumable(state: RunState, uid: number): CommandResult {
 /** 需要手牌目标的星仪在对局外被拒的原因（引擎与界面提示共用） */
 const TARGET_PHASE_REASON = '需要选择手牌的星仪只能在对局中使用';
 
-/** 星仪是否能在当前阶段使用（不含目标校验）；不可用时返回原因 */
-export function consumableUsableInPhase(def: ConsumableDef, phase: RunState['phase']): string | null {
+/** 封仪：对局阶段不能使用星仪（选盲阶段仍可使用，出售不受影响） */
+export const MUTE_RITE_REASON = '封仪：对局阶段不能使用星仪';
+
+/** 星仪是否能在当前阶段使用（不含目标校验）；不可用时返回原因。bossId 为当前进行中的星蚀（封仪只在 Boss 盲注生效） */
+export function consumableUsableInPhase(def: ConsumableDef, phase: RunState['phase'], bossId: BossId | null = null): string | null {
   if (!USE_PHASES.includes(phase)) return '当前阶段不能使用星仪';
+  if (bossId === 'mute-rite' && phase === 'round') return MUTE_RITE_REASON;
   if (def.roundOnly && phase !== 'round') return '这张星仪只能在对局中使用';
   // 需要手牌目标的星仪只能在对局中使用。商店/选盲常残留上一轮的手牌，
   // 所以在这里就拦下并说明原因，而不是等玩家选够目标才报错
@@ -172,7 +177,7 @@ export function useConsumable(state: RunState, uid: number, targets: readonly nu
   const owned = state.instruments.find((i) => i.uid === uid);
   if (!owned) return fail(state, '没有这张星仪');
   const def = consumableDef(owned.id);
-  const phaseReason = consumableUsableInPhase(def, state.phase);
+  const phaseReason = consumableUsableInPhase(def, state.phase, activeBossId(state));
   if (phaseReason) return fail(state, phaseReason);
 
   // 目标校验

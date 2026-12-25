@@ -26,18 +26,19 @@ describe('契符内容', () => {
 });
 
 describe('星蚀内容', () => {
-  it('16 个：11 常规 + 5 终局；底注 1 起 8 个、底注 2 起 3 个、终局 5 个', () => {
-    expect(BOSSES).toHaveLength(16);
+  it('20 个：15 常规 + 5 终局；底注 1 起 8 个、底注 2 起 5 个（含暗灯/漏星）、底注 3 起 2 个（封仪/绝响）、终局 5 个', () => {
+    expect(BOSSES).toHaveLength(20);
     const regular = BOSSES.filter((b) => !b.isFinal);
     const final = BOSSES.filter((b) => b.isFinal);
-    expect(regular).toHaveLength(11);
+    expect(regular).toHaveLength(15);
     expect(final).toHaveLength(5);
     expect(regular.filter((b) => b.minAnte === 1)).toHaveLength(8);
-    expect(regular.filter((b) => b.minAnte === 2)).toHaveLength(3);
+    expect(regular.filter((b) => b.minAnte === 2)).toHaveLength(5);
+    expect(regular.filter((b) => b.minAnte === 3)).toHaveLength(2);
     expect(final.every((b) => b.minAnte === 8)).toBe(true);
     expect(final.every((b) => b.reward === 8)).toBe(true);
     expect(regular.every((b) => b.reward === 5)).toBe(true);
-    expect(new Set(BOSSES.map((b) => b.id)).size).toBe(16);
+    expect(new Set(BOSSES.map((b) => b.id)).size).toBe(20);
   });
 
   it('门槛倍率：壁垒 ×4、银针 ×1、紫晶巨像 ×6，其余 ×2', () => {
@@ -45,7 +46,7 @@ describe('星蚀内容', () => {
     expect(mult['rampart']).toBe(4);
     expect(mult['silver-pin']).toBe(1);
     expect(mult['amethyst-colossus']).toBe(6);
-    expect(BOSSES.filter((b) => b.reqMult === 2)).toHaveLength(13);
+    expect(BOSSES.filter((b) => b.reqMult === 2)).toHaveLength(17);
   });
 });
 

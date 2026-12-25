@@ -133,7 +133,11 @@ export type BossId =
   | 'shadow-frond'
   | 'amethyst-colossus'
   | 'scarlet-core'
-  | 'blue-chime';
+  | 'blue-chime'
+  | 'dark-lamp'
+  | 'star-leak'
+  | 'mute-rite'
+  | 'silent-echo';
 
 export type BlindKind = 'small' | 'big' | 'boss';
 

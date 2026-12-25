@@ -327,6 +327,8 @@ export function playCards(state: RunState, cardUids: readonly number[]): Command
       shadowFrondActive: s.shadowFrondActive,
     });
   }
+  // 漏星：出牌结算后若星币 > 0 立即失去 $1，包括击破盲注的那一手（在进入结算前扣款，利息与星利按扣款后的持币计算）
+  if (boss === 'star-leak' && s.money > 0) s = { ...s, money: s.money - 1 };
 
   if (!rejected && s.roundScore >= targetScore(s)) {
     return ok(beatBlind(s), { hand });

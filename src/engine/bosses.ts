@@ -1,6 +1,7 @@
 // 星蚀（Boss 盲注）效果与选取；手牌上限 / 每轮出牌与弃牌次数的修正（契符 + 星券 + 星蚀）。
 import type { BossId, Card, OwnedJoker, RunState, VoucherId } from './types';
 import { hasSuit } from './cardMods';
+import { isFace } from './cards';
 import { BOSSES, bossDef } from '../content/bosses';
 import { anteBase, blindDef, FINAL_BOSS_REWARD } from '../content/antes';
 import { DISCARDS_PER_ROUND, HAND_SIZE, HANDS_PER_ROUND, MAX_ANTE } from '../content/constants';
@@ -27,6 +28,8 @@ export function isCardDebuffed(
   // 万华视为四种花色：被任一花色星蚀禁用
   if (suit && hasSuit(card, suit)) return true;
   if (bossId === 'old-scar' && playedThisAnte.includes(card.uid)) return true;
+  // 暗灯：所有 J/Q/K 禁用（仍参与牌型判定，不计分）
+  if (bossId === 'dark-lamp' && isFace(card)) return true;
   return false;
 }
 
@@ -69,8 +72,9 @@ export function handsPerRoundFor(jokers: readonly OwnedJoker[], bossId: BossId |
   return Math.max(1, HANDS_PER_ROUND + mods.handsPerRoundBonus + extended);
 }
 
-/** 每轮弃牌次数：基础 3 + 星券修正（回旋券 +1），最低 1（绝响星蚀下固定 0，由星蚀任务接入） */
-export function discardsPerRoundFor(_jokers: readonly OwnedJoker[], _bossId: BossId | null, vouchers: readonly VoucherId[] = []): number {
+/** 每轮弃牌次数：基础 3 + 星券修正（回旋券 +1），最低 1；绝响星蚀下固定为 0（回旋券不生效） */
+export function discardsPerRoundFor(_jokers: readonly OwnedJoker[], bossId: BossId | null, vouchers: readonly VoucherId[] = []): number {
+  if (bossId === 'silent-echo') return 0;
   const returning = vouchers.includes('returning-spin') ? 1 : 0;
   return Math.max(1, DISCARDS_PER_ROUND + returning);
 }

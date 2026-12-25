@@ -13,7 +13,7 @@ export interface BossDef {
   reward: number;
 }
 
-/** 16 个星蚀：11 个常规 + 5 个终局 */
+/** 20 个星蚀：15 个常规 + 5 个终局 */
 export const BOSSES: readonly BossDef[] = [
   // 底注 1 起
   {
@@ -64,6 +64,44 @@ export const BOSSES: readonly BossDef[] = [
     name: '晶蚀',
     desc: '牌型基础筹码与基础倍率减半（向上取整）。',
     minAnte: 2,
+    isFinal: false,
+    reqMult: 2,
+    reward: 5,
+  },
+  // 底注 2 起（v0.3 新增）
+  {
+    id: 'dark-lamp',
+    name: '暗灯',
+    desc: '所有人头牌（J/Q/K）被禁用。',
+    minAnte: 2,
+    isFinal: false,
+    reqMult: 2,
+    reward: 5,
+  },
+  {
+    id: 'star-leak',
+    name: '漏星',
+    desc: '每次出牌结算后若星币大于 0，立即失去 $1（包括击破盲注的那一手）。',
+    minAnte: 2,
+    isFinal: false,
+    reqMult: 2,
+    reward: 5,
+  },
+  // 底注 3 起（v0.3 新增）
+  {
+    id: 'mute-rite',
+    name: '封仪',
+    desc: '对局阶段不能使用星仪（选盲阶段仍可使用，出售不受影响）。',
+    minAnte: 3,
+    isFinal: false,
+    reqMult: 2,
+    reward: 5,
+  },
+  {
+    id: 'silent-echo',
+    name: '绝响',
+    desc: '本轮弃牌次数固定为 0（回旋券不生效）。',
+    minAnte: 3,
     isFinal: false,
     reqMult: 2,
     reward: 5,

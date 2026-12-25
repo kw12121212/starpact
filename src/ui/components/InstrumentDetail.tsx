@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { RunState } from '../../engine/types';
 import { CONSUMABLE_KIND_NAME, consumableDef, consumableSellPrice } from '../../content/consumables';
 import { consumableUsableInPhase, targetError } from '../../engine/consumables';
+import { activeBossId } from '../../engine/bosses';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { PlayingCard } from './Card';
@@ -25,7 +26,7 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
   if (!inst) return null;
   const def = consumableDef(inst.id);
   const price = consumableSellPrice(def.cost);
-  const phaseReason = consumableUsableInPhase(def, run.phase);
+  const phaseReason = consumableUsableInPhase(def, run.phase, activeBossId(run));
   const needTargets = def.targets !== null;
   const noHand = needTargets && run.hand.length === 0;
   const useBlocked = blockedReason ?? phaseReason ?? (noHand ? '当前没有手牌，无法选择目标' : null);
