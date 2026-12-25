@@ -14,6 +14,7 @@ import {
   reorderJoker,
   selectBlind,
   sellJoker,
+  skipBlind,
   skipPack,
 } from '../engine/run';
 import { sellConsumable, useConsumable } from '../engine/consumables';
@@ -43,6 +44,8 @@ export interface Actions {
   dismissNotice(): void;
   setBusy(busy: boolean): void;
   selectBlind(): void;
+  /** 跳过当前小盲注/大盲注：结算星签并直接进入下一盲注 */
+  skipBlind(): void;
   playCards(cardUids: readonly number[]): void;
   discardCards(cardUids: readonly number[]): void;
   sellJoker(uid: number): void;
@@ -182,6 +185,10 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     selectBlind() {
       run((current) => selectBlind(current), 'select');
+    },
+
+    skipBlind() {
+      run((current) => skipBlind(current), 'select');
     },
 
     playCards(cardUids) {

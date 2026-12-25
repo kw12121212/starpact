@@ -1,5 +1,5 @@
 // 对局状态机与命令。所有命令是纯函数：成功返回新状态，失败返回原因且不改状态。
-import type { BossId, Card, CommandResult, ConsumableId, HandResult, JokerId, OwnedJoker, RunState, ShopState } from './types';
+import type { BossId, Card, CommandResult, ConsumableId, HandResult, JokerId, OwnedJoker, RunState, ShopState, SkipTagId } from './types';
 import { Rng } from './rng';
 import { cardsByUids, DECK_SIZE, fullDeck, isCardUid } from './cards';
 import { GLASS_SHATTER_DENOM } from './cardMods';
@@ -10,7 +10,7 @@ import { activeBossId, discardsPerRoundFor, handSizeFor, handsPerRoundFor, isCar
 import { computeCashout, type CashoutBreakdown } from './economy';
 import { casketPriceFor, casketSlotFree, itemPriceFor, rerollPrice, rollPackOptions, rollShop } from './shop';
 import { gainConsumable } from './consumables';
-import { rollAnteTags, tagRngFromSeed } from './skipTags';
+import { applySkipTag, rollAnteTags, tagRngFromSeed } from './skipTags';
 import { offerVoucher } from './vouchers';
 import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
 import { CONSUMABLE_SLOTS } from '../content/consumables';
@@ -198,6 +198,11 @@ function beatBlind(s: RunState): RunState {
   };
 }
 
+/** 开始盲注而不是跳过：该盲注对应的星签作废，之后不可再获得 */
+function forfeitCurrentTag(s: RunState): RunState['skipTags'] {
+  return s.skipTags.map((t) => (t.blindIndex === s.blindIndex && t.status === 'pending' ? { ...t, status: 'forfeited' as const } : t));
+}
+
 /** 进入盲注：整副重洗、抽到手牌上限、应用 Boss 进入效果 */
 export function selectBlind(state: RunState): CommandResult {
   if (state.phase !== 'blind-select') return fail(state, '当前不在选盲阶段');
@@ -221,10 +226,11 @@ export function selectBlind(state: RunState): CommandResult {
     roundScore: 0,
     lastHand: null,
     forcedCardUid: null,
-    shadowFrondActive: false,
-    scarletPrevUid: null,
-    jokers: state.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
-  };
+      shadowFrondActive: false,
+      scarletPrevUid: null,
+      jokers: state.jokers.map((j) => ({ ...j, disabled: false, faceDown: false })),
+      skipTags: forfeitCurrentTag(state),
+    };
   s = refill(s, rng, handSize);
   if (boss === 'sun-fruit') {
     s = { ...s, jokers: rng.shuffle(s.jokers).map((j) => ({ ...j, faceDown: true })) };
@@ -237,6 +243,29 @@ export function selectBlind(state: RunState): CommandResult {
   }
   s = { ...s, rngState: rng.state };
   return ok(s, undefined);
+}
+
+/**
+ * 跳过当前盲注（仅小盲注/大盲注）：立即结算对应星签效果，直接进入同底注下一盲注。
+ * 不进行对局、不获得盲注奖励、不进入结算或商店、不计入已击败盲注数、不改变出牌/弃牌次数；
+ * 星签效果只用星签 RNG，主 RNG 不动。
+ */
+export function skipBlind(state: RunState): CommandResult<{ tagId: SkipTagId; message: string }> {
+  if (state.phase !== 'blind-select') return fail(state, '当前不在选盲阶段');
+  if (state.blindIndex === 2) return fail(state, 'Boss 星蚀不可跳过');
+  const tag = state.skipTags[state.blindIndex];
+  if (!tag || tag.status !== 'pending') return fail(state, '该盲注没有可领取的星签');
+  const rng = new Rng(state.tagRngState);
+  const outcome = applySkipTag(state, tag.id, rng);
+  const skipTags = state.skipTags.map((t) => (t.blindIndex === state.blindIndex ? { ...t, status: 'claimed' as const } : t));
+  const next: RunState = {
+    ...outcome.state,
+    skipTags,
+    blindIndex: (state.blindIndex + 1) as 0 | 1 | 2,
+    tagRngState: rng.state,
+    rngState: state.rngState,
+  };
+  return ok(next, { tagId: tag.id, message: outcome.message });
 }
 
 /** 打出一手牌（按实例 uid） */
