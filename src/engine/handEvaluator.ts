@@ -60,23 +60,66 @@ function formsRun(sortedUnique: readonly number[], maxGap: number): boolean {
   return false;
 }
 
-function uniqueSorted(cards: readonly Card[]): number[] {
-  return [...new Set(cards.map((c) => c.rank))].sort((a, b) => a - b);
+/** 按点数分组：同点数的牌归为一组，组与组内都保持打出顺序 */
+function groupByRank(cards: readonly Card[]): Card[][] {
+  const groups: Card[][] = [];
+  for (const c of cards) {
+    const group = groups.find((g) => (g[0] as Card).rank === c.rank);
+    if (group) group.push(c);
+    else groups.push([c]);
+  }
+  return groups;
+}
+
+/** 各组的点数，升序 */
+function ranksOf(groups: readonly (readonly Card[])[]): number[] {
+  return groups.map((g) => (g[0] as Card).rank).sort((a, b) => a - b);
+}
+
+/** 每组各取一张的全部组合 */
+function oneFromEach(groups: readonly (readonly Card[])[]): Card[][] {
+  let combos: Card[][] = [[]];
+  for (const g of groups) {
+    const next: Card[][] = [];
+    for (const combo of combos) {
+      for (const c of g) next.push([...combo, c]);
+    }
+    combos = next;
+  }
+  return combos;
+}
+
+/**
+ * 从各点数组各取一张作为顺子牌，按打出顺序返回。
+ * 同点数有多张时，优先取能与其余牌共用同一花色的那张（万华可算任一花色），
+ * 使同花顺的判定不随打出顺序变化；都不共用花色时取打出顺序最前的一张。
+ */
+function pickStraightCards(cards: readonly Card[], groups: readonly (readonly Card[])[]): Card[] {
+  const combos = oneFromEach(groups);
+  const chosen = combos.find((combo) => sharedSuit(combo) !== null) ?? (combos[0] as Card[]);
+  const uids = new Set(chosen.map((c) => c.uid));
+  return cards.filter((c) => uids.has(c.uid));
 }
 
 /**
  * 找出构成顺子的牌；返回 null 表示不是顺子。
- * 全部牌成顺则全算；四芒下 5 张里有 1 张多余时，去掉它后剩余 4 张成顺也算。
+ * 顺子必须由互不重复的点数组成（A 可高可低）：
+ * - 普通顺子要 5 个互不重复的连续点数，5 张里有重复点数不算；
+ * - 四芒下 4 个连续点数即可：5 张点数各不相同且成顺则全算；有 1 张多余时去掉它、剩余 4 张成顺也算；
+ *   有重复点数时每个点数只取一张、只计取出的 4 张；去重后不足 4 个点数不算顺子。
+ * 曲径只放宽相邻点数的间隔（可跳 1 个点数），不改变以上规则。
  */
 function findStraight(cards: readonly Card[], opts: EvalOptions): Card[] | null {
   const minLen = opts.fourfold ? 4 : 5;
   const maxGap = opts.byway ? 2 : 1;
   if (cards.length < minLen) return null;
-  if (formsRun(uniqueSorted(cards), maxGap)) return [...cards];
-  if (opts.fourfold && cards.length === 5) {
-    for (let drop = 0; drop < cards.length; drop++) {
-      const rest = cards.filter((_, i) => i !== drop);
-      if (formsRun(uniqueSorted(rest), maxGap)) return rest;
+  const groups = groupByRank(cards);
+  if (groups.length >= minLen && formsRun(ranksOf(groups), maxGap)) return pickStraightCards(cards, groups);
+  // 四芒：5 个不同点数不成顺时，试去掉 1 张（此时每组恰 1 张，剩 4 个点数）
+  if (opts.fourfold && groups.length === 5) {
+    for (let drop = 0; drop < groups.length; drop++) {
+      const rest = groups.filter((_, i) => i !== drop);
+      if (formsRun(ranksOf(rest), maxGap)) return pickStraightCards(cards, rest);
     }
   }
   return null;
@@ -169,4 +212,3 @@ export function evaluateHand(cards: readonly Card[], opts: EvalOptions): HandEva
   }
   return { handType: 'high-card', scoringCardUids: [best.uid] };
 }
-

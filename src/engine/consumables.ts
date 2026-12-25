@@ -48,10 +48,16 @@ export function sellConsumable(state: RunState, uid: number): CommandResult {
   );
 }
 
-/** 星仪是否能在当前阶段使用（不含目标校验） */
+/** 需要手牌目标的星仪在对局外被拒的原因（引擎与界面提示共用） */
+const TARGET_PHASE_REASON = '需要选择手牌的星仪只能在对局中使用';
+
+/** 星仪是否能在当前阶段使用（不含目标校验）；不可用时返回原因 */
 export function consumableUsableInPhase(def: ConsumableDef, phase: RunState['phase']): string | null {
   if (!USE_PHASES.includes(phase)) return '当前阶段不能使用星仪';
   if (def.roundOnly && phase !== 'round') return '这张星仪只能在对局中使用';
+  // 需要手牌目标的星仪只能在对局中使用。商店/选盲常残留上一轮的手牌，
+  // 所以在这里就拦下并说明原因，而不是等玩家选够目标才报错
+  if (def.targets !== null && phase !== 'round') return TARGET_PHASE_REASON;
   return null;
 }
 
@@ -195,7 +201,7 @@ export function targetError(state: RunState, def: ConsumableDef, targets: readon
     return `请选择 ${def.targets.min}–${def.targets.max} 张手牌`;
   }
   if (new Set(targets).size !== targets.length) return '目标牌重复';
-  if (state.phase !== 'round') return '需要选择手牌的星仪只能在对局中使用';
+  if (state.phase !== 'round') return TARGET_PHASE_REASON;
   const hand = new Set(state.hand.map((c) => c.uid));
   if (!targets.every((t) => hand.has(t))) return '所选牌不在手中';
   return null;

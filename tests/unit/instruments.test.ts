@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { ConsumableId, RunState } from '../../src/engine/types';
 import { CONSUMABLES, CONSUMABLE_KIND_NAME, CONSUMABLE_SLOTS, consumableDef, consumablesOfKind, consumableSellPrice } from '../../src/content/consumables';
 import { EDITIONS } from '../../src/engine/cardMods';
-import { gainConsumable, sellConsumable, useConsumable } from '../../src/engine/consumables';
+import { consumableUsableInPhase, gainConsumable, sellConsumable, useConsumable } from '../../src/engine/consumables';
 import { claimCashout, leaveShop, newRun, playCards } from '../../src/engine/run';
 import { parseSave, serializeSave } from '../../src/engine/save';
 import { encodeSaveCode, decodeSaveCode } from '../../src/platform/saveCode';
@@ -82,12 +82,38 @@ describe('使用校验与原子性', () => {
     expect(use(s, 0, [uidOf('5c')]).ok).toBe(true);
     const noTargetWithTargets = use(round(['bounty']), 0, ids('5c'));
     expect(noTargetWithTargets.ok).toBe(false);
-    // 商店里使用铸星：没有手牌可选
-    const shop = withInstruments(must(leaveShop(must(claimCashout(winBlind(startRound('S1')))))), ['forge-star']);
-    // 商店里没有手牌：目标数不符或阶段不符都会被拒，且不消耗
-    const inShop = useConsumable(shop, 1, []);
-    expect(inShop.ok).toBe(false);
-    if (!inShop.ok) expect(inShop.state.instruments).toHaveLength(1);
+    // 离店后的选盲阶段使用铸星：没有手牌可选
+    const afterShop = withInstruments(must(leaveShop(must(claimCashout(winBlind(startRound('S1')))))), ['forge-star']);
+    // 选盲阶段：目标数不符或阶段不符都会被拒，且不消耗
+    const inBlindSelect = useConsumable(afterShop, 1, []);
+    expect(inBlindSelect.ok).toBe(false);
+    if (!inBlindSelect.ok) expect(inBlindSelect.state.instruments).toHaveLength(1);
+  });
+
+  it('需要手牌目标的星仪在商店与选盲一律不可用（即使残留手牌）：原因是对局阶段限制，状态与随机数不变；无目标星轨仍可用', () => {
+    const shop = withHand(withInstruments(must(claimCashout(winBlind(startRound('S1')))), ['forge-star', 'lone-star']), hand);
+    const toBlind = leaveShop(shop);
+    if (!toBlind.ok) throw new Error(toBlind.reason);
+    const outside: [RunState['phase'], RunState][] = [
+      ['shop', shop],
+      ['blind-select', toBlind.state],
+    ];
+    for (const [phase, s] of outside) {
+      expect(s.phase).toBe(phase);
+      expect(s.hand.length).toBeGreaterThan(0);
+      expect(consumableUsableInPhase(consumableDef('forge-star'), phase)).toBe('需要选择手牌的星仪只能在对局中使用');
+      // 即使选够了合法目标也被拒：先报阶段原因，而不是目标错误
+      const rejected = use(s, 0, ids('5c 5d'));
+      expect(rejected.ok).toBe(false);
+      if (!rejected.ok) {
+        expect(rejected.reason).toBe('需要选择手牌的星仪只能在对局中使用');
+        expect(rejected.state).toBe(s);
+      }
+      // 无目标的星轨在同阶段照常可用
+      expect(consumableUsableInPhase(consumableDef('lone-star'), phase)).toBeNull();
+      expect(must(use(s, 1)).handLevels['high-card']).toBe(2);
+    }
+    expect(consumableUsableInPhase(consumableDef('forge-star'), 'round')).toBeNull();
   });
 
   it('使用不消耗出牌/弃牌次数，不补牌', () => {

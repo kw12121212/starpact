@@ -120,6 +120,46 @@ describe('四芒与曲径', () => {
     expect(evalType(cs, O)).toBe('high-card');
     expect(evalType(cards('2c 3d 6s 6h 7c'), SC)).toBe('pair');
   });
+
+  it('顺子必须由互不重复的点数组成：含重复点数的 5 张不是顺子', () => {
+    const cs = cards('2c 3d 4h 5s 5c');
+    expect(evalType(cs)).toBe('pair');
+    expect(evalIds(cs)).toEqual(['5-spades', '5-clubs']);
+    // 重复点数在顺子的任意位置都一样
+    expect(evalType(cards('2c 2d 3h 4s 5c'))).toBe('pair');
+    expect(evalType(cards('9c 10d Jh Js Qc'))).toBe('pair');
+    expect(evalType(cards('10c Jd Jh Qs Kc'))).toBe('pair');
+    // A 作低牌时同理
+    expect(evalType(cards('Ac 2d 3h 4s 4c'))).toBe('pair');
+  });
+
+  it('四芒：重复点数每个点数只取一张，只计取出的 4 张；去重后不足 4 个点数不算顺子', () => {
+    const cs = cards('2c 3d 4h 5s 5c');
+    expect(evalType(cs, FF)).toBe('straight');
+    expect(evalIds(cs, FF)).toEqual(['2-clubs', '3-diamonds', '4-hearts', '5-spades']);
+    const cs2 = cards('2c 2d 3h 4s 5c');
+    expect(evalType(cs2, FF)).toBe('straight');
+    expect(evalIds(cs2, FF)).toEqual(['2-clubs', '3-hearts', '4-spades', '5-clubs']);
+    expect(evalType(cards('2c 2d 2h 3s 4c'), FF)).toBe('three-of-a-kind');
+    // 只打出 4 张且含重复点数：去重后只剩 3 个点数
+    expect(evalType(cards('2c 3d 4h 4s'), FF)).toBe('pair');
+    expect(evalType(cards('2c 3d 4h 4s'), O)).toBe('pair');
+  });
+
+  it('四芒：重复点数里有与其余牌同花的一张时判为同花顺，且不随打出顺序变化', () => {
+    expect(evalType(cards('5s 2h 3h 4h 5h'), FF)).toBe('straight-flush');
+    expect(evalIds(cards('5s 2h 3h 4h 5h'), FF)).toEqual(['2-hearts', '3-hearts', '4-hearts', '5-hearts']);
+    expect(evalType(cards('2h 3h 4h 5h 5s'), FF)).toBe('straight-flush');
+    // 其余牌不同花：仍是顺子，只计 4 张
+    expect(evalType(cards('2c 3d 4h 5s 5c'), FF)).toBe('straight');
+  });
+
+  it('曲径：跳点规则不变，重复点数同样不算顺子', () => {
+    expect(evalType(cards('2c 3d 5s 6h 6c'), SC)).toBe('pair');
+    // 四芒 + 曲径：去重后 4 个点数，允许跳 1 个
+    expect(evalType(cards('2c 3d 5s 6h 6c'), { fourfold: true, byway: true })).toBe('straight');
+    expect(evalIds(cards('2c 3d 5s 6h 6c'), { fourfold: true, byway: true })).toEqual(['2-clubs', '3-diamonds', '5-spades', '6-hearts']);
+  });
 });
 
 describe('包含判断', () => {

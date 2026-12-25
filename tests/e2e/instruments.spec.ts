@@ -1,6 +1,7 @@
 // v0.2：星仪栏与详情、目标选择、牌面标记与牌型等级、岁金结算、静音开关与无音频降级、v1 存档码迁移。
 import { expect, test, type Page } from '@playwright/test';
-import { cardEl, cashoutState, freshRound, openWithSave, shopWith, withInstruments, withMods } from './helpers';
+import { cardEl, cashoutState, freshRound, openWithSave, shopState, shopWith, withInstruments, withMods } from './helpers';
+import { leaveShop } from '../../src/engine/run';
 import { encodeSaveCode, decodeSaveCode } from '../../src/platform/saveCode';
 import { validateRunV1, type CardV1 } from '../../src/engine/saveLegacy';
 import { toEnvelope } from '../../src/engine/save';
@@ -59,6 +60,29 @@ test.describe('星仪与牌面改造', () => {
     await expect(page.getByTestId('instrument-use')).toBeDisabled();
     await expect(page.getByTestId('instrument-use-blocked')).toContainText('手牌');
   });
+
+  for (const where of ['商店', '选盲'] as const) {
+    test(`需要手牌目标的星仪在${where}（有残留手牌）不可用：使用按钮禁用并显示阶段原因，不出现目标选择器`, async ({ page }) => {
+      let s = withInstruments(shopState(20, []), ['forge-star']);
+      if (where === '选盲') {
+        const left = leaveShop(s);
+        if (!left.ok) throw new Error(left.reason);
+        s = left.state;
+      }
+      expect(s.hand.length).toBeGreaterThan(0);
+      await openWithSave(page, s);
+      await page.getByTestId('continue-run').click();
+      await expect(page.getByTestId(where === '商店' ? 'shop-screen' : 'blind-select-screen')).toBeVisible();
+      await page.getByTestId('instrument-1').click();
+      await expect(page.getByTestId('instrument-detail')).toBeVisible();
+      await expect(page.getByTestId('instrument-use')).toBeDisabled();
+      await expect(page.getByTestId('instrument-use-blocked')).toHaveText('需要选择手牌的星仪只能在对局中使用');
+      await expect(page.getByTestId('target-picker')).toHaveCount(0);
+      await page.getByTestId('modal-close').click();
+      await expect(page.getByTestId('instrument-1')).toBeVisible();
+      await expect(page.getByTestId('instrument-slots')).toHaveText('1 / 2');
+    });
+  }
 
   test('牌面直接显示附魔与星印；出牌结果带 Lv.与逐来源贡献；等级面板列出 12 个牌型', async ({ page }) => {
     let s = withMods(freshRound(), '5-clubs', 'ember-core', 'frost-mark');
