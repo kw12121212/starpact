@@ -68,6 +68,24 @@ test.describe('商店与星匣', () => {
     await expect(page.getByTestId('casket-slot-0')).toHaveAttribute('data-sold', 'true');
   });
 
+  test('巨匣 5 选 1：5 个带图选项，选一后进入契符槽并回商店', async ({ page }) => {
+    await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'orbit', consumableId: 'lone-star' }], [{ type: 'joker', size: 'mega' }, { type: 'mutation', size: 'mega' }]));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('casket-buy-0').click();
+    await expect(page.getByTestId('pack-screen').locator('h1')).toHaveText('契符匣（巨）');
+    await expect(page.locator('[data-testid^="pack-option-"]')).toHaveCount(5);
+    // 契符匣的选项用契符图（JokerCardView）：每个选项都有一张已加载的 256×256 图
+    const art = page.locator('[data-testid^="pack-option-"] img');
+    await expect(art).toHaveCount(5);
+    for (let i = 0; i < 5; i++) await expect(art.nth(i)).toHaveJSProperty('naturalWidth', 256);
+    expect(await moneyOf(page)).toBe(12);
+    await expectLayoutOk(page);
+    await page.getByTestId('pack-option-4').getByRole('button', { name: '选择' }).click();
+    await expect(page.getByTestId('shop-screen')).toBeVisible();
+    await expect(page.getByTestId('joker-slots')).toHaveText('1 / 5');
+    await expect(page.getByTestId('casket-slot-0')).toHaveAttribute('data-sold', 'true');
+  });
+
   test('跳过：不获得任何牌并回商店；开匣中刷新恢复同一界面与选项', async ({ page }) => {
     await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'orbit', consumableId: 'lone-star' }], [{ type: 'oracle', size: 'large' }, { type: 'joker', size: 'small' }]));
     await page.getByTestId('continue-run').click();

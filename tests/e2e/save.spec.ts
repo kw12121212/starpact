@@ -2,6 +2,7 @@
 import { expect, test } from '@playwright/test';
 import { encodeSaveCode } from '../../src/platform/saveCode';
 import { freshRound, openWithSave, shopState, cardEl } from './helpers';
+import { openWithLegacySave, v1Run } from './helpers';
 
 test.describe('save and resume', () => {
   test('reload mid-round keeps score, hand and counts', async ({ page }) => {
@@ -43,6 +44,34 @@ test.describe('save and resume', () => {
     await expect(page.getByTestId('money')).toContainText('$7');
     await expect(page.getByTestId('reroll-shop')).toContainText('$6');
     expect(await page.getByTestId('shop-offers').innerText()).not.toBe(offersBefore);
+  });
+
+  test('v0.1.0 local save migrates to v2 on first read: play continues and v1 keys are removed', async ({ page }) => {
+    await openWithLegacySave(page, v1Run());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await expect(page.getByTestId('money')).toContainText('$9');
+    await expect(page.getByTestId('shop-slot-0')).toHaveAttribute('data-sold', 'true');
+    await expect(page.getByTestId('shop-buy-1')).toBeEnabled();
+    // v0.1.0 没有星匣位：迁移时补出 2 个
+    await expect(page.locator('[data-testid^="casket-slot-"]')).toHaveCount(2);
+    const keys = await page.evaluate(() => ({
+      v2: localStorage.getItem('starpact:save:v2'),
+      v1: localStorage.getItem('starpact:save:v1'),
+      v1Backup: localStorage.getItem('starpact:save:v1:backup'),
+    }));
+    expect(keys.v1).toBeNull();
+    expect(keys.v1Backup).toBeNull();
+    expect(JSON.parse(keys.v2 ?? 'null')?.version).toBe(2);
+    // 迁移后的对局能继续玩，并以 v2 再保存
+    await expect(page.getByTestId('reroll-shop')).toContainText('$6');
+    await page.getByTestId('reroll-shop').click();
+    await expect(page.getByTestId('money')).toContainText('$3');
+    await page.reload();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await expect(page.getByTestId('money')).toContainText('$3');
+    await expect(page.locator('[data-testid^="casket-slot-"]')).toHaveCount(2);
   });
 
   test('save code export, wipe and import restores the same run', async ({ page }) => {

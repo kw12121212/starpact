@@ -1,6 +1,7 @@
 // E2E 辅助：用引擎构造确定性状态，经存档码注入 localStorage；不依赖随机手牌。
 import type { Page } from '@playwright/test';
-import type { BossId, Card, ConsumableId, Edition, Enhancement, JokerId, RunState, Suit } from '../../src/engine/types';
+import type { BossId, Card, ConsumableId, Edition, Enhancement, JokerId, Rank, RunState, Suit } from '../../src/engine/types';
+import type { CardV1, RunStateV1 } from '../../src/engine/saveLegacy';
 import { newRun, playCards, selectBlind, claimCashout } from '../../src/engine/run';
 import { targetScore } from '../../src/engine/bosses';
 import { encodeSaveCode } from '../../src/platform/saveCode';
@@ -127,6 +128,69 @@ export async function openWithSave(page: Page, run: RunState, url = '/'): Promis
     sessionStorage.setItem('sp-save-seq', String(seq));
     localStorage.setItem('starpact:save:v2', t as string);
     localStorage.removeItem('starpact:save:v2:backup');
+  }, { t: text, seq });
+  await page.goto(url);
+}
+
+/**
+ * v0.1.0 形状的自造存档（不读任何用户数据）：牌以「点数-花色」字符串为身份，
+ * 没有实例 uid / 牌型等级 / 星仪 / 星匣。用于验证 v1 → v2 自动迁移。
+ */
+export function v1Run(): RunStateV1 {
+  const probe = newRun('V1OLD');
+  const v1Card = (rank: number, suit: string): CardV1 => ({ id: cardFace(rank as Rank, suit as Suit), rank, suit });
+  const deck: CardV1[] = fullDeck().map((c) => v1Card(c.rank, c.suit));
+  return {
+    schema: 'starpact-run',
+    seed: 'V1OLD',
+    rngState: 123456789,
+    phase: 'shop',
+    ante: 2,
+    blindIndex: 0,
+    bossId: probe.bossId,
+    bossAppearances: probe.bossAppearances,
+    money: 9,
+    jokers: [{ uid: 1, id: 'stardust', disabled: false, faceDown: false }],
+    jokerLimit: 5,
+    deck,
+    hand: deck.slice(0, 8),
+    discardPile: deck.slice(8, 10),
+    drawPile: deck.slice(10),
+    playedThisAnte: ['5-clubs', '5-diamonds'],
+    handTypesThisRound: ['pair'],
+    handsLeft: 3,
+    discardsLeft: 2,
+    discardsUsed: 1,
+    handSize: 8,
+    roundScore: 120,
+    shop: {
+      offers: [
+        { jokerId: 'gravel', sold: true },
+        { jokerId: 'twin-star', sold: false },
+      ],
+      paidRerolls: 1,
+      freeRerollUsed: false,
+    },
+    lastHand: { handType: 'pair', chips: 30, mult: 2, score: 60 },
+    forcedCardId: null,
+    shadowFrondActive: false,
+    scarletPrevUid: null,
+    stats: { handsPlayed: 2, blindsBeaten: 3, bestHandScore: 60 },
+    uidCounter: 1,
+  };
+}
+
+/** 把 v0.1.0 形状的存档写进旧主存档槽（starpact:save:v1）后打开页面；序号规则同 openWithSave */
+export async function openWithLegacySave(page: Page, run: RunStateV1, url = '/'): Promise<void> {
+  const text = JSON.stringify({ schema: 'starpact-save', version: 1, run });
+  const seq = ++injectSeq;
+  await page.addInitScript(({ t, seq }) => {
+    const cur = Number(sessionStorage.getItem('sp-save-seq') ?? -1);
+    if (seq <= cur) return;
+    sessionStorage.setItem('sp-save-seq', String(seq));
+    localStorage.removeItem('starpact:save:v2');
+    localStorage.removeItem('starpact:save:v2:backup');
+    localStorage.setItem('starpact:save:v1', t as string);
   }, { t: text, seq });
   await page.goto(url);
 }
