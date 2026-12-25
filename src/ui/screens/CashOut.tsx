@@ -1,3 +1,4 @@
+import { GOLD_CARD_INCOME } from '../../engine/economy';
 import { previewCashout } from '../../engine/run';
 import { incomeLabel } from '../../engine/economy';
 import { STR } from '../strings';
@@ -40,6 +41,14 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
               </span>
             </li>
           )}
+          <li data-testid="cashout-gold-row">
+            <span>
+              {STR.goldCardIncome}：{c.goldCards} 张 × ${GOLD_CARD_INCOME}
+            </span>
+            <span className="num" data-testid="cashout-gold">
+              +${c.goldCardIncome}
+            </span>
+          </li>
         </ul>
         <div className="cashout-total">
           <span>{STR.total}</span>

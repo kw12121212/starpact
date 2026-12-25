@@ -18,6 +18,9 @@ export interface AudioController {
   /** 切换静音并返回新状态 */
   toggleMute(): boolean;
   dispose(): void;
+  /** 静音状态订阅（React 用 useSyncExternalStore 接入） */
+  subscribe(listener: () => void): () => void;
+  getSnapshot(): boolean;
 }
 
 export interface AudioDeps {
@@ -48,6 +51,10 @@ export function createAudio(deps: AudioDeps = {}): AudioController {
   let engine: AudioEngine | null = null;
   let failed = false;
   let disposed = false;
+  const listeners = new Set<() => void>();
+  const emit = () => {
+    for (const l of listeners) l();
+  };
 
   const api: AudioController = {
     get settings() {
@@ -82,9 +89,20 @@ export function createAudio(deps: AudioDeps = {}): AudioController {
       engine?.play(name);
     },
     setMuted(muted) {
+      if (settings.muted === muted) return;
       settings = { muted };
       saveSettings(settings, backend);
       engine?.setMuted(muted);
+      emit();
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+    getSnapshot() {
+      return settings.muted;
     },
     toggleMute() {
       api.setMuted(!settings.muted);

@@ -21,6 +21,14 @@ import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
 import { generateSeed, normalizeSeed } from '../platform/seed';
 import type { Store } from './store';
+import type { SfxName } from '../audio/synth';
+
+/** 音效端口：动作层只报告「发生了什么」，由音频模块决定怎么响 */
+export interface SfxPort {
+  play(name: SfxName): void;
+}
+
+const SILENT: SfxPort = { play: () => undefined };
 
 export interface Actions {
   /** 启动时读取本地存档 */
@@ -60,7 +68,7 @@ export function isRunOver(run: RunState): boolean {
   return run.phase === 'victory' || run.phase === 'defeat';
 }
 
-export function createActions(store: Store, storage: SaveStorage): Actions {
+export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort = SILENT): Actions {
   const { getState, setState } = store;
 
   /** 每个命令完成后立即持久化；胜利/失败清理活动存档 */
@@ -68,25 +76,29 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
     if (isRunOver(run)) {
       storage.clear();
       setState({ run, hasSave: false });
+      sfx.play(run.phase === 'victory' ? 'victory' : 'defeat');
     } else {
       storage.save(run);
       setState({ run, hasSave: true });
     }
   }
 
-  /** 执行引擎命令：成功则持久化并更新状态，失败则提示原因且不改状态 */
-  function run<T>(command: (current: RunState) => CommandResult<T>): CommandResult<T> | null {
+  /** 执行引擎命令：成功则持久化并更新状态（触发音效），失败则提示原因且不改状态 */
+  function run<T>(command: (current: RunState) => CommandResult<T>, sound?: SfxName): CommandResult<T> | null {
     const current = getState().run;
     if (!current) {
       setState({ notice: '当前没有进行中的对局' });
+      sfx.play('invalid');
       return null;
     }
     const result = command(current);
     if (result.ok) {
       persist(result.state);
       setState({ notice: null });
+      if (sound && !isRunOver(result.state)) sfx.play(sound);
     } else {
       setState({ notice: result.reason });
+      sfx.play('invalid');
     }
     return result;
   }
@@ -95,6 +107,7 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
     const fresh = newRun(seed);
     setState({ screen: 'game', loadMessage: null, notice: null, pendingNewGame: null });
     persist(fresh);
+    sfx.play('select');
   }
 
   /** 已结束的对局不算活动存档：清掉存档，标题页不再提供「继续」 */
@@ -165,15 +178,15 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
     },
 
     selectBlind() {
-      run((current) => selectBlind(current));
+      run((current) => selectBlind(current), 'select');
     },
 
     playCards(cardUids) {
-      run((current) => playCards(current, cardUids));
+      run((current) => playCards(current, cardUids), 'play');
     },
 
     discardCards(cardUids) {
-      run((current) => discardCards(current, cardUids));
+      run((current) => discardCards(current, cardUids), 'discard');
     },
 
     sellJoker(uid) {
@@ -181,7 +194,7 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
         setState({ notice: '计分进行中，暂不能出售契符' });
         return;
       }
-      run((current) => sellJoker(current, uid));
+      run((current) => sellJoker(current, uid), 'sell');
     },
 
     reorderJoker(uid, dir) {
@@ -193,39 +206,41 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
     },
 
     buyShopItem(slot) {
-      run((current) => buyShopItem(current, slot));
+      run((current) => buyShopItem(current, slot), 'buy');
     },
 
     buyCasket(slot) {
-      run((current) => buyCasket(current, slot));
+      run((current) => buyCasket(current, slot), 'open-casket');
     },
 
     pickPackOption(index) {
-      run((current) => pickPackOption(current, index));
+      run((current) => pickPackOption(current, index), 'pick-option');
     },
 
     skipPack() {
-      run((current) => skipPack(current));
+      run((current) => skipPack(current), 'select');
     },
 
+    /** 返回引擎是否接受（true 才关闭目标选择界面） */
     useInstrument(uid, targets = []) {
-      return run((current) => useConsumable(current, uid, targets)) !== null;
+      const result = run((current) => useConsumable(current, uid, targets), 'use-instrument');
+      return result?.ok === true;
     },
 
     sellInstrument(uid) {
-      run((current) => sellConsumable(current, uid));
+      run((current) => sellConsumable(current, uid), 'sell');
     },
 
     rerollShop() {
-      run((current) => rerollShop(current));
+      run((current) => rerollShop(current), 'reroll');
     },
 
     leaveShop() {
-      run((current) => leaveShop(current));
+      run((current) => leaveShop(current), 'select');
     },
 
     claimCashout() {
-      run((current) => claimCashout(current));
+      run((current) => claimCashout(current), 'cashout');
     },
 
     exportSaveCode() {
@@ -243,11 +258,13 @@ export function createActions(store: Store, storage: SaveStorage): Actions {
       if (!result.ok) {
         // 失败：报错且不改变当前存档
         setState({ notice: `导入失败：${result.reason}` });
+        sfx.play('invalid');
         return false;
       }
       // 导入的是已结束的对局：只展示终局，不留活动存档（否则「再来一局」会被覆盖确认卡住）
       const over = isRunOver(result.value);
       if (over) storage.clear();
+      sfx.play(over ? (result.value.phase === 'victory' ? 'victory' : 'defeat') : 'select');
       setState({
         run: result.value,
         screen: 'game',

@@ -186,7 +186,8 @@ export function useConsumable(state: RunState, uid: number, targets: readonly nu
   return ok({ ...s, rngState: rng.state }, def);
 }
 
-function targetError(state: RunState, def: ConsumableDef, targets: readonly number[]): string | null {
+/** 目标校验（供界面实时显示原因）：合法返回 null */
+export function targetError(state: RunState, def: ConsumableDef, targets: readonly number[]): string | null {
   if (def.targets === null) {
     return targets.length === 0 ? null : '这张星仪不需要选择手牌';
   }

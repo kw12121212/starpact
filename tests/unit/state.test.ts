@@ -7,7 +7,7 @@ import { parseSave, toEnvelope } from '../../src/engine/save';
 import { encodeSaveCode } from '../../src/platform/saveCode';
 import { targetScore } from '../../src/engine/bosses';
 import { ids } from './helpers';
-import { HAND, withHand, withJokers } from './runHelpers';
+import { HAND, withHand, withInstruments, withJokers } from './runHelpers';
 
 function memory(): StorageLike & { map: Map<string, string> } {
   const map = new Map<string, string>();
@@ -235,5 +235,42 @@ describe('计分进行中锁定契符操作', () => {
     actions.reorderJoker(1, 1);
     expect(run(store).jokers.map((j) => j.id)).toEqual(['gravel', 'stardust']);
     expect(actions.hasJoker('stardust')).toBe(true);
+  });
+});
+
+describe('音效钩子与星仪使用返回值', () => {
+  function setupWithSfx() {
+    const mem = memory();
+    const played: string[] = [];
+    const store = createStore();
+    const actions = createActions(store, createStorage(mem), { play: (n) => void played.push(n) });
+    actions.init();
+    return { mem, store, actions, played };
+  }
+
+  it('成功命令触发对应音效；被拒触发 invalid；败局触发 defeat', () => {
+    const { mem, store, actions, played } = setupWithSfx();
+    actions.requestNewGame('STAR42');
+    actions.selectBlind();
+    store.setState({ run: withHand(run(store), HAND) });
+    actions.playCards(ids('5c 5d'));
+    actions.playCards([999999]);
+    expect(actions.useInstrument(42)).toBe(false);
+    store.setState({ run: withInstruments(run(store), ['lone-star']) });
+    expect(actions.useInstrument(1)).toBe(true);
+    expect(played).toEqual(['select', 'select', 'play', 'invalid', 'invalid', 'use-instrument']);
+    // 最后一手出单牌没达标：败局，清空活动存档并播 defeat
+    store.setState({ run: { ...withHand(run(store), HAND), handsLeft: 1, roundScore: 0 } });
+    actions.playCards(ids('9c'));
+    expect(run(store).phase).toBe('defeat');
+    expect(mem.map.has(SAVE_KEY)).toBe(false);
+    expect(played.at(-1)).toBe('defeat');
+  });
+
+  it('不传音效端口时一切照常（静默）', () => {
+    const { store, actions } = setup();
+    actions.requestNewGame('STAR42');
+    actions.selectBlind();
+    expect(store.getState().screen).toBe('game');
   });
 });

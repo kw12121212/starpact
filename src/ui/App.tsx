@@ -6,6 +6,7 @@ import { RoundScreen } from './screens/Round';
 import { CashOutScreen } from './screens/CashOut';
 import { ShopScreen } from './screens/Shop';
 import { RunEndScreen } from './screens/RunEnd';
+import { MuteToggle } from './components/MuteToggle';
 
 function Game() {
   const { state, actions } = useApp();
@@ -42,6 +43,7 @@ function Shell() {
   return (
     <div className="app">
       <Notice text={state.notice} onDismiss={() => actions.dismissNotice()} />
+      <MuteToggle />
       <Game />
     </div>
   );

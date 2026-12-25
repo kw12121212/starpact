@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createEngine, MASTER_GAIN, type TimerHost } from '../../src/audio/engine';
 import { createAudio, type ContextFactory } from '../../src/audio/index';
 import { SETTINGS_KEY, loadSettings, saveSettings, type SettingsBackend } from '../../src/audio/settings';
-import { BAR_SECONDS, CHORD_COUNT, SFX, SFX_NAMES, musicBar, toneSignature, type AudioBackend, type SfxName } from '../../src/audio/synth';
+import { BAR_SECONDS, CHORD_COUNT, SFX, SFX_NAMES, musicBar, renderTones, toneSignature, type AudioBackend, type SfxName } from '../../src/audio/synth';
 import { createStorage, type StorageLike } from '../../src/platform/storage';
 import { startRound } from './runHelpers';
 
@@ -234,8 +234,19 @@ describe('背景音乐', () => {
       expect(tones).toHaveLength(13);
       expect(tones.every((t) => t.at >= 0 && t.at + t.dur <= BAR_SECONDS + 1e-9)).toBe(true);
     }
-    // 奇偶小节琶音方向不同
-    expect(musicBar(0, 0)[5]!.freq).not.toBe(musicBar(1, 0)[5]!.freq);
+    // 每个音的频率都是正的有限值（上行/下行小节都检查）
+    for (let bar = 0; bar < 4; bar++) {
+      for (const t of musicBar(bar, 0.3)) expect(Number.isFinite(t.freq) && t.freq > 0 && Number.isFinite(t.at)).toBe(true);
+    }
+    // 奇偶小节琶音方向不同：上行第一个琶音是最低和弦音且递增；下行从最高音开始且递减
+    expect(musicBar(0, 0)[5]!.freq).toBe(261.63);
+    expect(musicBar(0, 0)[6]!.freq).toBeGreaterThan(musicBar(0, 0)[5]!.freq);
+    expect(musicBar(1, 0)[5]!.freq).toBe(440);
+    expect(musicBar(1, 0)[6]!.freq).toBeLessThan(musicBar(1, 0)[5]!.freq);
+    // 非有限值的音被跳过而不是抛错
+    const ctx = new MockContext();
+    renderTones(ctx, ctx.destination, [{ freq: Number.NaN, at: 0, dur: 0.1, gain: 0.1 }]);
+    expect(ctx.oscillators).toHaveLength(0);
     // 和弦循环：第 5 小节回到第 1 小节
     expect(musicBar(CHORD_COUNT, 0)).toEqual(musicBar(0, 0));
   });

@@ -1,0 +1,46 @@
+import type { OwnedConsumable } from '../../engine/types';
+import { CONSUMABLE_KIND_NAME, CONSUMABLE_SLOTS, consumableDef, consumableSellPrice } from '../../content/consumables';
+import { ART } from '../art/images';
+import { STR } from '../strings';
+
+export interface InstrumentRowProps {
+  instruments: readonly OwnedConsumable[];
+  onOpen: (uid: number) => void;
+  /** 整体不可点（如开匣中） */
+  disabled?: boolean;
+}
+
+/** 2 个星仪槽常显：空槽可见；有星仪时显示图、名称、类别与售价，点按打开详情 */
+export function InstrumentRow({ instruments, onOpen, disabled = false }: InstrumentRowProps) {
+  const empties = Math.max(0, CONSUMABLE_SLOTS - instruments.length);
+  return (
+    <div className="joker-row instrument-row" role="group" aria-label={STR.instruments} data-testid="instrument-row">
+      {instruments.map((inst) => {
+        const def = consumableDef(inst.id);
+        const price = consumableSellPrice(def.cost);
+        return (
+          <button
+            type="button"
+            className="jcard instrument"
+            key={inst.uid}
+            data-testid={`instrument-${inst.uid}`}
+            onClick={() => onOpen(inst.uid)}
+            disabled={disabled}
+            aria-label={`${def.name}（${CONSUMABLE_KIND_NAME[def.kind]}）：${def.desc} ${STR.sell} $${price}`}
+          >
+            <img className="jart" src={ART.consumable(def.id)} alt="" data-testid={`instrument-art-${inst.uid}`} loading="lazy" />
+            <span className="jlabel">
+              <span className="jname">{def.name}</span>
+              <span className="jprice">$ {price}</span>
+            </span>
+          </button>
+        );
+      })}
+      {Array.from({ length: empties }, (_, i) => (
+        <div key={`empty-${i}`} className="jslot instrument-slot" aria-label={STR.instrumentEmpty} data-testid="instrument-empty">
+          {STR.instrumentEmpty}
+        </div>
+      ))}
+    </div>
+  );
+}

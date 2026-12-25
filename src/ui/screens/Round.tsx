@@ -6,10 +6,15 @@ import { baseValues } from '../../engine/scoring';
 import { jokerScoreFlags } from '../../engine/jokers';
 import { handDef } from '../../content/hands';
 import { MAX_PLAY } from '../../content/constants';
+import { CONSUMABLE_SLOTS } from '../../content/consumables';
 import { BlindInfo, ScorePanel } from '../components/Info';
 import { Hand } from '../components/Hand';
 import { JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
+import { InstrumentRow } from '../components/InstrumentRow';
+import { InstrumentDetail } from '../components/InstrumentDetail';
+import { HandLevelsButton } from '../components/HandLevels';
+import { useAudio } from '../hooks';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
 
@@ -19,8 +24,10 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
   const [selected, setSelected] = useState<number[]>([]);
   const [openUid, setOpenUid] = useState<number | null>(null);
+  const [openInst, setOpenInst] = useState<number | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const { sfx } = useAudio();
   const last = run.lastHand;
   const boss = activeBossId(run);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
@@ -64,10 +71,12 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const toggle = (uid: number) => {
     if (uid === forced) return;
     setLocalError(null);
+    sfx('select');
     setSelected((sel) => {
       if (sel.includes(uid)) return sel.filter((x) => x !== uid);
       if (sel.length >= maxExtra) {
         setLocalError(STR.maxSelected);
+        sfx('invalid');
         return sel;
       }
       return [...sel, uid];
@@ -82,6 +91,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const preview = selectedCards.length > 0 ? evaluateHand(selectedCards, jokerScoreFlags(run.jokers)) : null;
   const shown = preview;
   const shownType = shown?.handType ?? last?.handType ?? null;
+  const shownLevel = shownType ? run.handLevels[shownType] : null;
   const live = last && !last.rejected && step > 0 ? last.contributions[step - 1] : null;
   const level = shown ? run.handLevels[shown.handType] : 1;
   const chips = shown ? baseValues(shown.handType, level, boss).chips : live ? live.chipsAfter : 0;
@@ -105,6 +115,15 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           </div>
           <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust={!state.busy && !locked} onOpen={setOpenUid} />
         </section>
+        <section className="panel panel-instruments" data-testid="instruments-panel">
+          <div className="row-between">
+            <span className="small muted">{STR.instruments}</span>
+            <span className="small muted" data-testid="instrument-slots">
+              {run.instruments.length} / {CONSUMABLE_SLOTS}
+            </span>
+          </div>
+          <InstrumentRow instruments={run.instruments} onOpen={setOpenInst} />
+        </section>
       </aside>
 
       <main className="round-main">
@@ -116,6 +135,11 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               <div className="name" data-testid="hand-type">
                 {shownType ? handDef(shownType).name : '—'}
               </div>
+              {shownLevel !== null && (
+                <div className="small num hand-level" data-testid="hand-level">
+                  Lv.{shownLevel}
+                </div>
+              )}
             </div>
             <div className="chips-mult num">
               <span className="chips" data-testid="chips">
@@ -145,6 +169,10 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {!last && <span className="small muted">{STR.selectCards}</span>}
           </div>
         </section>
+        <div className="row-between hand-levels-row">
+          <span className="small muted">{STR.breakdown}</span>
+          <HandLevelsButton run={run} />
+        </div>
         <Hand cards={run.hand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
       </main>
 
@@ -195,6 +223,15 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             setOpenUid(null);
           }}
           onClose={() => setOpenUid(null)}
+        />
+      )}
+      {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
+        <InstrumentDetail
+          run={run}
+          uid={openInst}
+          blockedReason={state.busy ? '计分进行中，暂不能使用星仪' : null}
+          actions={actions}
+          onClose={() => setOpenInst(null)}
         />
       )}
     </div>

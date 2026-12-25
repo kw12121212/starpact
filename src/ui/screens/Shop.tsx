@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import type { OwnedJoker } from '../../engine/types';
 import { jokerDef, RARITY_NAME } from '../../content/jokers';
-import { CONSUMABLE_KIND_NAME, consumableDef, consumableSellPrice } from '../../content/consumables';
 import { CASKET_CHOICES, CASKET_PRICE, CASKET_SIZE_NAME, CASKET_TYPE_NAME, itemCost, rerollPrice } from '../../engine/shop';
 import { JokerCardView, JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
+import { InstrumentRow } from '../components/InstrumentRow';
+import { InstrumentDetail } from '../components/InstrumentDetail';
+import { HandLevelsButton } from '../components/HandLevels';
 import { ART } from '../art/images';
+import { CONSUMABLE_KIND_NAME, CONSUMABLE_SLOTS, consumableDef } from '../../content/consumables';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
 
@@ -13,6 +16,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
   const shop = run.shop!;
   const [openUid, setOpenUid] = useState<number | null>(null);
+  const [openInst, setOpenInst] = useState<number | null>(null);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
   const price = rerollPrice(run.jokers, shop);
   const jokersFull = run.jokers.length >= run.jokerLimit;
@@ -33,8 +37,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         </div>
         <p className="small muted" data-testid="pack-hint">
           开匣中：选择 1 个选项或跳过；开匣期间不能重摇、离店、购买、使用或出售。
-        </p>
-        <div className="shop-grid" data-testid="pack-options">
+        </p>        <div className="shop-grid" data-testid="pack-options">
           {pack.options.map((option, i) =>
             option.kind === 'joker' ? (
               <div className="shop-card" key={i} data-testid={`pack-option-${i}`}>
@@ -74,9 +77,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         <div className="row wrap">
           <button type="button" className="btn" onClick={() => actions.skipPack()} data-testid="pack-skip">
             跳过
-          </button>
-        </div>
-        <span className="small muted num" data-testid="seed">
+          </button>        </div>        <span className="small muted num" data-testid="seed">
           {STR.seed} {run.seed}
         </span>
       </div>
@@ -178,6 +179,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         <button type="button" className="btn btn-primary" onClick={() => actions.leaveShop()} data-testid="leave-shop">
           {STR.leaveShop}
         </button>
+        <HandLevelsButton run={run} />
       </div>
       <section className="panel">
         <div className="row-between">
@@ -188,33 +190,14 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         </div>
         <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust onOpen={setOpenUid} />
       </section>
-      <section className="panel">
+      <section className="panel panel-instruments" data-testid="instruments-panel">
         <div className="row-between">
-          <span className="small muted">星仪</span>
+          <span className="small muted">{STR.instruments}</span>
           <span className="small muted" data-testid="instrument-slots">
-            {run.instruments.length} / 2
+            {run.instruments.length} / {CONSUMABLE_SLOTS}
           </span>
         </div>
-        <div className="joker-row" data-testid="instrument-row">
-          {run.instruments.map((inst) => {
-            const def = consumableDef(inst.id);
-            return (
-              <button
-                type="button"
-                className="jcard uncommon"
-                key={inst.uid}
-                data-testid={`instrument-${inst.uid}`}
-                onClick={() => actions.sellInstrument(inst.uid)}
-                aria-label={`出售${def.name}（$${consumableSellPrice(def.cost)}）`}
-              >
-                <span className="jlabel">
-                  <span className="jname">{def.name}</span>
-                  <span className="jprice">$ {consumableSellPrice(def.cost)}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <InstrumentRow instruments={run.instruments} onOpen={setOpenInst} />
       </section>
       {open && (
         <JokerDetail
@@ -231,8 +214,11 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           onClose={() => setOpenUid(null)}
         />
       )}
+      {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
+        <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} />
+      )}
       <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        出售契符或星仪可得买价的一半（最低 $1）。点星仪即出售。
+        出售契符或星仪可得买价的一半（最低 $1）。点星仪可查看详情、使用或出售。
       </div>
       <span className="small muted num" data-testid="seed">
         {STR.seed} {run.seed}

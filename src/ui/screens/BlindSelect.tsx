@@ -5,12 +5,17 @@ import { DISCARDS_PER_ROUND } from '../../content/constants';
 import { BlindInfo } from '../components/Info';
 import { JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
+import { InstrumentRow } from '../components/InstrumentRow';
+import { InstrumentDetail } from '../components/InstrumentDetail';
+import { HandLevelsButton } from '../components/HandLevels';
+import { CONSUMABLE_SLOTS } from '../../content/consumables';
 import { STR } from '../strings';
 import type { ScreenProps } from './Title';
 
 export function BlindSelectScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
   const [openUid, setOpenUid] = useState<number | null>(null);
+  const [openInst, setOpenInst] = useState<number | null>(null);
   const boss = activeBossId(run);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
   const locked = run.jokers.some((j) => j.faceDown);
@@ -38,6 +43,18 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
         <div className="small muted">{STR.jokers}</div>
         <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust={!locked} onOpen={setOpenUid} />
       </section>
+      <section className="panel panel-instruments" data-testid="instruments-panel">
+        <div className="row-between">
+          <span className="small muted">{STR.instruments}</span>
+          <span className="small muted" data-testid="instrument-slots">
+            {run.instruments.length} / {CONSUMABLE_SLOTS}
+          </span>
+        </div>
+        <InstrumentRow instruments={run.instruments} onOpen={setOpenInst} />
+      </section>
+      <div className="row wrap">
+        <HandLevelsButton run={run} />
+      </div>
       <button type="button" className="btn btn-primary" onClick={() => actions.selectBlind()} data-testid="blind-start">
         {STR.startBlind}
       </button>
@@ -55,6 +72,9 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
           }}
           onClose={() => setOpenUid(null)}
         />
+      )}
+      {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
+        <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} />
       )}
     </div>
   );

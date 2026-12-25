@@ -1109,8 +1109,7 @@ h3 {
   .round-bottom > * + *, .round > * + * { margin-top: 8px; }
 }
 
-/* —— 星仪 / 星匣图（28 张 gflow 生成 + 8 张程序生成占位，1:1）—— */
-.pack-art {
+/* —— 星仪 / 星匣图（28 张 gflow 生成 + 8 张程序生成占位，1:1）—— */.pack-art {
   flex: 0 0 auto;
   width: 96px;
   height: 96px;
@@ -1118,4 +1117,134 @@ h3 {
   border: 2px solid var(--brass);
   object-fit: cover;
   background: var(--ink-2);
+}
+
+/* —— 星仪栏 / 牌面附魔与星印标记 / 牌型等级 / 静音开关 / 目标选择 —— */
+.panel-instruments {
+  padding: 10px 12px;
+}
+
+.jcard.instrument {
+  border-color: var(--brass-2);
+}
+
+.jslot.instrument-slot {
+  color: var(--brass-2);
+  font-size: 12px;
+  text-align: center;
+}
+
+/* 牌面标记：桌面显示名称，手机显示首字 */
+.pcard .mod {
+  position: absolute;
+  left: 3px;
+  padding: 0 4px;
+  border-radius: 4px;
+  font-size: 10px;
+  line-height: 13px;
+  background: rgba(18, 18, 58, 0.88);
+  border: 1px solid var(--brass);
+  color: var(--brass-2);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.pcard .mod.enh {
+  top: 36px;
+}
+
+.pcard .mod.ed {
+  top: 51px;
+  color: var(--star);
+  border-color: var(--star);
+}
+
+.pcard .mod .mod-short {
+  display: none;
+}
+
+.hand-level {
+  display: inline-block;
+  margin-top: 2px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid var(--brass);
+  color: var(--brass-2);
+  font-size: 12px;
+}
+
+.mute-toggle {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 50;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.hand-levels {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.hand-levels th,
+.hand-levels td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.hand-levels th.num,
+.hand-levels td.num {
+  text-align: right;
+}
+
+.target-picker .target-hand {
+  padding: 6px 0;
+}
+
+.hand-levels-row {
+  margin-top: 8px;
+}
+
+@media (max-width: 900px) {
+  .panel-instruments {
+    order: 4;
+    padding: 8px 10px;
+  }
+
+  .pcard .mod {
+    left: 1px;
+    padding: 0 2px;
+    font-size: 9px;
+    line-height: 11px;
+  }
+
+  .pcard .mod.enh {
+    top: 22px;
+  }
+
+  .pcard .mod.ed {
+    top: 34px;
+  }
+
+  .pcard .mod .mod-full {
+    display: none;
+  }
+
+  .pcard .mod .mod-short {
+    display: inline;
+  }
+
+  .mute-toggle {
+    top: 8px;
+    right: 8px;
+  }
+
+  /* 手机单列：等级入口排在计分区之后 */
+  .hand-levels-row {
+    order: 5;
+    padding: 0 10px;
+  }
 }

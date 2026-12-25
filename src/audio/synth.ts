@@ -29,6 +29,8 @@ export interface Tone {
 const FLOOR = 0.0001;
 
 export function renderTone(ctx: AudioBackend, out: AudioNode, t: Tone): void {
+  // 防御：任何非有限值都会让 AudioParam 抛错，直接跳过这个音
+  if (![t.freq, t.to ?? 0, t.at, t.dur, t.gain, t.attack ?? 0].every(Number.isFinite)) return;
   const osc = ctx.createOscillator();
   osc.type = t.type ?? 'sine';
   const g = ctx.createGain();
@@ -238,7 +240,8 @@ export function musicBar(barIndex: number, startAt: number): Tone[] {
   const arpNotes = [...chord.slice(1), chord[1]! * 2];
   const ascending = barIndex % 2 === 0;
   for (let i = 0; i < 8; i++) {
-    const idx = ascending ? i % arpNotes.length : (arpNotes.length - 1 - i) % arpNotes.length;
+    const step = i % arpNotes.length;
+    const idx = ascending ? step : arpNotes.length - 1 - step;
     tones.push({ freq: arpNotes[idx]!, at: startAt + i * (BEAT / 2), dur: 0.22, gain: 0.035 });
   }
   return tones;

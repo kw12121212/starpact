@@ -1,6 +1,6 @@
 // E2E 辅助：用引擎构造确定性状态，经存档码注入 localStorage；不依赖随机手牌。
 import type { Page } from '@playwright/test';
-import type { BossId, Card, JokerId, RunState, Suit } from '../../src/engine/types';
+import type { BossId, Card, ConsumableId, Edition, Enhancement, JokerId, RunState, Suit } from '../../src/engine/types';
 import { newRun, playCards, selectBlind, claimCashout } from '../../src/engine/run';
 import { targetScore } from '../../src/engine/bosses';
 import { encodeSaveCode } from '../../src/platform/saveCode';
@@ -46,6 +46,38 @@ function withJokers(s: RunState, jokers: readonly JokerId[]): RunState {
   };
 }
 
+/** 持有的星仪（uid 从 1 起） */
+export function withInstruments(s: RunState, ids: readonly ConsumableId[]): RunState {
+  return { ...s, instruments: ids.map((id, i) => ({ uid: i + 1, id })), instrumentCounter: ids.length };
+}
+
+/** 给手牌里某牌面加附魔/星印（手牌与牌组里的同一实例同步） */
+export function withMods(s: RunState, face: string, enh: Enhancement | null, ed: Edition | null): RunState {
+  const uid = card(face).uid;
+  const mark = (c: Card) => (c.uid === uid ? { ...c, ...(enh ? { enh } : {}), ...(ed ? { ed } : {}) } : c);
+  return { ...s, hand: s.hand.map(mark), deck: s.deck.map(mark) };
+}
+
+/** 固定货架的商店：指定商品位与星匣位 */
+export function shopWith(
+  items: readonly { kind: 'joker' | 'oracle' | 'orbit'; jokerId?: JokerId | null; consumableId?: ConsumableId | null; sold?: boolean }[],
+  caskets: readonly { type: 'orbit' | 'oracle' | 'mutation' | 'joker'; size: 'small' | 'large' | 'mega'; sold?: boolean }[],
+  money = 20,
+): RunState {
+  const base = shopState(money, []);
+  const packs: readonly { type: 'orbit' | 'oracle' | 'mutation' | 'joker'; size: 'small' | 'large' | 'mega'; sold?: boolean }[] =
+    caskets.length > 0 ? caskets : [{ type: 'orbit', size: 'small' }, { type: 'joker', size: 'small' }];
+  return {
+    ...base,
+    instruments: [],
+    shop: {
+      ...base.shop!,
+      items: items.map((it) => ({ jokerId: null, consumableId: null, ...it, sold: it.sold ?? false })),
+      caskets: packs.map((c) => ({ type: c.type, size: c.size, sold: c.sold ?? false })),
+    },
+  };
+}
+
 /** 新局并进入第一轮（固定种子） */
 export function freshRound(): RunState {
   const base = newRun(SEED);
@@ -80,16 +112,22 @@ export function saveCodeOf(run: RunState): string {
   return encodeSaveCode(toEnvelope(run));
 }
 
-/** 把对局写进主存档槽后打开页面（同一次注入在刷新时不重复，之后可再次注入新状态） */
+let injectSeq = 0;
+
+/**
+ * 把对局写进主存档槽后打开页面。同一页面可多次注入：各注入脚本带递增序号，
+ * 无论浏览器按什么顺序执行脚本，序号最大（最新）的那次生效；刷新不会重复注入。
+ */
 export async function openWithSave(page: Page, run: RunState, url = '/'): Promise<void> {
   const text = serializeSave(run);
-  const token = `inj-${Date.now()}-${Math.random().toString(36).slice(2)}`;
-  await page.addInitScript(({ t, token }) => {
-    if (sessionStorage.getItem('sp-save-injected') === token) return;
-    sessionStorage.setItem('sp-save-injected', token);
+  const seq = ++injectSeq;
+  await page.addInitScript(({ t, seq }) => {
+    const cur = Number(sessionStorage.getItem('sp-save-seq') ?? -1);
+    if (seq <= cur) return;
+    sessionStorage.setItem('sp-save-seq', String(seq));
     localStorage.setItem('starpact:save:v2', t as string);
     localStorage.removeItem('starpact:save:v2:backup');
-  }, { t: text, token });
+  }, { t: text, seq });
   await page.goto(url);
 }
 
