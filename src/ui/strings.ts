@@ -94,4 +94,5 @@ export const STR = {
   soundOff: '已静音（点击开启声音）',
   goldCardIncome: '岁金卡牌收入',
   goldPerCard: '每张 +$3',
+  packBlocked: '开匣中：不能重摇、离店、购买、使用或出售',
 } as const;

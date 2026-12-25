@@ -36,8 +36,17 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           </span>
         </div>
         <p className="small muted" data-testid="pack-hint">
-          开匣中：选择 1 个选项或跳过；开匣期间不能重摇、离店、购买、使用或出售。
-        </p>        <div className="shop-grid" data-testid="pack-options">
+          {STR.packBlocked}。
+        </p>
+        <div className="row wrap small muted" data-testid="pack-slots">
+          <span>
+            {STR.jokers}：{run.jokers.length} / {run.jokerLimit}
+          </span>
+          <span>
+            {STR.instruments}：{run.instruments.length} / {CONSUMABLE_SLOTS}
+          </span>
+        </div>
+        <div className="shop-grid" data-testid="pack-options">
           {pack.options.map((option, i) =>
             option.kind === 'joker' ? (
               <div className="shop-card" key={i} data-testid={`pack-option-${i}`}>
@@ -75,9 +84,21 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           )}
         </div>
         <div className="row wrap">
-          <button type="button" className="btn" onClick={() => actions.skipPack()} data-testid="pack-skip">
+          <button type="button" className="btn btn-primary" onClick={() => actions.skipPack()} data-testid="pack-skip">
             跳过
-          </button>        </div>        <span className="small muted num" data-testid="seed">
+          </button>
+          {/* 开匣期间商店操作可见但被阻断 */}
+          <button type="button" className="btn" disabled aria-disabled="true" title={STR.packBlocked} data-testid="pack-reroll-blocked">
+            {STR.reroll}
+          </button>
+          <button type="button" className="btn" disabled aria-disabled="true" title={STR.packBlocked} data-testid="pack-leave-blocked">
+            {STR.leaveShop}
+          </button>
+        </div>
+        <p className="small" style={{ color: 'var(--danger)' }} data-testid="pack-blocked-reason">
+          {STR.packBlocked}
+        </p>
+        <span className="small muted num" data-testid="seed">
           {STR.seed} {run.seed}
         </span>
       </div>
@@ -100,7 +121,8 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           const blocked = item.sold ? '已售出' : full ? (isJoker ? STR.slotsFull : '星仪槽已满') : run.money < cost ? STR.notEnoughMoney : null;
           const name = isJoker ? jokerDef(item.jokerId!).name : consumableDef(item.consumableId!).name;
           return (
-            <div className="shop-card" key={slot} data-testid={`shop-slot-${slot}`}>
+            <div className="shop-card" key={slot} data-testid={`shop-slot-${slot}`} data-sold={item.sold ? 'true' : 'false'}>
+              {item.sold && <span className="sold-tag">已售出</span>}
               {isJoker ? (
                 <JokerCardView joker={{ uid: -1 - slot, id: item.jokerId!, disabled: false, faceDown: false }} interactive={false} />
               ) : (
@@ -147,8 +169,9 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           const blocked = casket.sold ? '已售出' : full ? (needJokerSlot ? '契符槽已满' : '星仪槽已满') : run.money < cost ? STR.notEnoughMoney : null;
           const label = `${CASKET_TYPE_NAME[casket.type]}·${CASKET_SIZE_NAME[casket.size]}`;
           return (
-            <div className="shop-card" key={slot} data-testid={`casket-slot-${slot}`}>
+            <div className="shop-card" key={slot} data-testid={`casket-slot-${slot}`} data-sold={casket.sold ? 'true' : 'false'}>
               <img className="pack-art" src={ART.casket(casket.type)} alt="" loading="lazy" data-testid={`casket-art-${slot}`} data-casket-type={casket.type} />
+              {casket.sold && <span className="sold-tag">已售出</span>}
               <div className="info">
                 <strong>{label}</strong>
                 <span className="desc">

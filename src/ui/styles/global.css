@@ -818,6 +818,7 @@ h3 {
 }
 
 .shop-card {
+  position: relative;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -1109,7 +1110,22 @@ h3 {
   .round-bottom > * + *, .round > * + * { margin-top: 8px; }
 }
 
-/* —— 星仪 / 星匣图（28 张 gflow 生成 + 8 张程序生成占位，1:1）—— */.pack-art {
+/* —— 星仪 / 星匣图（28 张 gflow 生成 + 8 张程序生成占位，1:1）—— */
+.sold-tag {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--muted);
+  color: var(--ink);
+  font-size: 12px;
+  white-space: nowrap;
+  z-index: 1;
+}
+
+.pack-art {
   flex: 0 0 auto;
   width: 96px;
   height: 96px;
