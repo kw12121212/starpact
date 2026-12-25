@@ -28,7 +28,7 @@ sections:
       status: complete
     art-gflow-36-new-images:
       text: 按老板 2026-12-25 指示续完任务 8（今天任何 gflow 调用一律禁止，包括查询）：保留已生成的 28 张 gflow 原图（星轨 12、星谕 12、星变 myriad-form、star-cluster、void-return、quench-star；每张 976→976、合计消耗 0，均已读图通过）与已转 WebP；剩余 8 张（星变 spirit-gather、bounty、time-extend、star-mantle，星匣 orbit、oracle、mutation、joker）用代码/脚本程序化生成原创位图占位（不得调用 gflow，不得声称 gflow 生成），风格尽量与既有图协调、清晰无文字水印，读图确认；产物入库到 public/assets/gen/consumables/（星变 4 张）与 public/assets/gen/caskets/（星匣 4 张），确保引用可离线加载。docs/ART_ASSETS.md 必须如实记录：28 张 gflow 图的路径/用途/原创 prompt/模型/media id 或生成文件名/credits 与每批前后余额（976→976、合计 0）；8 张占位图标注「程序生成占位，待 gflow 替换」并写生成方式/路径/用途/credits 0，不计入 gflow 原图数或 credits。统计口径改为：gflow 原图 80 张（旧 52 + 新 28）、程序化占位 8 张、新增位图 36 张、合计关键位图 88 张；不得残留「新增 36 张 gflow 原图」或「88 张 gflow 原图」等旧口径。只提交采用图与实现文件，不提交草稿；完成后按 strict CLI 标记任务 8 并提交（只暂存本任务文件）。随后按顺序完成/提交/标记 9–11，再继续 12–19。
-      status: pending
+      status: complete
     ui-instruments-modifiers-and-sound:
       text: 更新对局、选盲、商店、结算与公共 UI：2 个星仪槽常显（空槽可见；显示名称、类别、短效果与售价），可点开星仪详情并使用或出售；需要手牌目标的星仪打开目标选择界面（按 1–N 选不重复手牌、显示已选数量、确认/取消），确认后才调用引擎；非法或被拒时显示原因。手牌牌面直接显示附魔与星印标记（不得只靠悬停）；出牌结果显示本次牌型、当前等级与含附魔/星印加成的逐来源贡献；提供查看全部 12 个牌型当前等级的入口；结算界面单独列出岁金卡牌收入（张数、每张 $3、合计）且确认后一次性入账；接入音频事件钩子与所有主要屏幕的静音开关（可访问名称、aria 状态、至少 44×44、持久化到 starpact:settings:v1）。更新依赖旧文案/选择器的测试，保证 1280×800 桌面与 390×844 手机可读可点，不做范围外功能。
       status: pending
