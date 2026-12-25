@@ -9,7 +9,7 @@ sections:
       text: |
         建立 v0.3 状态与存档 v3：在类型中新增星券列表与待售星券、星签（当前底注小/大盲注各一，状态为待领取/已领取/已失效）与独立星签 RNG 状态、星仪槽上限（基础 2、星仪券可到 3；契符槽上限仍为 jokerLimit 基础 5、广契券可到 6）、牌面匣/牌面选项类型；SaveEnvelope 升到 version 3。本地键改 starpact:save:v3 与 starpact:save:v3:backup；读取顺序 v3 主→v3 备→v2 主→v2 备→v1 主→v1 备，采用备份时提示，全部无效保持损坏保护（提示损坏、不加载、不清空）。有效 v2 存档迁移 v3：保留 v2 状态，星券为空/无待售（当前商店不补发星券，下次进店起提供），星签 RNG 由种子派生并生成当前底注两签；迁移生成的星签按迁移时 phase 与当前 blindIndex 标记：早于当前 blindIndex 的星签已失效；phase 不是 blind-select 时当前 blindIndex 的星签也失效；其余待领取。v1 先经 v2 再到 v3；v1→v2 中间态 MUST 使用冻结的 v2 四类星匣权重与冻结 v2 校验，不得产出牌面匣（否则 v2 校验失败），通过后再进 v2→v3。迁移成功写 v3 主备并移除 v1/v2 键；任何 v3 写入、v3 导入成功、清空活动存档也移除旧键。存档码前缀仍 STARPACT1:，导出 version 3，导入接受 version 1/2/3 并迁移；校验新字段、星券/星签/牌面选项与 uid 唯一性、牌面选项点数花色与附魔/星印合法性；非法导入不改当前存档。补单测：v3 往返、v2→v3（含各阶段星签失效状态）、v1→v2→v3 冻结 v2 星匣、备份回退、清空/写入删旧键、开匣含牌面选项恢复、存档码兼容。
         基线命令实跑（2026-12-25，dev 9b8bec6）：`npm run typecheck && npx vitest run tests/unit/save.test.ts tests/unit/saveMigration.test.ts tests/unit/state.test.ts` 退出码 0，3 个文件 43 个用例全过。
-      status: pending
+      status: complete
       command: |
         npm run typecheck && npx vitest run tests/unit/save.test.ts tests/unit/saveMigration.test.ts tests/unit/state.test.ts
     v03-vouchers-engine:
