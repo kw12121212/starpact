@@ -5,7 +5,7 @@ schema_file: templates/strict-spec-driven/schemas/change-design.yaml
 change: v02-deckbuilding-expansion
 approach:
   - 在现有 TypeScript 纯函数引擎上做加法：先把牌升级为带稳定实例标识的 Card，再扩展牌型等级与牌面附魔/星印，新增星仪与星匣内容表和效果分发；商店从 2 个契符货架扩成 2 个商品位 + 2 个星匣位，开匣用独立阶段并随存档保存；存档信封升级 v2 并提供 v1 迁移；音频做成独立 Web Audio 模块，不污染引擎随机；UI 沿用现有 React 组件与响应式样式，新增星仪栏、目标选择弹层、开匣界面与静音开关。
-  - 所有新随机只从存档里的种子 PRNG 消耗；新增内容用数据表驱动并配套确定性单测；实施顺序为引擎与存档 → 商店与开匣 → UI/音频 → gflow 美术与文档 → 全量回归与真机冒烟；gflow 美术按批次与清单口径执行。
+  - 所有新随机只从存档里的种子 PRNG 消耗；新增内容用数据表驱动并配套确定性单测；实施顺序为引擎与存档 → 商店与开匣 → UI/音频 → gflow 美术与文档 → 全量回归与 Android 模拟器冒烟；gflow 美术按批次与清单口径执行。
 decisions:
   card-instance-identity:
     decision: 每张牌增加独立于点数与花色的稳定实例 uid；选牌、强制牌、旧痕、计分明细、暂停与存档都以 uid 标识，v1 迁移为旧牌确定性补齐 uid；点数与花色只表示牌面。
