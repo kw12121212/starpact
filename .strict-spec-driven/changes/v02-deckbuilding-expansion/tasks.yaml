@@ -49,7 +49,7 @@ sections:
       command: npm run test:e2e
     electron-smoke-and-build:
       text: 更新并运行 Electron 冒烟与 Linux 构建：保持或增强「标题→新局→选盲→出牌→退出重启→继续」断言，覆盖 v2 存档继续与静音设置（不阻断原断言）。命令必须退出码 0；回报 [electron-smoke] PASS、AppImage 字节数与解包目录。基线（同一游戏代码）：冒烟 PASS（出牌后分数 16/出牌 3/SMOKE42，重启继续一致），AppImage 128,643,371 字节 + release/linux-unpacked。
-      status: pending
+      status: complete
       command: npm run test:electron && npm run electron:build
     android-build-verify:
       text: 在 JDK 21 与 Android SDK 环境变量下（路径由架构师另行提供，不写入仓库）clean 构建并校验 Android 包；记录 APK 路径、字节数、sha256、aapt2 badging 的 package/application-label/minSdk/targetSdk/debuggable 与退出码，确认 verify:android OK。命令必须退出码 0。基线（同一游戏代码）：APK 6,432,103 字节，sha256 72c6c16a0a09e707c4469f3bb086401337b512aa92856b818c6ff3fad71aeaa7，verify:android OK；以最终新构建为准。
