@@ -45,7 +45,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     e2e-playwright-desktop-mobile:
       text: 新增或更新 Playwright 用例并实跑（命令必须退出码 0）：商店 2 商品位与 2 星匣位、首店契符匣、重摇刷新 4 个位置与价格；购买星匣进入开匣、3/4/5 选项、选一/跳过/回商店/阻断非法操作；开匣中途刷新继续恢复相同选项；星仪购买、出售、使用；目标选择确认/取消与非法目标拒绝；附魔与星印标记、牌型等级显示与等级面板、计分贡献；v1 本地存档迁移与 v1 存档码导入（用自造 fixture，不读用户数据）；静音开关持久化与无 AudioContext 降级；1280×800 与 390×844 下新流程无横向滚动、控件至少 44×44。保留原核心流程/原创/响应式断言以及手机专项用例按设计 skip。回报 passed/skipped 与退出码。基线：39 passed + 1 skipped（退出码 0）。
-      status: pending
+      status: complete
       command: npm run test:e2e
     electron-smoke-and-build:
       text: 更新并运行 Electron 冒烟与 Linux 构建：保持或增强「标题→新局→选盲→出牌→退出重启→继续」断言，覆盖 v2 存档继续与静音设置（不阻断原断言）。命令必须退出码 0；回报 [electron-smoke] PASS、AppImage 字节数与解包目录。基线（同一游戏代码）：冒烟 PASS（出牌后分数 16/出牌 3/SMOKE42，重启继续一致），AppImage 128,643,371 字节 + release/linux-unpacked。
