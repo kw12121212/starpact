@@ -22,7 +22,7 @@ sections:
       status: complete
     save-v2-and-migration:
       text: 升级存档与存储：SaveEnvelope version 2，RunState 增加并校验新字段（牌实例 uid、12 牌型等级、星仪槽、附魔/星印、商品位与星匣位、pack 阶段内容与种子随机状态）；本地键改 starpact:save:v2 / starpact:save:v2:backup；读取顺序 v2 主档→v2 备份→v1 主档→v1 备份，采用备份时提示；任何 v2 写入、v2 导入成功、清空活动存档移除 v1 主/备键；有效 v1 存档迁移（牌补唯一 uid、等级全 1、星仪空、无改造、商店阶段保留契符商品/已售状态/重摇计数并用存档 rng 生成 2 个星匣位后写回 rng），迁移成功写 v2 主档与备份并删 v1 键；全部无效时保持损坏保护。存档码前缀仍 STARPACT1:，导出 version 2，导入接受 v1 与 v2 并迁移，校验牌实例 uid 唯一性；开匣阶段导出/导入与刷新可恢复。补单测：v1 主/备迁移、v2 主/备回退、损坏保留、写入/清空移除 v1、存档码 v1→v2、v2 往返、开匣阶段往返、重复 uid 拒绝。
-      status: pending
+      status: complete
     audio-synthesis-and-settings:
       text: 实现独立音频模块（建议 src/audio/）：用 Web Audio API 在代码内原创合成 BGM（首次用户手势后循环）与可区分的音效（选牌、出牌、弃牌、购买、出售、重摇、使用星仪、开启星匣、选取匣中项、结算、胜利、失败、无效操作）；不加载任何音频文件、远程资源或密钥；提供静音总开关；无 AudioContext 或初始化抛错时静默降级、不抛阻断错误。新增本地设置 starpact:settings:v1（保存 muted，损坏时回退为开启），与对局存档独立；新游戏、结束清空、导入存档不影响设置。用 mock AudioContext 的单测验证：关键事件触发对应音效、静音不输出、初始化失败降级、设置读写/损坏回退、清空存档不改设置。静音按钮与 UI 事件接线在后续 UI 任务完成。
       status: pending
