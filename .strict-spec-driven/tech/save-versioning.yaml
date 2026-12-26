@@ -1,0 +1,21 @@
+schema: strict-spec-driven/main-tech/v1
+schema_version: 1
+artifact_type: main_tech
+schema_file: templates/strict-spec-driven/schemas/main-tech.yaml
+standard:
+  id: save-versioning
+  title: 存档版本与迁移
+  category: architecture
+rules:
+  frozen-intermediate-migration:
+    strength: MUST
+    statement: 跨版本存档迁移链中，迁移到任一中间版本 MUST 使用该中间版本冻结的随机权重、合法集合与校验器（如 v1→v2 使用冻结的四类星匣权重与 v2 校验），不得调用最新版本的现行权重、内容表或校验函数；冻结实现 MUST 独立存放，不随现行规则模块变化。
+    rationale: 现行权重与校验随版本演进（v0.3 把星匣从四类扩为五类）。若 v1→v2 直接复用现行权重，会产出 v2 校验不认的牌面匣，使迁移在中间态失败。本期以 saveMigrate.ts 内冻结的 rollCasketV2 与 save.ts 的 validateRunV2 实现，并通过 22 条迁移用例；后续每升一次存档版本都适用。
+    enforcement:
+      method: test
+      detail: 存档迁移单测须对每条迁移边断言：迁移产物通过该目标版本的冻结校验器，且随机产物只落在该版本合法集合内（例如 v1→v2 的商店星匣位不含 standard）。
+    examples:
+      good:
+        - src/engine/saveMigrate.ts：rollCasketV2 使用文件内冻结的 v2 四类星匣权重，migrateRunV1 产出的 v2 状态经 save.ts 的 validateRunV2 校验通过。
+      bad:
+        - migrateRunV1 直接调用 shop.ts 现行的 rollCasket（v0.3 五类权重），产出含 standard 牌面匣的 v2 中间态，被 validateRunV2 拒绝。

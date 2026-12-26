@@ -12,3 +12,7 @@ areas:
       title: 玩家构筑星仪、开匣并恢复对局
       status: draft
       path: .strict-spec-driven/scenes/gameplay/v02-construction-run.yaml
+    v03-commerce-and-tags:
+      title: 玩家使用星券、跳过盲注与星签并开启牌面匣
+      status: draft
+      path: .strict-spec-driven/scenes/gameplay/v03-commerce-and-tags.yaml

@@ -44,24 +44,28 @@ requirements:
         - THEN: 不进入对局、不显示继续、提示存档损坏，且不静默清空损坏的存档内容
   save-code-format-and-ui:
     strength: MUST
-    statement: '游戏 MUST 支持存档码导出与导入：存档码 MUST 为前缀 STARPACT1: 加 UTF-8 JSON 信封的 Base64；导出信封 MUST 含 schema 标识、version 为 2 与完整 run；导入 MUST 接受 version 1 与 version 2 的有效信封，version 1 MUST 先按 v1→v2 迁移规则转换后恢复；导出界面 MUST 显示可选文本并支持复制；导入界面 MUST 支持粘贴文本并确认；导入 MUST 校验前缀、Base64、schema/version、字段结构、牌实例标识唯一性与合法 id，非法时 MUST 报错且不改变当前存档，合法时 MUST 以 v2 覆盖主存档并恢复到信封中的阶段与状态（含开匣阶段）。'
+    statement: '游戏 MUST 支持存档码导出与导入：存档码 MUST 为前缀 STARPACT1: 加 UTF-8 JSON 信封的 Base64；导出信封 MUST 含 schema 标识、version 为 3 与完整 run；导入 MUST 接受 version 1、version 2 与 version 3 的有效信封，version 1 MUST 先按 v1→v2→v3 迁移、version 2 MUST 按 v2→v3 迁移后恢复（星签按种子派生并按迁移时阶段与 blindIndex 标记待领取或已失效）；导出界面 MUST 显示可选文本并支持复制；导入界面 MUST 支持粘贴文本并确认；导入 MUST 校验前缀、Base64、schema/version、字段结构、牌实例标识唯一性与合法 id，非法时 MUST 报错且不改变当前存档，合法时 MUST 以 v3 覆盖主存档并恢复到信封中的阶段与状态（含开匣阶段与牌面选项）。'
     scenarios:
-      save-code-roundtrip-v2:
-        - GIVEN: 商店、对局或开匣阶段的有效 v2 对局（含星仪、牌型等级与牌面改造）
+      save-code-roundtrip-v3:
+        - GIVEN: 处于商店/对局/开匣阶段的有效 v3 对局（含星券、星签、牌面选项等状态）
         - WHEN: 导出存档码，清空本地存档后导入该存档码
-        - THEN: 恢复到完全相同的阶段、星币、货架、星匣、槽位、牌面改造与契符状态
+        - THEN: 恢复到完全相同的阶段、星币、货架、星匣、星券、星签、槽位、牌面改造与契符状态
       save-code-imports-v1-migrates:
         - GIVEN: 一份有效的 v0.1.0 存档码（信封 version 1）
         - WHEN: 粘贴并确认导入
-        - THEN: 按 v1→v2 迁移规则迁移后恢复对应阶段；牌型等级与星仪为初始值，牌有唯一实例标识且无附魔/星印；若在商店阶段则生成星匣位
+        - THEN: 按 v1→v2→v3 迁移后恢复；牌型等级、星仪、附魔/星印、星券与迁移字段符合各版本默认
       invalid-save-code-rejected:
-        - GIVEN: 当前存在有效 v2 存档
+        - GIVEN: 当前存在有效 v3 存档
         - WHEN: 分别导入空文本、错误前缀、非法 Base64、未知 version、缺字段、含非法契符 id 或牌实例标识重复的存档码
         - THEN: 均显示错误且当前存档保持不变
       save-code-ui-copy-paste:
         - GIVEN: 打开导出或导入对话框
         - WHEN: 点击复制，或粘贴文本并确认
         - THEN: 导出文本可被选中复制；导入文本为空时确认被禁用或提示，填入合法码后可导入
+      save-code-imports-v2-migrates:
+        - GIVEN: 一份有效的 v0.2 存档码（信封 version 2）
+        - WHEN: 粘贴并确认导入
+        - THEN: 按 v2→v3 规则迁移后恢复对应阶段；星券为空、无待售星券，星签按种子生成并按迁移时阶段与 blindIndex 标记待领取或已失效，其它 v2 状态保留
   web-build-and-verify:
     strength: MUST
     statement: 仓库 MUST 通过 npm run build 产出可静态部署的 Web 生产构建；构建后的应用 MUST 能在无外部网络资源的情况下完整可玩并具备本地存档；npm run verify MUST 依次完成类型检查、覆盖率不低于 80% 的单元测试（统计范围 src/engine、src/content、src/state）、Web 端到端测试与 Electron 冒烟测试，任一项失败或覆盖率不足时 MUST 以非零退出码失败。
@@ -120,16 +124,12 @@ requirements:
         - THEN: 包含平台与原创声明、Web/Electron/Android 构建与运行命令及依赖前提、存档位置与存档码说明、测试命令与已知限制（含未验证项）
   generated-art-provenance:
     strength: MUST
-    statement: 游戏使用的关键位图美术（牌面、牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等）MUST 由 gflow 在制作期生成并随仓库离线提供；仓库 MUST 在 docs/ART_ASSETS.md 记录每张被应用引用的图片：文件相对路径、用途/页面位置、生成 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前/后的 credits 余额与合计消耗；favicon、Electron 图标与 Android 图标/启动图 MUST 由已记录的 gflow 产物派生；只提交最终采用图，未采用草稿与中间图 MUST 不入库；手写 SVG 仅可作为临时占位或界面控件符号，不得作为最终关键美术；生成提示词 MUST 为原创，不得要求复刻原版或其它商业游戏的卡面、角色、Logo 或素材；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
+    statement: 游戏使用的关键位图美术（牌面、牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等）MUST 由 gflow 在制作期生成并随仓库离线提供，但 v03-new-art-provenance 明确列为程序生成占位的例外按该条规则执行；仓库 MUST 在 docs/ART_ASSETS.md 记录每张被应用引用的图片：文件相对路径、用途/页面位置、生成 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前/后的 credits 余额与合计消耗；favicon、Electron 图标与 Android 图标/启动图 MUST 由已记录的 gflow 产物派生；对程序生成占位 MUST 按 v03-new-art-provenance 例外条款在 docs/ART_ASSETS.md 记录生成方式、相对路径、用途与 credits 0，并注明待 gflow 替换，不得把这些占位计入 gflow 原图数或 credits；只提交最终采用图，未采用草稿与中间图 MUST 不入库；手写 SVG 仅可作为临时占位或界面控件符号，不得作为最终关键美术；生成提示词 MUST 为原创，不得要求复刻原版或其它商业游戏的卡面、角色、Logo 或素材；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
     scenarios:
       art-provenance-manifest:
         - GIVEN: 仓库中已构建的游戏与应用引用的关键位图
         - WHEN: 对照 docs/ART_ASSETS.md 与图片目录核对
-        - THEN: 每张被引用的位图在清单中都有文件路径、用途、prompt、模型、gflow media id 或生成文件名与 credits 消耗，清单同时记录每次生图批次前后余额与合计消耗
-      art-generated-not-svg-placeholder:
-        - GIVEN: 构建后的应用在标题、选盲、对局、商店与终局界面
-        - WHEN: 检查牌面、牌背、契符、星蚀、背景与 Logo
-        - THEN: 均显示清单中记录的 gflow 生成位图（由产物派生的图标与启动图同样可追溯至清单），不存在以手写 SVG 充当最终关键美术的占位
+        - THEN: 每张被引用的位图在清单中都有文件路径与用途；gflow 图有 prompt、模型、gflow media id 或生成文件名与 credits 消耗；程序生成占位有生成方式、路径、用途与 credits 0 并注明待替换；清单同时记录每次生图批次前后余额与合计消耗
       art-renders-offline:
         - GIVEN: 构建后的应用在离线环境
         - WHEN: 打开各界面
@@ -138,30 +138,50 @@ requirements:
         - GIVEN: 仓库已跟踪文件
         - WHEN: 列出图片资源
         - THEN: 每张位图都有应用或派生用途并被 docs/ART_ASSETS.md 记录，未采用的 gflow 草稿与中间图不在仓库中
+      art-generated-not-svg-placeholder:
+        - GIVEN: 构建后的应用在标题、选盲、对局、商店与终局界面
+        - WHEN: 检查牌面、牌背、契符、星蚀、背景与 Logo
+        - THEN: 均显示清单中记录的 gflow 生成位图或按 v03 例外标注的程序生成占位（二者均可追溯至清单），不存在以手写 SVG 充当最终关键美术的占位
+      placeholder-exceptions-recorded:
+        - GIVEN: 仓库含 v0.3 的程序生成占位图（v0.2 的 8 张已替换为 gflow 原图）
+        - WHEN: 对照 docs/ART_ASSETS.md 与对应条款
+        - THEN: 每张 v0.3 占位均如实标注「程序生成占位，待 gflow 替换」并记录生成方式、路径、用途与 credits 0，未计入 gflow 原图数或 credits
   local-save-v2-and-migration:
     strength: MUST
-    statement: 本地存档 MUST 使用信封 version 2 与键 starpact:save:v2（备份键 starpact:save:v2:backup），保存并恢复完整对局状态（含牌张实例标识、12 个牌型等级、星仪槽、每张牌的附魔与星印、2 个商品位、2 个星匣位、开匣阶段内容与随机数状态）。读取 MUST 按 v2 主档、v2 备份、v1 主档（starpact:save:v1）、v1 备份的顺序取首个有效存档；若采用 v2 备份或 v1 备份 MUST 提示回退了备份；两代主备均无效时 MUST 不加载、不静默清空并提示存档损坏。有效 v1 存档 MUST 迁移为 v2：每张牌获得唯一实例标识，12 个牌型等级均为 1，星仪槽为空，牌无附魔与星印；若 v1 处于商店阶段，保留原契符商品及其已售状态和重摇计数，并用存档内的随机数状态按新规则补生成 2 个星匣位后写回随机数状态。迁移成功后 MUST 写入 v2 主档与备份并移除 v1 键；任何 v2 写入、v2 导入成功或清空活动存档 MUST 移除 v1 键。刷新或重开后「继续」MUST 精确恢复保存时的状态（含开匣中途与牌张实例）。
+    statement: 本地存档 MUST 使用信封 version 3 与键 starpact:save:v3（备份键 starpact:save:v3:backup），保存并恢复完整对局状态（含牌张实例标识、12 个牌型等级、星仪槽与当前上限、每张牌的附魔与星印、2 个商品位、2 个星匣位、开匣中的星匣与选项（含牌面选项）、星券与待售星券、当前底注星签与星签 RNG 状态、随机数状态与统计）。读取 MUST 按 v3 主档、v3 备份、v2 主档、v2 备份、v1 主档、v1 备份的顺序取首个有效存档；采用备份时 MUST 提示回退了备份；所有代主备均无效时 MUST 不加载、不静默清空并提示存档损坏。有效 v2 存档 MUST 迁移为 v3：保留 v2 全部状态，星券列表为空、无待售星券、星签 RNG 状态由对局种子派生，并为当前底注生成小盲注与大盲注两张不同星签；生成的星签 MUST 按迁移时阶段与当前 blindIndex 标记状态：早于当前 blindIndex 的盲注星签 MUST 已失效，phase 不是 blind-select 时当前 blindIndex 的盲注星签 MUST 也已失效，其余尚未开始的盲注星签保持待领取；当前商店不补发星券，之后进入的商店起正常提供；迁移前 MUST 通过 v2 字段校验。有效 v1 存档 MUST 依次按 v1→v2→v3 迁移；其中 v1→v2 阶段 MUST 使用冻结的 v2 四类星匣权重与冻结的 v2 校验规则（不得在 v2 中间态产出牌面匣），通过后再进入 v2→v3 迁移。迁移成功后 MUST 写入 v3 主档与备份并移除 v1、v2 旧键；任何 v3 写入、v3 导入成功或清空活动存档 MUST 移除 v1、v2 旧键。刷新或重开后「继续」MUST 精确恢复保存时的状态（含开匣中途、牌面匣选项、星签与星券）。
     scenarios:
-      v1-shop-save-migrates:
-        - GIVEN: 本地只有 v1 主档，处于商店阶段且有两个契符商品与已售状态/重摇计数
+      v2-shop-save-migrates-v3:
+        - GIVEN: 本地只有 v2 主档，处于商店阶段
         - WHEN: 打开游戏并继续
-        - THEN: 迁移为 v2：原契符商品、已售状态、重摇计数与星币保留，按新规则补生成 2 个星匣位；写 v2 主档与备份并删除 v1 键
-      v1-backup-fallback-migrates:
-        - GIVEN: 无 v2 存档，v1 主档损坏但 v1 备份有效
+        - THEN: 迁移为 v3：原商店与进度保留；星券为空、无待售星券（下次进店起提供）；星签已为当前底注生成；写 v3 主备并删除 v2/v1 旧键
+      v2-backup-fallback-migrates-v3:
+        - GIVEN: 无 v3 存档，v2 主档损坏但 v2 备份有效
         - WHEN: 打开游戏并继续
-        - THEN: 提示已回退到备份，从 v1 备份迁移为 v2 并写 v2 主/备、删除 v1 键
-      pack-phase-resume-from-v2:
-        - GIVEN: v2 存档保存于开匣阶段并含星匣选项与随机数状态
+        - THEN: 提示已回退到备份，从 v2 备份迁移为 v3 并写 v3 主/备、移除旧键
+      v1-save-migrates-through-v2-v3:
+        - GIVEN: 本地只有有效 v1 存档
+        - WHEN: 打开游戏并继续
+        - THEN: 依次 v1→v2→v3 迁移，恢复牌组与进度，并补齐 v2/v3 默认字段与当前底注星签
+      pack-phase-resume-v3:
+        - GIVEN: v3 存档保存于开匣阶段且含牌面匣选项、随机数状态与星签/星券
         - WHEN: 刷新或重开应用后点击继续
-        - THEN: 精确恢复同一开匣界面、相同选项、已售状态、星币与对局状态
+        - THEN: 精确恢复同一开匣界面、相同选项、已售状态、星币、星券与对局状态
       all-generations-invalid:
-        - GIVEN: v2 与 v1 的主备存档均损坏或结构非法
+        - GIVEN: v3、v2、v1 的主备存档均损坏或结构非法
         - WHEN: 打开游戏
         - THEN: 不加载对局、不清空存档文件，显示存档损坏提示
-      clear-and-writes-remove-v1:
-        - GIVEN: 本地存在 v1 旧键
-        - WHEN: 写入 v2 存档、导入成功或对局结束清空活动存档
-        - THEN: v1 主档与备份键均被移除，旧档不会在之后复活
+      clear-and-writes-remove-legacy-keys:
+        - GIVEN: 本地存在 v1/v2 旧键
+        - WHEN: 写入 v3 存档、导入成功或对局结束清空活动存档
+        - THEN: v1 与 v2 的主备键均被移除，旧档不会在之后复活
+      v2-mid-ante-migration-tag-states:
+        - GIVEN: v2 存档分别处于底注 2 的大盲注选盲阶段与大盲注对局阶段
+        - WHEN: 打开游戏并继续，迁移到 v3
+        - THEN: 两种情况下小盲注星签均已失效；选盲阶段的大盲注星签待领取，对局阶段的大盲注星签也失效；其他 v3 迁移规则不变
+      v1-migration-frozen-v2-caskets:
+        - GIVEN: v1 存档处于商店阶段
+        - WHEN: 迁移到 v3
+        - THEN: v1→v2 使用冻结的 v2 四类星匣权重生成中间商店并通过冻结 v2 校验；随后 v2→v3 成功，不产生非法 v2 中间态
   v02-new-art-provenance:
     strength: MUST
     statement: 本期新增的 32 张星仪（12 星轨、12 星谕、8 星变）与 4 类星匣 MUST 各有一张原创位图并随仓库离线提供；星匣三档可共用其类型图。以上 36 张 MUST 全部由 gflow 在本期按原创提示词生成，并在 docs/ART_ASSETS.md 逐张记录相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；不得把任何一张记为程序生成占位。不得提交未采用草稿或中间图；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
@@ -182,3 +202,19 @@ requirements:
         - GIVEN: 仓库已完成 v0.2 的 8 张星变与星匣位图 gflow 替换
         - WHEN: 查看 docs/ART_ASSETS.md 与 public/assets/gen
         - THEN: 不再有程序生成占位节或“待 gflow 替换”的 v0.2 记录；8 个原占位文件均为 gflow 图且逐张有 prompt、media id 与 credits 记录；v0.2 新增 36 张全部计入 gflow 原图
+  v03-new-art-provenance:
+    strength: MUST
+    statement: 本期新增的 8 张契符、4 个星蚀、8 张星券、6 张星签与 1 张牌面匣图（共 27 张）MUST 各有一张原创位图并随仓库离线提供；因今天不调用 gflow，本期这 27 张 MUST 由代码程序化生成原创占位图，docs/ART_ASSETS.md MUST 如实标注为「程序生成占位，待 gflow 替换」并记录生成方式、路径、用途与 credits 0，不得把这 27 张计入 gflow 原图数或 credits；本期验收按该口径进行，不因这些图未由 gflow 生成而失败，后续 gflow 替换另行处理。不得提交未采用草稿或中间图；运行时只加载本地资源，不得请求 gflow 或任何外部域名。本期修改 MUST NOT 覆盖或修改 v0.2 的 8 张星变/星匣图（替换前为占位图、替换后为 gflow 原图）；合并后以 v0.2 的替换图为准，v0.2 的替换图 MUST 保持生效。
+    scenarios:
+      v03-placeholders-present-recorded:
+        - GIVEN: 完成 v0.3 美术占位
+        - WHEN: 核对 27 张新图与 docs/ART_ASSETS.md
+        - THEN: 27 张均存在、可离线加载、由代码程序化生成并清晰可读；清单如实标注程序生成占位/待 gflow 替换、生成方式、路径、用途、credits 0，且未计入 gflow 原图数
+      v03-runtime-offline:
+        - GIVEN: 应用运行时
+        - WHEN: 打开含新契符、星蚀、星券、星签与牌面匣的界面
+        - THEN: 所有图像来自本地资源，无对 gflow 或外部域名的请求
+      v03-v02-assets-untouched:
+        - GIVEN: v0.2 的 8 张星变/星匣图（替换前为占位图，替换后为 gflow 原图）
+        - WHEN: 比较 v0.3 分支相对基线的改动
+        - THEN: v0.3 的改动不包含这 8 个文件的覆盖或删除；后续任务 11 合并 dev 时以 v0.2 替换图为准，v0.2 替换图最终保持生效
