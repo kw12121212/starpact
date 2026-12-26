@@ -1,0 +1,29 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+operations:
+  ADDED: {}
+  MODIFIED:
+    v02-new-art-provenance:
+      strength: MUST
+      statement: 本期新增的 32 张星仪（12 星轨、12 星谕、8 星变）与 4 类星匣 MUST 各有一张原创位图并随仓库离线提供；星匣三档可共用其类型图。以上 36 张 MUST 全部由 gflow 在本期按原创提示词生成，并在 docs/ART_ASSETS.md 逐张记录相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；不得把任何一张记为程序生成占位。不得提交未采用草稿或中间图；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
+      scenarios:
+        no-drafts-in-repo:
+          - GIVEN: 仓库与清单
+          - WHEN: 比对 gflow 生成的文件与入库文件
+          - THEN: 仓库只包含采用的最终图，未采用的草稿与中间图不在仓库中
+        runtime-offline:
+          - GIVEN: 应用运行时的网络请求
+          - WHEN: 打开含星仪、星匣与商店的界面
+          - THEN: 所有图片来自本地资源，无对 gflow 或外部域名的请求
+        gflow-36-images-recorded:
+          - GIVEN: 已生成 36 张 gflow 原图（12 星轨、12 星谕、8 星变、4 类星匣）
+          - WHEN: 逐项核对仓库图片与 docs/ART_ASSETS.md
+          - THEN: 36 张均存在且可离线加载；每张都有相对路径、用途、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额记录；无一张记为程序生成占位
+        no-placeholder-exception:
+          - GIVEN: 仓库已完成 v0.2 的 8 张星变与星匣位图 gflow 替换
+          - WHEN: 查看 docs/ART_ASSETS.md 与 public/assets/gen
+          - THEN: 不再有程序生成占位节或“待 gflow 替换”的 v0.2 记录；8 个原占位文件均为 gflow 图且逐张有 prompt、media id 与 credits 记录；v0.2 新增 36 张全部计入 gflow 原图
+  REMOVED: {}

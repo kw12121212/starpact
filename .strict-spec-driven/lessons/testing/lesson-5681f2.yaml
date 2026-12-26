@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-5681f2
+  title: 杀进程恢复测试前须等待本地存储落盘
+category: testing
+status: active
+created_at: '2026-12-26T03:25:10.289Z'
+updated_at: '2026-12-26T03:25:10.289Z'
+context: 用 am force-stop → 重开 → 继续验证星契牌局存档在 Android WebView 上的恢复一致性，导入存档码后立即杀进程。
+observation: 导入后 0.75 秒就 force-stop，重开恢复的是旧对局；而页面内 localStorage 主键已是导入的对局，说明写入只到了内存层——Chromium 的 localStorage 是异步批量提交，SIGKILL 不给刷新机会；旧对局因写入已久早已落盘。上一轮通过只是因为导入与杀进程之间恰好隔了一次截图。
+takeaway: 杀进程前先核对界面已切到目标状态、读存储层确认，再等约 3 秒让存储提交后才 SIGKILL，每次杀进程统一等待。这类失败先按测试脚本问题排查，不要直接归因于环境占用或应用缺陷。
+applies_when: 自动化测试以强杀进程（force-stop / SIGKILL）验证本地存储（如 localStorage）的持久化或恢复。
+occurrences:
+  - origin: v02-art-replacement
+    date: '2026-12-26'
+    evidence: 任务 v02-art-android-emulator-smoke 冒烟日志：等 0.75 秒时「进入商店」等 6 项 FAIL；加入落盘等待后 89/89 通过。

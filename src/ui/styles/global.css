@@ -1113,7 +1113,7 @@ h3 {
   .round-bottom > * + *, .round > * + * { margin-top: 8px; }
 }
 
-/* —— 星仪 / 星匣图（28 张 gflow 生成 + 8 张程序生成占位，1:1）—— */
+/* —— 星仪 / 星匣图（36 张 gflow 生成，1:1）—— */
 .sold-tag {
   position: absolute;
   top: -6px;

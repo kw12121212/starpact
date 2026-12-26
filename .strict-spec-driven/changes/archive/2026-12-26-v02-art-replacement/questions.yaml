@@ -1,0 +1,56 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v02-art-replacement
+open: []
+resolved:
+  - id: requirement-problem
+    question: 为什么需要这次 v0.2 美术替换变更？
+    context: 决定本变更的必要性；依据 2026-12-25 v0.2 验收与 2026-12-26 计划。
+    answer: v0.2 剩余的 8 张星变/星匣图是 2026-12-25 因 gflow 第 29 张被 WAF 拦截后临时用程序生成占位；Chief 2026-12-26 指示按计划启动 v0.2 换图，用 gflow 生成同批图替换，让 v0.2 美术口径回到全部 gflow 原图，再复审并发布 v0.2.0。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: 做到什么程度算本次换图完成？
+    context: 决定验收标准与后续发布入口；依据 Chief 2026-12-26 指示与已有 v0.2 验收口径。
+    answer: gflow 可用时 8 张全部替换为 gflow 原创位图并逐张读图通过；docs/ART_ASSETS.md 改为 88 张 gflow 原图、无程序生成占位；README/AGENTS/MECHANICS/测试/主规格口径同步；受影响门禁全过并经架构师复审；随后按 Chief 指定执行 v0.2.0 发布（版本升级、重打产物、合 main、tag、Release、清理 worktree/分支）。若 gflow 仍被拦则停手如实回报，不自动重试、不改方案。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: 什么条件下开始本次换图与发布？
+    context: 决定启动条件和 gflow 失败时的处理。
+    answer: Chief 2026-12-26 10:00 发起；先只读探针确认 gflow 恢复，可用才生成；任何失败/WAF/限流立即停手回报。发布只在换图验收通过后按 Chief 指定由游戏匠执行。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: 本次明确不做什么？
+    context: 限定本次范围与红线。
+    answer: 不改变玩法/存档/UI 行为，不做新内容，不参与 v0.3 功能实现（v0.3 另行推进），不使用 Game-Anything 或第三方素材，不升级 gflow/不动登录参数，不用真机（只用 Windows 模拟器 adb -e），不自动重试 gflow，不在换图验收前发布 v0.2.0。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: “把 v0.2 归档口径改回 gflow 原图”应如何落地？
+    context: 影响主规格、文档、历史归档文件与 v0.3 合并后的口径。
+    answer: 按 Chief 原话：8 张替换改动提交到 v0.2 所在 dev，并把 v0.2 归档口径改回 gflow 原图（不再写“程序生成占位”）。落地为新增 strict 变更更新当前主规格 v02-new-art-provenance 与 README/AGENTS/ART_ASSETS/MECHANICS/测试口径；已归档的 v0.2 历史记录保留当时事实不动；v0.3 分支在换图合入 dev 后通过任务 11 取得替换图并按其规格同步。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: v02-gflow-project
+    question: 旧 Flow 项目返回 404 后，gflow 8 张替换图如何继续生成？
+    context: 旧项目 caccacfd-b57c-4cbb-8187-d2d22f4683da 在 gflow 0.119.0 与 0.123.0 下均返回 project-not-found（charged no），需确认是否授权新建项目或改用其他方式；影响 8 张替换图、v0.2 发布与 v0.3 任务 11。
+    answer: 用户 2026-12-26 拍板选 2：授权用 gflow 0.123.0 的 --project-name starpact-art 新建一个同名项目来生成剩余 8 张图（星变 spirit-gather/bounty/time-extend/star-mantle，星匣 orbit/oracle/mutation/joker）。要求原创 prompt、每张前后查余额、间隔 ≥60 秒、逐张读图确认、转 WebP；新 project id、prompt、media id 如实写进 ART_ASSETS.md 与映射；遇错仍立即停手不重试。
+    status: resolved
+    kind: technical
+    answered_by: human
+  - id: v02-dedicated-avd
+    question: 模拟器被他人占用后，Android 冒烟如何继续？
+    context: Medium_Phone_API_36.1 当时正被其他 Bot 使用；api31 也受多模拟器共存影响，继续用 adb -e 会有歧义并可能影响别人。
+    answer: 老板 2026-12-26 拍板：给星契牌局新建一个游戏专用 Android 模拟器（独立 AVD），专用、不再复用或打扰别人的模拟器。本轮决定：AVD 命名 Starpact_Game（基于 Windows SDK 可用的 android-31 或 android-36.1 system image），独立端口 5580、serial emulator-5580；所有 adb 命令用 adb -s emulator-5580，不用 adb -e；只在这个专属模拟器上装包、跑冒烟、卸载/重装，不碰 Medium_Phone_API_36.1、api31 里别人的状态，也不执行影响全局的 adb -e forward --remove-all 等命令；跑完按需保留或关闭并回报 AVD 名、端口、serial。
+    status: resolved
+    kind: technical
+    answered_by: human

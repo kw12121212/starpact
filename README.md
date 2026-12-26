@@ -29,7 +29,7 @@
 
 本作的名称、题材、世界观、卡面美术、图标、文案与代码均为原创。玩法机制借鉴扑克牌型肉鸽这一通用类型；未使用任何第三方游戏的名称、商标、美术、卡面、音乐或文案。标准扑克牌（52 张、四种花色、13 个点数）属于公有领域。
 
-**美术来源**：原 52 张与 v0.2 新增的 28 张位图由 Google Flow（`gflow` CLI，`gflow image t2i`）按原创提示词生成（星座 / 占星题材、深靛夜空 + 黄铜金 + 星光米白）；v0.2 剩余 8 张星变 / 星匣图与 v0.3 新增的 27 张（契符 8、星蚀 4、星券 8、星签 6、牌面匣 1）为程序生成占位（`scripts/gen-placeholder-art.mjs` 与 `scripts/gen-placeholder-art-v03.mjs`，Canvas 矢量绘制），待 gflow 替换。过渡期口径（v0.2 的 8 张尚未替换）：gflow 原图 80 + v0.2 占位 8 + v0.3 占位 27 = 关键位图 115，其中 35 张占位均不计入 gflow 原图数与 credits；v0.2 替换合入后改为 gflow 原图 88 + v0.3 占位 27 = 115。逐图的文件、用途、prompt、模型、media id 与 credits 消耗记录在 [docs/ART_ASSETS.md](docs/ART_ASSETS.md)；应用图标、启动图与 favicon 由同一批 gflow 产物派生。字体使用系统字体栈；音乐与音效由 Web Audio 在代码内合成，不加载任何远程字体、图片、脚本或音频文件。
+**美术来源**：gflow 原图 88 张由 Google Flow（`gflow` CLI，`gflow image t2i`）按原创提示词生成（星座 / 占星题材、深靛夜空 + 黄铜金 + 星光米白）：原 52 张，v0.2 新增 36 张（其中 8 张星变 / 星匣图为 2026-12-26 的替换批）。v0.3 新增的 27 张（契符 8、星蚀 4、星券 8、星签 6、牌面匣 1）为程序生成占位（`scripts/gen-placeholder-art-v03.mjs`，Canvas 矢量绘制），待 gflow 替换，不计入 gflow 原图数与 credits；口径：gflow 原图 88 + v0.3 占位 27 = 关键位图 115。逐图的文件、用途、prompt、模型、media id 与 credits 消耗记录在 [docs/ART_ASSETS.md](docs/ART_ASSETS.md)；应用图标、启动图与 favicon 由同一批 gflow 产物派生。字体使用系统字体栈；音乐与音效由 Web Audio 在代码内合成，不加载任何远程字体、图片、脚本或音频文件。
 
 ## 平台与运行
 
@@ -92,9 +92,9 @@ npm run verify         # typecheck + test:coverage + test:e2e + test:electron
 ## 已知限制与未验证项
 
 - Windows / macOS 桌面包未构建、未验证（本机只验证 Linux AppImage 与解包目录）。
-- Android 只产出 debug 签名 APK；正式发布签名需另行提供密钥。Android 冒烟在 Windows 侧的 Android 模拟器上完成（AVD `api31` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
+- Android 只产出 debug 签名 APK；正式发布签名需另行提供密钥。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
 - 本期范围为 38 张契符、20 个星蚀（15 常规 + 5 终局）、32 张星仪、8 张星券、6 种星签、9 种牌面改造与 5 类星匣；余下消耗牌、负片 / 蜡封等版本类改造、其余强化、其余契符与星蚀、无尽模式、牌组与难度等见 [docs/MECHANICS.md](docs/MECHANICS.md) 的 P1 清单（未实现）。
-- v0.2 的 8 张与 v0.3 的 27 张占位图尚未用 gflow 替换；v0.2 替换合入 dev 后 v0.3 分支将同步并入并重算美术清单。
+- v0.3 的 27 张占位图尚未用 gflow 替换（v0.2 的 8 张已替换为 gflow 原图并随本分支并入）；替换后重算美术清单。
 - 多语言、设置界面（动画速度等）与文件级存档尚未实现。
 
 ## 许可

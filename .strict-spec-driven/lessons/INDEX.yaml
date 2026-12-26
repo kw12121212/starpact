@@ -14,3 +14,13 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/lesson-80ed9e.yaml
+    avd-54e10d:
+      title: 模拟器冒烟须用专用 AVD 并按序列号寻址
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/avd-54e10d.yaml
+    lesson-5681f2:
+      title: 杀进程恢复测试前须等待本地存储落盘
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/lesson-5681f2.yaml
