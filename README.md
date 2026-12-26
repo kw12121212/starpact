@@ -44,16 +44,28 @@ npm run preview  # 本地预览构建产物
 
 桌面 1280×800 与手机 390×844 竖屏均可完整游玩，无横向页面滚动，可点控件不小于 44×44 CSS 像素。构建目标降到 Chrome 74 / Safari 12（Android 9 自带 WebView 即可运行；flex `gap`、`dvh` 等较新特性均带回退值）。
 
-### Electron 桌面端（Linux）
+### Electron 桌面端（Linux / Windows / macOS）
 
 ```bash
-npm run electron:build   # npm run build + electron-builder --linux AppImage dir → release/
-npm run test:electron    # 构建解包应用并做冒烟：标题可见 → 开新局 → 选盲 → 出牌 → 退出重启 → 「继续」恢复同一存档
+npm run electron:build       # Linux：npm run build + electron-builder --linux AppImage dir → release/
+npm run electron:build:win   # Windows（需在 Windows 上运行）：NSIS 安装包 + zip，未签名
+npm run electron:build:mac   # macOS（需在 macOS 上运行）：x64 / arm64 的 dmg + zip，未签名
+npm run test:electron        # 构建解包应用并做冒烟：标题可见 → 开新局 → 选盲 → 出牌 → 退出重启 → 「继续」恢复同一存档
 ```
 
-产物：`release/Starpact-<版本>.AppImage` 与解包目录 `release/linux-unpacked/`。Linux 运行需要 Electron 45 的常规系统库；无显示环境（如 WSL 无 DISPLAY）用 `xvfb-run -a ./release/linux-unpacked/starpact` 启动，冒烟脚本会自动套 xvfb。
+产物（版本号取自 `package.json`）：
 
-Windows / macOS 打包命令：`npx electron-builder --win` / `npx electron-builder --mac`（需在对应系统上运行；本机未验证）。
+| 平台 | 构建方式 | 产物 |
+|---|---|---|
+| Linux x86_64 | 本地 `npm run electron:build` | `release/Starpact-<版本>.AppImage` 与解包目录 `release/linux-unpacked/` |
+| Windows x64 | GitHub Actions（未签名） | `Starpact-<版本>-windows-x64-setup.exe`（NSIS 安装包）、`Starpact-<版本>-windows-x64.zip` |
+| macOS x64（Intel）/ arm64（Apple Silicon） | GitHub Actions（未签名） | `Starpact-<版本>-macos-x64.dmg` / `Starpact-<版本>-macos-x64.zip`、`Starpact-<版本>-macos-arm64.dmg` / `Starpact-<版本>-macos-arm64.zip` |
+
+Linux 运行需要 Electron 45 的常规系统库；无显示环境（如 WSL 无 DISPLAY）用 `xvfb-run -a ./release/linux-unpacked/starpact` 启动，冒烟脚本会自动套 xvfb。
+
+**Windows / macOS 包未签名**：这两个平台由 GitHub Actions 工作流 `desktop-packages`（`.github/workflows/desktop-packages.yml`）在 windows-latest 与 macos-latest 上构建，没有做代码签名，macOS 也没有公证；首次打开时 Windows SmartScreen / macOS Gatekeeper 可能提示「未知发布者」或「无法验证」，需自行确认后才能运行，本项目不承诺消除这些提示。Apple Silicon 的 Mac 用 arm64 包，Intel 的 Mac 用 x64 包。
+
+工作流触发方式：① 任意分支推送且改动打包相关文件（工作流本身、`electron-builder.yml`、`package.json`、`package-lock.json`、`build/`）；② 推送 `v*` 标签（不受路径过滤，发布用）；③ 在 Actions 页面手动触发（workflow_dispatch，需工作流已在默认分支）。产物以 `windows-unsigned` / `macos-unsigned` 两个 artifact 上传；Linux AppImage 与 Android APK 仍是本地构建，不由该工作流产出。
 
 ### Android（Capacitor）
 
@@ -91,7 +103,7 @@ npm run verify         # typecheck + test:coverage + test:e2e + test:electron
 
 ## 已知限制与未验证项
 
-- Windows / macOS 桌面包未构建、未验证（本机只验证 Linux AppImage 与解包目录）。
+- Windows / macOS 桌面包由 GitHub Actions 构建，均为未签名包（未做代码签名，macOS 未公证），系统可能提示未知发布者或无法验证；发布前只核对产物命名、非空与 zip 完整性，未在真实的 Windows / macOS 桌面上做启动与游玩验证（本机只验证 Linux AppImage 与解包目录）。
 - Android 只产出 debug 签名 APK；正式发布签名需另行提供密钥。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
 - 本期范围为 38 张契符、20 个星蚀（15 常规 + 5 终局）、32 张星仪、8 张星券、6 种星签、9 种牌面改造与 5 类星匣；余下消耗牌、负片 / 蜡封等版本类改造、其余强化、其余契符与星蚀、无尽模式、牌组与难度等见 [docs/MECHANICS.md](docs/MECHANICS.md) 的 P1 清单（未实现）。
 - v0.3 的 27 张占位图尚未用 gflow 替换（v0.2 的 8 张已替换为 gflow 原图并随本分支并入）；替换后重算美术清单。
