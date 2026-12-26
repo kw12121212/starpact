@@ -1,0 +1,49 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+operations:
+  ADDED: {}
+  MODIFIED:
+    generated-art-provenance:
+      strength: MUST
+      statement: 游戏使用的关键位图美术（牌面、牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等）MUST 由 gflow 在制作期生成并随仓库离线提供；仓库 MUST 在 docs/ART_ASSETS.md 记录每张被应用引用的图片：文件相对路径、用途/页面位置、生成 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前/后的 credits 余额与合计消耗；favicon、Electron 图标与 Android 图标/启动图 MUST 由已记录的 gflow 产物派生；只提交最终采用图，未采用草稿与中间图 MUST 不入库；手写 SVG 仅可作为临时占位或界面控件符号，不得作为最终关键美术；生成提示词 MUST 为原创，不得要求复刻原版或其它商业游戏的卡面、角色、Logo 或素材；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
+      scenarios:
+        art-provenance-manifest:
+          - GIVEN: 仓库中已构建的游戏与应用引用的关键位图
+          - WHEN: 对照 docs/ART_ASSETS.md 与图片目录核对
+          - THEN: 每张被引用的位图在清单中都有文件路径、用途、prompt、模型、gflow media id 或生成文件名、credits 消耗；清单同时记录每次生图批次前后余额与合计消耗
+        art-generated-not-svg-placeholder:
+          - GIVEN: 构建后的应用在标题、选盲、对局、商店与终局界面
+          - WHEN: 检查牌面、牌背、契符、星蚀、背景与 Logo
+          - THEN: 均显示清单中记录的 gflow 生成位图（由产物派生的图标与启动图同样可追溯至清单），不存在以手写 SVG 充当最终关键美术的占位
+        art-renders-offline:
+          - GIVEN: 构建后的应用在离线环境
+          - WHEN: 打开各界面
+          - THEN: 所有图片从本地构建资源加载成功、无破图，不向 gflow 或任何外部域名发起请求
+        no-unused-drafts-in-repo:
+          - GIVEN: 仓库已跟踪文件
+          - WHEN: 列出图片资源
+          - THEN: 每张位图都有应用或派生用途并被 docs/ART_ASSETS.md 记录，未采用的 gflow 草稿与中间图不在仓库中
+    v03-new-art-provenance:
+      strength: MUST
+      statement: 本期新增的 8 张契符、4 个星蚀、8 张星券、6 张星签与 1 张牌面匣图（共 27 张）MUST 各有一张原创位图并随仓库离线提供；以上 27 张 MUST 全部由 gflow 在本期按原创提示词生成，并在 docs/ART_ASSETS.md 逐张记录相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；不得把任何一张记为程序生成占位。不得提交未采用草稿或中间图；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。本期修改 MUST NOT 覆盖或修改 v0.2 的 8 张星变/星匣图；v0.2 的替换图 MUST 保持生效。
+      scenarios:
+        v03-gflow-27-images-recorded:
+          - GIVEN: 已生成 27 张 gflow 原图（8 契符、4 星蚀、8 星券、6 星签与 1 张牌面匣）
+          - WHEN: 逐项核对仓库图片与 docs/ART_ASSETS.md
+          - THEN: 27 张均存在且可离线加载；每张都有相对路径、用途、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额记录；无一张记为程序生成占位
+        v03-runtime-offline:
+          - GIVEN: 应用运行时
+          - WHEN: 打开含新契符、星蚀、星券、星签与牌面匣的界面
+          - THEN: 所有图像来自本地资源，无对 gflow 或外部域名的请求
+        v03-v02-assets-untouched:
+          - GIVEN: v0.2 的 8 张星变/星匣图
+          - WHEN: 比较 v0.3 相对基线的改动
+          - THEN: v0.3 的改动不包含这 8 个文件的覆盖或删除，v0.2 的替换图保持生效
+        v03-no-placeholder-residue:
+          - GIVEN: 完成 27 张替换后的仓库
+          - WHEN: 查看 docs/ART_ASSETS.md、README、AGENTS、MECHANICS 与公开图片目录
+          - THEN: 不再有 v0.3 程序生成占位/待 gflow 替换记录与占位生成脚本；全部 115 张关键位图为 gflow 原图
+  REMOVED: {}

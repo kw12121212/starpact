@@ -1,0 +1,40 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: v03-art-replacement
+approach:
+  - 先用只读探针确认 gflow 0.123.0 与项目 e0143777-0d2b-4eca-a4db-df7fcdb5f92b 可用，再按 27 个 key 各写原创 prompt，以单张 t2i（模型 NARWHAL、1:1）逐张生成；每张间隔 ≥60 秒、前后查 credits 并记录，逐张读图通过后转 256×256 WebP 原地覆盖现有 27 个目标文件。
+  - 同步更新 docs/ART_ASSETS.md（27 张并入 gflow 逐张记录 89–115、批次/credits、115 张全 gflow 统计、删除占位节）、scripts/derive-art.mjs（新增类别/目录与 27 key）、README/AGENTS/MECHANICS、CSS 注释；删除 scripts/gen-placeholder-art-v03.mjs；更新 tests/unit/artManifest.test.ts 为 115 张全 gflow、无占位残留。
+  - 用 delta specs 更新当前主规格 platform-and-save 的 v03-new-art-provenance 与 generated-art-provenance、player-experience 的 original-presentation，移除 v0.3 占位例外；替换后重跑受影响门禁与原创扫描，送副脑实现评审，架构师验收后按 Chief 指定发布 v0.3.0。
+decisions:
+  gflow-existing-project:
+    decision: 使用 gflow 0.123.0 与已存在的同名项目 starpact-art（id e0143777-0d2b-4eca-a4db-df7fcdb5f92b）；不新建或切换项目。27 个 key 按单张 t2i、模型 NARWHAL、1:1 生成；每张之间间隔 ≥60 秒，前后查 credits 并记录；为每张按同一模板写原创 prompt（不得复用对标作品/商业素材），逐张读图确认后转 256×256 WebP。遇错/WAF/限流立即停手，不重试、不改参数。
+    rationale: 老板选 1 并已确认 gflow 恢复、项目可用；沿用同项目与同参数可保持同一视觉体系与记录口径，60 秒间隔与逐张余额记录遵守 gflow 规则。
+  asset-targets:
+    decision: 27 张图原地覆盖 public/assets/gen 现有路径（jokers 8、bosses 4、vouchers 8、tags 6、caskets/standard.webp 1），256×256 WebP，不改 src/ui/art/images.ts 加载路径；删除 scripts/gen-placeholder-art-v03.mjs；更新 scripts/derive-art.mjs 的 key 列表、目标路径、类别与批量记录，使其能覆盖全部 115 张 gflow 图和 vouchers/tags 两个新目录。
+    rationale: 路径与尺寸不变可把改动限制在资产、清单与文档，避免影响玩法、存档、UI 与 E2E；删除占位脚本防止旧口径回流。
+  artifact-counts:
+    decision: 最终统计：全部 115 张关键位图均为 gflow 原图（v0.1 52 + v0.2 36 + v0.3 27）；类别为公共图 6、契符 38、星蚀 20、星仪 32、星匣 5、星券 8、星签 6；程序生成占位 0。ART_ASSETS 逐张记录 115 条（v0.3 为第 89–115 条）、无占位节；public/assets/gen 下 113 个 WebP 全部为 gflow 派生（另 29 个派生文件）。README/AGENTS/MECHANICS 与当前主规格不再写 v0.3 占位例外。
+    rationale: 与 27 张替换图、115 张总数一一对应，可由 artManifest 测试与原创扫描直接验证；同时保留 v0.2 已替换事实。
+  delta-specs:
+    decision: 通过本 change 的 delta specs 修改三处当前主规格：platform-and-save 的 v03-new-art-provenance 改为 27 张全部 gflow、逐张记录；platform-and-save 的 generated-art-provenance 去掉 v0.3 占位例外与占位记录条款；player-experience 的 original-presentation 去掉 v0.3 占位例外。历史归档 change 原样保留。
+    rationale: 归档把规范与实现对齐；仅改当前主规格避免重写历史；验收只认 YAML，必须去掉与实现冲突的占位例外。
+  no-delta-scene:
+    decision: 本次只替换既有位图并更新清单/规格口径，不改变玩家操作流程或界面结构，因此不新增 delta scene；沿用既有 v0.3 场景与 E2E 覆盖。
+    rationale: 无新增或改变的玩家流程，场景路由不虚构 actor flow。
+  review-and-release:
+    decision: 换图与门禁完成后送副脑做实现评审（只审不改）；通过后由架构师做最终验收，确认 19+? 否，确认本 change 全部门禁与证据后归档并合入 dev。随后按 Chief 指定由游戏匠发布 v0.3.0：版本号 0.2.0→0.3.0、重打 APK/AppImage、合 main、打 v0.3.0 tag、推送、创建 GitHub Release 上传资产，并清理 v0.3 worktree 与已合并分支。
+    rationale: 符合团队流程：实施与评审分离、发布由 Chief 指定；本 change 对换图与验收负责，发布是验收后的独立步骤。
+alternatives:
+  - option: 保留 27 张程序生成占位并直接发布 v0.3.0
+    reason: 老板选 1，要求现在用 gflow 替换后再发布；且主规格目前要求占位，不符合 v0.3 正式发布的全 gflow 口径。
+  - option: 新建另一个 gflow 项目或在旧项目上重试
+    reason: 旧项目 404 已弃用；新同名项目刚成功生成 8 张且账号可用，无需新项目；gflow 规则禁止在失败时自动换项目/重试。
+  - option: 只更新 docs 与测试，不改主规格
+    reason: 当前主规格仍要求 v0.3 27 张程序生成占位并允许例外，会与替换后的 115 张 gflow 实现冲突，必须经 delta spec 更新。
+risks:
+  - gflow 调用再次报错/被 WAF/限流：立即停手回报，不自动重试、不换参数/项目；换图与 v0.3.0 发布顺延。
+  - 27 张风格或质量不合格：逐张读图后再落库；不合格不提交并按规矩停报。
+  - 清单/批次/统计/规格口径不一致：重算 115、27、113 等计数，由 artManifest 测试与架构师逐项核对；检查文档与代码无残留占位表述。
+  - v0.3.0 发布前版本/产物/主分支操作风险：只在验收通过后按既定发布步骤执行，记录版本、APK/AppImage 哈希与 Release 资产并重新下载校验；失败即停报。

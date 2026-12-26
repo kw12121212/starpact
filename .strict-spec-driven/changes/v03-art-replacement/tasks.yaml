@@ -1,0 +1,58 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v03-art-replacement
+sections:
+  Implementation:
+    replace-v03-art:
+      text: |
+        把 v0.3 的 27 张程序生成占位位图替换为 gflow 原图并更新全部口径。27 个 key：契符 jokers 8 张（polish、inscription、short-chapter、dawn-dew、star-weave、lone-stake、star-interest、resonance）、星蚀 bosses 4 张（dark-lamp、star-leak、mute-rite、silent-echo）、星券 vouchers 8 张（lingering-interest、light-shake、merchant-pact、broad-pact、instrument-voucher、full-hand、returning-spin、extended-battle）、星签 tags 6 张（glean、daybreak、orbit-trace、oracle-heed、mutation-drift、whet-card）、牌面匣 caskets/standard 1 张。用 gflow 0.123.0 与今天新建的同名项目 starpact-art（id e0143777-0d2b-4eca-a4db-df7fcdb5f92b）；不新建/切换项目；单张 t2i、模型 NARWHAL、1:1，每张间隔 ≥60 秒，每张前后查 credits 并记录，逐张读图确认，为每张写原创 prompt（不得含商业游戏名/素材）；任何报错/WAF/限流立即停手回报，不重试不改参数。转 256×256 WebP 原地覆盖 public/assets/gen/{jokers,bosses,vouchers,tags}/<key>.webp 与 caskets/standard.webp（共 27 张；不改应用加载路径，不动 v0.2 的 8 张图）。更新 docs/ART_ASSETS.md：27 张并入 gflow 逐张记录（第 89–115 行，含 prompt、模型、media id/生成文件名、credits 与批次前后余额）；删除「程序生成占位（v0.3...）」整节；统计口径改为全部 115 张关键位图为 gflow 原图（公共图 6、契符 38、星蚀 20、星仪 32、星匣 5、星券 8、星签 6），v0.1 52 + v0.2 36 + v0.3 27；web 文件 113 个全部为 gflow 原图派生 + 派生 29 个；批次表补 v0.3 各批实际张数与余额，合计 credits 如实记录；提示词段补 27 个 key。更新 scripts/derive-art.mjs（新增 v0.3 27 key、vouchers/tags 目录与 5 星匣、对应 TARGETS/BATCHES/清单模板），删除 scripts/gen-placeholder-art-v03.mjs；更新 README.md、docs/MECHANICS.md、AGENTS.md 与相关代码注释中所有 v0.3 占位/待替换表述为全部 gflow 原图；更新 tests/unit/artManifest.test.ts 为 115 张全 gflow、v0.3 27 张逐张有 prompt/media id/credits、无 v0.3 占位残留、113 个 WebP 均存在且 256×256、v0.2 8 张保留。不得手改主规格；由本 change 的 delta specs 合并（v03-new-art-provenance、generated-art-provenance、original-presentation）。
+        基线命令实跑（2026-12-26，dev 0462aba）：`npm run typecheck && npx vitest run tests/unit/artManifest.test.ts` 退出码 0，1 个文件 12 个用例全过。
+      status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/artManifest.test.ts
+  Testing:
+    v03-art-web-gates:
+      text: |
+        在最终树上执行 `npm ci && npm run verify`，覆盖 typecheck、单测 + 覆盖率（line ≥80%）、E2E（桌面+手机）与 Electron 冒烟；必须退出码 0。回报单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 输出与退出码。须在 replace-v03-art 完成后执行。
+        基线命令实跑（2026-12-26，dev 0462aba）：`npm ci && npm run verify` 退出码 0；24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped；Electron [electron-smoke] PASS（存档 version 3）。
+      status: pending
+      command: |
+        npm ci && npm run verify
+    v03-art-electron-build:
+      text: |
+        在最终树上执行 `npm run electron:build`，必须退出码 0，确认生成 Linux AppImage 与 release/linux-unpacked/ 解包目录，回报 AppImage 字节数、sha256 与目录。版本号此时仍为 0.2.0（v0.3.0 升版在验收后的发布步骤执行）。
+        基线命令实跑（v0.3 任务 14，等价最终代码树）：退出码 0，生成 release/Starpact-0.2.0.AppImage，129,413,881 字节，sha256 4880ce78b83a6d99fa01e45426b09dfae2e2acad1b63d8d43f8f9f984c238bcd。
+      status: pending
+      command: |
+        npm run electron:build
+    v03-art-android-build:
+      text: |
+        在 JDK 21 与 Android SDK 环境变量下 clean 构建并校验 Android 包：`npm run android:build && npm run verify:android` 必须退出码 0；记录 APK 相对路径、字节数、sha256、aapt2 badging 的 package/application-label/minSdk/targetSdk/debuggable。构建环境路径不写入仓库。
+        基线命令实跑（v0.3 任务 15，等价最终代码树）：退出码 0，BUILD SUCCESSFUL in 22s，verify:android OK；APK android/app/build/outputs/apk/debug/app-debug.apk，7,243,946 字节，sha256 15187c4c60900f910680a153805208e9f23e32d68eed0d9c4587cf47e7b3c579；package io.github.kw12121212.starpact、application-label Starpact、minSdk 26、targetSdk 37、application-debuggable（versionName 0.2.0，v0.3.0 另行升版）。
+      status: pending
+      command: |
+        npm run android:build && npm run verify:android
+    v03-art-android-emulator-smoke:
+      text: |
+        用最终 debug APK 在星契牌局专用 Windows 侧 Android 模拟器（AVD `Starpact_Game`，独立端口 5580、serial `emulator-5580`；所有 adb 命令必须用 `adb -s emulator-5580`，禁止 `adb -e`，不碰其他模拟器与物理设备 427076ea，禁止 `adb -e forward --remove-all` 等全局命令；如专用模拟器已关闭则启动它）重跑冒烟：安装最终 APK→启动→新局或继续，按 v0.3 冒烟口径核对跳过小盲注、买星券、开牌面匣、杀进程重开恢复；重点确认替换后的星券/星签/新契符/新星蚀/牌面匣等界面图像加载正常、无破图且为 256×256；记录实际 AVD、Android/WebView 版本、每步结果、脚本 RESULT PASS、退出码与前置 adb 校验输出（command 字段）；截图/录屏存 QA 目录不入库；跑完按需关闭模拟器并回报。超时、失败或环境限制立即停报，不绕过。
+        基线命令实跑（v0.3 任务 16，等价最终代码树）：专用 AVD `Starpact_Game` / Android 12 / WebView 91.0.4472.114，前置命令退出码 0（versionName=0.2.0），冒烟 72/72 RESULT PASS、退出码 0。
+      status: pending
+      command: |
+        adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 versionName
+  Verification:
+    v03-art-originality-scan:
+      text: |
+        在最终提交前实跑公开仓库合规/原创扫描与占位残留检查，须退出码 0，输出 README_OK、BRANCH_OK、NO_PLACEHOLDER_RESIDUE、SCAN_RC=0；再自查新增文档/代码不含商业游戏名称、本机绝对路径、密钥、构建产物或签名文件。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。
+        基线（当前 v0.3 占位未替换）：该命令按预期退出码 1，输出 README_OK、PLACEHOLDER_RESIDUE、BRANCH_OK、SCAN_RC=1（AGENTS/README/MECHANICS/ART_ASSETS/scripts 仍有 v0.3 占位表述与 gen-placeholder-art-v03.mjs）。
+      status: pending
+      command: |
+        set +e; hit=0; git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }; git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }; git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }; git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }; test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }; if git grep -nE '程序生成占位|程序化占位|gen-placeholder-art|待 gflow 替换|v0\.3 占位' -- README.md AGENTS.md docs/MECHANICS.md docs/ART_ASSETS.md scripts src; then echo PLACEHOLDER_RESIDUE; hit=1; else echo NO_PLACEHOLDER_RESIDUE; fi; case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v03-art-replacement) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac; echo SCAN_RC=$hit; exit $hit
+    v03-art-final-acceptance-evidence:
+      text: |
+        对照 proposal 与 delta specs 汇总最终证据：27 张 gflow 图（key、project id、media id、prompt、credits 前后、读图确认）、ART_ASSETS 为 115 张全 gflow 且无占位、README/AGENTS/MECHANICS/派生脚本无占位残留、artManifest 测试通过、npm ci && npm run verify 通过（单测文件/用例数、行覆盖率、E2E、Electron 以实跑为准）、Electron AppImage 大小与 sha256、Android APK 大小/sha256/verify:android、专用 AVD 冒烟结果、原创扫描输出、提交/分支/HEAD 与工作树状态；确认没有改玩法/存档/UI/内容数量、没有改 v0.2 的 8 张替换图、没有用 Game-Anything、没有提交密钥/本机路径/构建产物。确认副脑实现评审已通过（由架构师记录）。完成后停报，等待架构师最终验收与 Chief 安排 v0.3.0 发布；不得自行升版/合 main/tag/Release/清理。
+        基线命令实跑（2026-12-26，dev 0462aba）：npm ci && npm run verify 退出码 0。
+      status: pending
+      command: |
+        npm ci && npm run verify

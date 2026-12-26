@@ -1,0 +1,26 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: v03-art-replacement
+  status: proposed
+summary:
+  what:
+    - 将 v0.3 剩余的 27 张程序生成占位位图（契符 8、星蚀 4、星券 8、星签 6、牌面匣 1）替换为 gflow 生成的原创位图，并更新美术清单、映射/派生脚本、README/AGENTS/MECHANICS、清单测试与主规格中 v0.3 美术来源口径，使全部 115 张关键位图均为 gflow 原图、不再保留程序生成占位例外；受影响门禁与副脑实现评审通过后按 Chief 安排发布 v0.3.0。
+  why:
+    - v0.3 的 27 张图在 2026-12-25 因当日不调用 gflow 暂以程序占位；老板 2026-12-26 选 1：gflow 已恢复且新项目 starpact-art 可用，现在用 gflow 生成 27 张替换图并复审，再发布 v0.3.0。
+scope:
+  in:
+    - 使用 gflow 0.123.0 与已授权的新项目 starpact-art（id e0143777-0d2b-4eca-a4db-df7fcdb5f92b）生成 27 张：契符 polish/inscription/short-chapter/dawn-dew/star-weave/lone-stake/star-interest/resonance，星蚀 dark-lamp/star-leak/mute-rite/silent-echo，星券 lingering-interest/light-shake/merchant-pact/broad-pact/instrument-voucher/full-hand/returning-spin/extended-battle，星签 glean/daybreak/orbit-trace/oracle-heed/mutation-drift/whet-card，牌面匣 standard。每张单独 t2i、原创 prompt、间隔 ≥60 秒、每张前后查 credits 并记录、逐张读图确认；遇错/WAF/限流立即停手不重试不改参数。
+    - 以 256×256 WebP 原地覆盖 public/assets/gen 下对应 27 个文件（jokers 8、bosses 4、vouchers 8、tags 6、caskets/standard.webp 1），不改应用加载路径；更新 scripts/derive-art.mjs 以覆盖 38 契符、20 星蚀、5 星匣与 vouchers/tags 目录，删除 scripts/gen-placeholder-art-v03.mjs；更新 docs/ART_ASSETS.md（逐张记录 89–115、批次/credits、统计 115 张全 gflow、删除占位节）、README.md、docs/MECHANICS.md、AGENTS.md、相关 CSS 注释与 tests/unit/artManifest.test.ts。
+    - 通过 strict delta specs 更新当前主规格：platform-and-save 的 v03-new-art-provenance（27 张全部 gflow、无占位）与 generated-art-provenance（去掉 v0.3 占位例外）、player-experience 的 original-presentation（关键美术全部为 gflow 原图）；历史归档 change 保留原记录不动，当前主规格/文档/测试反映已实现状态。
+    - 替换后重跑受影响门禁：typecheck、单测与覆盖率、E2E、Electron 冒烟与构建、Android 构建与 verify:android、专用 AVD Starpact_Game（adb -s emulator-5580）冒烟、npm ci && npm run verify、原创/合规扫描；实现送副脑复评；架构师验收通过后由 Chief 指定的游戏匠发布 v0.3.0。
+  out:
+    - 不改变玩法规则、存档格式、界面布局/交互与内容数量；不触碰 v0.2 的 8 张 gflow 替换图与其记录；不改 v0.2 已归档 change 或阶段主线以外仓库。
+    - 不使用 Game-Anything 或其他外部素材；不升级 gflow、不改 gflow 登录/参数文件、不新建或切换 Flow 项目；不触碰物理设备（Android 只用专用 AVD Starpact_Game 与 adb -s emulator-5580）。
+    - v0.3.0 的版本号升级、重打 APK/AppImage、合 main、打 tag、GitHub Release 与清理 v0.3 worktree/分支在换图与复审验收通过后按 Chief 指定执行，不属于本 change 的代码改动范围。
+unchanged_behavior:
+  - 总关键位图仍为 115 张（v0.1 52 + v0.2 36 + v0.3 27），应用功能与 27 个资源路径不变；v0.2 的 8 张 gflow 原图与全部既有 88 张 gflow 记录保持不变。
+  - 公开仓库红线不变：不提交密钥、token、个人数据、本机绝对路径、构建产物或签名文件；原图/草稿/mapping 不入库，只提交最终采用图。
+  - gflow 调用遇错、WAF 或限流立即停手，不自动重试、不换参数/路径/项目；v0.3.0 发布在换图验收通过前不得执行。
