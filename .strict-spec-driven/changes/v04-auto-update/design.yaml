@@ -18,9 +18,9 @@ decisions:
       GitHub Releases API 是公开仓唯一无需 token 的权威版本源；24 小时限频避免触发匿名 60 次/小时限制；默认开启符合老板/Chief 拍板；失败静默保证离线可玩且不打扰对局。
   network-boundary:
     decision: |
-      网络边界：Electron 的更新检查与下载只在主进程进行（通过 preload 暴露窄 IPC），渲染层继续被主进程 webRequest 拦截一切非本地请求；主进程只访问 GitHub HTTPS（api.github.com、github.com、objects.githubusercontent.com / release-assets.githubusercontent.com 及 electron-updater 自身 GitHub provider 所需域名），不接受渲染层传入任意 URL。Web/Android 的检查由共享 TS 模块直接 HTTPS 访问 GitHub API。打开发布页只在用户点击后通过系统默认浏览器（Electron shell.openExternal / Android ACTION_VIEW 或系统浏览器）打开，且 URL 限定为本仓库 Release 页；下载只由用户确认后触发，绝不静默下载或安装。
+      网络边界：Electron 的更新检查与下载只在主进程进行（通过 preload 暴露窄 IPC），渲染层继续禁止任何非本地请求。实现时必须区分渲染层与主进程请求：调整现有 webRequest 拦截，仅取消来自渲染 webContents 的非 file:// 请求（或使用独立 session/partition），主进程的 Electron net / electron-updater 请求只允许受控的 GitHub HTTPS 主机白名单（api.github.com、github.com、objects.githubusercontent.com、release-assets.githubusercontent.com 及 electron-updater GitHub provider 所需主机），不接受渲染层传入任意 URL，也不为渲染层放行 GitHub。用 Electron 冒烟/集成验证证明渲染层仍不能请求外网、主进程可访问允许的更新接口。Web/Android 检查由共享 TS 模块仅 HTTPS 访问 GitHub API；Android 的 Release 资产（APK、SHA256SUMS.txt）只由原生插件经 HTTPS 下载，WebView JS 不直接 fetch Release 资产下载 URL。打开发布页只在用户点击后通过系统默认浏览器（Electron shell.openExternal / Android ACTION_VIEW）打开，URL 限定为本仓库 Release 页；下载只由用户确认后触发，绝不静默下载/安装。
     rationale: |
-      保持 Electron 既有的本地渲染边界（不在页面内打开远程内容）；把外联限制到必要的更新接口并在规格中显式允许该例外，其他资源仍全部本地、离线可玩。
+      既保持 Electron 本地渲染边界不被放开，又让 electron-updater/主进程检查可工作；Android WebView 对 GitHub 资产下载无 CORS，必须由原生层下载元数据与 APK，避免永远失败并保证主机白名单可控。
   update-ui:
     decision: |
       设置/更新界面：标题页新增「设置」入口（可用模态/面板，沿用现有视觉），显示当前版本、自动检查开关（默认开）、「检查更新」按钮、检查状态、最新版本/更新日志摘要与平台动作按钮；发现新版本时在标题页显示非打断式入口，不中断进行中的对局。Web 动作是「刷新页面」；Windows/Linux 为「下载更新」→ 进度/校验 →「重启并安装」，失败显示原因与「打开下载页」；macOS 为「打开下载页」；Android 为「下载并安装」→ 系统安装器，失败/无权限给出提示与「打开下载页」。所有新控件在桌面 1280×800 与手机 390×844 可操作、≥44×44、无横向溢出。
@@ -33,32 +33,42 @@ decisions:
       electron-updater 是 electron-builder 生态的官方更新器，支持 Windows NSIS 与 Linux AppImage；v0.3 未签名且没有证书，Windows 只能关闭 Authenticode 校验或不做自动安装，所以用 CI 集成测试与实际结果决定是否保留自动安装，并保留下载页兜底。
   windows-updater-ci:
     decision: |
-      Windows 集成测试：在 windows-latest 上用临时目录构建旧版与新版未签名 NSIS（只改临时副本版本，不提交），静默安装旧版；把测试安装目录的 resources/app-update.yml 指向本地回环 generic feed（本地 HTTP 仅用于测试安装与元数据，不进入产品默认配置）；用 Playwright/Electron 驱动设置界面触发检查、下载与安装，等待新版安装完成并核对安装后的应用版本。该测试在分支 push 与 tag run 执行并作为 Windows 自动安装的准入门槛；若环境/平台限制导致测试无法通过，停止并回报，不把失败测试静默跳过。
+      Windows 集成测试：在 windows-latest 上用仓库临时副本构建旧版与新版未签名 NSIS（只改临时目录的 package 版本，不提交），静默安装旧版；把测试安装目录 resources/app-update.yml 指向本地回环 generic feed（仅测试环境，不改产品默认配置）；本地 HTTP 服务同时提供 mock GitHub releases/latest JSON、新版 latest.yml 与新版安装包。应用侧仅当测试环境变量 STARPACT_UPDATE_TEST_API_URL 存在且严格匹配 http://127.0.0.1 或 http://localhost（可带端口）时才将该回环地址作为更新检查 API 基址；该值仅用于自动化测试，生产默认仍只访问 GitHub HTTPS，非法值忽略/拒绝。用 Playwright/Electron 驱动设置界面检查更新（命中本地 mock 的新版本）→ 用户确认下载（electron-updater 从本地 feed 下载并校验 SHA-512）→ 重启安装（quitAndInstall 退出旧进程后等待安装器结束并重新拉起新版 Starpact.exe 核对版本）→ 校验安装后版本为临时新版；同时验证校验失败/错误回退不会安装。该测试 job 在分支 push 与 tag run 执行并作为 Windows 自动安装准入门槛；若无法稳定通过，停止并回报，按拍板退回仅检测+打开下载页并走 strict-spec-modify，不静默跳过。
     rationale: |
-      老板/Chief 明确要求在 windows-latest 做集成测试，不通过就如实退回只检测+下载页；本地 WSL 无法验证未签名 Windows 安装链，CI 是唯一可行证据。
+      CI 上临时新版高于真实 GitHub 仓库当前正式版，若 UI 检查仍访问真实 api.github.com 会永远无更新可点；同时提供 API mock 与 generic feed 才能完全离线验证检查→下载→安装闭环，并证明退出后新版本真实运行。
   android-release-signing:
     decision: |
-      Android 稳定签名：生成专用 release keystore（RSA 2048+、长期有效）存于仓库外 0600 路径并做离线备份；密码/别名等由 Chief 存团队密钥库，构建时只通过环境变量注入（STARPACT_ANDROID_KEYSTORE、STARPACT_ANDROID_KEYSTORE_PASSWORD、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD）；Gradle 增加 release signingConfig，缺失任一变量时构建失败，绝不回退 debug 签名。android:build 改为 assembleRelease；verify:android 校验包名/应用名/minSdk/targetSdk、非 debuggable、签名有效且证书指纹符合预期、versionName 与 package.json 一致；README 写明变量名（不写值）、v0.3 debug 包需卸载一次、发布时递增 versionCode。发布资产名改为 Starpact-<版本>-android.apk。
+      Android 稳定签名：生成专用 release keystore（RSA 2048+、长期有效）存于仓库外 0600 路径并做离线备份；密码/别名等由 Chief 存团队密钥库，构建时只通过环境变量注入（STARPACT_ANDROID_KEYSTORE、STARPACT_ANDROID_KEYSTORE_PASSWORD、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD）；Gradle 增加 release signingConfig，缺失任一变量时构建失败，绝不回退 debug 签名。android:build 改为 assembleRelease；verify:android 使用 aapt2/apksigner 校验包名/应用名/minSdk/targetSdk、非 debuggable、签名有效、签名证书不是 CN=Android Debug（默认拒绝调试证书），并在设置 STARPACT_ANDROID_EXPECTED_SHA256 时比对证书/公钥 SHA-256 指纹（该指纹是公开信息，不含密钥）；同时校验 versionName 与 package.json 一致。README 写明变量名（不写值）、v0.3 debug 包需卸载一次、发布时递增 versionCode；发布资产名改为 Starpact-<版本>-android.apk。
     rationale: |
-      Android 只能覆盖安装同签名且版本号更高的 APK；当前 debug keystore 仅本机且有安全/换机风险；老板拍板专用 release keystore、本地安全存放，暂不搬 CI。
+      Android 只能覆盖安装同签名且版本号更高的 APK；当前 debug keystore 仅本机且有安全/换机风险；老板拍板专用 release keystore、本地安全存放，暂不搬 CI。明确校验调试证书/签名指纹可防止误发 debug 包。
   android-updater:
     decision: |
-      Android 更新流程：共享 TS 模块检查 GitHub API 发现新版后，确认存在 Starpact-<版本>-android.apk 资产与 SHA256SUMS.txt 中对应哈希；用户点「下载并安装」后调用自写原生 Capacitor 插件（MainActivity 注册），HTTPS 下载（仅 GitHub 主机与有限重定向，限制大小、缓存目录临时文件、校验 SHA-256 不符即删除），通过 FileProvider 生成 content:// URI 并用 ACTION_VIEW + application/vnd.android.package-archive 启动系统安装器；清单声明 REQUEST_INSTALL_PACKAGES，若 canRequestPackageInstalls=false 先引导到系统「安装未知应用」授权页再重试；安装器确认始终由系统/用户完成，不静默安装。失败/校验不符/无法授权时保留已下载或无变更并显示原因，提供「打开下载页」。原生代码提供当前版本信息与进度事件。
+      Android 更新流程：共享 TS 模块检查 GitHub API 发现新版后，确认存在 Starpact-<版本>-android.apk 资产与 SHA256SUMS.txt；SHA256SUMS.txt MUST 由原生 Capacitor 插件经 HTTPS 下载解析（沿用 GitHub 主机白名单、重定向上限与 ≤64KB 小文件上限），严禁 WebView JS 直接 fetch Release 资产下载 URL（无 CORS）。用户点「下载并安装」后调用自写的原生 Capacitor 插件（MainActivity 注册）：原生 HTTPS 下载 APK（仅 GitHub 主机与有限重定向，限制大小、cache 临时文件、校验 SHA-256 不符即删除），通过 FileProvider 的 content:// URI + ACTION_VIEW + application/vnd.android.package-archive 启动系统安装器；清单声明 REQUEST_INSTALL_PACKAGES，若 canRequestPackageInstalls()=false 先引导到系统「安装未知应用」授权页再重试；用户确认始终由系统安装器完成，不静默安装。失败/哈希不符/无权限提示并可打开下载页。原生插件/下载器返回稳定错误码（见 update-error-codes），不拼接用户可见中文；android/app/proguard-rules.pro MUST 保留 UpdatePlugin、@CapacitorPlugin、@PluginMethod 及反射所需成员，release（minifyEnabled）构建后必须实际冒烟验证插件可用。
     rationale: |
-      Android 应用无法自行安装其他 APK，必须用系统安装器并获 REQUEST_INSTALL_PACKAGES/未知来源授权；现有 FileProvider 已具备基础，加原生插件可在不引入第三方插件的前提下完成下载、校验、安装与进度 UI。
+      Android 应用无法自行安装 APK，必须用系统安装器并获 REQUEST_INSTALL_PACKAGES/未知来源授权；GitHub Release 资产下载无 CORS，原生下载 SHA256SUMS 与 APK 是唯一稳定路径；release 开启 R8，必须显式保留 Capacitor 插件反射入口。
   release-metadata:
     decision: |
-      发布元数据与版本一致性：electron-builder.yml 只给 win 与 linux 配置显式 GitHub publish（provider: github, owner: kw12121212, repo: starpact；不自动上传，命令保持 --publish never）；Windows 设置 verifyUpdateCodeSignature:false 以便生成可用的 app-update.yml；Linux 设置 artifactName: Starpact-${version}-linux-x86_64.${ext} 使 latest-linux.yml 引用的文件名与 Release 资产一致。Windows workflow 在构建后上传 latest.yml 与 .blockmap（若生成）到 windows-unsigned artifact；macOS 不产更新元数据。发布步骤保留本地构建 Linux AppImage/Android APK，并新增校验与上传 latest.yml、latest-linux.yml、必要 blockmap；SHA256SUMS.txt 仍覆盖 8 个产品资产（APK、AppImage、6 个桌面产物），更新元数据单独上传；发布前校验 tag、package.json、package-lock.json、Android versionName 一致且 versionCode 递增，latest*.yml 版本/文件名匹配资产；v0.3.0 用户需手动安装 v0.4.0，v0.4.0 起才具备更新器。
+      发布元数据与版本一致性：electron-builder.yml 只给 win 与 linux 配置显式 GitHub publish（provider: github, owner: kw12121212, repo: starpact）；所有 electron-builder 构建命令（package.json 的 electron:build、electron:build:win、electron:build:mac 以及 scripts/run-electron-smoke.mjs 内的 electron-builder --linux dir 调用）MUST 显式传 --publish never，避免在 CI/tag 环境下隐式触发 onTag 自动发布；同时 --publish never 下仍生成 latest.yml / latest-linux.yml 与 app-update.yml（已查 v26 源码）。Windows 设置 verifyUpdateCodeSignature:false 以生成未签名更新可用的 app-update.yml；Linux 设置 artifactName: Starpact-${version}-linux-x86_64.${ext} 使 latest-linux.yml 与 Release 资产名一致。Windows workflow 在构建后上传 latest.yml 与生成的 blockmap 到 windows-unsigned artifact，并执行 Windows 更新集成测试；macOS 不产更新元数据。发布步骤保留本地构建 Linux AppImage/Android APK，上传 8 个产品资产、latest.yml、latest-linux.yml、生成的 blockmap 与 SHA256SUMS.txt；SHA256SUMS.txt 仍覆盖 8 个产品资产；发布前校验 tag、package.json、package-lock.json、Android versionName 一致且 versionCode 递增，latest*.yml 版本/路径/文件名匹配资产；v0.3.0 用户需手动安装 v0.4.0，v0.4.0 起才具备更新器。workflow paths 增加 electron/**、src/**、scripts/**、tests/** 并同步主规格。
     rationale: |
-      不自动发布以免缺本地资产或误发 Release；electron-builder 26 在 --publish never 下仍生成元数据（已核对源码）；统一命名与校验可避免 latest-linux.yml 指向不存在的文件名；SHA256SUMS 继续为用户提供可独立核对的产品哈希。
+      必须显式 --publish never 才能确保不会因 CI/tag 环境触发 electron-builder 隐式自动发布；统一命名与校验可避免 latest-linux.yml 指向不存在的文件名；扩充 paths 确保更新代码/CI 测试变更会触发真实构建与集成测试；SHA256SUMS 继续提供独立产品校验。
   testing-scope:
     decision: |
-      测试与范围边界：新增单元测试覆盖版本比较/限频/API 响应与错误/哈希清单解析；Playwright E2E 仅拦截 mock GitHub API（不产生真实外网请求）验证设置/检查/刷新提示/开关持久化；Electron 冒烟验证设置入口、当前版本与关闭自动检查时无外联；Android 构建/校验与专用 AVD 冒烟（release 签名安装、更新面板、当前版本、未知来源授权/下载安装流程用 QA 资产或本地测试路径验证，公开 v0.3.0 资产与 Release 不动）；所有测试默认不依赖真实外网。
+      测试与范围边界：新增单元测试覆盖版本比较/限频/API 响应与错误/元数据与 SHA 清单解析/错误码映射；Playwright 公共 fixture 默认用 page.route mock/abort https://api.github.com/**（不产生真实外网请求），更新 UI 测试用路由提供确定响应，测试默认不访问真实外网；existing original.spec.ts 调整断言为“除被 mock 的 GitHub 更新检查外无其他外部域名请求；关闭自动检查时零外部请求；图片/字体/脚本/音频只来自本地”。Electron 冒烟使用测试环境变量 STARPACT_UPDATE_TEST_API_URL 指向本地回环 mock（或返回无更新的本地 stub）并断言不访问真实外网、渲染层非本地请求仍被拦截、设置入口/当前版本/开关可用。Android 构建/校验与专用 AVD 冒烟覆盖 release 签名安装、更新面板、当前版本、未知来源授权/下载/哈希不符/系统安装器流程（用 QA 资产/本地测试路径，公开 v0.3.0 Release 资产不动）；本地构建 release APK 与 verify:android 为硬门槛。
     rationale: |
-      以确定性测试与真实签名构建覆盖主路径和失败路径，避免把 CI/外网偶然性带入默认测试；真实 GitHub 更新源在最终发布后与 QA 预发布/后续补丁版本验证。
+      以确定性测试覆盖主路径和失败路径；默认开启自动检查若不在测试中隔离，会破坏既有“无外域请求”E2E、打满匿名限流并造成不稳定。
   no-delta-scene:
     decision: 本变更新增的设置/更新入口与平台更新动作是横切工具流程，不改变现有玩法场景（mvp-player-run、v03-commerce-and-tags 等）的步骤；更新流程的用户可见行为由 platform-and-save 与 player-experience 的 delta spec 场景和 E2E 覆盖，因此不新增独立 gameplay scene。
     rationale: scene-first routing：没有新增玩法角色流程，不虚构场景；平台交付与用户确认流程由 delta spec 与任务验证覆盖。
+  update-error-codes:
+    decision: |
+      更新层错误码：Electron 主进程 IPC 与 Android 原生插件/下载器统一返回稳定英文错误码与必要参数（如 NETWORK_ERROR、TIMEOUT、RATE_LIMITED、INVALID_RESPONSE、INVALID_URL、DOWNLOAD_FAILED、HASH_MISMATCH、SIZE_EXCEEDED、PERMISSION_REQUIRED、NOT_APPIMAGE、UPDATE_NOT_AVAILABLE、VERSION_MISMATCH、INSTALL_FAILED、UNSUPPORTED），不在主进程/Java 中拼接用户可见中文句子；UI 在本变更映射为中文文案，v04-i18n 再映射为 zh-CN/en 字典。状态/进度事件也使用稳定字段（phase、percent 等）。
+    rationale: |
+      避免 i18n 阶段仍需修改 Java/Electron 主进程才能消除英文界面的中文错误；也让更新层错误分支可单元测试并便于 UI 复用。
+  settings-persistence:
+    decision: |
+      设置持久化：starpact:settings:v1 改为增量合并写入（读取现有对象，仅更新本功能字段，保留 muted 等既有字段与未来/未知字段）；读取时逐字段校验，损坏或非法回退默认且不阻断游戏；设置与对局存档完全独立。本变更新增 autoUpdateCheck（默认开启）与上次检查时间（记录尝试时间用于 24h 限频），v04-i18n 新增 locale 时复用同一增量写入能力但不得覆盖更新开关/静音。
+    rationale: |
+      现有 saveSettings 写死 {muted} 会覆盖其他设置；增量 patch 是自动更新与后续语言设置共存、切换语言不丢更新偏好且互不影响存档的前提。
 alternatives:
   - option: |
       继续只做手动下载，不做应用内更新检查与自动更新

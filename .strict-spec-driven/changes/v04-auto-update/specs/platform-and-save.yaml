@@ -131,4 +131,96 @@ operations:
           - GIVEN: 仓库已跟踪文件
           - WHEN: 列出图片资源
           - THEN: 每张位图都有应用或派生用途并被 docs/ART_ASSETS.md 记录，未采用的 gflow 草稿与中间图不在仓库中
+    autosave-and-resume:
+      strength: MUST
+      statement: |
+        游戏 MUST 在 Web、Electron 与 Android 三端使用同一份本地自动存档格式，并在每次状态变更后保存当前对局（含阶段、底注、盲注与 Boss、手牌、抽牌堆、弃牌堆、契符顺序与状态、星币、商店、随机数状态与统计）；刷新页面、关闭应用或重开 MUST 能从标题页「继续」精确恢复同一状态；胜利或失败后 MUST 清理活动存档；开始新局 MUST 经确认后覆盖活动存档。
+      scenarios:
+        web-reload-resume:
+          - GIVEN: 浏览器中对局进行到一半，已有出牌与弃牌记录
+          - WHEN: 刷新页面并点击继续
+          - THEN: 阶段、累计分数、手牌、抽牌堆、弃牌次数、契符、星币与种子与刷新前完全一致
+        shop-reload-resume:
+          - GIVEN: 处于商店阶段
+          - WHEN: 刷新页面并点击继续
+          - THEN: 同一货架、星币、下一次重摇价格与契符列表恢复
+        electron-restart-resume:
+          - GIVEN: Electron 应用中开始对局并完成至少一次出牌
+          - WHEN: 退出应用、重新启动并点击继续
+          - THEN: 恢复同一对局状态
+        android-restart-resume:
+          - GIVEN: 在经老板允许且可用的 Android 设备上安装 release 签名 APK 并开始对局
+          - WHEN: 杀掉应用、重新启动并点击继续
+          - THEN: 恢复同一对局状态
+        end-clears-save:
+          - GIVEN: 对局胜利或失败
+          - WHEN: 返回标题页
+          - THEN: 标题页不显示「继续」
+    v02-new-art-provenance:
+      strength: MUST
+      statement: |
+        本期新增的 32 张星仪（12 星轨、12 星谕、8 星变）与 4 类星匣 MUST 各有一张原创位图并随仓库离线提供；星匣三档可共用其类型图。以上 36 张 MUST 全部由 gflow 在本期按原创提示词生成，并在 docs/ART_ASSETS.md 逐张记录相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；不得把任何一张记为程序生成占位。不得提交未采用草稿或中间图；运行时美术与其他静态资源 MUST 只加载本地资源，不得请求 gflow；除按更新规格向 GitHub HTTPS 发起更新检查/下载及用户确认后打开 Release 页外，MUST 不请求任何外部域名。
+      scenarios:
+        no-drafts-in-repo:
+          - GIVEN: 仓库与清单
+          - WHEN: 比对 gflow 生成的文件与入库文件
+          - THEN: 仓库只包含采用的最终图，未采用的草稿与中间图不在仓库中
+        runtime-offline:
+          - GIVEN: 应用运行时的网络请求
+          - WHEN: 打开含星仪、星匣与商店的界面
+          - THEN: 所有图片来自本地资源，不向 gflow 或外部图片域名发起请求；除默认的 GitHub HTTPS 更新检查/用户确认后的更新下载（可关闭）外无外部请求，离线可完整游玩
+        gflow-36-images-recorded:
+          - GIVEN: 已生成 36 张 gflow 原图（12 星轨、12 星谕、8 星变、4 类星匣）
+          - WHEN: 逐项核对仓库图片与 docs/ART_ASSETS.md
+          - THEN: 36 张均存在且可离线加载；每张都有相对路径、用途、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额记录；无一张记为程序生成占位
+        no-placeholder-exception:
+          - GIVEN: 仓库已完成 v0.2 的 8 张星变与星匣位图 gflow 替换
+          - WHEN: 查看 docs/ART_ASSETS.md 与 public/assets/gen
+          - THEN: 不再有程序生成占位节或“待 gflow 替换”的 v0.2 记录；8 个原占位文件均为 gflow 图且逐张有 prompt、media id 与 credits 记录；v0.2 新增 36 张全部计入 gflow 原图
+    v03-new-art-provenance:
+      strength: MUST
+      statement: |
+        本期新增的 8 张契符、4 个星蚀、8 张星券、6 张星签与 1 张牌面匣图（共 27 张）MUST 各有一张原创位图并随仓库离线提供；以上 27 张 MUST 全部由 gflow 在本期按原创提示词生成，并在 docs/ART_ASSETS.md 逐张记录相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；不得把任何一张记为程序生成占位。不得提交未采用草稿或中间图；运行时美术与其他静态资源 MUST 只加载本地资源，不得请求 gflow；除按更新规格向 GitHub HTTPS 发起更新检查/下载及用户确认后打开 Release 页外，MUST 不请求任何外部域名。本期修改 MUST NOT 覆盖或修改 v0.2 的 8 张星变/星匣图；v0.2 的替换图 MUST 保持生效。
+      scenarios:
+        v03-gflow-27-images-recorded:
+          - GIVEN: 已生成 27 张 gflow 原图（8 契符、4 星蚀、8 星券、6 星签与 1 张牌面匣）
+          - WHEN: 逐项核对仓库图片与 docs/ART_ASSETS.md
+          - THEN: 27 张均存在且可离线加载；每张都有相对路径、用途、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额记录；无一张记为程序生成占位
+        v03-runtime-offline:
+          - GIVEN: 应用运行时
+          - WHEN: 打开含新契符、星蚀、星券、星签与牌面匣的界面
+          - THEN: 所有图像来自本地资源，不向 gflow 或外部图片域名发起请求；除默认的 GitHub HTTPS 更新检查/用户确认后的更新下载（可关闭）外无外部请求，离线可完整游玩
+        v03-v02-assets-untouched:
+          - GIVEN: v0.2 的 8 张星变/星匣图
+          - WHEN: 比较 v0.3 相对基线的改动
+          - THEN: v0.3 的改动不包含这 8 个文件的覆盖或删除，v0.2 的替换图保持生效
+        v03-no-placeholder-residue:
+          - GIVEN: 完成 27 张替换后的仓库
+          - WHEN: 查看 docs/ART_ASSETS.md、README、AGENTS、MECHANICS 与公开图片目录
+          - THEN: 不再有 v0.3 程序生成占位/待 gflow 替换记录与占位生成脚本；全部 115 张关键位图为 gflow 原图
+    electron-desktop-delivery:
+      strength: MUST
+      statement: |
+        仓库 MUST 能构建 Electron Linux 桌面产物（AppImage 与解包目录，npm run electron:build，构建命令以 --publish never 运行）并可离线启动完整游玩；应用窗口 MUST 启用上下文隔离与沙箱、关闭 Node 集成，且不得打开外部导航或加载远程内容（更新检查/下载只在主进程或原生层进行，由渲染层用户操作触发；打开发布页使用系统默认浏览器）；应用重启后 MUST 能继续同一本地存档；仓库 MUST 提供 GitHub Actions 工作流，在 windows-latest 与 macos-latest 上以 Node 24 与 npm ci 构建未签名 Windows x64 安装包（NSIS）与 zip，以及 macOS x64/arm64 的 dmg 与 zip；6 个产物命名 MUST 分别为 Starpact-<版本>-windows-x64-setup.exe、Starpact-<版本>-windows-x64.zip、Starpact-<版本>-macos-x64.dmg、Starpact-<版本>-macos-x64.zip、Starpact-<版本>-macos-arm64.dmg、Starpact-<版本>-macos-arm64.zip，MUST 上传为 windows-unsigned / macos-unsigned Actions artifact（if-no-files-found: error）且可下载、非空；windows-unsigned artifact MUST 额外包含 latest.yml 与生成的 blockmap，macOS MUST 不产更新元数据；工作流 MUST 在 windows-latest 运行未签名更新集成测试（旧版 NSIS 安装、更新下载校验、安装新版、版本改变）并以其通过作为 Windows 自动安装启用条件；macOS MUST 设置 CSC_IDENTITY_AUTO_DISCOVERY=false 并在 electron-builder 配置 identity: null、hardenedRuntime: false、gatekeeperAssess: false（不签名不公证），Windows MUST 不签名；工作流 MUST 在 on.push 显式声明 branches: ['**']、tags: ['v*'] 与打包相关 paths（.github/workflows/desktop-packages.yml、electron-builder.yml、package.json、package-lock.json、build/**、electron/**、src/**、scripts/**、tests/**），tag push MUST 无条件触发（不受 paths 过滤），分支 path 命中 push MUST 触发，workflow_dispatch MUST 可手动触发，并 MUST 配置按 workflow+ref 的 concurrency（cancel-in-progress）；README 与 Release 说明 MUST 如实写明 Windows/macOS 包未签名、系统可能提示、未做代码签名/公证，并说明 Linux AppImage/Android APK 仍本地构建、Windows/macOS 由 GitHub Actions 构建及各平台限制。
+      scenarios:
+        electron-build-artifacts:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: 退出码 0，release 目录下存在 Linux AppImage 与解包目录产物；命令以 --publish never 运行，不自动上传或创建 Release
+        electron-launch-and-play:
+          - GIVEN: 已构建的 Electron 应用
+          - WHEN: 在 Linux 图形会话（无显示时用 xvfb）启动应用
+          - THEN: 窗口显示标题页，可新开局、选盲、出牌并正常退出
+        desktop-github-actions-unsigned:
+          - GIVEN: '仓库包含 desktop-packages 工作流与 electron-builder 的 win/mac 配置（on.push 显式含 branches: [''**''] 与 tags: [''v*''] 及打包路径过滤）'
+          - WHEN: 打包相关文件路径的 push、v* tag push 或 workflow_dispatch 触发工作流
+          - THEN: windows-latest 产出未签名 Windows x64 NSIS 安装包 Starpact-<版本>-windows-x64-setup.exe、zip、latest.yml 与生成的 blockmap；macos-latest 产出未签名 macOS x64 与 arm64 的 Starpact-<版本>-macos-x64.dmg/.zip 与 Starpact-<版本>-macos-arm64.dmg/.zip；6 个文件均可下载、非空且 zip 可解压，并上传为 windows-unsigned / macos-unsigned artifact（windows-unsigned 含 latest.yml 与 blockmap）；无签名/公证步骤、无证书依赖
+        windows-updater-integration-job:
+          - GIVEN: 工作流包含 windows-latest 未签名更新集成测试
+          - WHEN: 分支 push 或 tag push 触发工作流
+          - THEN: 在临时目录构建旧版与新版未签名 NSIS，静默安装旧版并以本地回环更新源驱动 electron-updater 下载校验安装新版，再核对安装后版本变为新版；job 结论为 success，否则不得启用 Windows 自动安装
+        desktop-unsigned-disclosure:
+          - GIVEN: README 与 GitHub Release 说明
+          - WHEN: 核对平台与下载说明
+          - THEN: 明确写明 Windows/macOS 包未签名、可能触发系统安全提示、未做代码签名/公证；写明 Linux AppImage 与 Android APK 本地构建、Windows/macOS 用 GitHub Actions 构建
   REMOVED: {}
