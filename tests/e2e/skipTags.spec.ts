@@ -1,5 +1,5 @@
 // 选盲星签与跳过：小→大、大→Boss、Boss 无跳过、开始盲注作废星签、刷新恢复状态、桌面与手机可点按且无横向滚动。
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import type { RunState } from '../../src/engine/types';
 import { newRun } from '../../src/engine/run';
 import { openWithSave } from './helpers';

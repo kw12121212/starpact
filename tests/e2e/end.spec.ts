@@ -1,5 +1,5 @@
 // 终局：注入「差一手」的状态，在界面上打完最后一步构造胜利与失败；返回标题后不显示继续
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { nearlyDefeated, nearlyVictorious, openWithSave, cardEl } from './helpers';
 
 test.describe('run end', () => {

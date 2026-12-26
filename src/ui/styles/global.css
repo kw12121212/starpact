@@ -335,6 +335,59 @@ h3 {
   color: var(--brass-2);
 }
 
+/* —— 设置与更新（v0.4）：所有可点控件沿用 .btn / .icon-btn，保证 ≥44×44 —— */
+.update-banner {
+  border-color: var(--brass);
+  color: var(--brass-2);
+  background: rgba(212, 168, 75, 0.14);
+  white-space: normal;
+}
+
+.update-toggle {
+  width: 100%;
+  text-align: left;
+}
+
+/* 状态行：文字可能较长，允许在按钮旁换行 */
+.update-status {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.update-available > * + * {
+  margin-top: 8px;
+}
+
+.update-available h3 {
+  color: var(--brass-2);
+  font-size: 18px;
+}
+
+.update-available h4 {
+  font-size: 14px;
+}
+
+/* 更新日志：保留换行、长词可断，不撑宽面板 */
+.update-notes {
+  max-height: 220px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  user-select: text;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
 /* —— 通用牌面 —— */
 .pcard {
   flex: 0 0 auto;

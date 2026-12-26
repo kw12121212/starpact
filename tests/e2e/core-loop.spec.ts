@@ -1,5 +1,5 @@
 // 核心循环：新游戏 → 选盲 → 出牌/弃牌 → 达到门槛 → 结算 → 商店
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { freshRound, openWithSave, cardEl } from './helpers';
 
 test.describe('core loop', () => {

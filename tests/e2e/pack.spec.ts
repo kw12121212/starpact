@@ -1,5 +1,5 @@
 // v0.2：商店 2 商品位 + 2 星匣位、首店契符匣、重摇 4 位同换、开匣/选取/跳过/阻断/刷新恢复。
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { muteToggleCovering, openWithSave, shopState, shopWith, withInstruments } from './helpers';
 
 const moneyOf = async (page: Page) => Number((await page.getByTestId('money').innerText()).replace(/\D/g, ''));

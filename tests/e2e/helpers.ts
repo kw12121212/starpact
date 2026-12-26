@@ -1,5 +1,5 @@
 // E2E 辅助：用引擎构造确定性状态，经存档码注入 localStorage；不依赖随机手牌。
-import type { Page } from '@playwright/test';
+import { expect, type Page } from '@playwright/test';
 import type { BossId, Card, ConsumableId, Edition, Enhancement, JokerId, Rank, RunState, Suit } from '../../src/engine/types';
 import type { CardV1, RunStateV1 } from '../../src/engine/saveLegacy';
 import { newRun, playCards, selectBlind, claimCashout } from '../../src/engine/run';
@@ -193,6 +193,90 @@ export async function openWithLegacySave(page: Page, run: RunStateV1, url = '/')
     localStorage.setItem('starpact:save:v1', t as string);
   }, { t: text, seq });
   await page.goto(url);
+}
+
+/** 记录所有非本站（预览服务器）的 http(s) 请求 */
+export function watchExternalRequests(page: Page): string[] {
+  const external: string[] = [];
+  page.on('request', (req) => {
+    const url = new URL(req.url());
+    if (url.protocol.startsWith('http') && url.host !== '127.0.0.1:4173') external.push(req.url());
+  });
+  return external;
+}
+
+/** 等到启动后的自动更新检查完成（设置里出现「上次检查时间」） */
+export async function waitForAutoCheck(page: Page): Promise<void> {
+  await page.waitForFunction(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem('starpact:settings:v1') ?? 'null') as { lastUpdateCheckAt?: unknown } | null;
+      return typeof s?.lastUpdateCheckAt === 'number';
+    } catch {
+      return false;
+    }
+  });
+}
+
+/** 读出当前页面里的设置对象 */
+export function readSettings(page: Page): Promise<Record<string, unknown>> {
+  return page.evaluate(() => JSON.parse(localStorage.getItem('starpact:settings:v1') ?? 'null') as Record<string, unknown> | null).then((s) => s ?? {});
+}
+
+/** 把设置写进 starpact:settings:v1 后打开页面；序号规则同 openWithSave（同一页面只应用最新一次，之后的刷新不重复注入） */
+export async function openWithSettings(page: Page, settings: Record<string, unknown>, url = '/'): Promise<void> {
+  const text = JSON.stringify(settings);
+  const seq = ++injectSeq;
+  await page.addInitScript(
+    ({ t, seq }) => {
+      const cur = Number(sessionStorage.getItem('sp-settings-seq') ?? -1);
+      if (seq <= cur) return;
+      sessionStorage.setItem('sp-settings-seq', String(seq));
+      localStorage.setItem('starpact:settings:v1', t as string);
+    },
+    { t: text, seq },
+  );
+  await page.goto(url);
+}
+
+/** 页面不应有横向滚动 */
+export async function expectNoHorizontalOverflow(page: Page, label: string): Promise<void> {
+  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
+  expect(m.sw, `${label}: 不应有横向页面滚动`).toBeLessThanOrEqual(m.cw);
+}
+
+/** 所有可见的可点控件都 ≥44×44 */
+export async function expectTapTargets(page: Page, label: string): Promise<void> {
+  const small = await page.evaluate(() => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll('button, a, input, textarea'))) {
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0) continue;
+      if (r.width < 44 || r.height < 44) out.push(`${el.getAttribute('data-testid') || el.tagName}:${Math.round(r.width)}x${Math.round(r.height)}`);
+    }
+    return out;
+  });
+  expect(small, `${label}: 可点控件应 ≥44×44`).toEqual([]);
+}
+
+/** 文字不过小、不被截断 */
+export async function expectReadableText(page: Page, label: string): Promise<void> {
+  const issues = await page.evaluate(() => {
+    const out: string[] = [];
+    const seen = new Set<Element>();
+    for (const el of Array.from(document.querySelectorAll('body *'))) {
+      const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || '').trim());
+      if (!own || seen.has(el)) continue;
+      seen.add(el);
+      const cs = getComputedStyle(el);
+      if (parseFloat(cs.fontSize) < 12) out.push(`font<12: ${el.textContent?.trim().slice(0, 10)}`);
+      // 文字被截断（单行元素 scrollWidth 超出且不可滚动）
+      if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'auto' && cs.overflowX !== 'scroll' && cs.whiteSpace === 'nowrap') {
+        out.push(`clipped: ${el.textContent?.trim().slice(0, 10)}`);
+      }
+    }
+    return out;
+  });
+  expect(issues, `${label}: 文字不应过小或被截断`).toEqual([]);
 }
 
 /**

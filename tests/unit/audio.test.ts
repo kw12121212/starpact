@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { createEngine, MASTER_GAIN, type TimerHost } from '../../src/audio/engine';
 import { createAudio, type ContextFactory } from '../../src/audio/index';
-import { SETTINGS_KEY, loadSettings, saveSettings, type SettingsBackend } from '../../src/audio/settings';
+import { SETTINGS_KEY, loadSettings, patchSettings, type SettingsBackend } from '../../src/audio/settings';
 import { BAR_SECONDS, CHORD_COUNT, SFX, SFX_NAMES, musicBar, renderTones, toneSignature, type AudioBackend, type SfxName } from '../../src/audio/synth';
 import { createStorage, type StorageLike } from '../../src/platform/storage';
 import { startRound } from './runHelpers';
@@ -120,42 +120,42 @@ function sfxOscillators(name: SfxName): MockContext {
 
 describe('设置 starpact:settings:v1', () => {
   it('默认声音开启；读取已保存的静音；损坏或非法时回退为开启且不抛错', () => {
-    expect(loadSettings(null)).toEqual({ muted: false });
+    expect(loadSettings(null).muted).toBe(false);
     const mem = memory();
-    expect(loadSettings(mem)).toEqual({ muted: false });
+    expect(loadSettings(mem).muted).toBe(false);
     mem.map.set(SETTINGS_KEY, JSON.stringify({ muted: true }));
-    expect(loadSettings(mem)).toEqual({ muted: true });
+    expect(loadSettings(mem).muted).toBe(true);
     for (const bad of ['{broken', 'null', '[]', '{"muted":"yes"}', '42']) {
       mem.map.set(SETTINGS_KEY, bad);
-      expect(loadSettings(mem)).toEqual({ muted: false });
+      expect(loadSettings(mem).muted).toBe(false);
     }
   });
 
   it('保存写入独立键；没有存储或写入抛错也不阻断', () => {
     const mem = memory();
-    saveSettings({ muted: true }, mem);
+    patchSettings({ muted: true }, mem);
     expect(JSON.parse(mem.map.get(SETTINGS_KEY)!)).toEqual({ muted: true });
-    expect(() => saveSettings({ muted: true }, null)).not.toThrow();
+    expect(() => patchSettings({ muted: true }, null)).not.toThrow();
     const throwing: SettingsBackend = {
       getItem: () => null,
       setItem: () => {
         throw new Error('quota');
       },
     };
-    expect(() => saveSettings({ muted: true }, throwing)).not.toThrow();
+    expect(() => patchSettings({ muted: true }, throwing)).not.toThrow();
   });
 
   it('清空对局存档不动设置；切静音不动存档', () => {
     const mem = memory();
     const storage = createStorage(mem);
     storage.save(startRound('SETTINGS'));
-    saveSettings({ muted: true }, mem);
+    patchSettings({ muted: true }, mem);
     storage.clear();
     expect(mem.map.get(SETTINGS_KEY)).toBe(JSON.stringify({ muted: true }));
     const keysBefore = [...mem.map.keys()];
     createAudio({ backend: mem }).toggleMute();
     expect([...mem.map.keys()]).toEqual(keysBefore);
-    expect(loadSettings(mem)).toEqual({ muted: false });
+    expect(loadSettings(mem).muted).toBe(false);
   });
 });
 
@@ -323,7 +323,7 @@ describe('降级与接线', () => {
       expect(audio.available).toBe(false);
       expect(audio.toggleMute()).toBe(true);
       expect(audio.muted).toBe(true);
-      expect(loadSettings(mem)).toEqual({ muted: true });
+      expect(loadSettings(mem).muted).toBe(true);
       expect(audio.toggleMute()).toBe(false);
     }
   });

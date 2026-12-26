@@ -1,5 +1,5 @@
 // 商店：买 / 卖 / 重摇 / 资金与槽位约束 / 价格更新
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { JOKERS, jokerDef } from '../../src/content/jokers';
 import { openWithSave, shopState } from './helpers';
 

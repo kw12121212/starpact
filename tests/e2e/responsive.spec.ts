@@ -1,44 +1,17 @@
 // 响应式：两个视口无横向溢出、可点控件 ≥44×44、手机触屏完成选牌出牌
-import { expect, test, type Page } from '@playwright/test';
-import { cashoutState, freshRound, muteToggleCovering, nearlyDefeated, openWithSave, shopState, cardEl } from './helpers';
-
-async function expectNoHorizontalOverflow(page: Page, label: string) {
-  const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
-  expect(m.sw, `${label}: 不应有横向页面滚动`).toBeLessThanOrEqual(m.cw);
-}
-
-async function expectTapTargets(page: Page, label: string) {
-  const small = await page.evaluate(() => {
-    const out: string[] = [];
-    for (const el of Array.from(document.querySelectorAll('button, a, input, textarea'))) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) continue;
-      if (r.width < 44 || r.height < 44) out.push(`${el.getAttribute('data-testid') || el.tagName}:${Math.round(r.width)}x${Math.round(r.height)}`);
-    }
-    return out;
-  });
-  expect(small, `${label}: 可点控件应 ≥44×44`).toEqual([]);
-}
-
-async function expectReadableText(page: Page, label: string) {
-  const issues = await page.evaluate(() => {
-    const out: string[] = [];
-    const seen = new Set<Element>();
-    for (const el of Array.from(document.querySelectorAll('body *'))) {
-      const own = Array.from(el.childNodes).some((n) => n.nodeType === 3 && (n.textContent || '').trim());
-      if (!own || seen.has(el)) continue;
-      seen.add(el);
-      const cs = getComputedStyle(el);
-      if (parseFloat(cs.fontSize) < 12) out.push(`font<12: ${el.textContent?.trim().slice(0, 10)}`);
-      // 文字被截断（单行元素 scrollWidth 超出且不可滚动）
-      if (el.scrollWidth > el.clientWidth + 1 && cs.overflowX !== 'auto' && cs.overflowX !== 'scroll' && cs.whiteSpace === 'nowrap') {
-        out.push(`clipped: ${el.textContent?.trim().slice(0, 10)}`);
-      }
-    }
-    return out;
-  });
-  expect(issues, `${label}: 文字不应过小或被截断`).toEqual([]);
-}
+import { expect, test } from './fixtures';
+import {
+  cashoutState,
+  cardEl,
+  expectNoHorizontalOverflow,
+  expectReadableText,
+  expectTapTargets,
+  freshRound,
+  muteToggleCovering,
+  nearlyDefeated,
+  openWithSave,
+  shopState,
+} from './helpers';
 
 test.describe('responsive', () => {
   test('title, blind select, round, shop, cashout and end fit the viewport', async ({ page }) => {
