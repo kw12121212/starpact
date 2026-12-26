@@ -59,12 +59,16 @@ function createUpdater({ updateSession, send, log }) {
   function ensure() {
     if (auto) return auto;
     const { autoUpdater } = require('electron-updater');
+    // autoUpdater.netSession 只读（固定 session.fromPartition('electron-updater', { cache: false })），不能赋值；
+    // 只核对它就是主进程挂了白名单的那个 session：不一致就宁可让下载失败，也不让更新器绕过白名单联网
+    if (autoUpdater.netSession !== updateSession) {
+      throw new Error('electron-updater netSession is not the allowlisted update session');
+    }
     autoUpdater.autoDownload = false;
     autoUpdater.autoInstallOnAppQuit = false;
     autoUpdater.autoRunAppAfterInstall = true;
     autoUpdater.allowPrerelease = false;
     autoUpdater.allowDowngrade = false;
-    autoUpdater.netSession = updateSession;
     autoUpdater.logger = {
       info: (message) => log(`eu ${String(message)}`),
       warn: (message) => log(`eu warn ${String(message)}`),

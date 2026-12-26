@@ -74,7 +74,7 @@ sections:
         - 回归（本机必须能抓到此缺陷）：扩展 scripts/run-electron-smoke.mjs（可抽辅助，但默认冒烟仍不访问真实外网）：Linux 解包应用的测试中设置 APPIMAGE 为可写临时文件（使 platformCapability autoInstall=true），把用于测试的解包目录 resources/app-update.yml 指到本地回环 generic feed，回环测试服务同时处理 mock GitHub releases/latest 与 feed 请求并记录收到的路径；在更新面板点「下载更新」后，断言回环更新源实际收到至少一次 electron-updater 的 feed 请求（例如 /feed/latest-linux.yml；返回 404 或错误结束均可，但必须发生请求），且日志/输出不含 netSession TypeError；现有 Electron 冒烟三项场景与测试不访问真实外网的断言保持通过。若能在本机复现修复前的失败（如临时还原赋值），记录对照更好，但不为测试改产品。
         - 实跑 `npm ci && npm run verify` 必须退出码 0（含新增回归冒烟）；提交（只暂存本修复涉及文件）并 push origin/change/v04-auto-update；等待新的分支 Actions run（本修复改了 electron/** 与 scripts/**，命中路径会触发），用 gh run watch 确认整条 run 与 `Windows updater integration (unsigned)` job success、Windows/macOS 构建 job success（如 macOS job 因 GitHub runner 容量被取消，按真实原因回报并可仅重跑失败/取消 job，不改产品）；若 Windows 集成测试仍失败，立即停报失败步骤/日志，不为通过改产品行为。确认后标记本任务（返回 taskId 应为 fix-updater-session-wiring），再继续原任务 7 的重新验证与标记。
         本任务命令基线实跑（2026-12-26，a501fa7，change/v04-auto-update；修复前，尚无相应回归时）：`npm ci && npm run verify` 退出码 0；34 文件 499 用例、行覆盖 94.08%（语句 90.65 / 分支 88.4 / 函数 92.42）、E2E 125 passed + 1 skipped、Electron [electron-smoke] PASS；日志 /tmp/v04au/fix-baseline-verify.log。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
   Testing:
     v04-update-unit-e2e:

@@ -83,9 +83,13 @@ function createWindow() {
   return win;
 }
 
-/** 主进程更新请求专用 session：只放行 GitHub HTTPS 白名单（测试模式下额外放行严格合法的回环基址） */
+/**
+ * 主进程更新请求专用 session：更新检查与 electron-updater 的全部请求都走它，只放行 GitHub HTTPS 白名单（测试模式下额外放行严格合法的回环基址）。
+ * electron-updater 6.8.11 的 autoUpdater.netSession 只读，固定使用 session.fromPartition('electron-updater', { cache: false })；
+ * 这里必须用完全相同的分区名与选项才会拿到同一个 session 实例，白名单才对更新器生效。不要给 autoUpdater.netSession 赋值（严格模式下抛 TypeError）。
+ */
 function createUpdateSession() {
-  const updateSession = session.fromPartition('starpact-update');
+  const updateSession = session.fromPartition('electron-updater', { cache: false });
   updateSession.webRequest.onBeforeRequest((details, callback) => {
     const allowed = policy.isAllowedUpdateUrl(details.url, testApiBase);
     logUpdate(`${allowed ? 'allowed' : 'blocked'} ${describeUrl(details.url)}`);

@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // Electron 冒烟：构建解包应用 → 启动 → 标题可见 → 设置与更新检查 → 开新局 → 选盲 → 出牌 → 切静音 → 退出 → 重启 → 「继续」恢复同一存档且静音设置保留。
 // v0.4：更新检查只在主进程执行并用本地回环 stub 验证（不访问真实外网）；渲染层的非本地请求仍被拦截；测试专用地址的非法值被忽略。
+// 回归：Linux 解包应用以 APPIMAGE 指向可写临时文件运行时，点「下载更新」后 electron-updater 必须经主进程白名单 session 向回环更新源发出 feed 请求。
 // Linux 无 DISPLAY 时自动用 xvfb-run 承载；任一步失败输出原因并以非零退出码结束。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { launchApp, makeUserDataDir, unpackedExecutable } from '../tests/electron/launcher.mjs';
@@ -47,10 +49,19 @@ async function waitFor(predicate, label, timeoutMs = 15_000) {
   fail(`等待超时：${label}`);
 }
 
-/** 本地回环 stub：充当 GitHub Releases latest，记录收到的请求 */
+/** 本地回环 stub：充当 GitHub Releases latest 与 generic 更新源（/feed/），分别记录收到的请求 */
 function startStub() {
   const requests = [];
+  /** electron-updater 向回环更新源发出的请求（/feed/…） */
+  const feedRequests = [];
   const server = http.createServer((req, res) => {
+    if (req.method === 'GET' && req.url.startsWith('/feed/')) {
+      feedRequests.push({ method: req.method, url: req.url });
+      // 回归只需要「请求确实到达并经过主进程白名单」：更新源不提供 latest-linux.yml，electron-updater 以 404 结束即可
+      res.writeHead(404, { 'content-type': 'text/plain' });
+      res.end('not found');
+      return;
+    }
     requests.push({ method: req.method, url: req.url, headers: req.headers });
     if (req.method === 'GET' && req.url.startsWith(LATEST_PATH)) {
       const body = JSON.stringify({
@@ -73,7 +84,7 @@ function startStub() {
     server.once('error', reject);
     server.listen(0, '127.0.0.1', () => {
       const port = server.address().port;
-      resolve({ server, port, base: `http://127.0.0.1:${port}`, requests });
+      resolve({ server, port, base: `http://127.0.0.1:${port}`, requests, feedRequests });
     });
   });
 }
@@ -239,6 +250,73 @@ try {
   if (readMainLog().some((line) => /api\.github\.com|github\.com\//.test(line))) fail('手动检查期间主进程访问了真实 GitHub');
   console.log(`[electron-smoke] 手动检查经主进程白名单到达回环 stub（共 ${stub.requests.length} 次请求），未访问真实外网`);
   await app.close();
+
+  // ── 第四次启动（回归）：APPIMAGE 指向可写的临时文件，让能力判定为「可应用内安装」，再点「下载更新」。
+  //    electron-updater 必须经主进程挂了白名单的那个 session 向回环更新源发出 feed 请求。
+  //    （曾因对只读的 autoUpdater.netSession 赋值而在发请求前就失败，本机此前抓不到）──────────────────
+  const appImageDir = fs.mkdtempSync(path.join(os.tmpdir(), 'starpact-smoke-appimage-'));
+  const appImage = path.join(appImageDir, 'Starpact.AppImage');
+  fs.writeFileSync(appImage, '#!/bin/sh\n# 冒烟用的占位 AppImage（只用于能力判定，不会被执行）\n');
+  fs.chmodSync(appImage, 0o755);
+  const appUpdateYml = path.join(ROOT, 'release', 'linux-unpacked', 'resources', 'app-update.yml');
+  const originalAppUpdateYml = fs.readFileSync(appUpdateYml, 'utf8');
+  const cacheDirName = /updaterCacheDirName:[ \t]*(\S+)/.exec(originalAppUpdateYml);
+  let appStderr = '';
+  try {
+    // 只改测试用的解包目录（构建产物，不入库）：更新源指向本地回环
+    fs.writeFileSync(
+      appUpdateYml,
+      ['provider: generic', `url: ${stub.base}/feed`, `updaterCacheDirName: ${cacheDirName ? cacheDirName[1] : 'starpact-updater'}`].join('\n') + '\n',
+    );
+    const userDataDir4 = makeUserDataDir();
+    ({ app, page, external, readMainLog } = await launchApp(ROOT, userDataDir4, {
+      env: { STARPACT_UPDATE_TEST_API_URL: stub.base, APPIMAGE: appImage },
+      ignoreOrigins: [stub.base],
+    }));
+    app.process().stderr.on('data', (chunk) => {
+      appStderr += String(chunk);
+    });
+    await page.getByTestId('title-screen').waitFor({ timeout: 30_000 });
+    await waitFor(
+      () => readMainLog().some((line) => line.includes('updater capability platform=linux autoInstall=true code=none')),
+      '主进程报告更新器能力为可应用内安装',
+      10_000,
+    );
+    await page.getByTestId('settings-open').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    await page.getByTestId('update-available').waitFor({ timeout: 20_000 });
+    await page.getByTestId('update-download').click();
+    await waitFor(() => stub.feedRequests.length >= 1, 'electron-updater 应经主进程 session 向回环更新源发出 feed 请求', 30_000);
+    // 回环更新源回 404：这一轮下载以错误结束即可，不应出现安装按钮
+    await page.getByTestId('update-download-error').waitFor({ timeout: 30_000 });
+    const feedLog = readMainLog();
+    if (!stub.feedRequests.some((r) => r.url.startsWith('/feed/latest-linux.yml'))) {
+      fail(`回环更新源没有收到 latest-linux.yml 请求，实际：${JSON.stringify(stub.feedRequests)}`);
+    }
+    if (!feedLog.some((line) => line.includes(`allowed ${stub.base}/feed/latest-linux.yml`))) {
+      fail(`feed 请求没有经过主进程白名单 session：${feedLog.join(' | ')}`);
+    }
+    if (!feedLog.some((line) => /\] eu /.test(line))) fail(`更新器的日志器没有生效（ensure() 没走完配置）：${feedLog.join(' | ')}`);
+    if (!feedLog.some((line) => line.includes(`download start expected=${STUB_VERSION}`))) fail(`主进程没有开始下载：${feedLog.join(' | ')}`);
+    if (feedLog.some((line) => /\] downloaded|\] install /.test(line))) fail(`回归期间不应下载完成或安装：${feedLog.join(' | ')}`);
+    if (/TypeError|netSession/.test(appStderr) || feedLog.some((line) => /TypeError|netSession/.test(line))) {
+      fail(`出现 netSession / TypeError：${appStderr.slice(-800)} | ${feedLog.join(' | ')}`);
+    }
+    if (external.length > 0) fail(`回归期间出现非本地请求：${external.join(', ')}`);
+    if (feedLog.some((line) => /api\.github\.com|github\.com\//.test(line))) fail('回归期间主进程访问了真实 GitHub');
+    if ((await page.getByTestId('update-install').count()) !== 0) fail('更新源回 404 时不应出现「重启并安装」');
+    console.log(
+      `[electron-smoke] APPIMAGE 回归：点「下载更新」后 electron-updater 经主进程白名单 session 请求了回环更新源（${stub.feedRequests
+        .map((r) => r.url.split('?')[0])
+        .join('、')}），以 404 结束，无 netSession TypeError`,
+    );
+    await app.close();
+    fs.rmSync(userDataDir4, { recursive: true, force: true });
+  } finally {
+    await app?.close().catch(() => undefined);
+    fs.writeFileSync(appUpdateYml, originalAppUpdateYml);
+    fs.rmSync(appImageDir, { recursive: true, force: true });
+  }
 
   fs.rmSync(userDataDir, { recursive: true, force: true });
   console.log('[electron-smoke] PASS');
