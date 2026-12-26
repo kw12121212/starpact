@@ -279,7 +279,7 @@ const useOf = (k) =>
           ? USE_KIND.casket
           : '图形');
 
-// 逐图读图结论（2026-12-24 用 read_image 逐张看过；全部采用，无废稿）
+// 逐图读图结论（v0.1.0 于 2026-12-24、v0.2 前 28 张于 2026-12-25、v0.2 替换批 8 张于 2026-12-26 用 read_image 逐张看过；全部采用，无废稿）
 const REVIEW = {
   logo: '双星交扣于黄铜环内，星轨为衬；无文字，缩到 120px 仍可辨',
   'card-back': '黄铜八角星印 + 轨道环，米白星点铺底，对称，无文字',
@@ -333,6 +333,14 @@ const REVIEW = {
   'silver-pin': '银针刺牌',
   'sun-fruit': '黑日果',
   'withered-vine': '枯藤缠绕',
+  'spirit-gather': '黄铜杯居中，三缕米白灵光沿螺旋轨道汇入杯中；轨道环上有极小占星符号，256px 下几乎不可见',
+  bounty: '黄铜丰饶角满溢米白星与星形金币，星座连线铺底；角身有极小刻纹',
+  'time-extend': '黄铜沙漏，金色星沙自上腔流入下腔，腰间一圈星座环；环上有极小星座符号',
+  'star-mantle': '缀满星辰的深靛斗篷，领口黄铜圆扣，整体展开',
+  orbit: '靛底黄铜包边星匣，盖面交错轨道环托一颗米白星',
+  oracle: '同款星匣，盖面黄铜星徽向八方放光；侧面有极小星盘刻纹',
+  mutation: '同款星匣，盖面紫金相间的六瓣风车',
+  joker: '同款星匣，盖面扇开的两张黄铜牌，前牌带星',
 };
 
 // 批次（按调用顺序切分）：每批前后各查一次余额
@@ -343,18 +351,19 @@ const BATCHES = [
   { name: '牌面底图', keys: ['card-face'] },
   { name: '星轨', keys: CONSUMABLE_KEYS.slice(0, 12) },
   { name: '星谕', keys: CONSUMABLE_KEYS.slice(12, 24) },
-  { name: '星变', keys: CONSUMABLE_KEYS.slice(24) },
-  { name: '星匣', keys: CASKET_KEYS },
+  { name: '星变（v0.2，前 4 张）', keys: CONSUMABLE_KEYS.slice(24, 28) },
+  { name: '星变（v0.2 替换）', keys: CONSUMABLE_KEYS.slice(28) },
+  { name: '星匣（v0.2 替换）', keys: CASKET_KEYS },
 ];
 
 const lines = [];
-lines.push('# 美术资源清单（gflow 生成 + 程序生成占位）');
+lines.push('# 美术资源清单（gflow 生成）');
 lines.push('');
-lines.push('本游戏的位图分两组：① gflow 原图，由 Google Flow（`gflow` CLI 0.119.0，`gflow image t2i`，模型 NARWHAL）按原创提示词生成；② 程序生成占位 8 张（v0.2 星变 4 张、星匣 4 张，由 scripts/gen-placeholder-art.mjs 生成，待 gflow 替换，不计入 gflow 原图数与 credits）。无任何第三方游戏素材。');
-lines.push('生成日期：2026-12-24（UTC 15:20–16:18）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。');
+lines.push('本游戏的位图全部是 gflow 原图，由 Google Flow（`gflow` CLI，`gflow image t2i`，模型 NARWHAL）按原创提示词生成。无任何第三方游戏素材。');
+lines.push('生成日期见各张记录（v0.1.0 为 2026-12-24，v0.2 前 28 张为 2026-12-25，v0.2 替换批 8 张为 2026-12-26）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。');
 lines.push('');
-lines.push(`gflow 原图 ${calls.length} 张（公共图 ${calls.filter((c) => !(JOKER_KEYS.includes(c.key) || BOSS_KEYS.includes(c.key))).length}、契符 ${JOKER_KEYS.length}、星蚀 ${BOSS_KEYS.length}），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。`);
-lines.push(`仓库入库：web 文件 ${rows.length} 个（public/assets/gen，WebP）+ 派生文件 ${DERIVED.length} 个（favicon、Electron 图标${androidCount ? `、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 ${androidCount} 个` : ''}）。原图与中间图不入库。`);
+lines.push(`gflow 原图 ${calls.length} 张（公共图 ${calls.filter((c) => ![...JOKER_KEYS, ...BOSS_KEYS, ...CONSUMABLE_KEYS, ...CASKET_KEYS].includes(c.key)).length}、契符 ${JOKER_KEYS.length}、星蚀 ${BOSS_KEYS.length}、星仪 ${CONSUMABLE_KEYS.length}、星匣 ${CASKET_KEYS.length}），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。`);
+lines.push(`仓库入库：web 文件 ${rows.length} 个（public/assets/gen，WebP，全部由 gflow 原图派生）+ 派生文件 ${DERIVED.length} 个（favicon、Electron 图标${androidCount ? `、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 ${androidCount} 个` : ''}）。原图与中间图不入库。`);
 lines.push('');
 lines.push('## 批次与 credits');
 lines.push('');
@@ -408,7 +417,7 @@ lines.push('');
 for (const [key, e] of byKey) {
   lines.push(`### ${key}`);
   lines.push('');
-  lines.push(`- 模型：${e.model ?? 'NARWHAL'}，media id：\`${e.media}\`，生成日期：2026-12-24，credits 消耗：${spentOf(e)}`);
+    lines.push(`- 模型：${e.model ?? 'NARWHAL'}，media id：\`${e.media}\`${e.projectId ? `，项目：\`${e.projectId}\`` : ''}，生成日期：${e.date ?? '2026-12-24'}，credits 消耗：${spentOf(e)}`);
   lines.push(`- prompt：${e.prompt}`);
   lines.push('');
 }

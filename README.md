@@ -20,7 +20,7 @@
 
 本作的名称、题材、世界观、卡面美术、图标、文案与代码均为原创。玩法机制借鉴扑克牌型肉鸽这一通用类型；未使用任何第三方游戏的名称、商标、美术、卡面、音乐或文案。标准扑克牌（52 张、四种花色、13 个点数）属于公有领域。
 
-**美术来源**：原 52 张与 v0.2 新增的 28 张位图由 Google Flow（`gflow` CLI，`gflow image t2i`）按原创提示词生成（星座 / 占星题材、深靛夜空 + 黄铜金 + 星光米白）；v0.2 剩余 8 张星变 / 星匣图为程序生成占位（`scripts/gen-placeholder-art.mjs`，Canvas 矢量绘制），待 gflow 替换。逐图的文件、用途、prompt、模型、media id 与 credits 消耗记录在 [docs/ART_ASSETS.md](docs/ART_ASSETS.md)（gflow 原图 80 张 + 程序生成占位 8 张 = 关键位图 88 张）；应用图标、启动图与 favicon 由同一批产物派生。字体使用系统字体栈；音乐与音效由 Web Audio 在代码内合成，不加载任何远程字体、图片、脚本或音频文件。
+**美术来源**：全部 88 张位图由 Google Flow（`gflow` CLI，`gflow image t2i`）按原创提示词生成（星座 / 占星题材、深靛夜空 + 黄铜金 + 星光米白）：原 52 张，v0.2 新增 36 张（其中 8 张星变 / 星匣图为 2026-12-26 的替换批）。逐图的文件、用途、prompt、模型、media id 与 credits 消耗记录在 [docs/ART_ASSETS.md](docs/ART_ASSETS.md)（gflow 原图 88 张 = 关键位图 88 张）；应用图标、启动图与 favicon 由同一批产物派生。字体使用系统字体栈；音乐与音效由 Web Audio 在代码内合成，不加载任何远程字体、图片、脚本或音频文件。
 
 ## 平台与运行
 

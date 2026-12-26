@@ -24,7 +24,7 @@ docs/            MECHANICS.md（机制还原清单）、ART_ASSETS.md（美术�
 - 所有对局随机走存档内保存状态的种子 PRNG；同种子同操作序列必须可复现。
 - 名称、文案、美术必须原创；仓库内不得出现对标原版或其它商业游戏的名称、商标、素材链接。公开文档只写「原版 / 对标原版」。
 - 公开仓库：不提交密钥、token、本机绝对路径、个人数据、构建产物（dist、release、node_modules、android/app/build）、签名文件；截图与 APK 也不入库。
-- 位图美术只用 gflow 生成的原创图，记录在 `docs/ART_ASSETS.md`（文件、用途、prompt、模型、media id、credits）；未采用废稿不入库。例外：v0.2 有 8 张星变 / 星匣图是程序生成的占位图（待 gflow 替换，不计入 gflow 原图数），明细见 `docs/ART_ASSETS.md`「程序生成占位」。
+- 位图美术只用 gflow 生成的原创图，记录在 `docs/ART_ASSETS.md`（文件、用途、prompt、模型、media id、credits）；未采用废稿不入库。
 - 不使用任何外部游戏框架或 Game-Anything 的模板 / CLI / 代码。
 
 ## 常用命令
