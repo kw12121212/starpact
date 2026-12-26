@@ -1,0 +1,57 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v02-art-replacement
+sections:
+  Implementation:
+    replace-eight-art:
+      text: |
+        把 v0.2 剩余 8 张程序生成占位位图替换为 gflow 原图并更新全部口径。密钥：星变 spirit-gather、bounty、time-extend、star-mantle；星匣 orbit、oracle、mutation、joker。用 gflow 0.119.0 单张 t2i 原参数生成；每张前后查 credits 并记录，逐张读图确认后转 256×256 WebP，原地覆盖 public/assets/gen/consumables/ 与 public/assets/gen/caskets/ 对应 8 个文件（不改应用加载路径）。更新 docs/ART_ASSETS.md：把这 8 张并入 gflow 逐张记录（第 81–88 行，含 prompt、模型、media id 或生成文件名、credits 与批次前后余额），更新批次表与统计口径为 gflow 原图 88 张（公共图 6、契符 30、星蚀 16、星仪 32、星匣 4）、v0.2 新增 36 张、web 文件 86 个（全部 gflow 派生）+ 派生 29 个；删除「程序生成占位」整节与待替换字样。删除 scripts/gen-placeholder-art.mjs；更新 scripts/derive-art.mjs 的清单模板、src/ui/styles/global.css 注释、README.md、docs/MECHANICS.md、AGENTS.md 去掉占位例外；更新 tests/unit/artManifest.test.ts 为 88 张 gflow / 36 张 v0.2 / 无占位 / 新 8 张逐张校验。不得手改主规格；v02-new-art-provenance 由本 change 的 delta spec 合并。若 gflow 调用被 WAF/限流/报错立即停手回报，不重试不改参数。
+        基线命令实跑（2026-12-26，commit 9b8bec6）：`npm run typecheck && npx vitest run tests/unit/artManifest.test.ts` 退出码 0，1 个文件 4 个用例全过。
+      status: pending
+      command: |
+        npm run typecheck && npx vitest run tests/unit/artManifest.test.ts
+  Testing:
+    v02-art-web-gates:
+      text: |
+        在最终树上执行 `npm ci && npm run verify`，覆盖 typecheck、单测 + 覆盖率（line ≥80%）、E2E（桌面+手机）与 Electron 冒烟；必须退出码 0。回报单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 输出与退出码。须在 replace-eight-art 完成后执行。
+        基线命令实跑（2026-12-26，commit 9b8bec6）：`npm ci && npm run verify` 退出码 0；19 文件 286 用例、行覆盖 94.38%；E2E 77 passed + 1 skipped；Electron [electron-smoke] PASS（退出码 0）。
+      status: pending
+      command: |
+        npm ci && npm run verify
+    v02-art-electron-build:
+      text: |
+        在最终树上执行 `npm run electron:build`，必须退出码 0，确认生成 Linux AppImage 与解包目录，回报 AppImage 字节数、sha256 与目录。版本号此时仍为 0.1.0（v0.2.0 升版在验收后的发布步骤执行）。
+        基线命令实跑（2026-12-26，commit 9b8bec6）：退出码 0，生成 release/Starpact-0.1.0.AppImage，129,135,105 字节，sha256 94fb7a0f28a387c30c3370a7ee3457d75558ac93a9fc4fa04a9958bf9f045cba。
+      status: pending
+      command: |
+        npm run electron:build
+    v02-art-android-build:
+      text: |
+        在 JDK 21 与 Android SDK 环境变量下 clean 构建并校验 Android 包：`npm run android:build && npm run verify:android` 必须退出码 0；记录 APK 相对路径、字节数、sha256、aapt2 badging 的 package/application-label/minSdk/targetSdk/debuggable。构建环境路径不写入仓库。
+        基线命令实跑（2026-12-26，commit 9b8bec6）：退出码 0，BUILD SUCCESSFUL in 23s，verify:android OK；APK android/app/build/outputs/apk/debug/app-debug.apk，6,951,628 字节，sha256 29606b575729c7045bb0a02477cbd2542c0c66d825085b096e468b7814e74852；package io.github.kw12121212.starpact、application-label Starpact、minSdk 26、targetSdk 37、application-debuggable。
+      status: pending
+      command: |
+        npm run android:build && npm run verify:android
+    v02-art-android-emulator-smoke:
+      text: |
+        用本次最终 debug APK 在 Windows 侧 Android 模拟器（AVD api31 或 Medium_Phone_API_36.1；仅用 adb -e，不碰物理设备）重跑冒烟：安装最终 APK→启动→新局或继续→进入关键界面，重点确认 8 张替换后的星变/星匣图相关界面加载正常、无破图；沿用 v0.2 模拟器冒烟口径核对星币、星仪槽、牌型等级、商店或开匣状态与杀进程重开恢复一致；记录实际 AVD、Android/WebView 版本、每步结果、脚本 RESULT PASS 与退出码，截图/录屏存 QA 目录不入库。超时、失败或环境限制立即停报，不绕过。前置 adb 校验命令见 command 字段；须在替换图落库并重新构建 APK 之后执行。
+        基线实跑（2026-12-26，AVD api31 / Android 12 / WebView 91.0.4472.114，已装 v0.2 基线 APK）：command 退出码 0；device、Android 12、Current WebView package (com.google.android.webview, 91.0.4472.114)、base.apk 路径与 versionName=1.0。
+      status: pending
+      command: |
+        adb -e get-state && adb -e shell getprop ro.build.version.release && adb -e shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -e shell pm path io.github.kw12121212.starpact && adb -e shell dumpsys package io.github.kw12121212.starpact | grep -m1 versionName
+  Verification:
+    v02-art-originality-scan:
+      text: |
+        在最终提交前实跑公开仓库合规/原创扫描与占位残留检查，须退出码 0，输出 README_OK、BRANCH_OK、NO_PLACEHOLDER_RESIDUE、SCAN_RC=0；再自查新增文档/代码不含商业游戏名称、本机绝对路径、密钥、构建产物或签名文件。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。基线（当前占位未替换）该命令按预期退出码 1 并输出 README_OK、BRANCH_OK、PLACEHOLDER_RESIDUE、SCAN_RC=1。
+      status: pending
+      command: |
+        set +e; hit=0; git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }; git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }; git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }; git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }; test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }; if git grep -nE '程序生成占位|程序化占位|gen-placeholder-art|待 gflow 替换' -- README.md AGENTS.md docs/MECHANICS.md docs/ART_ASSETS.md scripts src; then echo PLACEHOLDER_RESIDUE; hit=1; else echo NO_PLACEHOLDER_RESIDUE; fi; case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v02-art-replacement) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac; echo SCAN_RC=$hit; exit $hit
+    v02-art-final-evidence:
+      text: |
+        对照 proposal 与 delta spec 汇总最终证据：8 张 gflow 图（key、media id、prompt、credits 前后、读数确认）、docs/ART_ASSETS.md 为 88 张 gflow/无占位、README/MECHANICS/AGENTS 与脚本无占位残留、tests/unit/artManifest.test.ts 通过、npm ci && npm run verify 通过（单测/覆盖率/E2E/Electron）、Electron AppImage 大小与 sha256、Android APK 大小/sha256/verify:android、模拟器冒烟结果、原创扫描输出；提交/分支/HEAD 与工作树状态。确认没有改 v0.3、没有用 Game-Anything、没有提交密钥/本机路径/构建产物。完成后停报等待架构师复审；复审通过后按流程归档本 change 并合入 dev，v0.2.0 发布按 Chief 指定另行执行。
+        基线命令实跑（2026-12-26，commit 9b8bec6）：npm ci && npm run verify 退出码 0。
+      status: pending
+      command: |
+        npm ci && npm run verify

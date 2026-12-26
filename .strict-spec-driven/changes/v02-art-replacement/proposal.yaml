@@ -1,0 +1,27 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: v02-art-replacement
+  status: proposed
+summary:
+  what:
+    - 将 v0.2 剩余的 8 张程序生成占位位图（星变 spirit-gather、bounty、time-extend、star-mantle；星匣 orbit、oracle、mutation、joker）替换为 gflow 生成的原创位图，并更新美术清单、映射派生脚本、README/MECHANICS/AGENTS、相关测试与主规格 v02-new-art-provenance 口径，使 v0.2 的 88 张关键位图全部为 gflow 原图且不再保留程序生成占位例外。
+  why:
+    - 2026-12-25 因 gflow 第 29 张被 WAF 拦截，老板决定当日停调 gflow、8 张先用程序生成占位并计划次日替换；2026-12-26 按计划完成换图，补齐 v0.2 美术收尾并在验收与复审后发布 v0.2.0。
+scope:
+  in:
+    - 只读探针确认 gflow 可用后，用与上批相同的 gflow 0.119.0 单张 t2i 原参数生成 8 张图；每张前后记录 credits 余额、media id、prompt 与生成文件；逐步读图确认后转换为 256×256 WebP。
+    - 更新 docs/ART_ASSETS.md（把 8 张纳入 gflow 逐张记录与批次/统计；总数 88 张 gflow 原图，删除程序生成占位节与“待替换”口径）、README.md、docs/MECHANICS.md、AGENTS.md、scripts/derive-art.mjs 清单生成与 src/ui 相关注释。
+    - 删除仅用于占位的 scripts/gen-placeholder-art.mjs 与占位映射；更新 tests/unit/artManifest.test.ts 为 88 张 gflow 记录与无占位残留断言；必要时更新模块/清单映射与派生脚本。
+    - 通过 strict 变更更新主规格 platform-and-save 的 v02-new-art-provenance 为全部 36 张 v0.2 新增位图由 gflow 生成、记录完整（不再有程序生成占位/待替换例外）。
+    - 替换完成后重跑受影响门禁：typecheck、单测与覆盖率、E2E、Electron 冒烟与构建、Android 构建与 verify:android、Android 模拟器冒烟、npm ci && npm run verify、原创/合规扫描；架构师复审通过后归档并合入 dev。
+  out:
+    - 不改变玩法规则、存档格式、界面布局与交互；不新增游戏内容；不改动 v0.3 worktree/分支或实现内容。
+    - 不处理 v0.2.0 的版本号升级、main 合并、tag、GitHub Release 与 worktree/分支清理（验收通过后由 Chief 指定的发布步骤另行执行）。
+    - 不使用 Game-Anything；不调用其他 AI 生图或外部素材；不升级 gflow、不改 gflow 登录/参数文件；不触碰物理设备（Android 只用模拟器与 adb -e）。
+unchanged_behavior:
+  - 原有 80 张 gflow 图与 29 个派生文件保持不变（除清单生成代码与总计数说明更新外）；牌面、玩法、存档 v2 和 E2E 行为不变。
+  - 公开仓库红线不变：不提交密钥、token、个人数据、本机绝对路径、构建产物或签名文件；原图/未采用草稿/mapping 不入库，只提交最终采用图。
+  - gflow 调用遇错、WAF 或限流时立即停手，不自动重试、不换参数/路径；v0.3 按既定安排另行推进，不因本次换图改变 v0.3 已验收的范围。

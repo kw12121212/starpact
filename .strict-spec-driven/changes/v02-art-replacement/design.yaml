@@ -1,0 +1,40 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: v02-art-replacement
+approach:
+  - gflow 只读探针确认可用后，用上批 8 个 key 的原创提示词与 gflow 0.119.0 原参数逐张 t2i；每张前后查 credits 并记录，逐张读图通过后按既有 256×256 WebP 目标交换 public/assets/gen/consumables/{spirit-gather,bounty,time-extend,star-mantle}.webp 与 public/assets/gen/caskets/{orbit,oracle,mutation,joker}.webp。
+  - 同步更新 docs/ART_ASSETS.md 的逐张记录、批次 credits 与统计口径（88 张 gflow 原图、无程序生成占位），删除占位生成脚本与占位例外，更新 README/AGENTS/MECHANICS、derive-art 清单模板与 artManifest 测试，并通过 delta spec 修改 platform-and-save 的 v02-new-art-provenance。
+  - 换图完成后重跑受影响门禁并由架构师复审；通过后归档本 change、合入 dev，供 v0.3 任务 11 合入替换后的 dev；v0.2.0 的版本升级、重打产物、main/tag/Release 与清理按 Chief 指定由游戏匠另行执行。
+decisions:
+  gflow-same-params:
+    decision: 沿用上批 8 个 key 的原创提示词与 gflow 0.119.0 单张 t2i 参数：星变 spirit-gather/bounty/time-extend/star-mantle，星匣 orbit/oracle/mutation/joker；每张单独调用并记录 creditsBefore/After、media id、prompt、生成日期；失败/WAF/限流立即停手不重试、不换参数。
+    rationale: 补的是同批明确失败的第 29–36 张；沿用原参数可保持同一视觉体系与可追溯记录，单张调用和前后余额记录是既有 gflow 规矩。
+  asset-targets:
+    decision: 替换文件沿用现有目标路径与尺寸（大小/星匣图 256×256 WebP），不改应用加载代码；删除 scripts/gen-placeholder-art.mjs，移除 README/MECHANICS/AGENTS、CSS 注释与 derive-art 模板中的程序生成占位口径。
+    rationale: 原占位目标路径已被应用引用，原地替换可把改动限制在资产与文档，避免影响玩法、UI 与 E2E 结构；占位脚本与说明一并删除可防止旧口径回流。
+  artifact-counts:
+    decision: 最终统计口径：gflow 原图 88 张（v0.1 52 + v0.2 36），程序生成占位 0 张，v0.2 新增位图 36 张，关键位图 88 张；public/assets/gen 下 86 个 WebP 均为 gflow 原图派生，另有 29 个派生文件。docs/ART_ASSETS.md 逐张记录补齐第 81–88 行并删除「程序生成占位」节；主规格 v02-new-art-provenance 改为 36 张全部 gflow 且有 88 张记录。
+    rationale: 与 8 张新增 gflow 图、88 个关键位图一一对应，能由 artManifest 测试和清单审核直接验证；不把占位计入 gflow 与 credits 的旧口径彻底去掉。
+  no-delta-scene:
+    decision: 本次只替换既有美术位图来源并更新清单/规格口径，不改变玩家操作流程或界面结构，因此不新增 delta scene，沿用既有 v0.2 场景与 E2E 覆盖验证。
+    rationale: 无新增或改变的玩家流程；场景路由要求不为纯技术/资产来源更新虚构 actor flow。
+  review-and-release:
+    decision: 换图与门禁完成后由游戏架构师复审；复审通过后由游戏匠归档并合入 dev；随后按 Chief 指定由游戏匠执行 v0.2.0 发布（版本号 0.2.0、重打 APK/AppImage、合入 main、打 v0.2.0 tag、推送、GitHub Release 上传资产、清理 v0.2 worktree 与已合入分支）。
+    rationale: 符合团队流程：实施者不能自审，发布由 Chief 指定专人；本 change 只对换图与验收负责，发布是验收后的独立步骤。
+  v03-integration:
+    decision: 换图合入 dev 后，v0.3 的 v03-integrate-v02-art 任务再 fetch 并合入 dev，取得替换后的 8 张图并按最终口径 gflow 原图 88 + v0.3 占位 27 = 115 更新文档；v0.3 的 27 张新占位不受影响。架构师在任务 11 前修订 v0.3 规格中对 v0.2 占位例外的引用，避免替换后仍把 v0.2 当作占位例外。
+    rationale: 先完成 v0.2 换图可保持两期变化顺序清晰，避免 v0.3 覆盖替换图。
+alternatives:
+  - option: 保留程序生成占位并在文档中继续标注待替换
+    reason: 与 Chief 2026-12-26 要求及 v0.2 发布口径冲突，关键位图不能全部追溯为 gflow 原图。
+  - option: 把已成功的 28 张 v0.2 gflow 图与旧 52 张全部重新生成
+    reason: 会重复消耗 gflow credits/时间，且没有质量问题需要重做；只需补 8 张。
+  - option: 只改 docs/ART_ASSETS.md 而不改主规格 v02-new-art-provenance
+    reason: 主规格仍要求 8 张程序生成占位，会与仓库实际和验收标准矛盾，必须通过 delta spec 更新。
+risks:
+  - gflow 仍被 WAF/限流拦截：立即停手回报，v0.2 换图与发布顺延；不得自动重试、换参数/路径或改用其他来源。
+  - 8 张图与既有 80 张风格不一致或读图不合格：逐张读图确认后再替换；不合格不提交并回报，不自行重试 gflow。
+  - 清单/批次/统计与主规格口径不一致：重算 88、36、86、29 等计数并由 artManifest 测试与架构师核对。
+  - v0.3 合并冲突或残留 v0.2 占位例外：任务 11 以 dev 的替换图为准，逐项核对 README/AGENTS/ART_ASSETS 与 v0.3 规格引用。
