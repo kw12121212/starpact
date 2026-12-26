@@ -64,7 +64,7 @@ sections:
         - 更新 AGENTS/docs 中仍写旧 Android debug 构建/旧 AppImage 名称的提法（如相关），保持 README/MECHANICS/ART_ASSETS 原有必需内容与关键词；不修改历史归档与主规格 YAML；不把任何密钥、环境变量值或本机绝对路径写入文档。
         - 必须让 README 同时包含「自动更新」「latest.yml」「STARPACT_ANDROID_KEYSTORE」等说明，并保留现有 STARPACT1/android:build/npm run verify/gflow/credits/未签名/GitHub Actions/Windows/macOS 等扫描关键词。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck && npm run build` 退出码 0（日志 /tmp/v04au/base/build.log）；基线 README 无更新文档，任务 12 扫描预期 README 的 UPDATE_DOCS_MISSING（见基线扫描输出）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
   Testing:
     v04-update-unit-e2e:
