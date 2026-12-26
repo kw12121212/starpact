@@ -1,0 +1,46 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: v04-auto-update
+  status: proposed
+summary:
+  what:
+    - |
+      新增统一更新检查与设置入口：以公开 GitHub Releases API（无 token）检查最新正式版，启动后最多每 24 小时自动检查一次（默认开启、可关闭），设置里提供「检查更新」按钮、当前版本、最新版本与更新日志；超时、断网或限流静默失败，不阻塞离线游玩。
+    - |
+      按平台实现更新动作：Web 提示新版本并由用户刷新重载；Electron Windows/Linux 用 electron-updater 读取 latest.yml / latest-linux.yml 下载并校验，用户确认后安装，失败回退打开 GitHub Release 下载页；macOS 仅提示并打开下载页；Android 在应用内下载 APK、校验 SHA-256 后调用系统安装器由用户确认。
+    - |
+      稳定 Android 发布签名：改用专用 release keystore 生成 release 签名 APK（keystore 与密码在仓库外与团队密钥库，不进公开仓），替换 debug 签名；versionCode 递增，v0.3 的 debug 包用户需卸载一次，从 v0.4.0 起后续版本可覆盖更新。
+    - |
+      发布链路：electron-builder 配置 GitHub 更新元数据生成但不自动上传、不自动建 Release；tag 触发的 Windows Actions 额外产出 latest.yml（及生成的 blockmap）并随 artifact 上传；Linux 本地构建产出 latest-linux.yml；统一 Linux AppImage 产物名与 Release 资产名；Release 在原有产品文件外上传更新元数据，SHA256SUMS 继续覆盖产品产物；校验 tag、package.json、package-lock.json 与 Android versionName 一致；Windows 在 windows-latest 上做更新集成测试，不通过则如实退回只检测并打开下载页。
+    - |
+      更新相关 UI、README/发布文档与规格对齐；v0.3.0 没有更新器、不能自动更新到 v0.4.0（需手动安装一次），v0.4.0 作为后续自动更新基线；多语言由并行变更 v04-i18n 另行实现。
+  why:
+    - |
+      v0.3.0 没有更新检查与自动更新，用户每次需手动下载；Android 使用本机 debug keystore 签名，无法保证跨版本可覆盖安装；发布链路也没有 latest*.yml 更新元数据。
+    - |
+      老板/Chief 拍板 v0.4 先做自动更新：统一 GitHub Releases API 检查、按平台能力落地更新动作（Windows 未签名更新需集成测试，不行就回退下载页）、Android 改专用 release 签名，并保留 SHA256 校验与公开发布纪律。
+scope:
+  in:
+    - |
+      统一更新检查：GitHub Releases API 最新正式版、当前版本读取（Web 构建期、Electron app.getVersion、Android BuildConfig）、SemVer 比较、更新日志与发布页链接、24 小时限频、默认开启的自动检查开关、手动检查、设置持久化（独立于存档）、超时/断网/限流静默失败与超时保护；Electron 主进程通过窄 IPC 检查，渲染层不开放外网；设置/关于入口与标题页更新提示，桌面与 390×844 手机可用。
+    - |
+      各平台更新动作：Web 用户确认后刷新重载（带版本参数并说明静态托管缓存前提）；Electron Windows/Linux 安装 electron-updater，使用 latest.yml / latest-linux.yml、内置 SHA-512 校验、手动确认下载与安装、失败回退打开 GitHub Release 下载页；Windows 未签名包配置 verifyUpdateCodeSignature=false 并披露风险；macOS 只检测并打开下载页；Android 新增原生 Capacitor 插件（HTTPS 下载 APK、SHA-256 校验、FileProvider 安装 Intent、REQUEST_INSTALL_PACKAGES 权限与未知来源授权引导），只由用户确认后调用系统安装器，失败回退打开下载页。
+    - |
+      Android 发布签名：生成专用 release keystore（本机仓库外 0600 + 离线备份，密码由 Chief 放团队密钥库并由环境变量注入），Gradle 增加 release signingConfig 与 assembleRelease 构建；npm run android:build 改为产出 release 签名 APK，npm run verify:android 校验包名/应用名/minSdk/targetSdk/非 debug、签名证书与版本名和 package.json 一致；README 说明环境变量名、一次性卸载 debug 包与后续 versionCode 递增规则；不把 keystore/密码写入仓库或日志。
+    - |
+      发布与 CI：electron-builder.yml 为 win/linux 配置显式 GitHub publish（owner kw12121212 / repo starpact，不自动发布）；Windows verifyUpdateCodeSignature=false；linux.artifactName 统一为 Starpact-${version}-linux-x86_64.${ext} 并更新 README/脚本；desktop-packages 工作流在 Windows job 上传 latest.yml 与 blockmap；新增 windows-latest 更新集成测试（旧版 NSIS 静默安装 → 本地更新源/元数据 → 下载、校验并安装新版 → 校验版本）并把测试结果作为是否启用 Windows 自动安装的门槛；Linux 本地构建产出 latest-linux.yml；更新发布文档与校验命令（tag/package/lock/android 版本一致、元数据文件名/版本匹配、SHA256SUMS 覆盖产品产物）。
+    - |
+      测试与规格：单元测试覆盖版本比较/限频/网络失败/元数据解析；Playwright E2E 用 mock GitHub API 验证更新提示、开关持久化、更新日志与刷新按钮（不产生真实外网请求）；Electron 冒烟验证设置入口与当前版本；Android 构建/校验与专用 AVD 冒烟（含更新面板与 release 签名安装；自动下载/安装用临时 QA 预发布或本地测试路径验证后删除 QA 资产）；更新 platform-and-save 与 player-experience 的 delta spec（允许仅 GitHub HTTPS 更新请求，保留离线游玩；更新发布元数据、Android 签名与各平台更新行为）。
+  out:
+    - |
+      多语言（由 v04-i18n 独立变更实现）；玩法规则、游戏内容、存档 v3、美术与主流程 UI；Windows/macOS 代码签名、公证或证书申请；macOS 自动安装；Android AAB/商店上架、把 Android 构建搬进 CI；自动创建 GitHub Release 或自动打 tag；更新渠道/灰度/回滚机制；提交 keystore、密码、证书、token、本机路径或构建产物；修改 v0.3.0 已发布资产/tag/Release。
+unchanged_behavior:
+  - |
+    游戏玩法、内容、存档 v3 与存档码、美术资源不变；离线可完整游玩；Electron 窗口仍启用上下文隔离与沙箱、关闭 Node 集成，渲染层仍禁止远程加载和外部导航，仅主进程/原生层按允许的 GitHub HTTPS 域名执行更新检查与下载。
+  - |
+    现有 Windows/macOS 未签名构建与 6 个桌面产物命名、Linux AppImage 的启动与游玩、Android 应用功能不变（变更仅为更新入口、元数据、产物命名与签名方式）。
+  - |
+    公开仓库红线不变：不提交密钥、token、证书、keystore 或本机绝对路径；不提交构建产物；不触碰其他仓库；不使用 Game-Anything 或第三方素材。

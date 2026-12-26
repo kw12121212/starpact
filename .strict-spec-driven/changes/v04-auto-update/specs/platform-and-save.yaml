@@ -1,0 +1,134 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+operations:
+  ADDED:
+    update-check-and-settings:
+      strength: MUST
+      statement: |
+        游戏 MUST 提供更新检查：通过公开的 GitHub Releases API 查询本仓库最新正式版（不使用 token），显示当前版本、最新版本、更新日志与发布页链接；启动后自动检查默认开启且最多每 24 小时一次，设置中 MUST 可关闭并提供手动「检查更新」；发现新版本时 MUST 在不打断进行中对局的前提下提示。检查超时、断网、限流或响应非法时 MUST 不阻塞游戏：自动检查静默失败，手动检查显示失败；自动检查开关 MUST 持久化且不影响存档。除更新检查、更新下载与用户确认后打开发布页外，运行时 MUST 不请求任何外部域名；更新相关网络请求只允许 HTTPS 的 GitHub 域名接口，离线时游戏 MUST 仍可完整游玩。
+      scenarios:
+        check-auto-interval:
+          - GIVEN: 应用首次启动且本地无上次检查记录
+          - WHEN: 界面就绪且自动检查开关为默认开启
+          - THEN: 应用向 GitHub Releases API 发起一次最新正式版检查；24 小时内再次启动不重复自动检查，手动检查按钮仍可用
+        check-update-available-and-notes:
+          - GIVEN: 模拟 GitHub API 返回比当前版本更高的正式版、更新日志与发布页链接
+          - WHEN: 自动或手动检查完成
+          - THEN: 在不打断进行中对局的前提下显示发现新版本、当前版本、最新版本、更新日志摘要与发布页链接；点击可查看完整更新信息
+        check-toggle-persists-independent-of-save:
+          - GIVEN: 设置界面中的更新面板
+          - WHEN: 关闭自动检查并重开应用，再切换对局存档
+          - THEN: 自动检查保持关闭、不再自动请求；手动检查仍可用；开关状态不影响存档内容与 RNG
+        check-failures-do-not-block:
+          - GIVEN: 网络断开、请求超时或 GitHub API 返回限流/非法响应
+          - WHEN: 启动应用并游玩，或手动点击检查更新
+          - THEN: 自动检查静默失败不打扰；手动检查显示失败原因并可重试；游戏、存档、离线游玩均不受阻塞
+        check-only-github-https:
+          - GIVEN: 触发了自动或手动更新检查
+          - WHEN: 检查所有网络请求
+          - THEN: 仅向 GitHub HTTPS 接口（api.github.com 等）发请求，不携带 token，不访问其他外部域名；除更新外游戏资源全部来自本地
+    update-actions-by-platform:
+      strength: MUST
+      statement: |
+        发现新版本后，下载、安装或刷新 MUST 仅在用户明确确认后执行，不得静默下载或安装。Web MUST 提示新版本并由用户一键刷新加载新版本；Electron Windows MUST 从 latest.yml 下载未签名更新并校验 SHA-512，用户确认后安装，若 windows-latest 集成测试未通过或安装失败，MUST 改为提示并打开 GitHub Release 下载页；Windows 未签名自动安装仅在 windows-latest 集成测试（旧版 NSIS 安装、下载校验、安装新版、版本改变）通过后启用；Electron Linux MUST 在应用以真实 AppImage 运行且可写时使用 latest-linux.yml 下载并校验 SHA-512、经用户确认后安装，否则或失败时 MUST 回退为打开下载页；macOS MUST 仅提示并打开 GitHub Release 下载页，不尝试自动安装；Android MUST 在应用内下载 Starpact-<版本>-android.apk 并按 Release SHA256SUMS.txt 校验 SHA-256（不符即删除并报错），用户确认后经系统安装器安装（未知来源授权由用户在系统中完成），失败或拒绝授权 MUST 提示并可打开下载页。
+      scenarios:
+        web-update-confirm-reload:
+          - GIVEN: Web 端模拟 GitHub API 返回更高版本且当前页面已显示提示
+          - WHEN: 用户点击刷新按钮
+          - THEN: 页面重新加载并加载新版本资源；未点击前不会自动刷新或跳转
+        windows-unsigned-update-after-ci-pass:
+          - GIVEN: windows-latest 更新集成测试已通过，Windows 上安装着旧版未签名 NSIS 应用，更新源提供新版 latest.yml 与安装包
+          - WHEN: 用户在更新面板确认下载并安装
+          - THEN: 应用经 electron-updater 下载安装包、校验 SHA-512 并向用户显示进度；用户确认重启安装后新版安装完成，重新启动显示新版本；任一步失败显示原因并可打开 GitHub Release 下载页
+        linux-appimage-update-or-fallback:
+          - GIVEN: Linux 上以可写真实 AppImage 运行且更新源提供 latest-linux.yml
+          - WHEN: 用户确认下载并安装
+          - THEN: 应用下载并校验 SHA-512 后替换并重启；若以解包目录运行、文件不可写或更新失败，则只提供打开下载页
+        macos-download-page-only:
+          - GIVEN: macOS 上检测到新版本
+          - WHEN: 用户点击更新动作
+          - THEN: 用系统默认浏览器打开本仓库 GitHub Release 下载页；不下载或自动安装 Squirrel 更新
+        android-download-verify-install:
+          - GIVEN: Android 上检测到新版本，Release 存在对应 APK 与 SHA256SUMS.txt，且用户未授权未知来源
+          - WHEN: 用户确认下载并安装
+          - THEN: 应用内 HTTPS 下载 APK，按 SHA-256 校验通过后请求未知来源授权，授权后由系统安装器提示；用户确认安装后覆盖升级为新版
+        android-hash-mismatch-rejected:
+          - GIVEN: 下载到的 APK 与 SHA256SUMS.txt 中哈希不一致
+          - WHEN: 下载完成进行校验
+          - THEN: 删除该文件、显示校验失败错误、不启动系统安装器，并提供打开下载页
+        no-silent-install:
+          - GIVEN: 应用检查到新版本
+          - WHEN: 启动、自动检查或打开更新面板
+          - THEN: 在用户点击确认下载/安装/刷新之前不进行下载、安装或重启；未签名 Windows 自动安装集成测试失败时不显示应用内自动安装入口
+    update-release-metadata:
+      strength: MUST
+      statement: |
+        发布链路 MUST 生成并上传更新元数据且保持版本一致：Windows tag 触发的 Actions MUST 在 windows-unsigned artifact 中包含 latest.yml（版本与 URL 对应 Starpact-<版本>-windows-x64-setup.exe，含 SHA-512）及生成的 blockmap；Linux 本地构建 MUST 生成 latest-linux.yml，引用 Starpact-<版本>-linux-x86_64.AppImage；macOS MUST 不依赖更新元数据；GitHub Release MUST 上传 8 个产品资产（Starpact-<版本>-android.apk、Starpact-<版本>-linux-x86_64.AppImage、Windows x64 setup.exe 与 zip、macOS x64/arm64 的 dmg 与 zip）、更新元数据（latest.yml、latest-linux.yml 及生成的 blockmap）和 SHA256SUMS.txt；SHA256SUMS.txt MUST 覆盖 8 个产品资产并可通过 sha256 校验；发布前 MUST 校验 git tag、package.json、package-lock.json、Android versionName 一致且 Android versionCode 递增；README 与 Release 说明 MUST 如实写明 Windows/macOS 未签名与未公证及风险、Windows 自动安装失败回退、macOS 仅打开发布页、Android release 签名与 v0.3 debug 包需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0。
+      scenarios:
+        tag-actions-produces-latest-yml:
+          - GIVEN: 推送 v 标签触发 desktop-packages 工作流且版本号由 package.json 提供
+          - WHEN: windows-latest job 完成
+          - THEN: windows-unsigned artifact 包含 6 个原有产物中的 Windows 安装包/zip、latest.yml 与生成的 blockmap；latest.yml 的 version 等于 package.json 版本，安装包 URL 等于实际上传的 setup 文件名；工作流不自动创建 Release
+        linux-build-produces-latest-linux-yml-and-matching-appimage:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: release 目录生成 Starpact-<版本>-linux-x86_64.AppImage 与 latest-linux.yml；latest-linux.yml 的版本和引用文件名与 AppImage 一致并可被更新器读取
+        release-assets-sha256-and-metadata:
+          - GIVEN: v0.4.0 发布时已汇总本地 AppImage、release 签名 APK 与 tag run 的 Windows/macOS 产物
+          - WHEN: 核对 GitHub Release 资产与 SHA256SUMS.txt
+          - THEN: 存在 8 个产品资产（Android APK、Linux AppImage、Windows setup.exe/zip、macOS x64/arm64 dmg/zip）、latest.yml、latest-linux.yml（及生成的 blockmap）与 SHA256SUMS.txt；SHA256SUMS.txt 含 8 个产品资产的哈希且 sha256sum -c 全部通过；更新元数据的版本与文件名匹配产品资产
+        release-version-consistency:
+          - GIVEN: v0.4.0 发布标签与提交
+          - WHEN: 核对 git tag、package.json、package-lock.json、Android build.gradle
+          - THEN: tag 版本与 package/versionName 一致；versionCode 比 v0.3.0 递增；更新面板与最新元数据版本一致
+        readme-and-release-disclosure:
+          - GIVEN: README 与 GitHub Release 说明
+          - WHEN: 核对平台与更新说明
+          - THEN: 明确写明 Windows/macOS 未签名未公证及 SmartScreen 等可能提示、Windows 自动更新集成测试结果与失败回退、macOS 仅打开下载页、Android 改用 release 签名且 v0.3 debug 用户需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0
+  MODIFIED:
+    android-apk-delivery:
+      strength: MUST
+      statement: |
+        仓库 MUST 能通过 npm run android:build 使用环境变量提供的专用 release keystore 构建 Android release 签名 APK（包名与仓库 Capacitor 配置一致 appId io.github.kw12121212.starpact、应用显示名 Starpact、minSdk 26、targetSdk 37、不可调试、versionName 与 package.json 版本一致），keystore 文件路径与密码等 MUST 仅通过环境变量注入，MUST NOT 写入仓库、日志或提交历史；Android 工程 MUST 使用原创应用图标与启动图；README MUST 说明 JDK 21、Android SDK（含 Linux build-tools 与 platform 37）、release 签名所需环境变量名、keystore 仓库外安全存放与备份要求、v0.3 debug 安装包需卸载一次；npm run verify:android MUST 校验 APK 存在、包名、应用名、minSdk、targetSdk、非 debuggable、有效签名且 versionName 与 package.json 一致，任意校验失败时 MUST 退出非零。
+      scenarios:
+        apk-release-builds:
+          - GIVEN: 已安装 Android 构建依赖的环境且设置了 release keystore 所需的全部环境变量
+          - WHEN: 运行 npm run android:build
+          - THEN: 退出码 0，生成 android/app/build/outputs/apk/release/app-release.apk，使用 release 签名而非 debug 签名
+        apk-release-metadata-and-signature:
+          - GIVEN: 已生成 release APK
+          - WHEN: 运行 npm run verify:android
+          - THEN: 校验包名 io.github.kw12121212.starpact、应用标签 Starpact、minSdk 26、targetSdk 37、非 debuggable、签名有效、versionName 与 package.json 一致，全部通过
+        apk-release-build-failure-is-visible:
+          - GIVEN: 缺少签名环境变量、APK 缺失、元数据不符、仍为 debuggable、签名无效或版本不一致
+          - WHEN: 运行 npm run android:build 或 npm run verify:android
+          - THEN: 退出码非零并指出具体失败项；构建不会回退到 debug 签名
+        android-signing-material-not-in-repo:
+          - GIVEN: 仓库全部已跟踪文件与提交历史
+          - WHEN: 检查签名配置、README、日志与扫描结果
+          - THEN: 不包含 keystore、密码、别名密钥值；README 只写环境变量名与安全存放/卸载说明，不写任何本机路径或密钥值
+    generated-art-provenance:
+      strength: MUST
+      statement: |
+        游戏使用的关键位图美术（牌面、牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等）MUST 由 gflow 在制作期生成并随仓库离线提供；仓库 MUST 在 docs/ART_ASSETS.md 记录每张被应用引用的图片：文件相对路径、用途/页面位置、生成 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前/后的 credits 余额与合计消耗；favicon、Electron 图标与 Android 图标/启动图 MUST 由已记录的 gflow 产物派生；只提交最终采用图，未采用草稿与中间图 MUST 不入库；手写 SVG 仅可作为临时占位或界面控件符号，不得作为最终关键美术；生成提示词 MUST 为原创，不得要求复刻原版或其它商业游戏的卡面、角色、Logo 或素材；运行时美术与其他静态资源 MUST 只加载本地资源，不得请求 gflow；除按更新规格向 GitHub HTTPS 发起更新检查/下载及用户确认后打开 Release 页外，MUST 不请求任何外部域名。
+      scenarios:
+        art-provenance-manifest:
+          - GIVEN: 仓库中已构建的游戏与应用引用的关键位图
+          - WHEN: 对照 docs/ART_ASSETS.md 与图片目录核对
+          - THEN: 每张被引用的位图在清单中都有文件路径与用途；gflow 图有 prompt、模型、gflow media id 或生成文件名与 credits 消耗；清单同时记录每次生图批次前后余额与合计消耗
+        art-renders-offline:
+          - GIVEN: 构建后的应用在离线环境
+          - WHEN: 打开各界面
+          - THEN: 所有图片从本地构建资源加载成功、无破图，不向 gflow 或任何外部图片域名发起请求；离线时游戏可完整游玩，更新检查失败不影响游戏
+        art-generated-not-svg-placeholder:
+          - GIVEN: 构建后的应用在标题、选盲、对局、商店与终局界面
+          - WHEN: 检查牌面、牌背、契符、星蚀、背景与 Logo
+          - THEN: 均显示清单中记录的 gflow 生成位图（由产物派生的图标与启动图同样可追溯至清单），不存在以手写 SVG 充当最终关键美术的占位
+        no-unused-drafts-in-repo:
+          - GIVEN: 仓库已跟踪文件
+          - WHEN: 列出图片资源
+          - THEN: 每张位图都有应用或派生用途并被 docs/ART_ASSETS.md 记录，未采用的 gflow 草稿与中间图不在仓库中
+  REMOVED: {}

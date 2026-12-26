@@ -1,0 +1,105 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: v04-auto-update
+approach:
+  - |
+    先实现平台无关的更新检查与设置 UI（GitHub Releases API、版本比较、24 小时限频、手动检查、更新日志、持久化开关、富失败降级），再接 Electron 主进程更新（electron-updater）与 Android 原生下载/安装插件，随后接入 Android release 签名、发布元数据与 Windows CI 集成测试，最后更新文档与规格门禁。
+  - |
+    多语言不在本变更内：更新入口与设置文案先按现有中文 UI 实现；v04-i18n 随后提取/迁移全部界面文案（包括本变更新增的更新 UI）并补英文。本变更不得为后续多语言引入冲突的临时结构（文案集中管理）。
+  - |
+    流程：方案完成后先送副脑做方案预审（只审不改），通过后才派游戏匠实施；实现、测试与门禁完成后送副脑做实现评审，通过后归档合并 dev；两条 v0.4 变更均通过后按授权发布 v0.4.0。
+decisions:
+  update-source:
+    decision: |
+      统一检查：GET https://api.github.com/repos/kw12121212/starpact/releases/latest（无 token、仅正式版；忽略 draft/prerelease 与非法 tag）；只比较 SemVer，当前版本高于或等于最新版显示已是最新、低于则提示更新。默认开启自动检查，启动/界面就绪后最多每 24 小时检查一次（记录上次尝试时间，失败也计入以避免反复重试）；手动「检查更新」不受 24 小时间隔限制但加短防抖；请求超时 8 秒；超时/断网/限流/解析失败在自动检查时静默、手动检查时显示失败原因，不阻塞游戏。显示当前版本、最新版本、更新日志与发布页链接，并允许关闭自动检查；开关存于本地设置（与对局存档独立）。
+    rationale: |
+      GitHub Releases API 是公开仓唯一无需 token 的权威版本源；24 小时限频避免触发匿名 60 次/小时限制；默认开启符合老板/Chief 拍板；失败静默保证离线可玩且不打扰对局。
+  network-boundary:
+    decision: |
+      网络边界：Electron 的更新检查与下载只在主进程进行（通过 preload 暴露窄 IPC），渲染层继续被主进程 webRequest 拦截一切非本地请求；主进程只访问 GitHub HTTPS（api.github.com、github.com、objects.githubusercontent.com / release-assets.githubusercontent.com 及 electron-updater 自身 GitHub provider 所需域名），不接受渲染层传入任意 URL。Web/Android 的检查由共享 TS 模块直接 HTTPS 访问 GitHub API。打开发布页只在用户点击后通过系统默认浏览器（Electron shell.openExternal / Android ACTION_VIEW 或系统浏览器）打开，且 URL 限定为本仓库 Release 页；下载只由用户确认后触发，绝不静默下载或安装。
+    rationale: |
+      保持 Electron 既有的本地渲染边界（不在页面内打开远程内容）；把外联限制到必要的更新接口并在规格中显式允许该例外，其他资源仍全部本地、离线可玩。
+  update-ui:
+    decision: |
+      设置/更新界面：标题页新增「设置」入口（可用模态/面板，沿用现有视觉），显示当前版本、自动检查开关（默认开）、「检查更新」按钮、检查状态、最新版本/更新日志摘要与平台动作按钮；发现新版本时在标题页显示非打断式入口，不中断进行中的对局。Web 动作是「刷新页面」；Windows/Linux 为「下载更新」→ 进度/校验 →「重启并安装」，失败显示原因与「打开下载页」；macOS 为「打开下载页」；Android 为「下载并安装」→ 系统安装器，失败/无权限给出提示与「打开下载页」。所有新控件在桌面 1280×800 与手机 390×844 可操作、≥44×44、无横向溢出。
+    rationale: |
+      老板/Chief 要求设置里显示当前版本、更新日志与检查按钮；非打断式与用户确认边界既满足自动检查又不破坏对局/离线体验。
+  electron-updater:
+    decision: |
+      Electron Windows/Linux 更新：依赖 electron-updater（放入 dependencies，随 ASAR 打包），主进程实现「检查 API 发现新版 → 用户点下载后 electron-updater 读取 latest.yml（Windows NSIS）/ latest-linux.yml（AppImage）→ 下载并内置 SHA-512 校验 → 进度回报 → 用户确认后 quitAndInstall」；禁用 autoDownload 与自动退出安装。Windows 因未签名必须设 win.verifyUpdateCodeSignature: false（electron-updater 跳过 Authenticode 校验，安全风险在 README/更新界面如实披露）；Linux 只有以真实 AppImage 运行且可写时才提供应用内安装，否则或任何失败都回退打开 GitHub Release 下载页。Windows 自动安装是否启用以 windows-latest 集成测试通过为前提；测试不通过则停手报架构师，按 Chief 口径把 Windows 改为只检测+打开下载页并走 strict-spec-modify。
+    rationale: |
+      electron-updater 是 electron-builder 生态的官方更新器，支持 Windows NSIS 与 Linux AppImage；v0.3 未签名且没有证书，Windows 只能关闭 Authenticode 校验或不做自动安装，所以用 CI 集成测试与实际结果决定是否保留自动安装，并保留下载页兜底。
+  windows-updater-ci:
+    decision: |
+      Windows 集成测试：在 windows-latest 上用临时目录构建旧版与新版未签名 NSIS（只改临时副本版本，不提交），静默安装旧版；把测试安装目录的 resources/app-update.yml 指向本地回环 generic feed（本地 HTTP 仅用于测试安装与元数据，不进入产品默认配置）；用 Playwright/Electron 驱动设置界面触发检查、下载与安装，等待新版安装完成并核对安装后的应用版本。该测试在分支 push 与 tag run 执行并作为 Windows 自动安装的准入门槛；若环境/平台限制导致测试无法通过，停止并回报，不把失败测试静默跳过。
+    rationale: |
+      老板/Chief 明确要求在 windows-latest 做集成测试，不通过就如实退回只检测+下载页；本地 WSL 无法验证未签名 Windows 安装链，CI 是唯一可行证据。
+  android-release-signing:
+    decision: |
+      Android 稳定签名：生成专用 release keystore（RSA 2048+、长期有效）存于仓库外 0600 路径并做离线备份；密码/别名等由 Chief 存团队密钥库，构建时只通过环境变量注入（STARPACT_ANDROID_KEYSTORE、STARPACT_ANDROID_KEYSTORE_PASSWORD、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD）；Gradle 增加 release signingConfig，缺失任一变量时构建失败，绝不回退 debug 签名。android:build 改为 assembleRelease；verify:android 校验包名/应用名/minSdk/targetSdk、非 debuggable、签名有效且证书指纹符合预期、versionName 与 package.json 一致；README 写明变量名（不写值）、v0.3 debug 包需卸载一次、发布时递增 versionCode。发布资产名改为 Starpact-<版本>-android.apk。
+    rationale: |
+      Android 只能覆盖安装同签名且版本号更高的 APK；当前 debug keystore 仅本机且有安全/换机风险；老板拍板专用 release keystore、本地安全存放，暂不搬 CI。
+  android-updater:
+    decision: |
+      Android 更新流程：共享 TS 模块检查 GitHub API 发现新版后，确认存在 Starpact-<版本>-android.apk 资产与 SHA256SUMS.txt 中对应哈希；用户点「下载并安装」后调用自写原生 Capacitor 插件（MainActivity 注册），HTTPS 下载（仅 GitHub 主机与有限重定向，限制大小、缓存目录临时文件、校验 SHA-256 不符即删除），通过 FileProvider 生成 content:// URI 并用 ACTION_VIEW + application/vnd.android.package-archive 启动系统安装器；清单声明 REQUEST_INSTALL_PACKAGES，若 canRequestPackageInstalls=false 先引导到系统「安装未知应用」授权页再重试；安装器确认始终由系统/用户完成，不静默安装。失败/校验不符/无法授权时保留已下载或无变更并显示原因，提供「打开下载页」。原生代码提供当前版本信息与进度事件。
+    rationale: |
+      Android 应用无法自行安装其他 APK，必须用系统安装器并获 REQUEST_INSTALL_PACKAGES/未知来源授权；现有 FileProvider 已具备基础，加原生插件可在不引入第三方插件的前提下完成下载、校验、安装与进度 UI。
+  release-metadata:
+    decision: |
+      发布元数据与版本一致性：electron-builder.yml 只给 win 与 linux 配置显式 GitHub publish（provider: github, owner: kw12121212, repo: starpact；不自动上传，命令保持 --publish never）；Windows 设置 verifyUpdateCodeSignature:false 以便生成可用的 app-update.yml；Linux 设置 artifactName: Starpact-${version}-linux-x86_64.${ext} 使 latest-linux.yml 引用的文件名与 Release 资产一致。Windows workflow 在构建后上传 latest.yml 与 .blockmap（若生成）到 windows-unsigned artifact；macOS 不产更新元数据。发布步骤保留本地构建 Linux AppImage/Android APK，并新增校验与上传 latest.yml、latest-linux.yml、必要 blockmap；SHA256SUMS.txt 仍覆盖 8 个产品资产（APK、AppImage、6 个桌面产物），更新元数据单独上传；发布前校验 tag、package.json、package-lock.json、Android versionName 一致且 versionCode 递增，latest*.yml 版本/文件名匹配资产；v0.3.0 用户需手动安装 v0.4.0，v0.4.0 起才具备更新器。
+    rationale: |
+      不自动发布以免缺本地资产或误发 Release；electron-builder 26 在 --publish never 下仍生成元数据（已核对源码）；统一命名与校验可避免 latest-linux.yml 指向不存在的文件名；SHA256SUMS 继续为用户提供可独立核对的产品哈希。
+  testing-scope:
+    decision: |
+      测试与范围边界：新增单元测试覆盖版本比较/限频/API 响应与错误/哈希清单解析；Playwright E2E 仅拦截 mock GitHub API（不产生真实外网请求）验证设置/检查/刷新提示/开关持久化；Electron 冒烟验证设置入口、当前版本与关闭自动检查时无外联；Android 构建/校验与专用 AVD 冒烟（release 签名安装、更新面板、当前版本、未知来源授权/下载安装流程用 QA 资产或本地测试路径验证，公开 v0.3.0 资产与 Release 不动）；所有测试默认不依赖真实外网。
+    rationale: |
+      以确定性测试与真实签名构建覆盖主路径和失败路径，避免把 CI/外网偶然性带入默认测试；真实 GitHub 更新源在最终发布后与 QA 预发布/后续补丁版本验证。
+  no-delta-scene:
+    decision: 本变更新增的设置/更新入口与平台更新动作是横切工具流程，不改变现有玩法场景（mvp-player-run、v03-commerce-and-tags 等）的步骤；更新流程的用户可见行为由 platform-and-save 与 player-experience 的 delta spec 场景和 E2E 覆盖，因此不新增独立 gameplay scene。
+    rationale: scene-first routing：没有新增玩法角色流程，不虚构场景；平台交付与用户确认流程由 delta spec 与任务验证覆盖。
+alternatives:
+  - option: |
+      继续只做手动下载，不做应用内更新检查与自动更新
+    reason: |
+      老板明确要求自动更新；手动下载无法满足启动自动检查、设置检查按钮与后续覆盖升级的需求。
+  - option: |
+      用 Electron 内置 autoUpdater 替代 electron-updater，并只用它做 Windows 更新
+    reason: |
+      内置 autoUpdater 不支持 Linux AppImage 且不自带 GitHub provider/校验；electron-updater 已是 electron-builder 配套库，能覆盖 Windows/Linux 并提供 SHA-512 校验。
+  - option: |
+      直接沿用当前 debug keystore 作为 Android 更新签名
+    reason: |
+      debug keystore 是本机自动生成、可被任意重建/丢失且安全强度不足，换机或重装会导致签名不一致，无法作为长期更新信任根；老板已拍板专用 release keystore。
+  - option: |
+      默认关闭自动检查，只保留手动检查
+    reason: |
+      老板/Chief 已拍板默认开启（24 小时最多一次、可关闭）；默认关闭会让自动更新形同虚设。
+  - option: |
+      由工作流自动创建 GitHub Release 并上传全部资产
+    reason: |
+      Linux AppImage 与 Android APK 仍由本地构建且 Android release 签名依赖本机密钥环境；自动建 Release 会缺资产或绕过发布核对，且老板要求发布由 Chief 指定游戏匠执行。
+  - option: |
+      Windows 未签名自动安装直接砍掉，只做检测+打开下载页（作为预设计，不等 CI 结果）
+    reason: |
+      老板/Chief 明确要求先实现并在 windows-latest 集成测试，实测不通过才降级；提前砍掉会少验证可用的自动更新路径。
+  - option: |
+      把 Android 构建搬进 GitHub Actions 并用 GitHub Secrets 存密钥
+    reason: |
+      本期老板/Chief 决定 Android 仍本地构建、keystore 仓库外安全存放；引入 CI 签名会扩大范围并新增密钥管理与 runner 配置。
+risks:
+  - |
+    Windows 未签名自动安装的 SmartScreen/Defender/AppLocker 行为不可完全预测；windows-latest 集成测试可能失败，必须按门槛停手/降级，不能把未验证的自动安装当成功。
+  - |
+    GitHub API 匿名限流 60 次/小时与网络不可用：24 小时限频、超时保护、失败静默与手动重试；CI/测试中不依赖真实外网。
+  - |
+    electron-builder 元数据（latest.yml/latest-linux.yml）的路径/版本/文件名可能与 Release 资产不一致；需通过实际构建产物核对并修正 artifactName/workflow。
+  - |
+    Linux AppImage 在 WSL/无 FUSE 环境下无法以真实 AppImage 运行自更新；必须记录本机验证限制并保留打开下载页回退，不能宣称已验证自替换。
+  - |
+    Android release keystore/密码未就绪会阻塞签名、构建与 AVD 冒烟；实现前需 Chief 提供密钥库文件路径与团队密钥变量，绝不回退 debug 签名或把密钥写入仓库/日志。
+  - |
+    Android 系统安装器/未知来源权限/FileProvider URI 在实机与模拟器的表现不同，下载校验失败或用户取消必须给出回退；模拟器验证用专用 AVD 与 adb -s emulator-5580。
+  - |
+    v04-i18n 紧随其后会改写全部文案及设置界面；本变更新增文案须集中在可迁移位置，避免与多语言变更互相覆盖。

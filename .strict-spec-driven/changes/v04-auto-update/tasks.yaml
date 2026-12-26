@@ -1,0 +1,121 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v04-auto-update
+sections:
+  Implementation:
+    add-update-check-and-settings:
+      text: |
+        实现统一更新检查与设置/更新入口（Web/Electron 部分，Android 适配在任务 4 接入）：
+        - 共享 TS 更新服务：GET https://api.github.com/repos/kw12121212/starpact/releases/latest（无 token，Accept: application/vnd.github+json，忽略 draft/prerelease/非法 tag），SemVer 比较当前版本与最新版本，提取 tag、body（更新日志）、html_url、published_at；只允许 HTTPS GitHub 域名。当前版本：Web 用 Vite 构建期注入 package.json 版本，Electron 通过主进程 app.getVersion() IPC 获取。
+        - 默认开启自动检查，界面就绪后最多每 24 小时检查一次（记录上次尝试时间，失败也计入），手动「检查更新」可绕过 24 小时间隔并加短防抖；请求 8 秒超时；超时/断网/限流/响应非法时自动检查静默、手动检查显示中文失败原因，不阻塞游戏。更新开关与上次检查时间存本地设置（与对局存档独立），复用/扩展现有 starpact:settings:v1 且损坏时回退默认。
+        - 设置/更新 UI：在标题页新增「设置」入口与更新面板，显示当前版本、自动检查开关（默认开）、检查按钮、状态、发现的新版本与更新日志摘要/链接；发现新版本在标题页显示非打断式入口；Web 用户确认后刷新（可带版本参数）；所有新控件在 1280×800 与 390×844 可操作、不小于 44×44、无横向溢出；新增中文文案集中管理，便于 v04-i18n 迁移。
+        - Electron 安全边界：更新检查只在主进程（electron net/fetch）执行，preload 仅暴露窄更新 IPC；渲染层仍被 webRequest 拦截非本地请求；打开发布页仅用户点击后由主进程 shell.openExternal 打开并校验为本仓库 GitHub Release URL。Web 端通过 HTTPS fetch 检查。
+        - 新增单元测试覆盖 SemVer/限频/API 错误与响应解析/设置持久化；Playwright E2E 用 route mock GitHub API 验证更新提示、手动检查、开关持久化与 Web 刷新按钮（测试不访问真实外网）；Electron 冒烟更新为验证设置入口/当前版本/开关；不新增真实外网依赖。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update 工作树，npm ci 退出码 0）：`npm run typecheck && npm run build` 退出码 0；tsc 无输出，vite 构建 76 modules，dist/index.html 0.57 kB、assets/index-DQGSxRfK.css 16.54 kB、assets/index-CTu3uZPB.js 334.90 kB，built in 267ms（日志 /tmp/v04au/base/build.log；typecheck 日志 /tmp/v04au/base/typecheck.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-electron-updater:
+      text: |
+        接入 Electron Windows/Linux 的 electron-updater 下载/校验/安装与发布元数据配置（检查仍统一走 GitHub API）：
+        - 在 package.json dependencies 增加 electron-updater（当前 npmjs 最新 6.8.11；执行 npm install 更新 package-lock），主进程 require 并配置：autoDownload=false、autoInstallOnAppQuit=false、autoRunAppAfterInstall 按用户确认控制；记录日志便于诊断（不输出 secrets/路径到 UI）。
+        - electron-builder.yml：只给 win 与 linux 配置显式 GitHub publish（provider: github、owner: kw12121212、repo: starpact；保持 --publish never，不自动上传/发布）；win 设置 verifyUpdateCodeSignature:false（未签名包跳过 Authenticode，README/UI 如实披露）；linux 设置 artifactName: Starpact-${version}-linux-x86_64.${ext}，使本地 AppImage 与 latest-linux.yml 引用名一致；macOS 不产更新元数据。
+        - 主进程更新流程（Win/Linux）：仅当更新检查发现新版且用户点击「下载更新」时调用 electron-updater.checkForUpdates() 并核对版本一致后 downloadUpdate()；通过事件回传下载进度/完成/错误；校验失败或下载失败删除缓存并提示，提供打开下载页；用户确认「重启并安装」后 quitAndInstall。Linux 仅当 process.env.APPIMAGE 存在且可写时启用自动安装，否则仅提供打开下载页；macOS 永不调用自动安装。更新页提供「打开下载页」按钮（shell.openExternal 只允许本仓库 Release URL）。
+        - preload 暴露窄 updates API（状态、进度事件、下载、安装、打开下载页），contextIsolation/sandbox 不变；渲染层更新面板显示下载/安装按钮与进度/错误。更新单元/Electron 测试覆盖错误回退（网络/校验/非 AppImage）与禁止静默安装。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck` 退出码 0、`npm run build` 退出码 0（76 modules，built in 267ms；日志 /tmp/v04au/base/typecheck.log、/tmp/v04au/base/build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-android-release-signing:
+      text: |
+        改造 Android 发布签名为专用 release keystore（不把密钥/密码写入仓库）：
+        - 实现前由 Chief 提供专用 release keystore（本机仓库外 0600 + 离线备份）并在团队密钥库提供密码；约定环境变量：STARPACT_ANDROID_KEYSTORE（keystore 文件路径）、STARPACT_ANDROID_KEYSTORE_PASSWORD、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD；README 只写变量名与安全存放/备份说明，不写任何值或本机路径。
+        - android/app/build.gradle 增加 signingConfigs.release（从环境变量读取；缺失变量时构建失败并给出清晰错误，绝不回退 debug 签名），buildTypes.release 使用该 signingConfig，保持 minify/ProGuard 可用（如 Capacitor WebView 需规则则补规则并验证）；versionName 与 package.json 保持一致，versionCode 保留在 build.gradle 由发布步骤递增。
+        - scripts/build-android.mjs 改为构建 release APK（npm run build → cap sync android → gradlew assembleRelease），产物路径 android/app/build/outputs/apk/release/app-release.apk；不再接受缺少签名环境变量的构建。scripts/verify-android.mjs 校验包名 io.github.kw12121212.starpact、标签 Starpact、minSdk 26、targetSdk 37、非 application-debuggable、release 签名有效（用 SDK apksigner 或等效校验）、versionName 与 package.json 一致；失败退出非零并指出原因。README 更新 JDK 21/Android SDK 前提、release 签名变量名、v0.3 debug 安装包需卸载一次、后续发布 versionCode 递增与产物名 Starpact-<版本>-android.apk 说明。
+        - 更新任何仍引用 debug APK/application-debuggable 的脚本、文档与测试说明（保留历史归档/规格不改）。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update；JDK 21.0.12+1.1-tem、Android SDK build-tools 36.0.0，环境变量经 shell 传入）：`npm run android:build && npm run verify:android`（先 clean）退出码 0；生成 android/app/build/outputs/apk/debug/app-debug.apk 7,276,930 字节，sha256 ec5e837ddfbd7602ed0c4fb01597a00422aabb6caaff26d3b0a4a96a2283e46c；verify:android OK（versionCode=3、versionName=0.3.0、minSdk 26、targetSdk 37、application-debuggable）。日志 /tmp/v04au/base/android-build.log、/tmp/v04au/base/verify-android.log。
+      status: pending
+      command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
+    add-android-updater-plugin:
+      text: |
+        实现 Android 应用内更新下载、校验与系统安装器：
+        - AndroidManifest.xml 增加 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />；复用已有 FileProvider（authority ${applicationId}.fileprovider、xml/file_paths 的 cache-path）。
+        - 新增本地 Capacitor 插件（Java，如 UpdatePlugin.java，于 MainActivity 注册）：getAppInfo() 返回 versionName/versionCode；downloadAndInstall 分步：downloadApk({url, sha256, fileName}) 只接受 HTTPS 且主机为 GitHub（github.com、objects.githubusercontent.com、release-assets.githubusercontent.com，可处理最多 5 次 HTTPS 重定向，拒绝其他主机/明文；限制文件大小、流式写入 cache 临时文件、边写边算 SHA-256，完成后与期望值比较，不一致立即删除并返回错误；成功后原子改名保留在 cache）；installApk 用 FileProvider.getUriForFile + Intent(ACTION_VIEW) + application/vnd.android.package-archive + FLAG_GRANT_READ_URI_PERMISSION 调系统安装器；若 packageManager.canRequestPackageInstalls() 为 false 先打开 ACTION_MANAGE_UNKNOWN_APP_SOURCES 授权页并返回需授权状态；openReleasePage(url) 只允许本仓库 GitHub Release URL 并用系统浏览器打开；进度经 Capacitor 事件回传；不静默安装。
+        - 共享更新服务增加 Android 适配：当前版本取原生 getAppInfo；发现新版后从 GitHub API 资产中找 Starpact-<版本>-android.apk，并下载 Release 的 SHA256SUMS.txt 解析对应 SHA-256（缺失则只给打开下载页）；用户确认后调用原生下载/校验/系统安装，显示进度与错误；失败/校验不符/无权限（未知来源）给出明确中文提示与「打开下载页」按钮；自动检查仍为默认开、24h 限频、用户确认前不下载。
+        - 单元测试覆盖资产/哈希清单解析、URL 主机白名单与错误分支；E2E/组件测试用 mock 验证 Android 更新按钮与状态；原生 Java 代码通过 release 构建与专用 AVD 冒烟验证。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck` 退出码 0、`npm run build` 退出码 0（76 modules，built in 267ms；日志 /tmp/v04au/base/build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-release-metadata-and-windows-ci:
+      text: |
+        更新 GitHub Actions 发布元数据与 Windows 未签名更新集成测试：
+        - .github/workflows/desktop-packages.yml：windows job 在构建后把 release/latest.yml 与生成的 release/*.blockmap 加入 windows-unsigned artifact（if-no-files-found: error 仍生效）；macos job 保持 4 个产物；不自动建 Release、不增加写权限（permissions 仍为 contents: read，不引用 secrets）。
+        - 新增 windows-latest 集成测试 job（名称含 "Windows updater integration"，如 `Windows updater integration (unsigned)`）：用仓库源码临时副本构建旧版（当前 package.json 版本）与新版（临时把 package 版本改高并同步 package-lock 生成，仅临时目录）未签名 NSIS 安装包；静默安装旧版（per-user，无需管理员/签名）；把测试安装目录的 resources/app-update.yml 指向本地回环 generic feed（仅测试环境，不改产品默认配置），本地 HTTP 服务提供新版 latest.yml 与安装包；用 Playwright/Electron 驱动更新设置界面触发检查、下载与重启安装，等待安装完成并校验安装后的应用版本为新版；同时验证 SHA-512 校验失败/错误回退不会安装；输出关键日志与退出码，失败即 job 失败。该 job 在分支 push 与 tag run 都执行，作为 Windows 自动安装准入门槛；若在 windows-latest 无法稳定通过，停报架构师，不静默跳过/不把失败标成功（按拍板将退回仅检测+打开下载页并走 modify）。
+        - 校验 electron-builder 生成的 latest.yml 的 version/url 与 package.json、Windows setup 文件名一致；Linux 本地构建的 latest-linux.yml 由 electron-builder 自动生成（测试任务验证）。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck && npm run build` 退出码 0（日志 /tmp/v04au/base/build.log）；`gh run list --commit dcb2773` 当前无 change/v04-auto-update 分支 run（基线无法定位，待实现 push 后验证）。
+      status: pending
+      command: npm run typecheck && npm run build
+    update-docs-and-release-checks:
+      text: |
+        更新文档与发布核查口径：
+        - README.md：新增自动更新章节，说明统一检查 GitHub Releases API、自动检查默认开启/24h/可关、手动检查、各平台动作与限制；明确 Windows 未签名自动更新需关闭 Authenticode 校验的风险、windows-latest 集成测试结果与失败回退打开下载页；macOS 只检测并打开下载页；Linux 仅真实可写 AppImage 可自动安装、否则打开下载页；Android release 签名环境变量名、keystore 仓库外保管、v0.3 debug 包需卸载一次、后续版本 versionCode 递增；v0.3.0 无更新器需手动安装 v0.4.0，v0.4.0 为自动更新基线；最新 Release 资产清单（8 个产品资产 + latest.yml/latest-linux.yml/必要 blockmap + SHA256SUMS.txt）与发布前版本一致性核对步骤（tag、package.json、package-lock.json、Android versionName 一致、versionCode 递增；SHA256SUMS 覆盖产品资产）。
+        - 更新 AGENTS/docs 中仍写旧 Android debug 构建/旧 AppImage 名称的提法（如相关），保持 README/MECHANICS/ART_ASSETS 原有必需内容与关键词；不修改历史归档与主规格 YAML；不把任何密钥、环境变量值或本机绝对路径写入文档。
+        - 必须让 README 同时包含「自动更新」「latest.yml」「STARPACT_ANDROID_KEYSTORE」等说明，并保留现有 STARPACT1/android:build/npm run verify/gflow/credits/未签名/GitHub Actions/Windows/macOS 等扫描关键词。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck && npm run build` 退出码 0（日志 /tmp/v04au/base/build.log）；基线 README 无更新文档，任务 12 扫描预期 README 的 UPDATE_DOCS_MISSING（见基线扫描输出）。
+      status: pending
+      command: npm run typecheck && npm run build
+  Testing:
+    v04-update-unit-e2e:
+      text: |
+        在最终树执行 `npm ci && npm run verify`，必须退出码 0；覆盖 typecheck、单测+行覆盖率（≥80%）、E2E（桌面 1280×800 + 手机 390×844，mock GitHub API 不访问真实外网）与 Electron 冒烟。重点确认新增更新测试通过：版本比较/24h 限频/API 失败静默与手动报错/设置开关持久化与不改存档/更新日志显示/Web 刷新动作/更新面板布局/Electron 设置入口与当前版本；并确认常规玩法、存档 v3、美术与原有测试不回归。回报单测文件/用例数、覆盖率、E2E passed/skipped、Electron 输出与退出码。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm ci && npm run verify` 退出码 0；24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped（45.4s）；Electron [electron-smoke] PASS；日志 /tmp/v04au/base/verify.log。
+      status: pending
+      command: npm ci && npm run verify
+    v04-update-electron-metadata:
+      text: |
+        在最终树运行 `npm run electron:build` 并验证 Linux 更新元数据与产物命名：退出码 0；release 目录生成 Starpact-<版本>-linux-x86_64.AppImage 与 latest-linux.yml；latest-linux.yml 的 version 等于 package.json 版本、引用的文件名为实际 AppImage 名且含 SHA-512；release/linux-unpacked/ 非空。回报 AppImage 字节数/sha256、latest-linux.yml 关键内容与退出码。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run electron:build` 退出码 0，生成 release/Starpact-0.3.0.AppImage（129,446,641 字节，sha256 b16458be8ef6c97ac265d89cbd34d59bdd789f23e22046c3a621e8ce5df8d404）；但无 latest-linux.yml 且文件名为旧格式，完整断言（test -s latest-linux.yml 等）按预期退出码 1（日志 /tmp/v04au/base/electron-metadata-baseline.log）。
+      status: pending
+      command: 'npm run electron:build && test -s release/latest-linux.yml && VER=$(node -p "require(''./package.json'').version") && test -s "release/Starpact-${VER}-linux-x86_64.AppImage" && grep -q "version: ${VER}" release/latest-linux.yml && grep -q "Starpact-${VER}-linux-x86_64.AppImage" release/latest-linux.yml && echo LATEST_LINUX_METADATA_OK'
+    v04-update-android-release-build:
+      text: |
+        在最终树以专用 release keystore 环境变量（STARPACT_ANDROID_KEYSTORE、STARPACT_ANDROID_KEYSTORE_PASSWORD、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD；由 shell 环境注入，禁止打印值/写入日志）执行 clean 构建与校验：`env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android`，必须退出码 0。回报 APK 路径（android/app/build/outputs/apk/release/app-release.apk）、字节数、sha256、aapt2/apksigner 核对结果（包名 io.github.kw12121212.starpact、标签 Starpact、versionCode、versionName、minSdk 26、targetSdk 37、非 debuggable、release 签名有效与证书指纹）、JDK/SDK 版本与退出码；确认没有把 keystore/密码/本机路径写进仓库或日志。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update；JDK 21.0.12+1.1-tem、Android SDK build-tools 36.0.0，当时仍为旧 debug 构建，无 release keystore 环境变量）：clean 退出码 0（BUILD SUCCESSFUL in 8s），`npm run android:build && npm run verify:android` 退出码 0；APK android/app/build/outputs/apk/debug/app-debug.apk 7,276,930 字节，sha256 ec5e837ddfbd7602ed0c4fb01597a00422aabb6caaff26d3b0a4a96a2283e46c；verify:android OK（versionCode=3、versionName=0.3.0、minSdk 26、targetSdk 37、application-debuggable）。日志 /tmp/v04au/base/android-build.log、/tmp/v04au/base/verify-android.log。
+      status: pending
+      command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
+    v04-update-android-emulator-smoke:
+      text: |
+        用最终 release 签名 APK 在星契牌局专用 AVD Starpact_Game（独立端口 5580、serial emulator-5580；所有 adb 命令必须用 adb -s emulator-5580，禁止 adb -e，不碰物理设备与其他模拟器；先确认/启动专用模拟器，跑完关闭留档）做 Android 冒烟：前置命令 `adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'` 必须退出码 0。然后安装最终 release APK 并核对设备上 sha256 与本地一致；启动应用验证标题页/设置入口/当前版本显示/自动检查开关（可关、重开持久化）/手动检查（断网与联网错误友好、不阻塞游戏）/发现新版本时的更新面板；用临时 QA 预发布（同仓 GitHub HTTPS、同 release 签名的新旧版本 APK；测试后删除 QA 资产，不碰 v0.3.0/v0.4.0 正式 Release 与 tags）或等效 QA 路径验证应用内下载、SHA-256 校验、未知来源授权引导、系统安装器弹出与用户确认升级；同时验证哈希不匹配被拒绝且不弹安装器；截图/录屏存仓库外 QA 目录不入库。如超时/失败/环境限制，立即停报，不绕过。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动专用 AVD 后必须退出码 0 并完成上述校验）。注意：`adb devices` 同时显示物理设备 427076ea，禁止触碰。
+      status: pending
+      command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
+    v04-update-actions-run:
+      text: |
+        真实触发并验证 GitHub Actions（含 Windows 更新集成测试与最新元数据）：
+        - 先确保实现提交已 push 到 origin/change/v04-auto-update（push 命中打包路径触发 desktop-packages 工作流）；等 run 出现在 Actions 后用 command 按最后一次命中打包路径的提交 SHA 定位该分支 run（不用 HEAD——任务标记提交只改 strict YAML、不命中 paths），gh run watch 到结束并下载 artifacts。
+        - 必须核对并回报：run URL/id、TRIGGER_SHA、event/headBranch/结论、所有 jobs 结论（Windows updater integration 必须 success；Windows/macOS 构建 success）；windows-unsigned artifact 含 setup.exe、zip、latest.yml 与 .blockmap，latest.yml 的 version 等于 package.json 版本且引用 Starpact-<版本>-windows-x64-setup.exe，文件非空；macos-unsigned 含 4 个 0.3.0 产物；日志无签名/公证/证书，无 secret 引用；如果 Windows 更新集成测试失败或持续不稳定，停止并回报架构师（按拍板降级为仅检测+打开下载页需走 modify，不得擅自跳过/改断言）。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update，分支尚未 push）：TRIGGER_SHA=dcb2773c71849e3fe3f3039fca67257faae26fe5，未找到 headBranch=change/v04-auto-update 的 run，输出 NO_BRANCH_RUN_FOR_SHA=...，退出码 1（预期；实现并 push 后必须退出码 0）。
+      status: pending
+      command: 'SHA=$(git log -n 1 --format=%H -- .github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build); echo "TRIGGER_SHA=$SHA"; test -n "$SHA" || exit 1; RUN=$(gh run list --repo kw12121212/starpact --commit "$SHA" --limit 20 --json databaseId,headBranch --jq ''.[] | select(.headBranch=="change/v04-auto-update") | .databaseId'' | head -1); test -n "$RUN" || { echo "NO_BRANCH_RUN_FOR_SHA=$SHA"; exit 1; }; echo "RUN_ID=$RUN"; gh run watch "$RUN" --repo kw12121212/starpact --exit-status && gh run view "$RUN" --repo kw12121212/starpact --json jobs --jq ''any(.jobs[]; (.name | test("Windows updater")) and .conclusion=="success")'' | grep -q true && rm -rf /tmp/starpact-v04-actions-artifacts && gh run download "$RUN" --repo kw12121212/starpact --dir /tmp/starpact-v04-actions-artifacts && VER=$(node -p "require(''./package.json'').version") && LATEST=$(find /tmp/starpact-v04-actions-artifacts -type f -name latest.yml -print -quit) && test -s "$LATEST" && grep -q "version: ${VER}" "$LATEST" && grep -q "Starpact-${VER}-windows-x64-setup.exe" "$LATEST" && test -n "$(find /tmp/starpact-v04-actions-artifacts -type f -name ''*.blockmap'' -print -quit)" && find /tmp/starpact-v04-actions-artifacts -maxdepth 3 -type f -printf ''%P %s bytes\n'' | sort'
+  Verification:
+    v04-update-originality-scan:
+      text: |
+        在最终提交前实跑公开仓库合规/原创/密钥扫描，须退出码 0，输出 README_OK、UPDATE_DOCS_OK、BRANCH_OK、SCAN_RC=0；扫描覆盖禁止名称、本机绝对路径、被跟踪的构建产物与签名/证书文件（.apk/.keystore/.jks/.pfx/.p12/.cer/.pem/.key/.crt/.mobileprovision/.provisionprofile）、密钥/token 模式、README 必需关键词（含更新文档关键词）。再自查：无 keystore/密码/环境变量值、无构建产物/截图入库、无 v0.3.0 资产改动、无 Game-Anything/第三方素材、无未 push 的凭据。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：退出码 1，输出 README_OK、UPDATE_DOCS_MISSING、BRANCH_OK、SCAN_RC=1（README 尚无自动更新/签名文档，属预期；实现后须退出码 0）。日志 /tmp/v04au/base/scan.log。
+      status: pending
+      command: |-
+        set +e; hit=0
+        git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
+        git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }
+        git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
+        git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
+        test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '未签名' README.md && grep -q 'GitHub Actions' README.md && grep -q 'Windows' README.md && grep -q 'macOS' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }
+        grep -q '自动更新' README.md && grep -q 'latest.yml' README.md && grep -q 'STARPACT_ANDROID_KEYSTORE' README.md && echo UPDATE_DOCS_OK || { echo UPDATE_DOCS_MISSING; hit=1; }
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v04-auto-update) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac
+        echo SCAN_RC=$hit; exit $hit
+    v04-update-final-acceptance-evidence:
+      text: |
+        对照 proposal、design 与 delta specs 汇总最终证据：更新检查（默认开启/24h/手动/失败静默/只访问 GitHub HTTPS）、设置/更新面板与保存独立于存档、各平台动作与回退（Web 刷新、Windows electron-updater + windows-latest 集成测试、Linux AppImage/回退、macOS 仅下载页、Android 下载+SHA-256+系统安装器）、Android release 签名与新 APK/verify 结果、latest.yml/latest-linux.yml/blockmap/SHA256SUMS 与版本一致性、README/文档披露、所有测试与 Actions run 证据、提交/分支/HEAD/工作树状态；确认未改玩法/存档/内容/美术/主规格手改、未改 v0.3.0 资产、未入库密钥/keystore/构建产物/本机路径。确认副脑方案预审与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm ci && npm run verify` 退出码 0（24 文件 375 用例、行覆盖 94.06%、E2E 103 passed + 1 skipped、Electron PASS；日志 /tmp/v04au/base/verify.log）。
+      status: pending
+      command: npm ci && npm run verify
