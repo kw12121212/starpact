@@ -22,10 +22,8 @@ decisions:
     rationale: |
       既保持 Electron 本地渲染边界不被放开、只允许 GitHub HTTPS 白名单，又对齐 electron-updater 6.8.11 的只读 netSession 实际实现（固定 electron-updater 分区），避免对 getter 赋值在严格模式下抛 TypeError；主进程检查与更新器共用一个会话，白名单只需维护一份。
   update-ui:
-    decision: |
-      设置/更新界面：标题页新增「设置」入口（可用模态/面板，沿用现有视觉），显示当前版本、自动检查开关（默认开）、「检查更新」按钮、检查状态、最新版本/更新日志摘要与平台动作按钮；发现新版本时在标题页显示非打断式入口，不中断进行中的对局。Web 动作是「刷新页面」；Windows/Linux 为「下载更新」→ 进度/校验 →「重启并安装」，失败显示原因与「打开下载页」；macOS 为「打开下载页」；Android 为「下载并安装」→ 系统安装器，失败/无权限给出提示与「打开下载页」。所有新控件在桌面 1280×800 与手机 390×844 可操作、≥44×44、无横向溢出。
-    rationale: |
-      老板/Chief 要求设置里显示当前版本、更新日志与检查按钮；非打断式与用户确认边界既满足自动检查又不破坏对局/离线体验。
+    decision: 设置/更新界面：标题页新增「设置」入口（可用模态/面板，沿用现有视觉），显示当前版本、自动检查开关（默认开）、「检查更新」按钮、检查状态、最新版本/更新日志摘要与平台动作按钮；发现新版本时在标题页显示非打断式入口，不中断进行中的对局。Web 动作是「刷新页面」；Windows/Linux 为「下载更新」→ 进度/校验 →「重启并安装」，失败显示原因与「打开下载页」；macOS 为「打开下载页」；Android 为「下载并安装」→ 系统安装器，失败/无权限给出提示与「打开下载页」。所有新控件在桌面 1280×800 与手机 390×844 可操作、≥44×44、无横向溢出。在不支持 dvh 的旧 Android WebView 上，设置/更新弹层 MUST 以 vh 回退保持在视口内可滚动，关闭与操作控件可触达。
+    rationale: 老板/Chief 要求设置里显示当前版本、更新日志与检查按钮；非打断式与用户确认边界既满足自动检查又不破坏对局/离线体验。旧 WebView 不支持 dvh 会让整条 max-height 声明失效，必须提供 vh 回退。
   electron-updater:
     decision: |
       Electron Windows/Linux 更新：依赖 electron-updater（放入 dependencies，随 ASAR 打包），主进程实现「检查 API 发现新版 → 用户点下载后 electron-updater 读取 latest.yml（Windows NSIS）/ latest-linux.yml（AppImage）→ 下载并内置 SHA-512 校验 → 进度回报 → 用户确认后 quitAndInstall」；禁用 autoDownload 与自动退出安装。Windows 因未签名必须设 win.verifyUpdateCodeSignature: false（electron-updater 跳过 Authenticode 校验，安全风险在 README/更新界面如实披露）；Linux 只有以真实 AppImage 运行且可写时才提供应用内安装，否则或任何失败都回退打开 GitHub Release 下载页。Windows 自动安装是否启用以 windows-latest 集成测试通过为前提；测试不通过则停手报架构师，按 Chief 口径把 Windows 改为只检测+打开下载页并走 strict-spec-modify。
@@ -113,3 +111,4 @@ risks:
     Android 系统安装器/未知来源权限/FileProvider URI 在实机与模拟器的表现不同，下载校验失败或用户取消必须给出回退；模拟器验证用专用 AVD 与 adb -s emulator-5580。
   - |
     v04-i18n 紧随其后会改写全部文案及设置界面；本变更新增文案须集中在可迁移位置，避免与多语言变更互相覆盖。
+  - Android WebView <108 不支持 dvh：设置/更新弹层若仅有 dvh 的 max-height 声明会在旧 WebView 上整条失效，内容超出视口后关闭控件不可达（专用 AVD WebView 91 已复现）；必须保留 vh 回退，并由单元测试与专用 AVD 探针验证。
