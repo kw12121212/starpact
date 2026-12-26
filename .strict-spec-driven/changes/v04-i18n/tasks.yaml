@@ -13,7 +13,7 @@ sections:
         - 把现有集中文案（strings.ts）与所有屏幕/组件/模态/无障碍标签中硬编码中文迁入字典并补齐 English（标题、选盲、对局、商店、开匣、结算、终局、槽位/价格、按钮/提示/确认/取消、存档码对话框、更新设置入口的静态标签等）；保持默认 zh-CN 输出与原界面一致；不修改玩法逻辑与存档格式。
         - 测试适配与新增：playwright.config.ts 默认 locale 固定为 zh-CN（避免 CI/系统语言漂移），英文专项用 test.use({ locale: 'en-US' }) 或设置切换；新增并实际运行 tests/unit/i18n.test.ts，覆盖系统语言解析、设置增量读写与损坏回退、切换订阅/当前提示重绘、默认 zh-CN 下既有字符串行为，以及字典中所有已迁移 key 在 zh-CN/en 都存在非空译文且插值占位一致；不引入外部翻译/字体/资源。
         基线命令实跑（2026-12-26，dcb2773，change/v04-i18n，npm ci 退出码 0）：`npm run typecheck && npm run test:unit` 退出码 0；24 文件 375 用例全部通过（日志 /tmp/v04i18n/base/unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     translate-content-and-engine-messages:
       text: |
