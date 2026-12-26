@@ -9,6 +9,7 @@ const valid = {
   notes: '- 更新',
   htmlUrl: 'https://github.com/kw12121212/starpact/releases/tag/v0.4.0',
   publishedAt: '2026-12-26T10:59:35Z',
+  assets: [],
 };
 
 function memory(): SettingsBackend & { map: Map<string, string> } {
@@ -32,6 +33,20 @@ describe('parseKnownUpdate', () => {
     ]) {
       expect(parseKnownUpdate(bad), JSON.stringify(bad)).toBeNull();
     }
+ });
+
+  it('资产列表：保留合法条目、丢弃非法地址与非法名字；没有资产按空数组', () => {
+    const apk = {
+      name: 'Starpact-0.4.0-android.apk',
+      url: 'https://github.com/kw12121212/starpact/releases/download/v0.4.0/Starpact-0.4.0-android.apk',
+    };
+    const withAssets = {
+      ...valid,
+      assets: [apk, { name: 'evil.apk', url: 'https://evil.example/evil.apk' }, { name: 7, url: apk.url }, 'junk'],
+    };
+    expect(parseKnownUpdate(withAssets)).toEqual({ ...valid, assets: [apk] });
+    expect(parseKnownUpdate({ ...valid, assets: 'x' })).toEqual({ ...valid, assets: [] });
+    expect(parseKnownUpdate(valid)).toEqual(valid);
   });
 });
 

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { DesktopUpdateActions } from './DesktopUpdateActions';
+import { AndroidUpdateActions } from './AndroidUpdateActions';
 import { Modal } from './Modal';
 import { useUpdates } from '../hooks';
 import { openReleasePage, reloadForUpdate } from '../../platform/desktopBridge';
@@ -70,6 +71,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             {summarizeNotes(latest.notes)}
           </div>
           {platform === 'electron' && <DesktopUpdateActions latestVersion={latest.version} />}
+          {platform === 'android' && <AndroidUpdateActions latest={latest} />}
           <div className="row wrap">
             <button type="button" className="btn" onClick={() => void openPage()} data-testid="update-open-page">
               {UPDATE_TEXTS.openReleasePage}
@@ -81,6 +83,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             )}
           </div>
           {platform === 'web' && <p className="small muted">{UPDATE_TEXTS.reloadHint}</p>}
+          {platform === 'android' && <p className="small muted">{UPDATE_TEXTS.androidHint}</p>}
           {pageResult === 'failed' && (
             <p className="small" role="alert" data-testid="update-open-page-failed">
               {formatText(UPDATE_TEXTS.openPageFailed, { url: latest.htmlUrl })}

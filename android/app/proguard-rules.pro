@@ -19,3 +19,13 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# 应用内更新插件（UpdatePlugin）：Capacitor 按方法名反射调用 @PluginMethod，
+# release 开启 minifyEnabled 时必须显式保留插件类、注解与方法，否则插件在 release 包里不可用。
+-keep @com.getcapacitor.annotation.CapacitorPlugin public class * {
+    @com.getcapacitor.annotation.PluginMethod public <methods>;
+}
+-keep class io.github.kw12121212.starpact.UpdatePlugin { public *; }
+-keep @interface com.getcapacitor.annotation.CapacitorPlugin
+-keep @interface com.getcapacitor.PluginMethod
+-keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault,Signature,InnerClasses,EnclosingMethod

@@ -111,6 +111,7 @@ describe('parseLatestRelease', () => {
       notes: '## 更新内容\n\n- **新增** `星券`\n- 修复若干问题',
       htmlUrl: 'https://github.com/kw12121212/starpact/releases/tag/v0.4.0',
       publishedAt: '2026-12-26T10:59:35Z',
+      assets: [],
     });
   });
 
@@ -130,6 +131,7 @@ describe('parseLatestRelease', () => {
       notes: '',
       htmlUrl: RELEASE_PAGE_URL,
       publishedAt: null,
+      assets: [],
     });
     expect(parseLatestRelease({ tag_name: 'v0.4.0' })?.htmlUrl).toBe(RELEASE_PAGE_URL);
   });

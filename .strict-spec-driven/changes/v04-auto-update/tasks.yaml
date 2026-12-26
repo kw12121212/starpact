@@ -46,7 +46,7 @@ sections:
         - 共享更新服务/Android 适配：当前版本取原生 getAppInfo；发现新版后从 GitHub API release assets 找 Starpact-<版本>-android.apk，并调用原生 fetchText 下载 Release 的 SHA256SUMS.txt（不得在 WebView JS 直接 fetch Release 资产下载 URL/不依赖 CORS），解析 APK 对应 SHA-256（缺失则只给打开下载页）；用户确认后调用原生下载/校验/系统安装，显示进度与错误；失败/校验不符/无权限（未知来源）给出明确中文提示与「打开下载页」按钮；自动检查仍默认开、24h 限频、用户确认前不下载。
         - 单元测试覆盖资产/哈希清单解析、GitHub URL 主机白名单、错误码分支与 UI 映射；组件/E2E 用 mock 验证 Android 更新按钮与状态；原生 Java 通过 release 构建与专用 AVD 冒烟验证。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck` 退出码 0、`npm run build` 退出码 0（76 modules，built in 267ms；日志 /tmp/v04au/base/build.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     add-release-metadata-and-windows-ci:
       text: |

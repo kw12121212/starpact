@@ -8,6 +8,7 @@ import type { SfxName } from '../audio/synth';
 import { createPlatformTransport, runtimePlatform, type RuntimePlatform } from '../platform/desktopBridge';
 import { createDesktopUpdater, type DesktopUpdater, type DesktopUpdaterView } from '../platform/desktopUpdater';
 import { createUpdateController, type UpdateController, type UpdateState } from '../platform/updateController';
+import { createAndroidUpdater, type AndroidUpdater, type AndroidUpdateView } from '../platform/androidUpdater';
 
 export type { Actions, AppState };
 
@@ -20,6 +21,8 @@ export interface AppContext {
   updates: UpdateController;
   /** 桌面更新控制器：Electron 下载 / 安装状态（Web 与 Android 下为空实现） */
   desktopUpdater: DesktopUpdater;
+  /** Android 更新控制器：原生下载、SHA-256 校验与系统安装器的状态（其它平台为空实现） */
+  androidUpdater: AndroidUpdater;
 }
 
 const Ctx = createContext<AppContext | null>(null);
@@ -33,7 +36,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
     // 当前版本：Web 取构建期注入的 package.json 版本；Electron 经主进程 app.getVersion() 覆盖
     const updates = createUpdateController({ transport: createPlatformTransport(__APP_VERSION__) });
     const desktopUpdater = createDesktopUpdater();
-    ref.current = { store, actions: createActions(store, createStorage(), { play: (name) => audio.sfx(name) }), audio, updates, desktopUpdater };
+    const androidUpdater = createAndroidUpdater();
+    ref.current = { store, actions: createActions(store, createStorage(), { play: (name) => audio.sfx(name) }), audio, updates, desktopUpdater, androidUpdater };
   }
   const ctx = ref.current;
   const init = useCallback(() => ctx.actions.init(), [ctx]);
@@ -72,6 +76,13 @@ export function useDesktopUpdater(): { view: DesktopUpdaterView; controller: Des
   const { desktopUpdater } = useApp();
   const view = useSyncExternalStore(desktopUpdater.subscribe, desktopUpdater.getView, desktopUpdater.getView);
   return { view, controller: desktopUpdater };
+}
+
+/** Android 更新状态（下载进度、授权引导与安装器交接，随原生层推送重渲染） */
+export function useAndroidUpdater(): { view: AndroidUpdateView; controller: AndroidUpdater } {
+  const { androidUpdater } = useApp();
+  const view = useSyncExternalStore(androidUpdater.subscribe, androidUpdater.getView, androidUpdater.getView);
+  return { view, controller: androidUpdater };
 }
 
 /** 浏览器要求用户手势后才能出声：第一次按下/按键时创建并恢复 AudioContext，开始 BGM */

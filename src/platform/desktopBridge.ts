@@ -1,10 +1,13 @@
 // 运行平台桥接：Electron 预加载脚本暴露的窄接口 window.starpact，以及 Web / Electron 两种更新传输实现。
 // Electron 下更新检查只在主进程执行（经 IPC），渲染层自己不发起任何外部请求；Web 下由渲染层经 HTTPS 访问 GitHub API。
+// Android 的更新检查与 Web 相同（当前版本取原生），安装包下载与安装经原生插件（见 androidBridge / androidUpdater）。
+import { androidUpdates, type AndroidUpdatesPlugin } from './androidBridge';
 import {
   GITHUB_API_ORIGIN,
   RELEASES_LATEST_PATH,
   UPDATE_TIMEOUT_MS,
   isReleasePageUrl,
+  normalizeVersion,
   type HttpResult,
   type UpdateErrorCode,
   type UpdateTransport,
@@ -54,7 +57,7 @@ declare global {
   }
 }
 
-export type RuntimePlatform = 'electron' | 'web';
+export type RuntimePlatform = 'electron' | 'android' | 'web';
 
 /** 取 Electron 桥接；不存在（浏览器 / Android WebView）或缺少更新接口时返回 null */
 export function desktopBridge(): StarpactBridge | null {
@@ -63,7 +66,9 @@ export function desktopBridge(): StarpactBridge | null {
 }
 
 export function runtimePlatform(): RuntimePlatform {
-  return desktopBridge() ? 'electron' : 'web';
+  if (desktopBridge()) return 'electron';
+  if (androidUpdates()) return 'android';
+  return 'web';
 }
 
 export interface WebTransportDeps {
@@ -136,12 +141,34 @@ export function createElectronTransport(bridge: ElectronUpdatesBridge): UpdateTr
 export function createPlatformTransport(version: string, fetchImpl?: typeof fetch): UpdateTransport {
   const bridge = desktopBridge();
   if (bridge?.updates) return createElectronTransport(bridge.updates);
+  const android = androidUpdates();
+  if (android) return createAndroidTransport(android, version, fetchImpl);
   return createWebTransport(fetchImpl ? { version, fetchImpl } : { version });
+}
+
+/**
+ * Android 传输：当前版本取原生 getAppInfo()；更新检查与 Web 相同，由共享模块经 HTTPS 访问 GitHub API。
+ * 安装包与 SHA256SUMS.txt 不在这里取——那部分只由原生层下载。
+ */
+export function createAndroidTransport(plugin: AndroidUpdatesPlugin, fallbackVersion: string, fetchImpl?: typeof fetch): UpdateTransport {
+  const web = createWebTransport(fetchImpl ? { version: fallbackVersion, fetchImpl } : { version: fallbackVersion });
+  return {
+    async getVersion() {
+      try {
+        const info = await plugin.getAppInfo();
+        return normalizeVersion(info.versionName) ?? fallbackVersion;
+      } catch {
+        return fallbackVersion;
+      }
+    },
+    fetchLatestRelease: web.fetchLatestRelease,
+  };
 }
 
 /**
  * 打开发布页：只接受本仓库 GitHub Release 页地址。Electron 经主进程用系统默认浏览器打开；
  * Web 由浏览器新标签页打开（noopener）。地址不合法时不做任何事并返回 false。
+ * Android 经原生插件交给系统浏览器。
  */
 export async function openReleasePage(url: string): Promise<boolean> {
   if (!isReleasePageUrl(url)) return false;
@@ -149,6 +176,14 @@ export async function openReleasePage(url: string): Promise<boolean> {
   if (bridge?.updates) {
     try {
       return (await bridge.updates.openReleasePage(url)) === true;
+    } catch {
+      return false;
+    }
+  }
+  const android = androidUpdates();
+  if (android) {
+    try {
+      return (await android.openReleasePage({ url })).opened === true;
     } catch {
       return false;
     }
