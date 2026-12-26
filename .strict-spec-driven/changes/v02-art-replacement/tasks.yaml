@@ -45,7 +45,7 @@ sections:
     v02-art-originality-scan:
       text: |
         在最终提交前实跑公开仓库合规/原创扫描与占位残留检查，须退出码 0，输出 README_OK、BRANCH_OK、NO_PLACEHOLDER_RESIDUE、SCAN_RC=0；再自查新增文档/代码不含商业游戏名称、本机绝对路径、密钥、构建产物或签名文件。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。基线（当前占位未替换）该命令按预期退出码 1 并输出 README_OK、BRANCH_OK、PLACEHOLDER_RESIDUE、SCAN_RC=1。
-      status: pending
+      status: complete
       command: |
         set +e; hit=0; git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }; git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }; git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }; git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }; test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }; if git grep -nE '程序生成占位|程序化占位|gen-placeholder-art|待 gflow 替换' -- README.md AGENTS.md docs/MECHANICS.md docs/ART_ASSETS.md scripts src; then echo PLACEHOLDER_RESIDUE; hit=1; else echo NO_PLACEHOLDER_RESIDUE; fi; case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v02-art-replacement) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac; echo SCAN_RC=$hit; exit $hit
     v02-art-final-evidence:
