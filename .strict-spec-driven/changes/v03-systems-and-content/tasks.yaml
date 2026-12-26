@@ -94,7 +94,7 @@ sections:
       text: |
         新增/更新 Playwright E2E：选盲星签与跳过（小→大、大→Boss、Boss 无跳过、跳过后状态/提示）、星券待售/购买/已拥有/动态槽位与价格（含当店立即改价）、牌面匣开匣/选项/选牌/跳过/刷新恢复、新契符/新星蚀关键表现（含漏星击破盲注手的结算顺序）、v3 存档与 v1/v2 迁移/存档码导入、手机 390×844 与桌面 1280×800 的新流程无横向滚动及控件 ≥44px；保留既有全部用例与手机专项 skip 设计。命令必须退出码 0，回报 passed/skipped。必须在 v03-integrate-v02-art 完成之后作为最终树门禁运行。
         基线命令实跑（2026-12-25，在 npm run verify 中执行同一命令 npm run test:e2e）：退出码 0，77 passed + 1 skipped（40.2s）。
-      status: pending
+      status: complete
       command: |
         npm run test:e2e
     v03-electron-smoke-and-build:
