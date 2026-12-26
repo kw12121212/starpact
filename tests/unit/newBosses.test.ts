@@ -1,4 +1,5 @@
 // v0.3 新增 4 个常规星蚀：暗灯、漏星、封仪、绝响。效果与边界、minAnte 候选、最少出场选取的确定性与可复现。
+import { messageContaining, text } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { BossId, RunState } from '../../src/engine/types';
 import { claimCashout, discardCards, newRun, playCards, sellJoker } from '../../src/engine/run';
@@ -63,7 +64,7 @@ describe('封仪：对局阶段不能使用星仪', () => {
   it('对局阶段使用被拒且星仪不消耗、随机数不变；出售仍可执行', () => {
     const s = withBounty();
     const r = useConsumable(s, 1);
-    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining('封仪') });
+    expect(r).toMatchObject({ ok: false, reason: messageContaining('封仪') });
     expect(r.state).toBe(s);
     expect(r.state.instruments).toHaveLength(1);
     expect(r.state.money).toBe(s.money);
@@ -81,7 +82,7 @@ describe('封仪：对局阶段不能使用星仪', () => {
     const smallBlind = withInstruments(startBossRound('mute-rite', 'MUTE2', { blindIndex: 0 }), ['bounty']);
     expect(smallBlind.blindIndex).toBe(0);
     expect(useConsumable(smallBlind, 1).ok).toBe(true);
-    expect(consumableUsableInPhase(consumableDef('bounty'), 'round', 'mute-rite')).toContain('封仪');
+    expect(text(consumableUsableInPhase(consumableDef('bounty'), 'round', 'mute-rite'))).toContain('封仪');
     expect(consumableUsableInPhase(consumableDef('bounty'), 'round', 'grapple')).toBeNull();
     expect(consumableUsableInPhase(consumableDef('bounty'), 'blind-select', 'mute-rite')).toBeNull();
   });
@@ -100,7 +101,7 @@ describe('绝响：本轮弃牌次数固定为 0', () => {
     expect(s.handsLeft).toBe(4);
     const input = withHand(s, '5c 5d 3s 2h 9c Jd 2c 3h');
     const r = discardCards(input, ids('5c 5d'));
-    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining('弃牌') });
+    expect(r).toMatchObject({ ok: false, reason: messageContaining('弃牌') });
     expect(r.state).toBe(input);
     // 对照：其它星蚀下回旋券 +1
     expect(discardsPerRoundFor([], 'grapple', ['returning-spin'])).toBe(4);

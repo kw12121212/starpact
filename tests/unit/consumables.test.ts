@@ -1,4 +1,5 @@
 // 星仪：星轨内容、牌型等级与计分
+import { text } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { HandTypeId } from '../../src/engine/types';
 import { consumableDef, consumableSellPrice, consumablesOfKind, CONSUMABLE_KIND_NAME } from '../../src/content/consumables';
@@ -56,7 +57,7 @@ describe('牌型等级', () => {
   it('双生：一对 Lv2 基础值 25×3；两对仍为 1', () => {
     // 先获得双生再使用：一对等级 +1，两对不变，星仪被消耗
     const gained = gainConsumable(startRound(), 'twin-birth');
-    if (!gained.ok) throw new Error(gained.reason);
+    if (!gained.ok) throw new Error(text(gained.reason));
     const s = must(useConsumable(gained.state, gained.value.uid));
     expect(s.handLevels.pair).toBe(2);
     expect(s.instruments).toHaveLength(0);

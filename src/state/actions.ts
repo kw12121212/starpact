@@ -22,9 +22,9 @@ import { buyVoucher } from '../engine/vouchers';
 import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
 import { generateSeed, normalizeSeed } from '../platform/seed';
-import { skipTagDef } from '../content/skipTags';
 import type { Store } from './store';
 import type { SfxName } from '../audio/synth';
+import { contentRef, msg } from '../i18n/messageCore';
 
 /** 音效端口：动作层只报告「发生了什么」，由音频模块决定怎么响 */
 export interface SfxPort {
@@ -94,7 +94,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
   function run<T>(command: (current: RunState) => CommandResult<T>, sound?: SfxName): CommandResult<T> | null {
     const current = getState().run;
     if (!current) {
-      setState({ notice: '当前没有进行中的对局' });
+      setState({ notice: msg('app.no-run') });
       sfx.play('invalid');
       return null;
     }
@@ -190,7 +190,9 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     skipBlind() {
       const result = run((current) => skipBlind(current), 'select');
-      if (result?.ok) setState({ notice: `跳过成功：获得${skipTagDef(result.value.tagId).name}，${result.value.message}` });
+      if (result?.ok) {
+        setState({ notice: msg('skip.success', { tag: contentRef('skipTag', result.value.tagId), message: result.value.message }) });
+      }
     },
 
     playCards(cardUids) {
@@ -203,7 +205,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     sellJoker(uid) {
       if (getState().busy) {
-        setState({ notice: '计分进行中，暂不能出售契符' });
+        setState({ notice: msg('joker.busy-sell') });
         return;
       }
       run((current) => sellJoker(current, uid), 'sell');
@@ -211,7 +213,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     reorderJoker(uid, dir) {
       if (getState().busy) {
-        setState({ notice: '计分进行中，暂不能调整契符顺序' });
+        setState({ notice: msg('joker.busy-reorder') });
         return;
       }
       run((current) => reorderJoker(current, uid, dir));
@@ -263,7 +265,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
       // 标题页没有内存对局时，从本地存档导出
       const current = getState().run ?? (getState().hasSave ? loadActive().run : null);
       if (!current || isRunOver(current)) {
-        setState({ notice: '当前没有可导出的对局' });
+        setState({ notice: msg('save.nothing-to-export') });
         return null;
       }
       return storage.exportCode(current);
@@ -273,7 +275,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
       const result = storage.importCode(text);
       if (!result.ok) {
         // 失败：报错且不改变当前存档
-        setState({ notice: `导入失败：${result.reason}` });
+        setState({ notice: msg('save.import-failed', { reason: result.reason }) });
         sfx.play('invalid');
         return false;
       }
@@ -285,7 +287,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
         run: result.value,
         screen: 'game',
         hasSave: !over,
-        notice: result.migrated ? '存档码导入成功（旧版存档已迁移）' : '存档码导入成功',
+        notice: msg(result.migrated ? 'save.import-ok-migrated' : 'save.import-ok'),
         pendingNewGame: null,
       });
       return true;

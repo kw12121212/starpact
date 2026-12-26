@@ -41,17 +41,18 @@ export type { ContentText };
 export type LabelMap = 'rarity' | 'consumableKind' | 'enhancement' | 'edition' | 'casketType' | 'casketSize' | 'suit' | 'hand' | 'blind';
 
 function zhContent(kind: ContentKind, id: string): ContentText {
+  const pick = (d: { name: string; desc: string }): ContentText => ({ name: d.name, desc: d.desc });
   switch (kind) {
     case 'joker':
-      return jokerDef(id as never);
+      return pick(jokerDef(id as never));
     case 'consumable':
-      return consumableDef(id as never);
+      return pick(consumableDef(id as never));
     case 'boss':
-      return bossDef(id as never);
+      return pick(bossDef(id as never));
     case 'voucher':
-      return voucherDef(id as never);
+      return pick(voucherDef(id as never));
     case 'skipTag':
-      return skipTagDef(id as never);
+      return pick(skipTagDef(id as never));
   }
 }
 

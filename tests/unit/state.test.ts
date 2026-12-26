@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { text } from './messageText';
 import type { RunState } from '../../src/engine/types';
 import { createActions } from '../../src/state/actions';
 import { createStore, type Store } from '../../src/state/store';
@@ -59,11 +60,11 @@ describe('命令接线与自动保存', () => {
     const before = mem.map.get(SAVE_KEY);
     const runBefore = run(store);
     actions.playCards([]);
-    expect(store.getState().notice).toContain('1–5');
+    expect(text(store.getState().notice)).toContain('1–5');
     expect(store.getState().run).toBe(runBefore);
     expect(mem.map.get(SAVE_KEY)).toBe(before);
     actions.buyShopItem(0);
-    expect(store.getState().notice).toContain('商店');
+    expect(text(store.getState().notice)).toContain('商店');
     actions.dismissNotice();
     expect(store.getState().notice).toBeNull();
   });
@@ -71,7 +72,7 @@ describe('命令接线与自动保存', () => {
   it('没有对局时操作给出提示', () => {
     const { store, actions } = setup();
     actions.selectBlind();
-    expect(store.getState().notice).toContain('没有进行中的对局');
+    expect(text(store.getState().notice)).toContain('没有进行中的对局');
     expect(actions.exportSaveCode()).toBeNull();
   });
 });
@@ -130,7 +131,7 @@ describe('新游戏覆盖确认与继续', () => {
       m.map.set(BACKUP_KEY, 'junk2');
     });
     expect(store.getState().hasSave).toBe(false);
-    expect(store.getState().loadMessage).toContain('存档损坏');
+    expect(text(store.getState().loadMessage)).toContain('存档损坏');
   });
 
   it('主档损坏回退备份：可继续并提示', () => {
@@ -141,7 +142,7 @@ describe('新游戏覆盖确认与继续', () => {
       m.map.set(BACKUP_KEY, first.mem.map.get(SAVE_KEY) ?? '');
     });
     expect(store.getState().hasSave).toBe(true);
-    expect(store.getState().loadMessage).toContain('备份');
+    expect(text(store.getState().loadMessage)).toContain('备份');
   });
 });
 
@@ -165,7 +166,7 @@ describe('导出与导入', () => {
     actions.requestNewGame('KEEPME');
     const before = mem.map.get(SAVE_KEY);
     expect(actions.importSaveCode('nope')).toBe(false);
-    expect(store.getState().notice).toContain('导入失败');
+    expect(text(store.getState().notice)).toContain('导入失败');
     expect(run(store).seed).toBe('KEEPME');
     expect(mem.map.get(SAVE_KEY)).toBe(before);
   });
@@ -227,10 +228,10 @@ describe('计分进行中锁定契符操作', () => {
     store.setState({ run: withJokers(run(store), ['stardust', 'gravel']) });
     actions.setBusy(true);
     actions.sellJoker(1);
-    expect(store.getState().notice).toContain('计分进行中');
+    expect(text(store.getState().notice)).toContain('计分进行中');
     expect(run(store).jokers).toHaveLength(2);
     actions.reorderJoker(1, 1);
-    expect(store.getState().notice).toContain('计分进行中');
+    expect(text(store.getState().notice)).toContain('计分进行中');
     actions.setBusy(false);
     actions.reorderJoker(1, 1);
     expect(run(store).jokers.map((j) => j.id)).toEqual(['gravel', 'stardust']);

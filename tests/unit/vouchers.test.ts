@@ -1,4 +1,5 @@
 // 星券引擎：购买与持久化、待售延续与抽取、当店即时改价、轻摇+混沌、售价按内容表、银针优先级、利息与上限修正。
+import { messageContaining, text } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { RunState, VoucherId } from '../../src/engine/types';
 import { newRun, buyCasket, buyShopItem, claimCashout, rerollShop, sellJoker, selectBlind, leaveShop } from '../../src/engine/run';
@@ -44,7 +45,7 @@ describe('购买星券', () => {
     const shop = shopRun('BUY1', { money: 20, voucherOffer: 'lingering-interest' });
     const r = buyVoucher(shop);
     expect(r.ok).toBe(true);
-    if (!r.ok) throw new Error(r.reason);
+    if (!r.ok) throw new Error(text(r.reason));
     expect(r.value).toBe('lingering-interest');
     expect(r.state.money).toBe(10);
     expect(r.state.vouchers).toEqual(['lingering-interest']);
@@ -84,7 +85,7 @@ describe('购买星券', () => {
     // 第 7 张：槽满
     const full = atShop({ ...six, shop: { ...six.shop!, items: [{ kind: 'joker', jokerId: 'coffer', consumableId: null, sold: false }, six.shop!.items[1]!] } });
     const seventh = buyShopItem(full, 0);
-    expect(seventh).toMatchObject({ ok: false, reason: expect.stringContaining('槽已满') });
+    expect(seventh).toMatchObject({ ok: false, reason: messageContaining('槽已满') });
     // 星仪券
     const withInst = must(buyVoucher(atShop({ ...r, voucherOffer: 'instrument-voucher', money: 40 })));
     expect(withInst.instrumentLimit).toBe(3);
@@ -208,7 +209,7 @@ describe('星券价格效果', () => {
     expect(itemPriceFor(bought, bought.shop!.items[1]!)).toBe(Math.max(1, before[1]! - 1));
     expect(bought.shop!.caskets.map((c) => casketPriceFor(bought, c.size))).toEqual(casketBefore.map((p) => Math.max(1, p - 1)));
     const soldAgain = buyShopItem(bought, 1);
-    expect(soldAgain).toMatchObject({ ok: false, reason: expect.stringContaining('已售出') });
+    expect(soldAgain).toMatchObject({ ok: false, reason: messageContaining('已售出') });
   });
 
   it('轻摇券 + 混沌：首摇免费且不计涨价，之后 $3、$4；离店后新店恢复 $3', () => {
@@ -330,7 +331,7 @@ describe('持久化', () => {
     const bought = must(buyVoucher(shop));
     const restored = parseSave(serializeSave(bought));
     expect(restored.ok).toBe(true);
-    if (!restored.ok) throw new Error(restored.reason);
+    if (!restored.ok) throw new Error(text(restored.reason));
     expect(restored.value.run).toEqual(bought);
     expect(restored.value.run.instrumentLimit).toBe(3);
     expect(restored.value.run.jokerLimit).toBe(6);

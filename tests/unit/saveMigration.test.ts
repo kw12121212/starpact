@@ -1,4 +1,5 @@
 // 存档迁移与跨代读取：v1（v0.1.0）→ v2 → v3、v2（v0.2）→ v3、三代读取顺序、旧键清理与存档码跨版本。
+import { messageContaining, text } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { Card, Rank, RunState, Suit } from '../../src/engine/types';
 import { cardFace, fullDeck } from '../../src/engine/cards';
@@ -123,7 +124,7 @@ describe('v1 → v2 → v3 迁移', () => {
 
     const loaded = st.load();
     expect(loaded.status).toBe('ok');
-    expect(loaded.message).toContain('迁移');
+    expect(text(loaded.message)).toContain('迁移');
     const run = loaded.run!;
     expect(run.phase).toBe('shop');
     expect(run.money).toBe(9);
@@ -169,7 +170,7 @@ describe('v1 → v2 → v3 迁移', () => {
   it('迁移后的牌带标准 uid 1–52，等级全 1、星仪空、无附魔/星印；出牌记录与强制牌按实例转换；上一手补空明细；能离开商店继续', () => {
     const old = v1Run({ forcedCardId: '3-spades' });
     const res = readLegacySave(v1Envelope(old));
-    if (!res.ok) throw new Error(res.reason);
+    if (!res.ok) throw new Error(text(res.reason));
     expect(res.migrated).toBe(true);
     expect(res.fromVersion).toBe(1);
     const run = res.envelope.run;
@@ -200,8 +201,8 @@ describe('v1 → v2 → v3 迁移', () => {
     mem.map.set(LEGACY_BACKUP_KEY, v1Envelope(v1Run({ money: 12 })));
     const loaded = createStorage(mem).load();
     expect(loaded.status).toBe('backup');
-    expect(loaded.message).toContain('备份');
-    expect(loaded.message).toContain('迁移');
+    expect(text(loaded.message)).toContain('备份');
+    expect(text(loaded.message)).toContain('迁移');
     expect(loaded.run!.money).toBe(12);
     expect(mem.map.has(SAVE_KEY)).toBe(true);
     expect(mem.map.has(BACKUP_KEY)).toBe(true);
@@ -211,7 +212,7 @@ describe('v1 → v2 → v3 迁移', () => {
 
   it('非商店阶段的 v1 存档：商店为空，shopCount 按已走过的底注数推算', () => {
     const res = readLegacySave(v1Envelope(v1Run({ phase: 'round', shop: null, ante: 3 })));
-    if (!res.ok) throw new Error(res.reason);
+    if (!res.ok) throw new Error(text(res.reason));
     expect(res.envelope.run.shop).toBeNull();
     expect(res.envelope.run.shopCount).toBe(2);
     expect(res.envelope.run.rngState).toBe(123456789);
@@ -240,7 +241,7 @@ describe('v2 → v3 迁移', () => {
 
     const loaded = st.load();
     expect(loaded.status).toBe('ok');
-    expect(loaded.message).toContain('迁移');
+    expect(text(loaded.message)).toContain('迁移');
     const run = loaded.run!;
     // v2 状态原样保留（除随机数推进：星签 RNG 是独立的，主 rngState 不变）
     expect(run.shop).toEqual(old.shop);
@@ -292,8 +293,8 @@ describe('v2 → v3 迁移', () => {
     mem.map.set(LEGACY_V2_BACKUP_KEY, v2Envelope({ ...shopV2('V2BACKUP'), money: 12 }));
     const loaded = createStorage(mem).load();
     expect(loaded.status).toBe('backup');
-    expect(loaded.message).toContain('备份');
-    expect(loaded.message).toContain('迁移');
+    expect(text(loaded.message)).toContain('备份');
+    expect(text(loaded.message)).toContain('迁移');
     expect(loaded.run!.money).toBe(12);
     expect(mem.map.has(SAVE_KEY)).toBe(true);
     expect(mem.map.has(BACKUP_KEY)).toBe(true);
@@ -329,7 +330,7 @@ describe('v2 → v3 迁移', () => {
     loaded = st.load();
     expect(loaded.status).toBe('backup');
     expect(loaded.run!.seed).toBe('V3BACKUP');
-    expect(loaded.message).toBe('主存档损坏，已回退到最近一次有效备份');
+    expect(text(loaded.message)).toBe('主存档损坏，已回退到最近一次有效备份');
     expect(mem.map.get(SAVE_KEY)).toBe('junk');
     expect(mem.map.has(LEGACY_V2_SAVE_KEY)).toBe(true);
     // v3 主备均无效：v2 主档（迁移）
@@ -337,7 +338,7 @@ describe('v2 → v3 迁移', () => {
     loaded = st.load();
     expect(loaded.status).toBe('ok');
     expect(loaded.run!.seed).toBe('V2MAIN');
-    expect(loaded.message).toContain('迁移');
+    expect(text(loaded.message)).toContain('迁移');
     expect(mem.map.has(LEGACY_V2_SAVE_KEY)).toBe(false);
     // v2 主档也无效：v2 备份（迁移并提示回退）
     seed({ v3main: 'junk', v3backup: 'junk-too', v2main: 'junk-v2' });
@@ -345,8 +346,8 @@ describe('v2 → v3 迁移', () => {
     expect(loaded.status).toBe('backup');
     expect(loaded.run!.seed).toBe('V2MAIN');
     expect(loaded.run!.money).toBe(1);
-    expect(loaded.message).toContain('备份');
-    expect(loaded.message).toContain('迁移');
+    expect(text(loaded.message)).toContain('备份');
+    expect(text(loaded.message)).toContain('迁移');
     // v2 主备均无效：v1 主档（迁移）
     seed({ v3main: 'junk', v3backup: 'junk-too', v2main: 'junk-v2', v2backup: 'junk-v2-too' });
     loaded = st.load();
@@ -372,7 +373,7 @@ describe('v2 → v3 迁移', () => {
     const loaded = createStorage(mem).load();
     expect(loaded.status).toBe('corrupt');
     expect(loaded.run).toBeNull();
-    expect(loaded.message).toContain('存档损坏');
+    expect(text(loaded.message)).toContain('存档损坏');
     expect([...mem.map.entries()].sort()).toEqual(
       [
         [SAVE_KEY, 'a'],
@@ -479,7 +480,7 @@ describe('v3 状态与往返', () => {
       st.clear();
       const res = st.importCode(code);
       expect(res.ok).toBe(true);
-      if (!res.ok) throw new Error(res.reason);
+      if (!res.ok) throw new Error(text(res.reason));
       expect(res.migrated).toBe(false);
       expect(res.value).toEqual(run);
       expect(st.load().run).toEqual(run);
@@ -547,7 +548,7 @@ describe('存档码跨版本', () => {
     const st = createStorage(mem);
     const res = st.importCode(v1Code(v1Run()));
     expect(res.ok).toBe(true);
-    if (!res.ok) throw new Error(res.reason);
+    if (!res.ok) throw new Error(text(res.reason));
     expect(res.migrated).toBe(true);
     expect(res.value.phase).toBe('shop');
     expect(res.value.shop!.caskets).toHaveLength(2);
@@ -568,7 +569,7 @@ describe('存档码跨版本', () => {
     const old = shopV2Run();
     const res = st.importCode(v2Code(old));
     expect(res.ok).toBe(true);
-    if (!res.ok) throw new Error(res.reason);
+    if (!res.ok) throw new Error(text(res.reason));
     expect(res.migrated).toBe(true);
     expect(res.value.vouchers).toEqual([]);
     expect(res.value.shop).toEqual(old.shop);
@@ -605,7 +606,7 @@ describe('存档码跨版本', () => {
       st.clear();
       const res = st.importCode(code);
       expect(res.ok).toBe(true);
-      if (!res.ok) throw new Error(res.reason);
+      if (!res.ok) throw new Error(text(res.reason));
       expect(res.migrated).toBe(false);
       expect(res.value).toEqual(run);
       expect(st.load().run).toEqual(run);
@@ -666,7 +667,7 @@ describe('存档码跨版本', () => {
       expect(st.load().run).toEqual(current);
     }
     expect(readLegacySave(v1Envelope(v1Run({ deck: [...V1_DECK, V1_DECK[0]!] }))).ok).toBe(false);
-    expect(readLegacySave(v1Envelope(v1Run({ deck: [...V1_DECK, V1_DECK[0]!] })))).toMatchObject({ ok: false, reason: expect.stringContaining('重复') });
+    expect(readLegacySave(v1Envelope(v1Run({ deck: [...V1_DECK, V1_DECK[0]!] })))).toMatchObject({ ok: false, reason: messageContaining('重复') });
     expect([...mem.map.entries()].sort()).toEqual(before);
   });
 });
@@ -674,7 +675,7 @@ describe('存档码跨版本', () => {
 /** 把 v3 对局包成 v2 信封并经 acceptEnvelope 迁移到 v3 */
 function acceptV2(run: RunState): RunState {
   const res = acceptEnvelope(JSON.parse(v2Envelope(run)));
-  if (!res.ok) throw new Error(res.reason);
+  if (!res.ok) throw new Error(text(res.reason));
   return res.envelope.run;
 }
 

@@ -16,6 +16,7 @@ import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLA
 import { CONSUMABLE_SLOTS } from '../content/consumables';
 import { initialHandLevels } from '../content/hands';
 import { jokerDef, sellPrice } from '../content/jokers';
+import { msg, type Message } from '../i18n/messageCore';
 
 const SELL_PHASES: readonly RunState['phase'][] = ['blind-select', 'shop', 'round'];
 /** 读心：必须打出恰好 5 张 */
@@ -25,7 +26,7 @@ function ok<T>(state: RunState, value: T): CommandResult<T> {
   return { ok: true, state, value };
 }
 
-function fail(state: RunState, reason: string): CommandResult<never> {
+function fail(state: RunState, reason: Message): CommandResult<never> {
   return { ok: false, state, reason };
 }
 
@@ -86,17 +87,17 @@ function takeCards(hand: readonly Card[], cardUids: readonly number[]): Card[] {
   return cardsByUids(hand, cardUids);
 }
 
-/** 选牌校验：1–5 张、都是合法实例、都在手里、不重复、青铃必须包含强制牌 */
-export function selectionError(state: RunState, cardUids: readonly number[]): string | null {
+/** 选牌校验：1–5 张、都是合法实例、都在手里、不重复、青铃必须包含强制牌（结构化原因，界面按语言渲染） */
+export function selectionError(state: RunState, cardUids: readonly number[]): Message | null {
   if (cardUids.length < MIN_PLAY || cardUids.length > MAX_PLAY) {
-    return `请选择 ${MIN_PLAY}–${MAX_PLAY} 张牌`;
+    return msg('select.select-range', { min: MIN_PLAY, max: MAX_PLAY });
   }
-  if (!cardUids.every(isCardUid)) return '所选牌非法';
-  if (new Set(cardUids).size !== cardUids.length) return '选牌重复';
+  if (!cardUids.every(isCardUid)) return msg('select.invalid');
+  if (new Set(cardUids).size !== cardUids.length) return msg('select.duplicate');
   const handUids = new Set(state.hand.map((c) => c.uid));
-  if (!cardUids.every((uid) => handUids.has(uid))) return '所选牌不在手中';
+  if (!cardUids.every((uid) => handUids.has(uid))) return msg('select.not-in-hand');
   if (activeBossId(state) === 'blue-chime' && state.forcedCardUid !== null && !cardUids.includes(state.forcedCardUid)) {
-    return '青铃：必须包含强制选中的牌';
+    return msg('select.forced-required');
   }
   return null;
 }
@@ -205,7 +206,7 @@ function forfeitCurrentTag(s: RunState): RunState['skipTags'] {
 
 /** 进入盲注：整副重洗、抽到手牌上限、应用 Boss 进入效果 */
 export function selectBlind(state: RunState): CommandResult {
-  if (state.phase !== 'blind-select') return fail(state, '当前不在选盲阶段');
+  if (state.phase !== 'blind-select') return fail(state, msg('phase.not-blind-select'));
   const rng = new Rng(state.rngState);
   const boss = activeBossId(state);
   const drawPile = rng.shuffle(state.deck);
@@ -250,11 +251,11 @@ export function selectBlind(state: RunState): CommandResult {
  * 不进行对局、不获得盲注奖励、不进入结算或商店、不计入已击败盲注数、不改变出牌/弃牌次数；
  * 星签效果只用星签 RNG，主 RNG 不动。
  */
-export function skipBlind(state: RunState): CommandResult<{ tagId: SkipTagId; message: string }> {
-  if (state.phase !== 'blind-select') return fail(state, '当前不在选盲阶段');
-  if (state.blindIndex === 2) return fail(state, 'Boss 星蚀不可跳过');
+export function skipBlind(state: RunState): CommandResult<{ tagId: SkipTagId; message: Message }> {
+  if (state.phase !== 'blind-select') return fail(state, msg('phase.not-blind-select'));
+  if (state.blindIndex === 2) return fail(state, msg('skip.boss-not-skippable'));
   const tag = state.skipTags[state.blindIndex];
-  if (!tag || tag.status !== 'pending') return fail(state, '该盲注没有可领取的星签');
+  if (!tag || tag.status !== 'pending') return fail(state, msg('skip.no-tag-pending'));
   const rng = new Rng(state.tagRngState);
   const outcome = applySkipTag(state, tag.id, rng);
   const skipTags = state.skipTags.map((t) => (t.blindIndex === state.blindIndex ? { ...t, status: 'claimed' as const } : t));
@@ -270,7 +271,7 @@ export function skipBlind(state: RunState): CommandResult<{ tagId: SkipTagId; me
 
 /** 打出一手牌（按实例 uid） */
 export function playCards(state: RunState, cardUids: readonly number[]): CommandResult<{ hand: HandResult }> {
-  if (state.phase !== 'round') return fail(state, '当前不在对局中');
+  if (state.phase !== 'round') return fail(state, msg('phase.not-round'));
   const error = selectionError(state, cardUids);
   if (error) return fail(state, error);
 
@@ -346,8 +347,8 @@ export function playCards(state: RunState, cardUids: readonly number[]): Command
 
 /** 弃牌（按实例 uid） */
 export function discardCards(state: RunState, cardUids: readonly number[]): CommandResult {
-  if (state.phase !== 'round') return fail(state, '当前不在对局中');
-  if (state.discardsLeft <= 0) return fail(state, '本轮已无弃牌次数');
+  if (state.phase !== 'round') return fail(state, msg('phase.not-round'));
+  if (state.discardsLeft <= 0) return fail(state, msg('round.no-discards'));
   const error = selectionError(state, cardUids);
   if (error) return fail(state, error);
 
@@ -366,9 +367,9 @@ export function discardCards(state: RunState, cardUids: readonly number[]): Comm
   return ok(s, undefined);
 }
 
-function canAdjustJokers(state: RunState): string | null {
-  if (!SELL_PHASES.includes(state.phase)) return '当前阶段不能调整契符';
-  if (state.jokers.some((j) => j.faceDown)) return '曜果：契符翻面中，不能查看、调序或出售';
+function canAdjustJokers(state: RunState): Message | null {
+  if (!SELL_PHASES.includes(state.phase)) return msg('joker.adjust-phase');
+  if (state.jokers.some((j) => j.faceDown)) return msg('joker.sun-fruit-locked');
   return null;
 }
 
@@ -377,7 +378,7 @@ export function sellJoker(state: RunState, uid: number): CommandResult {
   const blocked = canAdjustJokers(state);
   if (blocked) return fail(state, blocked);
   const index = state.jokers.findIndex((j) => j.uid === uid);
-  if (index < 0) return fail(state, '没有这张契符');
+  if (index < 0) return fail(state, msg('joker.not-owned'));
   const rng = new Rng(state.rngState);
   const sold = state.jokers[index] as OwnedJoker;
   let s: RunState = {
@@ -397,9 +398,9 @@ export function reorderJoker(state: RunState, uid: number, dir: -1 | 1): Command
   const blocked = canAdjustJokers(state);
   if (blocked) return fail(state, blocked);
   const index = state.jokers.findIndex((j) => j.uid === uid);
-  if (index < 0) return fail(state, '没有这张契符');
+  if (index < 0) return fail(state, msg('joker.not-owned'));
   const target = index + dir;
-  if (target < 0 || target >= state.jokers.length) return fail(state, dir < 0 ? '已是最左' : '已是最右');
+  if (target < 0 || target >= state.jokers.length) return fail(state, msg(dir < 0 ? 'joker.leftmost' : 'joker.rightmost'));
   const jokers = [...state.jokers];
   [jokers[index], jokers[target]] = [jokers[target] as OwnedJoker, jokers[index] as OwnedJoker];
   return ok({ ...state, jokers }, undefined);
@@ -407,15 +408,15 @@ export function reorderJoker(state: RunState, uid: number, dir: -1 | 1): Command
 
 /** 购买商品位（契符或星仪）：星币不足或对应槽满时拒绝且不扣款 */
 export function buyShopItem(state: RunState, slot: number): CommandResult {
-  if (state.phase !== 'shop' || !state.shop) return fail(state, '当前不在商店');
+  if (state.phase !== 'shop' || !state.shop) return fail(state, msg('phase.not-shop'));
   const item = state.shop.items[slot];
-  if (!item) return fail(state, '货架不存在');
-  if (item.sold) return fail(state, '这个货架已售出');
+  if (!item) return fail(state, msg('shop.slot-missing'));
+  if (item.sold) return fail(state, msg('shop.slot-sold'));
   const cost = itemPriceFor(state, item);
-  if (state.money < cost) return fail(state, `星币不足（需要 $${cost}）`);
+  if (state.money < cost) return fail(state, msg('shop.no-money', { cost }));
   const items = state.shop.items.map((it, i) => (i === slot ? { ...it, sold: true } : it));
   if (item.kind === 'joker') {
-    if (state.jokers.length >= state.jokerLimit) return fail(state, '契符槽已满');
+    if (state.jokers.length >= state.jokerLimit) return fail(state, msg('joker.slots-full'));
     const uidCounter = state.uidCounter + 1;
     const owned: OwnedJoker = { uid: uidCounter, id: item.jokerId as JokerId, disabled: false, faceDown: false };
     return ok({ ...state, money: state.money - cost, jokers: [...state.jokers, owned], uidCounter, shop: { ...state.shop, items } }, undefined);
@@ -427,14 +428,14 @@ export function buyShopItem(state: RunState, slot: number): CommandResult {
 
 /** 购买星匣：原子扣款、标记已售、生成选项并进入开匣阶段 */
 export function buyCasket(state: RunState, slot: number): CommandResult {
-  if (state.phase !== 'shop' || !state.shop) return fail(state, '当前不在商店');
+  if (state.phase !== 'shop' || !state.shop) return fail(state, msg('phase.not-shop'));
   const casket = state.shop.caskets[slot];
-  if (!casket) return fail(state, '星匣位不存在');
-  if (casket.sold) return fail(state, '这个星匣已售出');
+  if (!casket) return fail(state, msg('casket.missing'));
+  if (casket.sold) return fail(state, msg('casket.sold'));
   const price = casketPriceFor(state, casket.size);
-  if (state.money < price) return fail(state, `星币不足（需要 $${price}）`);
+  if (state.money < price) return fail(state, msg('shop.no-money', { cost: price }));
   if (!casketSlotFree(state, casket.type)) {
-    return fail(state, casket.type === 'joker' ? '契符槽已满，无法打开契符匣' : '星仪槽已满，无法打开这个星匣');
+    return fail(state, msg(casket.type === 'joker' ? 'casket.joker-slots-full' : 'casket.instrument-slots-full'));
   }
   const rng = new Rng(state.rngState);
   const options = rollPackOptions(rng, casket);
@@ -445,9 +446,9 @@ export function buyCasket(state: RunState, slot: number): CommandResult {
 
 /** 开匣：选择 1 个选项加入第一个空槽，回到商店 */
 export function pickPackOption(state: RunState, index: number): CommandResult {
-  if (state.phase !== 'pack' || !state.shop?.pack) return fail(state, '当前不在开匣');
+  if (state.phase !== 'pack' || !state.shop?.pack) return fail(state, msg('phase.not-pack'));
   const option = state.shop.pack.options[index];
-  if (!option) return fail(state, '选项不存在');
+  if (!option) return fail(state, msg('pack.option-missing'));
   let s: RunState;
   if (option.kind === 'card') {
     // 牌面：以新实例加入牌组末尾，不进手牌/抽牌堆/弃牌堆；不占槽
@@ -455,7 +456,7 @@ export function pickPackOption(state: RunState, index: number): CommandResult {
     const card: Card = { uid, rank: option.rank, suit: option.suit, ...(option.enh ? { enh: option.enh } : {}), ...(option.ed ? { ed: option.ed } : {}) };
     s = { ...state, deck: [...state.deck, card], cardUidCounter: uid };
   } else if (option.kind === 'joker') {
-    if (state.jokers.length >= state.jokerLimit) return fail(state, '契符槽已满');
+    if (state.jokers.length >= state.jokerLimit) return fail(state, msg('joker.slots-full'));
     const uidCounter = state.uidCounter + 1;
     const owned: OwnedJoker = { uid: uidCounter, id: option.jokerId, disabled: false, faceDown: false };
     s = { ...state, jokers: [...state.jokers, owned], uidCounter };
@@ -469,17 +470,17 @@ export function pickPackOption(state: RunState, index: number): CommandResult {
 
 /** 开匣：跳过，不获得任何牌，回到商店 */
 export function skipPack(state: RunState): CommandResult {
-  if (state.phase !== 'pack' || !state.shop?.pack) return fail(state, '当前不在开匣');
+  if (state.phase !== 'pack' || !state.shop?.pack) return fail(state, msg('phase.not-pack'));
   return ok({ ...state, shop: { ...state.shop, pack: null }, phase: 'shop' }, undefined);
 }
 
 /** 重摇：替换全部 2 个商品位与 2 个星匣位；开匣中不可重摇；价格见 rerollPrice */
 export function rerollShop(state: RunState): CommandResult {
-  if (!state.shop) return fail(state, '当前不在商店');
-  if (state.phase === 'pack') return fail(state, '开匣中不能重摇');
-  if (state.phase !== 'shop') return fail(state, '当前不在商店');
+  if (!state.shop) return fail(state, msg('phase.not-shop'));
+  if (state.phase === 'pack') return fail(state, msg('pack.reroll-blocked'));
+  if (state.phase !== 'shop') return fail(state, msg('phase.not-shop'));
   const price = rerollPrice(state.jokers, state.shop, state.vouchers);
-  if (state.money < price) return fail(state, `星币不足（需要 $${price}）`);
+  if (state.money < price) return fail(state, msg('shop.no-money', { cost: price }));
   const rng = new Rng(state.rngState);
   const rolled = rollShop(rng, false);
   const shop: ShopState = {
@@ -494,14 +495,14 @@ export function rerollShop(state: RunState): CommandResult {
 
 /** 离开商店：推进到下一盲注；Boss 后进入下一底注并选定新 Boss */
 export function leaveShop(state: RunState): CommandResult {
-  if (state.phase === 'pack') return fail(state, '开匣中不能离开商店');
-  if (state.phase !== 'shop') return fail(state, '当前不在商店');
+  if (state.phase === 'pack') return fail(state, msg('pack.leave-blocked'));
+  if (state.phase !== 'shop') return fail(state, msg('phase.not-shop'));
   const base: RunState = { ...state, shop: null, phase: 'blind-select' };
   if (state.blindIndex < 2) {
     return ok({ ...base, blindIndex: (state.blindIndex + 1) as 0 | 1 | 2 }, undefined);
   }
   const ante = state.ante + 1;
-  if (ante > MAX_ANTE) return fail(state, '已无更多底注');
+  if (ante > MAX_ANTE) return fail(state, msg('shop.no-more-antes'));
   const rng = new Rng(state.rngState);
   const bossId = pickBoss(ante, state.bossAppearances, rng);
   // 新底注：用星签 RNG 重新生成小/大盲注两张星签
@@ -525,7 +526,7 @@ export function leaveShop(state: RunState): CommandResult {
 
 /** 确认结算：加入收入；击败底注 8 Boss 后直接胜利，否则进商店 */
 export function claimCashout(state: RunState): CommandResult<{ cashout: CashoutBreakdown }> {
-  if (state.phase !== 'cashout') return fail(state, '当前不在结算阶段');
+  if (state.phase !== 'cashout') return fail(state, msg('phase.not-cashout'));
   const cashout = computeCashout(state);
   const money = state.money + cashout.total;
   if (state.ante >= MAX_ANTE && state.blindIndex === 2) {

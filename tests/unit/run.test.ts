@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { text } from './messageText';
 import type { RunState, ShopItem } from '../../src/engine/types';
 import {
   buyShopItem,
@@ -110,7 +111,7 @@ describe('出牌、弃牌与补牌', () => {
       expect(r.state).toBe(s);
     }
     const empty = playCards(s, []);
-    expect(empty.ok ? '' : empty.reason).toContain('1–5');
+    expect(empty.ok ? '' : text(empty.reason)).toContain('1–5');
     const noDiscards = { ...s, discardsLeft: 0 };
     const r = discardCards(noDiscards, ids('2c'));
     expect(r.ok).toBe(false);
@@ -203,7 +204,7 @@ describe('商店', () => {
     const poor = { ...shop, money: cost - 1 };
     const r = buyShopItem(poor, 0);
     expect(r.ok).toBe(false);
-    expect(r.ok ? '' : r.reason).toContain('星币不足');
+    expect(r.ok ? '' : text(r.reason)).toContain('星币不足');
     expect([r.state.money, r.state.jokers.length, r.state.shop?.items[0]?.sold]).toEqual([cost - 1, 0, false]);
     const rich = { ...shop, money: 10 };
     const bought = must(buyShopItem(rich, 0));

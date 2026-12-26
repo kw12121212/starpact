@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { text } from './messageText';
 import type { RunState } from '../../src/engine/types';
 import { CASKET_CHOICES, CASKET_PRICE, itemCost, rerollPrice, rollCasket, rollItem, rollPackOptions, rollRarity, rollShop } from '../../src/engine/shop';
 import { Rng } from '../../src/engine/rng';
@@ -187,18 +188,18 @@ describe('星匣与开匣', () => {
     const s = withCasket(withInstruments(firstShop('PACK3', 10), ['bounty', 'lone-star']), 0, 'orbit');
     const r = buyCasket(s, 0);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.reason).toContain('星仪槽已满');
+    if (!r.ok) expect(text(r.reason)).toContain('星仪槽已满');
     expect(r.state.money).toBe(10);
     expect(r.state.shop!.caskets[0]!.sold).toBe(false);
     const poor = withCasket(firstShop('PACK4', 3), 0, 'orbit', 'small');
     const r2 = buyCasket(poor, 0);
     expect(r2.ok).toBe(false);
-    if (!r2.ok) expect(r2.reason).toContain('星币不足');
+    if (!r2.ok) expect(text(r2.reason)).toContain('星币不足');
     // 契符匣需要空契符槽
     const fullJokers = withJokers(firstShop('PACK5', 10), ['stardust', 'gravel', 'prism', 'guise', 'hoard']);
     const r3 = buyCasket(withCasket(fullJokers, 0, 'joker'), 0);
     expect(r3.ok).toBe(false);
-    if (!r3.ok) expect(r3.reason).toContain('契符槽已满');
+    if (!r3.ok) expect(text(r3.reason)).toContain('契符槽已满');
   });
 
   it('开匣阶段禁止重摇、离店、再购买、使用与出售；星币与选项不变', () => {
@@ -245,7 +246,7 @@ describe('星匣与开匣', () => {
     const full = withInstruments(withOrbit, ['bounty', 'guide-star']);
     const r = buyShopItem(full, 0);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.reason).toContain('星仪槽已满');
+    if (!r.ok) expect(text(r.reason)).toContain('星仪槽已满');
     expect(r.state.money).toBe(10);
     // 对局中使用星仪后等级生效
     const round = withInstruments(startRound('ITEM2'), ['twin-birth']);

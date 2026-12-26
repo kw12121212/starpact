@@ -1,5 +1,6 @@
 // 星仪（消耗牌）引擎：槽位、获得、出售、使用与效果。全部纯函数；随机只走对局种子 PRNG。
 import type { BossId, Card, CommandResult, ConsumableId, Edition, Enhancement, HandTypeId, OwnedConsumable, RunState } from './types';
+import { msg, type Message } from '../i18n/messageCore';
 import type { ConsumableDef } from '../content/consumables';
 import { consumableDef, consumableSellPrice, consumablesOfKind } from '../content/consumables';
 import { HAND_TYPE_IDS } from '../content/hands';
@@ -15,7 +16,7 @@ function ok<T>(state: RunState, value: T): CommandResult<T> {
   return { ok: true, state, value };
 }
 
-function fail(state: RunState, reason: string): CommandResult<never> {
+function fail(state: RunState, reason: Message): CommandResult<never> {
   return { ok: false, state, reason };
 }
 
@@ -31,7 +32,7 @@ export function freeInstrumentSlot(s: RunState): number {
 
 /** 获得一张星仪：放入第一个空槽；槽满拒绝且不产生其他效果 */
 export function gainConsumable(s: RunState, id: ConsumableId): CommandResult<OwnedConsumable> {
-  if (freeInstrumentSlot(s) < 0) return fail(s, '星仪槽已满');
+  if (freeInstrumentSlot(s) < 0) return fail(s, msg('instrument.slots-full'));
   const uid = s.instrumentCounter + 1;
   const owned: OwnedConsumable = { uid, id };
   return ok({ ...s, instruments: [...s.instruments, owned], instrumentCounter: uid }, owned);
@@ -39,9 +40,9 @@ export function gainConsumable(s: RunState, id: ConsumableId): CommandResult<Own
 
 /** 出售星仪：得 max(1, floor(购买价/2))，释放槽位 */
 export function sellConsumable(state: RunState, uid: number): CommandResult {
-  if (!USE_PHASES.includes(state.phase)) return fail(state, '当前阶段不能出售星仪');
+  if (!USE_PHASES.includes(state.phase)) return fail(state, msg('instrument.sell-phase'));
   const owned = state.instruments.find((i) => i.uid === uid);
-  if (!owned) return fail(state, '没有这张星仪');
+  if (!owned) return fail(state, msg('instrument.not-owned'));
   const price = consumableSellPrice(consumableDef(owned.id).cost);
   return ok(
     { ...state, instruments: state.instruments.filter((i) => i.uid !== uid), money: state.money + price },
@@ -50,16 +51,16 @@ export function sellConsumable(state: RunState, uid: number): CommandResult {
 }
 
 /** 需要手牌目标的星仪在对局外被拒的原因（引擎与界面提示共用） */
-const TARGET_PHASE_REASON = '需要选择手牌的星仪只能在对局中使用';
+const TARGET_PHASE_REASON: Message = msg('instrument.targets-round-only');
 
 /** 封仪：对局阶段不能使用星仪（选盲阶段仍可使用，出售不受影响） */
-export const MUTE_RITE_REASON = '封仪：对局阶段不能使用星仪';
+export const MUTE_RITE_REASON: Message = msg('instrument.mute-rite');
 
 /** 星仪是否能在当前阶段使用（不含目标校验）；不可用时返回原因。bossId 为当前进行中的星蚀（封仪只在 Boss 盲注生效） */
-export function consumableUsableInPhase(def: ConsumableDef, phase: RunState['phase'], bossId: BossId | null = null): string | null {
-  if (!USE_PHASES.includes(phase)) return '当前阶段不能使用星仪';
+export function consumableUsableInPhase(def: ConsumableDef, phase: RunState['phase'], bossId: BossId | null = null): Message | null {
+  if (!USE_PHASES.includes(phase)) return msg('instrument.use-phase');
   if (bossId === 'mute-rite' && phase === 'round') return MUTE_RITE_REASON;
-  if (def.roundOnly && phase !== 'round') return '这张星仪只能在对局中使用';
+  if (def.roundOnly && phase !== 'round') return msg('instrument.round-only');
   // 需要手牌目标的星仪只能在对局中使用。商店/选盲常残留上一轮的手牌，
   // 所以在这里就拦下并说明原因，而不是等玩家选够目标才报错
   if (def.targets !== null && phase !== 'round') return TARGET_PHASE_REASON;
@@ -173,9 +174,9 @@ export function applyConsumableEffect(s: RunState, def: ConsumableDef, targets: 
  * targets：手牌实例 uid（需要目标的星仪），无目标的星仪传空数组。
  */
 export function useConsumable(state: RunState, uid: number, targets: readonly number[] = []): CommandResult<ConsumableDef> {
-  if (!USE_PHASES.includes(state.phase)) return fail(state, '当前阶段不能使用星仪');
+  if (!USE_PHASES.includes(state.phase)) return fail(state, msg('instrument.use-phase'));
   const owned = state.instruments.find((i) => i.uid === uid);
-  if (!owned) return fail(state, '没有这张星仪');
+  if (!owned) return fail(state, msg('instrument.not-owned'));
   const def = consumableDef(owned.id);
   const phaseReason = consumableUsableInPhase(def, state.phase, activeBossId(state));
   if (phaseReason) return fail(state, phaseReason);
@@ -186,7 +187,7 @@ export function useConsumable(state: RunState, uid: number, targets: readonly nu
 
   // 前置条件：移除牌组至少留 1 张
   if (def.id === 'star-fall' || def.id === 'void-return') {
-    if (state.deck.length - targets.length < 1) return fail(state, '牌组至少要保留 1 张牌');
+    if (state.deck.length - targets.length < 1) return fail(state, msg('instrument.deck-min'));
   }
 
   const rng = new Rng(state.rngState);
@@ -198,16 +199,16 @@ export function useConsumable(state: RunState, uid: number, targets: readonly nu
 }
 
 /** 目标校验（供界面实时显示原因）：合法返回 null */
-export function targetError(state: RunState, def: ConsumableDef, targets: readonly number[]): string | null {
+export function targetError(state: RunState, def: ConsumableDef, targets: readonly number[]): Message | null {
   if (def.targets === null) {
-    return targets.length === 0 ? null : '这张星仪不需要选择手牌';
+    return targets.length === 0 ? null : msg('instrument.no-targets-needed');
   }
   if (targets.length < def.targets.min || targets.length > def.targets.max) {
-    return `请选择 ${def.targets.min}–${def.targets.max} 张手牌`;
+    return msg('instrument.select-range', { min: def.targets.min, max: def.targets.max });
   }
-  if (new Set(targets).size !== targets.length) return '目标牌重复';
+  if (new Set(targets).size !== targets.length) return msg('instrument.targets-duplicate');
   if (state.phase !== 'round') return TARGET_PHASE_REASON;
   const hand = new Set(state.hand.map((c) => c.uid));
-  if (!targets.every((t) => hand.has(t))) return '所选牌不在手中';
+  if (!targets.every((t) => hand.has(t))) return msg('select.not-in-hand');
   return null;
 }

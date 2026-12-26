@@ -5,6 +5,7 @@ import { evaluateHand } from '../../engine/handEvaluator';
 import { baseValues } from '../../engine/scoring';
 import { jokerScoreFlags } from '../../engine/jokers';
 import { MAX_PLAY } from '../../content/constants';
+import { contributionLabel, isDebuffedContribution } from '../../i18n/message';
 import { BlindInfo, ScorePanel } from '../components/Info';
 import { Hand } from '../components/Hand';
 import { JokerRow } from '../components/JokerRow';
@@ -12,7 +13,7 @@ import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
-import { useAudio, useContent, useT } from '../hooks';
+import { useAudio, useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
 const STEP_MS = 40;
@@ -27,6 +28,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const { sfx } = useAudio();
   const t = useT();
   const ct = useContent();
+  const { locale } = useI18n();
   const last = run.lastHand;
   const boss = activeBossId(run);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
@@ -161,8 +163,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {last &&
               !last.rejected &&
               last.contributions.slice(0, step).map((c, i) => (
-                <span key={i} className={`contrib ${c.kind}${c.label.includes('禁用') ? ' debuffed' : ''}`}>
-                  {c.label} {c.kind === 'xmult' ? `×${c.value}` : `+${c.value}`}
+                <span key={i} className={`contrib ${c.kind}${isDebuffedContribution(c) ? ' debuffed' : ''}`}>
+                  {contributionLabel(locale, c)} {c.kind === 'xmult' ? `×${c.value}` : `+${c.value}`}
                 </span>
               ))}
             {!last && <span className="small muted">{t('selectCards')}</span>}

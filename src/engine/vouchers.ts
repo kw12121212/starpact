@@ -2,6 +2,7 @@
 // 星券只能在商店用星币购买（$10）、永久生效、不可出售、每张全局只能获得一次；随机只用对局种子 PRNG。
 // 价格类修正（折扣、重摇基础价）由 shop.ts 的 helper 读取，这里不依赖 shop.ts，避免循环引用。
 import type { CommandResult, RunState, VoucherId } from './types';
+import { msg, type Message } from '../i18n/messageCore';
 import { VOUCHER_PRICE, VOUCHER_IDS, voucherDef } from '../content/vouchers';
 import { INTEREST_CAP, JOKER_SLOTS, REROLL_BASE_PRICE } from '../content/constants';
 import { CONSUMABLE_SLOTS } from '../content/consumables';
@@ -66,7 +67,7 @@ function ok<T>(state: RunState, value: T): CommandResult<T> {
   return { ok: true, state, value };
 }
 
-function fail(state: RunState, reason: string): CommandResult<never> {
+function fail(state: RunState, reason: Message): CommandResult<never> {
   return { ok: false, state, reason };
 }
 
@@ -76,10 +77,10 @@ function fail(state: RunState, reason: string): CommandResult<never> {
  * 商约券/轻摇券的价格效果由修正值即时推导，购买后本店标价立即变化、无需改写货架。
  */
 export function buyVoucher(state: RunState): CommandResult<VoucherId> {
-  if (state.phase !== 'shop') return fail(state, state.phase === 'pack' ? '开匣中不能购买星券' : '当前不在商店');
+  if (state.phase !== 'shop') return fail(state, msg(state.phase === 'pack' ? 'voucher.pack-blocked' : 'phase.not-shop'));
   const offer = state.voucherOffer;
-  if (offer === null) return fail(state, '本店没有待售星券');
-  if (state.money < VOUCHER_PRICE) return fail(state, `星币不足（需要 $${VOUCHER_PRICE}）`);
+  if (offer === null) return fail(state, msg('voucher.none-offered'));
+  if (state.money < VOUCHER_PRICE) return fail(state, msg('shop.no-money', { cost: VOUCHER_PRICE }));
   const s: RunState = { ...state, money: state.money - VOUCHER_PRICE, vouchers: [...state.vouchers, offer], voucherOffer: null };
   return ok({ ...s, jokerLimit: jokerLimitFor(s), instrumentLimit: instrumentLimitFor(s) }, offer);
 }

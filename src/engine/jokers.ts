@@ -1,11 +1,10 @@
 // 契符效果钩子表：每张契符在计分流水线的固定阶段被调用。
 // 禁用（绯心）与翻面（曜果）的契符由流水线决定是否调用，这里只定义效果。
-import type { Card, HandTypeId, JokerId, OwnedJoker, Rank, Suit } from './types';
+import type { Card, ContributionSource, HandTypeId, JokerId, OwnedJoker, Rank, Suit } from './types';
 import { chipValue, isEvenRank, isFace, isOddRank, SUITS } from './cards';
 import { hasSuit } from './cardMods';
 import { hasPair, hasThree } from './handEvaluator';
 import type { ScoreAccumulator } from './scoring';
-import { jokerDef } from '../content/jokers';
 
 /** 独立契符阶段与计分牌阶段可见的上下文 */
 export interface EffectContext {
@@ -55,11 +54,11 @@ export interface JokerModifiers {
 
 function perScored(
   pred: (c: Card) => boolean,
-  apply: (acc: ScoreAccumulator, name: string) => void,
+  apply: (acc: ScoreAccumulator, source: ContributionSource) => void,
 ): JokerHooks {
   return {
     onCardScored: (acc, card, _ctx, joker) => {
-      if (pred(card)) apply(acc, jokerName(joker));
+      if (pred(card)) apply(acc, jokerSource(joker));
     },
   };
 }
@@ -69,39 +68,39 @@ function bySuit(suit: Suit): (c: Card) => boolean {
   return (c) => hasSuit(c, suit);
 }
 
-/** 贡献明细里显示的契符名 */
-export function jokerName(joker: OwnedJoker): string {
-  return jokerDef(joker.id).name;
+/** 贡献明细里这条贡献来自哪张契符（界面按语言渲染名称） */
+export function jokerSource(joker: OwnedJoker): ContributionSource {
+  return { kind: 'joker', jokerId: joker.id };
 }
 
-const PLUS3MULT = (acc: ScoreAccumulator, name: string) => acc.addMult(name, 3);
+const PLUS3MULT = (acc: ScoreAccumulator, source: ContributionSource) => acc.addMult(source, 3);
 
 export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
-  stardust: { independent: (acc, _ctx, j) => acc.addMult(jokerName(j), 4) },
-  gravel: { independent: (acc, _ctx, j) => acc.addChips(jokerName(j), 50) },
+  stardust: { independent: (acc, _ctx, j) => acc.addMult(jokerSource(j), 4) },
+  gravel: { independent: (acc, _ctx, j) => acc.addChips(jokerSource(j), 50) },
   'twin-star': {
     independent: (acc, ctx, j) => {
-      if (hasPair(ctx.counts)) acc.addMult(jokerName(j), 8);
+      if (hasPair(ctx.counts)) acc.addMult(jokerSource(j), 8);
     },
   },
   'tri-glow': {
     independent: (acc, ctx, j) => {
-      if (hasThree(ctx.counts)) acc.addMult(jokerName(j), 12);
+      if (hasThree(ctx.counts)) acc.addMult(jokerSource(j), 12);
     },
   },
   prism: {
     independent: (acc, ctx, j) => {
-      if (ctx.played.length <= 3) acc.addMult(jokerName(j), 15);
+      if (ctx.played.length <= 3) acc.addMult(jokerSource(j), 15);
     },
   },
   afterglow: {
     independent: (acc, ctx, j) => {
-      if (ctx.discardsLeft === 0) acc.addMult(jokerName(j), 15);
+      if (ctx.discardsLeft === 0) acc.addMult(jokerSource(j), 15);
     },
   },
   'stockpile': {
     independent: (acc, ctx, j) => {
-      if (ctx.discardsLeft > 0) acc.addChips(jokerName(j), 30 * ctx.discardsLeft);
+      if (ctx.discardsLeft > 0) acc.addChips(jokerSource(j), 30 * ctx.discardsLeft);
     },
   },
   // 溅射：由 jokerScoreFlags 处理（所有打出的牌都计分）
@@ -110,21 +109,21 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
   'dusk-blade': perScored(bySuit('spades'), PLUS3MULT),
   gilt: perScored(bySuit('diamonds'), PLUS3MULT),
   'root-cudgel': perScored(bySuit('clubs'), PLUS3MULT),
-  'even-cadence': perScored(isEvenRank, (acc, name) => acc.addMult(name, 4)),
-  'odd-cadence': perScored(isOddRank, (acc, name) => acc.addChips(name, 31)),
-  guise: perScored(isFace, (acc, name) => acc.addChips(name, 30)),
-  grin: perScored(isFace, (acc, name) => acc.addMult(name, 5)),
+  'even-cadence': perScored(isEvenRank, (acc, source) => acc.addMult(source, 4)),
+  'odd-cadence': perScored(isOddRank, (acc, source) => acc.addChips(source, 31)),
+  guise: perScored(isFace, (acc, source) => acc.addChips(source, 30)),
+  grin: perScored(isFace, (acc, source) => acc.addMult(source, 5)),
   // 聚宝：回合末收入，见 economy.ts
   coffer: {},
   echo: {
     independent: (acc, ctx, j) => {
-      if (ctx.handTypesThisRound.includes(ctx.handType)) acc.xmult(jokerName(j), 3);
+      if (ctx.handTypesThisRound.includes(ctx.handType)) acc.xmult(jokerSource(j), 3);
     },
   },
   'night-veil': {
     independent: (acc, ctx, j) => {
       // 留牌全为黑桃或梅花（万华可算作其中之一）且至少 1 张
-      if (ctx.held.length >= 1 && ctx.held.every((c) => hasSuit(c, 'spades') || hasSuit(c, 'clubs'))) acc.xmult(jokerName(j), 3);
+      if (ctx.held.length >= 1 && ctx.held.every((c) => hasSuit(c, 'spades') || hasSuit(c, 'clubs'))) acc.xmult(jokerSource(j), 3);
     },
   },
   // 四芒、曲径：由 jokerScoreFlags 处理
@@ -138,55 +137,55 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
   'flower-vase': {
     independent: (acc, ctx, j) => {
       // 打出的牌含全部四种花色（万华可算作任一花色）
-      if (SUITS.every((suit) => ctx.played.some((c) => hasSuit(c, suit)))) acc.xmult(jokerName(j), 3);
+      if (SUITS.every((suit) => ctx.played.some((c) => hasSuit(c, suit)))) acc.xmult(jokerSource(j), 3);
     },
   },
   // 行吟：手牌上限与出牌次数修正，见 jokerModifiers
   minstrel: {},
   corona: {
     independent: (acc, ctx, j) => {
-      if (hasPair(ctx.counts)) acc.xmult(jokerName(j), 2);
+      if (hasPair(ctx.counts)) acc.xmult(jokerSource(j), 2);
     },
   },
   eclipse: {
     independent: (acc, ctx, j) => {
-      if (hasThree(ctx.counts)) acc.xmult(jokerName(j), 3);
+      if (hasThree(ctx.counts)) acc.xmult(jokerSource(j), 3);
     },
   },
   crown: {
     onHeldCard: (acc, card, _ctx, j) => {
-      if (card.rank === 13) acc.xmult(jokerName(j), 1.5);
+      if (card.rank === 13) acc.xmult(jokerSource(j), 1.5);
     },
   },
   // 连章：由 jokerScoreFlags 处理（第一张计分牌额外触发 2 次）
   reprise: {},
   // —— v0.3 新增 ——
   // 润色：每张带附魔的计分牌 +20 筹码
-  polish: perScored((c) => c.enh !== undefined && c.enh !== null, (acc, name) => acc.addChips(name, 20)),
+  polish: perScored((c) => c.enh !== undefined && c.enh !== null, (acc, source) => acc.addChips(source, 20)),
   // 铭印：每张带星印的计分牌 +4 倍率
-  inscription: perScored((c) => c.ed !== undefined && c.ed !== null, (acc, name) => acc.addMult(name, 4)),
+  inscription: perScored((c) => c.ed !== undefined && c.ed !== null, (acc, source) => acc.addMult(source, 4)),
   // 短章：打出的牌不超过 2 张时 +60 筹码
   'short-chapter': {
     independent: (acc, ctx, j) => {
-      if (ctx.played.length <= 2) acc.addChips(jokerName(j), 60);
+      if (ctx.played.length <= 2) acc.addChips(jokerSource(j), 60);
     },
   },
   // 朝露：本回合首次有效计分出牌 +10 倍率（被读心拒绝的出牌不记入牌型记录，也不消耗首次机会）
   'dawn-dew': {
     independent: (acc, ctx, j) => {
-      if (ctx.handTypesThisRound.length === 0) acc.addMult(jokerName(j), 10);
+      if (ctx.handTypesThisRound.length === 0) acc.addMult(jokerSource(j), 10);
     },
   },
   // 织星：本回合此前已打出至少 2 种不同牌型时 ×2
   'star-weave': {
     independent: (acc, ctx, j) => {
-      if (new Set(ctx.handTypesThisRound).size >= 2) acc.xmult(jokerName(j), 2);
+      if (new Set(ctx.handTypesThisRound).size >= 2) acc.xmult(jokerSource(j), 2);
     },
   },
   // 孤注：打出的牌恰好 1 张时 ×4
   'lone-stake': {
     independent: (acc, ctx, j) => {
-      if (ctx.played.length === 1) acc.xmult(jokerName(j), 4);
+      if (ctx.played.length === 1) acc.xmult(jokerSource(j), 4);
     },
   },
   // 星利：回合末收入，见 economy.ts
@@ -194,7 +193,7 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
   // 共鸣：本次牌型当前等级 ≥3 时 ×3
   resonance: {
     independent: (acc, ctx, j) => {
-      if (ctx.handLevel >= 3) acc.xmult(jokerName(j), 3);
+      if (ctx.handLevel >= 3) acc.xmult(jokerSource(j), 3);
     },
   },
 };

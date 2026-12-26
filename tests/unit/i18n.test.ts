@@ -1,27 +1,46 @@
 // i18n 核心（任务 add-i18n-core-and-settings）：
 // 字典完整性（两种语言键集合、非空译文、占位符一致、英文无中文残留与禁用词）、系统语言解析、
 // 语言持久化（增量合并、损坏回退）、订阅通知与插值、默认 zh-CN 下既有文案不变。
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createI18n, detectSystemLanguage, formatText, placeholdersOf, resolveLocale, UPDATE_ERROR_TEXTS, UI_TEXTS } from '../../src/i18n';
-import type { Locale, UiKey } from '../../src/i18n';
+import type { ContentKind, Locale, UiKey } from '../../src/i18n';
 import { LOCALE_LABEL, LOCALES, isLocale } from '../../src/i18n/types';
 import { UI_ZH } from '../../src/i18n/uiTexts.zh-CN';
 import { UI_EN } from '../../src/i18n/uiTexts.en';
+import { MESSAGE_ZH, type MessageKey } from '../../src/i18n/messageTexts.zh-CN';
+import { MESSAGE_EN } from '../../src/i18n/messageTexts.en';
+import { contributionLabel, isDebuffedContribution, renderMessage } from '../../src/i18n/message';
+import { cardRef, contentRef, isMessage, labelRef, msg } from '../../src/i18n/messageCore';
 import { SETTINGS_KEY, loadSettings, patchSettings, type SettingsBackend } from '../../src/platform/settings';
+import { createStorage } from '../../src/platform/storage';
 import { UPDATE_ERROR_CODES } from '../../src/platform/updateCheck';
-import { contentLabel } from '../../src/i18n/content';
+import { contentLabel, contentText } from '../../src/i18n/content';
+import type { JokerId } from '../../src/engine/types';
 import { ENHANCEMENTS, EDITIONS } from '../../src/engine/cardMods';
 import { HANDS } from '../../src/content/hands';
 import { SUITS } from '../../src/engine/cards';
 import { JOKERS } from '../../src/content/jokers';
+import { CONSUMABLES } from '../../src/content/consumables';
+import { BOSSES } from '../../src/content/bosses';
+import { VOUCHERS } from '../../src/content/vouchers';
+import { SKIP_TAGS } from '../../src/content/skipTags';
+import { buyShopItem, newRun, playCards, selectBlind, selectionError } from '../../src/engine/run';
+import { itemPriceFor, rollShop } from '../../src/engine/shop';
+import { Rng } from '../../src/engine/rng';
+import { createActions } from '../../src/state/actions';
+import { createStore } from '../../src/state/store';
 
-function memory(initial?: Record<string, unknown>): SettingsBackend & { map: Map<string, string> } {
+function memory(initial?: Record<string, unknown>): SettingsBackend & { map: Map<string, string>; removeItem(key: string): void } {
   const map = new Map<string, string>();
   if (initial) map.set(SETTINGS_KEY, JSON.stringify(initial));
   return {
     map,
     getItem: (k) => map.get(k) ?? null,
     setItem: (k, v) => void map.set(k, v),
+    removeItem: (k) => void map.delete(k),
   };
 }
 
@@ -225,9 +244,172 @@ describe('createI18n：默认语言、切换与持久化', () => {
   });
 });
 
-describe('内容英文占位（任务 2 补全前的结构检查）', () => {
-  it('契符内容表 id 稳定（38 张），英文表按 id 索引、不改变内容表', () => {
+describe('内容字典完整性（契符 38 / 星仪 32 / 星蚀 20 / 星券 8 / 星签 6）', () => {
+  const tables: [ContentKind, readonly { id: string; name: string; desc: string }[]][] = [
+    ['joker', JOKERS],
+    ['consumable', CONSUMABLES],
+    ['boss', BOSSES],
+    ['voucher', VOUCHERS],
+    ['skipTag', SKIP_TAGS],
+  ];
+
+  it('每条内容在 zh-CN 与 en 下都有非空名称与描述；中文取自内容表（id 稳定不变）', () => {
     expect(JOKERS).toHaveLength(38);
-    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(38);
+    expect(CONSUMABLES).toHaveLength(32);
+    expect(BOSSES).toHaveLength(20);
+    expect(VOUCHERS).toHaveLength(8);
+    expect(SKIP_TAGS).toHaveLength(6);
+    for (const [kind, rows] of tables) {
+      for (const row of rows) {
+        expect(contentText('zh-CN', kind, row.id), `${kind}:${row.id}`).toEqual({ name: row.name, desc: row.desc });
+        const en = contentText('en', kind, row.id);
+        expect(en.name.trim(), `${kind}:${row.id}`).not.toBe('');
+        expect(en.desc.trim(), `${kind}:${row.id}`).not.toBe('');
+        expect(en.name, `${kind}:${row.id}`).not.toBe(row.name);
+      }
+    }
+  });
+
+  it('英文内容无中文残留、无禁用词与对标原版名称；中文内容无对标原版名称', () => {
+    for (const [kind, rows] of tables) {
+      for (const row of rows) {
+        const en = contentText('en', kind, row.id);
+        for (const text of [en.name, en.desc]) {
+          expect(CJK.test(text), `${kind}:${row.id}: ${text}`).toBe(false);
+          for (const re of FORBIDDEN_EN) expect(re.test(text), `${kind}:${row.id} / ${re}: ${text}`).toBe(false);
+        }
+        expect(/balat[r]o/i.test(row.name + row.desc), row.id).toBe(false);
+      }
+    }
+  });
+});
+
+describe('结构化消息字典', () => {
+  const keys = Object.keys(MESSAGE_ZH) as MessageKey[];
+
+  it('zh-CN 与 en 键集合一致、译文非空、占位符一致、英文无中文与禁用词', () => {
+    expect(Object.keys(MESSAGE_EN).sort()).toEqual([...keys].sort());
+    for (const key of keys) {
+      expect(MESSAGE_ZH[key].trim(), key).not.toBe('');
+      expect(MESSAGE_EN[key].trim(), key).not.toBe('');
+      expect(placeholdersOf(MESSAGE_EN[key]).sort(), key).toEqual(placeholdersOf(MESSAGE_ZH[key]).sort());
+      expect(CJK.test(MESSAGE_EN[key]), `${key}: ${MESSAGE_EN[key]}`).toBe(false);
+      for (const re of FORBIDDEN_EN) expect(re.test(MESSAGE_EN[key]), `${key} / ${re}`).toBe(false);
+      expect(/balat[r]o/i.test(MESSAGE_ZH[key]), key).toBe(false);
+    }
+  });
+
+  it('引擎 / 状态 / 存储层只依赖 messageCore（类型与构造器），不依赖渲染与字典', () => {
+    const dir = resolve(fileURLToPath(new URL('../../src/engine', import.meta.url)));
+    const files = [...readdirSync(dir), '../state/store.ts', '../state/actions.ts', '../platform/storage.ts', '../platform/saveCode.ts'];
+    for (const f of files) {
+      const source = readFileSync(join(dir, f), 'utf8');
+      for (const m of source.matchAll(/from '\.\.\/i18n\/([^']+)'/g)) expect(m[1], `${f} imports i18n/${m[1]}`).toBe('messageCore');
+    }
+  });
+
+  it('嵌套消息、内容引用、牌名引用按语言渲染；冻结 v1 校验器的中文细节在英文下按表翻译', () => {
+    expect(renderMessage('zh-CN', msg('shop.no-money', { cost: 5 }))).toBe('星币不足（需要 $5）');
+    expect(renderMessage('en', msg('shop.no-money', { cost: 5 }))).toBe('Not enough Star Coins ($5 needed)');
+    expect(renderMessage('zh-CN', msg('save.run-invalid', { detail: msg('valid.seed') }))).toBe('对局数据非法：种子非法');
+    expect(renderMessage('en', msg('save.run-invalid', { detail: msg('valid.seed') }))).toBe('Invalid run data: invalid seed');
+    expect(renderMessage('zh-CN', msg('save.run-invalid', { detail: msg('valid.not-array', { field: msg('valid.f-deck') }) }))).toBe('对局数据非法：牌组 不是数组');
+    expect(renderMessage('en', msg('save.run-invalid', { detail: msg('valid.not-array', { field: msg('valid.f-deck') }) }))).toBe('Invalid run data: Deck is not an array');
+    expect(renderMessage('zh-CN', msg('save.run-invalid', { detail: '种子非法' }))).toBe('对局数据非法：种子非法');
+    expect(renderMessage('en', msg('save.run-invalid', { detail: '种子非法' }))).toBe('Invalid run data: invalid seed');
+    expect(renderMessage('en', msg('save.run-invalid', { detail: '牌组 不是数组' }))).toBe('Invalid run data: Deck is not an array');
+    const gain = msg('tag.gain-instrument', { instrument: contentRef('consumable', 'forge-star') });
+    expect(renderMessage('zh-CN', gain)).toBe('获得铸星');
+    expect(renderMessage('en', gain)).toBe('Gained Forge Star');
+    const enh = msg('tag.card-gains-enhancement', { card: cardRef({ rank: 11, suit: 'spades' }), enh: labelRef('enhancement', 'glass') });
+    expect(renderMessage('zh-CN', enh)).toBe('黑桃J获得琉璃');
+    expect(renderMessage('en', enh)).toBe('Jack of Spades gained Crystal');
+    const skip = msg('skip.success', { tag: contentRef('skipTag', 'glean'), message: msg('tag.gain-money', { amount: 4 }) });
+    expect(renderMessage('zh-CN', skip)).toBe('跳过成功：获得拾遗签，获得 $4');
+    expect(renderMessage('en', skip)).toBe('Skipped: gained Glean Omen, Gained $4');
+  });
+
+  it('引擎命令返回结构化原因；默认 zh-CN 渲染与原中文逐字一致', () => {
+    const run = newRun('I18N-REASON');
+    const rolled = rollShop(new Rng(run.rngState), true);
+    const shop = { ...rolled, paidRerolls: 0, freeRerollUsed: false, pack: null };
+    const inShop = { ...run, phase: 'shop' as const, shop, money: 0 };
+    const cost = itemPriceFor(inShop, shop.items[0]!);
+    const broke = buyShopItem(inShop, 0);
+    expect(broke.ok).toBe(false);
+    if (!broke.ok) {
+      expect(broke.reason.key).toBe('shop.no-money');
+      expect(renderMessage('zh-CN', broke.reason)).toBe(`星币不足（需要 $${cost}）`);
+      expect(renderMessage('en', broke.reason)).toBe(`Not enough Star Coins ($${cost} needed)`);
+    }
+    const wrong = playCards(run, [1, 2]);
+    expect(wrong.ok).toBe(false);
+    if (!wrong.ok) {
+      expect(renderMessage('zh-CN', wrong.reason)).toBe('当前不在对局中');
+      expect(renderMessage('en', wrong.reason)).toBe('Not in a round');
+    }
+    const many = selectionError({ ...run, phase: 'round', hand: run.deck.slice(0, 8) }, [1, 2, 3, 4, 5, 6]);
+    expect(renderMessage('zh-CN', many!)).toBe('请选择 1–5 张牌');
+    expect(renderMessage('en', many!)).toBe('Select 1\u20135 cards');
+  });
+
+  it('计分明细存结构化来源：label 与 v0.3 逐字一致，界面按语言渲染', () => {
+    const base = newRun('I18N-SCORE');
+    const withJokers = { ...base, jokers: [{ uid: 1, id: 'stardust' as JokerId, disabled: false, faceDown: false }], uidCounter: 1 };
+    const round = selectBlind(withJokers);
+    expect(round.ok).toBe(true);
+    if (!round.ok) return;
+    const cards = round.state.hand.slice(0, 1).map((c) => c.uid);
+    const played = playCards(round.state, cards);
+    expect(played.ok).toBe(true);
+    if (!played.ok) return;
+    const contributions = played.value.hand.contributions;
+    expect(contributions.length).toBeGreaterThan(0);
+    for (const c of contributions) {
+      expect(c.source, c.label).toBeDefined();
+      expect(contributionLabel('zh-CN', c), c.label).toBe(c.label);
+      expect(contributionLabel('en', c), c.label).not.toMatch(CJK);
+    }
+    const hand = contributions.find((c) => c.source?.kind === 'hand');
+    const sigil = contributions.find((c) => c.source?.kind === 'joker');
+    const card = contributions.find((c) => c.source?.kind === 'card');
+    expect(hand && contributionLabel('zh-CN', hand)).toBe('高牌');
+    expect(hand && contributionLabel('en', hand)).toBe('High Card');
+    expect(sigil && contributionLabel('zh-CN', sigil)).toBe('星屑');
+    expect(sigil && contributionLabel('en', sigil)).toBe('Stardust');
+    expect(card && contributionLabel('en', card)).toMatch(/of (Spades|Hearts|Clubs|Diamonds)$/);
+    expect(contributions.every((c) => isDebuffedContribution(c) === false)).toBe(true);
+    // 只有 label 的旧存档条目：原样显示
+    expect(contributionLabel('en', { kind: 'chips', label: '黑桃6', value: 1, multAfter: 1, chipsAfter: 1 })).toBe('黑桃6');
+    expect(isDebuffedContribution({ kind: 'chips', label: '黑桃6（禁用）', value: 0, multAfter: 1, chipsAfter: 1 })).toBe(true);
+  });
+
+  it('store.notice / loadMessage 是结构化消息；切换语言不改变存档码、对局与随机数', () => {
+    const mem = memory();
+    const storage = createStorage(mem);
+    const store = createStore();
+    const actions = createActions(store, storage);
+    actions.init();
+    actions.requestNewGame('I18N-SWITCH');
+    actions.selectBlind();
+    const before = store.getState().run!;
+    const codeBefore = actions.exportSaveCode();
+    expect(typeof codeBefore).toBe('string');
+    // 引擎拒绝的命令：notice 是消息对象，按语言渲染
+    actions.sellJoker(999);
+    const notice = store.getState().notice;
+    expect(isMessage(notice)).toBe(true);
+    expect(renderMessage('zh-CN', notice!)).toBe('没有这张契符');
+    expect(renderMessage('en', notice!)).toBe('You do not own that Sigil');
+    // 切换语言只写设置键；存档键、存档码、对局状态与 RNG 完全不变
+    const saveBefore = mem.map.get('starpact:save:v3');
+    patchSettings({ locale: 'en' }, mem);
+    patchSettings({ locale: 'zh-CN' }, mem);
+    expect(mem.map.get('starpact:save:v3')).toBe(saveBefore);
+    expect(actions.exportSaveCode()).toBe(codeBefore);
+    expect(store.getState().run).toEqual(before);
+    expect(store.getState().run!.rngState).toBe(before.rngState);
+    expect(renderMessage('en', notice!)).toBe('You do not own that Sigil');
+    expect(renderMessage('zh-CN', notice!)).toBe('没有这张契符');
   });
 });

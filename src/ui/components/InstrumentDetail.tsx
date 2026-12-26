@@ -6,7 +6,7 @@ import { activeBossId } from '../../engine/bosses';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { PlayingCard } from './Card';
-import { useContent, useT, type Actions } from '../hooks';
+import { useContent, useMessage, useT, type Actions } from '../hooks';
 
 export interface InstrumentDetailProps {
   run: RunState;
@@ -24,6 +24,7 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
   const [picked, setPicked] = useState<number[]>([]);
   const t = useT();
   const ct = useContent();
+  const m = useMessage();
   if (!inst) return null;
   const def = consumableDef(inst.id);
   const name = ct.name('consumable', inst.id);
@@ -31,8 +32,9 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
   const phaseReason = consumableUsableInPhase(def, run.phase, activeBossId(run));
   const needTargets = def.targets !== null;
   const noHand = needTargets && run.hand.length === 0;
-  const useBlocked = blockedReason ?? phaseReason ?? (noHand ? t('noHandToTarget') : null);
+  const useBlocked = blockedReason ?? (phaseReason ? m(phaseReason) : null) ?? (noHand ? t('noHandToTarget') : null);
   const pickError = def.targets ? targetError(run, def, picked) : null;
+  const pickErrorText = pickError ? m(pickError) : null;
   const pickText = def.targets ? t('targetPick', { min: def.targets.min, max: def.targets.max }) : '';
 
   const use = () => {
@@ -53,7 +55,7 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
     });
   };
   const confirmPick = () => {
-    if (pickError) return;
+    if (pickErrorText) return;
     // 引擎接受才关闭；被拒时原因显示在全局提示里，界面保持以便重选
     if (actions.useInstrument(uid, picked)) {
       setPicking(false);
@@ -93,16 +95,16 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
               />
             ))}
           </div>
-          {pickError && picked.length > 0 && (
+          {pickErrorText && picked.length > 0 && (
             <p className="small" style={{ color: 'var(--danger)' }} data-testid="target-picker-error">
-              {pickError}
+              {pickErrorText}
             </p>
           )}
           <div className="row wrap">
             <button type="button" className="btn" onClick={() => setPicking(false)} data-testid="target-cancel">
               {t('cancel')}
             </button>
-            <button type="button" className="btn btn-primary" onClick={confirmPick} disabled={pickError !== null} data-testid="target-confirm">
+            <button type="button" className="btn btn-primary" onClick={confirmPick} disabled={pickErrorText !== null} data-testid="target-confirm">
               {t('confirm')}
             </button>
           </div>

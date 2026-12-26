@@ -1,4 +1,5 @@
 // v0.2：星仪栏与详情、目标选择、牌面标记与牌型等级、岁金结算、静音开关与无音频降级、v1 存档码迁移。
+import { text } from './messageText';
 import { expect, test, type Page } from './fixtures';
 import { cardEl, cashoutState, freshRound, openWithSave, shopState, shopWith, withInstruments, withMods } from './helpers';
 import { leaveShop } from '../../src/engine/run';
@@ -66,7 +67,7 @@ test.describe('星仪与牌面改造', () => {
       let s = withInstruments(shopState(20, []), ['forge-star']);
       if (where === '选盲') {
         const left = leaveShop(s);
-        if (!left.ok) throw new Error(left.reason);
+        if (!left.ok) throw new Error(text(left.reason));
         s = left.state;
       }
       expect(s.hand.length).toBeGreaterThan(0);

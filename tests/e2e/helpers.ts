@@ -1,4 +1,5 @@
 // E2E 辅助：用引擎构造确定性状态，经存档码注入 localStorage；不依赖随机手牌。
+import { text } from './messageText';
 import { expect, type Page } from '@playwright/test';
 import type { BossId, Card, ConsumableId, Edition, Enhancement, JokerId, Rank, RunState, Suit } from '../../src/engine/types';
 import type { CardV1, RunStateV1 } from '../../src/engine/saveLegacy';
@@ -83,7 +84,7 @@ export function shopWith(
 export function freshRound(): RunState {
   const base = newRun(SEED);
   const r = selectBlind(base);
-  if (!r.ok) throw new Error(r.reason);
+  if (!r.ok) throw new Error(text(r.reason));
   return withHand(r.state, HAND);
 }
 
@@ -92,7 +93,7 @@ export function cashoutState(jokers: readonly JokerId[] = []): RunState {
   let s = withJokers(freshRound(), jokers);
   s = withHand({ ...s, roundScore: targetScore(s) - 1 }, HAND);
   const r = playCards(s, ids('5-clubs 5-diamonds'));
-  if (!r.ok) throw new Error(r.reason);
+  if (!r.ok) throw new Error(text(r.reason));
   return r.state;
 }
 
@@ -100,7 +101,7 @@ export function cashoutState(jokers: readonly JokerId[] = []): RunState {
 export function shopState(money = 20, jokers: readonly JokerId[] = ['stardust', 'gravel']): RunState {
   const c = cashoutState(jokers);
   const r = claimCashout(c);
-  if (!r.ok) throw new Error(r.reason);
+  if (!r.ok) throw new Error(text(r.reason));
   // 商品位固定为两张契符，保证用例不依赖随机货架
   const items = [
     { kind: 'joker' as const, jokerId: 'stardust' as const, consumableId: null, sold: false },
@@ -327,7 +328,7 @@ export async function muteToggleCovering(page: Page): Promise<string[]> {
 export function bossRound(bossId?: BossId, jokers: readonly JokerId[] = []): RunState {
   const base = withJokers({ ...newRun(SEED), phase: 'blind-select', blindIndex: 2, ...(bossId ? { bossId } : {}) }, jokers);
   const r = selectBlind(base);
-  if (!r.ok) throw new Error(r.reason);
+  if (!r.ok) throw new Error(text(r.reason));
   return withHand(r.state, HAND);
 }
 
@@ -341,6 +342,6 @@ export function nearlyVictorious(): RunState {
   const base = newRun(SEED);
   const at8: RunState = { ...base, ante: 8, phase: 'blind-select', blindIndex: 2, bossId: 'amethyst-colossus' };
   const r = selectBlind(at8);
-  if (!r.ok) throw new Error(r.reason);
+  if (!r.ok) throw new Error(text(r.reason));
   return withHand({ ...r.state, roundScore: targetScore(r.state) - 1, forcedCardUid: null }, HAND);
 }

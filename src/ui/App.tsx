@@ -42,7 +42,7 @@ function Shell() {
   const { state, actions } = useApp();
   return (
     <div className="app">
-      <Notice text={state.notice} onDismiss={() => actions.dismissNotice()} />
+      <Notice message={state.notice} onDismiss={() => actions.dismissNotice()} />
       <MuteToggle />
       <Game />
     </div>

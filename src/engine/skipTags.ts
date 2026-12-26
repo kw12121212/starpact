@@ -3,11 +3,11 @@
 // 本模块不依赖 run.ts / consumables.ts（它们反向引用本模块），槽位与升级逻辑在此就地实现。
 import type { ConsumableId, RunState, SkipTag, SkipTagId } from './types';
 import { SKIP_TAG_IDS } from '../content/skipTags';
-import { HAND_TYPE_IDS, handDef } from '../content/hands';
+import { HAND_TYPE_IDS } from '../content/hands';
 import { consumablesOfKind } from '../content/consumables';
-import { ENHANCEMENTS, ENHANCEMENT_NAME } from './cardMods';
-import { cardName } from './cards';
+import { ENHANCEMENTS } from './cardMods';
 import { Rng } from './rng';
+import { cardRef, contentRef, labelRef, msg, type Message } from '../i18n/messageCore';
 
 /** 星签 RNG 由对局种子派生：同种子得到同一条星签序列 */
 export function tagRngFromSeed(seed: string): Rng {
@@ -26,8 +26,8 @@ export function rollAnteTags(rng: Rng): SkipTag[] {
 
 export interface TagOutcome {
   state: RunState;
-  /** 界面提示，如「获得 $4」「孤星等级 +1」 */
-  message: string;
+  /** 界面提示（结构化，如「获得 $4」「孤星等级 +1」），界面按语言渲染 */
+  message: Message;
 }
 
 /** 指定两张星签（测试与界面预览用） */
@@ -45,13 +45,13 @@ function levelUp(s: RunState, hand: (typeof HAND_TYPE_IDS)[number]): RunState {
 /** 获得一张随机星仪（按类别）；星仪槽已满则改为获得 fallback 星币 */
 function gainRandomInstrument(s: RunState, rng: Rng, kind: 'orbit' | 'oracle' | 'mutation', fallback: number): TagOutcome {
   if (s.instruments.length >= s.instrumentLimit) {
-    return { state: { ...s, money: s.money + fallback }, message: `星仪槽已满，改为获得 $${fallback}` };
+    return { state: { ...s, money: s.money + fallback }, message: msg('tag.slots-full-fallback', { amount: fallback }) };
   }
   const def = rng.pick(consumablesOfKind(kind));
   const uid = s.instrumentCounter + 1;
   return {
     state: { ...s, instruments: [...s.instruments, { uid, id: def.id as ConsumableId }], instrumentCounter: uid },
-    message: `获得${def.name}`,
+    message: msg('tag.gain-instrument', { instrument: contentRef('consumable', def.id) }),
   };
 }
 
@@ -69,10 +69,10 @@ function modCard(s: RunState, uid: number, mod: (c: RunState['deck'][number]) =>
 export function applySkipTag(s: RunState, id: SkipTagId, rng: Rng): TagOutcome {
   switch (id) {
     case 'glean':
-      return { state: { ...s, money: s.money + 4 }, message: '获得 $4' };
+      return { state: { ...s, money: s.money + 4 }, message: msg('tag.gain-money', { amount: 4 }) };
     case 'daybreak': {
       const hand = rng.pick(HAND_TYPE_IDS);
-      return { state: levelUp(s, hand), message: `${handDef(hand).name}等级 +1` };
+      return { state: levelUp(s, hand), message: msg('tag.hand-level-up', { hand: labelRef('hand', hand) }) };
     }
     case 'orbit-trace':
       return gainRandomInstrument(s, rng, 'orbit', 3);
@@ -82,12 +82,15 @@ export function applySkipTag(s: RunState, id: SkipTagId, rng: Rng): TagOutcome {
       return gainRandomInstrument(s, rng, 'mutation', 4);
     case 'whet-card': {
       const candidates = s.deck.filter((c) => !c.enh);
-      if (candidates.length === 0) return { state: { ...s, money: s.money + 3 }, message: '没有可强化的牌，改为获得 $3' };
+      if (candidates.length === 0) return { state: { ...s, money: s.money + 3 }, message: msg('tag.no-cards-fallback', { amount: 3 }) };
       const card = rng.pick(candidates);
       const enh = rng.pick(ENHANCEMENTS);
-      return { state: modCard(s, card.uid, (c) => ({ ...c, enh })), message: `${cardName(card)}获得${ENHANCEMENT_NAME[enh]}` };
+      return {
+        state: modCard(s, card.uid, (c) => ({ ...c, enh })),
+        message: msg('tag.card-gains-enhancement', { card: cardRef(card), enh: labelRef('enhancement', enh) }),
+      };
     }
     default:
-      return { state: s, message: '' };
+      return { state: s, message: msg('tag.nothing') };
   }
 }

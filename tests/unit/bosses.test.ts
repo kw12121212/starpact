@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { text } from './messageText';
 import type { BossId, RunState } from '../../src/engine/types';
 import {
   activeBossId,
@@ -253,7 +254,7 @@ describe('终局 Boss 效果', () => {
     const without = ids('3s 2h');
     const bad = playCards(s, without);
     expect(bad.ok).toBe(false);
-    expect(bad.ok ? '' : bad.reason).toContain('青铃');
+    expect(bad.ok ? '' : text(bad.reason)).toContain('青铃');
     const good = must(playCards(s, [...without, ids('5c')[0] as number]));
     expect(good.forcedCardUid).not.toBeNull();
     expect(good.hand.map((c) => c.uid)).toContain(good.forcedCardUid ?? -1);

@@ -4,6 +4,7 @@
 import type { RunState } from '../engine/types';
 import { parseSave, readLegacySave, serializeSave, toEnvelope } from '../engine/save';
 import { decodeSaveCode, encodeSaveCode } from './saveCode';
+import { msg, type Message } from '../i18n/messageCore';
 
 export const SAVE_KEY = 'starpact:save:v3';
 export const BACKUP_KEY = 'starpact:save:v3:backup';
@@ -28,10 +29,11 @@ export type LoadStatus = 'none' | 'ok' | 'backup' | 'corrupt';
 export interface LoadResult {
   status: LoadStatus;
   run: RunState | null;
-  message: string | null;
+  /** 读档提示（结构化，界面按语言渲染）：回退备份 / 迁移 / 损坏 */
+  message: Message | null;
 }
 
-export type ImportResult = { ok: true; value: RunState; migrated: boolean } | { ok: false; reason: string };
+export type ImportResult = { ok: true; value: RunState; migrated: boolean } | { ok: false; reason: Message };
 
 export interface SaveStorage {
   save(run: RunState): void;
@@ -78,7 +80,7 @@ export function createStorage(backend: StorageLike = defaultBackend()): SaveStor
       if (mainRes?.ok) return { status: 'ok', run: mainRes.value.run, message: null };
       const backupRes = backup === null ? null : parseSave(backup);
       if (backupRes?.ok) {
-        return { status: 'backup', run: backupRes.value.run, message: '主存档损坏，已回退到最近一次有效备份' };
+        return { status: 'backup', run: backupRes.value.run, message: msg('load.backup') };
       }
       // 旧代按 v2 主 → v2 备 → v1 主 → v1 备 的顺序尝试迁移
       const legacySlots: [key: string, fromBackup: boolean][] = [
@@ -96,14 +98,14 @@ export function createStorage(backend: StorageLike = defaultBackend()): SaveStor
         if (res.ok) {
           adopt(JSON.stringify(res.envelope));
           if (fromBackup) {
-            return { status: 'backup', run: res.envelope.run, message: '主存档损坏，已回退到旧版备份并迁移为新版存档' };
+            return { status: 'backup', run: res.envelope.run, message: msg('load.backup-migrated') };
           }
-          return { status: 'ok', run: res.envelope.run, message: '旧版存档已迁移为新版存档' };
+          return { status: 'ok', run: res.envelope.run, message: msg('load.migrated') };
         }
       }
       if (anyPresent) {
         // 不静默清空：保留损坏文件（含旧键），直到玩家开始新局或导入
-        return { status: 'corrupt', run: null, message: '存档损坏：请开始新游戏或导入有效存档码' };
+        return { status: 'corrupt', run: null, message: msg('load.corrupt') };
       }
       return { status: 'none', run: null, message: null };
     },

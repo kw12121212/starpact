@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Actions, AppState } from '../hooks';
-import { useT, useUpdates } from '../hooks';
+import { useMessage, useT, useUpdates } from '../hooks';
 import { ART } from '../art/images';
 import { Modal } from '../components/Modal';
 import { SaveCodeDialog } from '../components/SaveCodeDialog';
@@ -18,6 +18,7 @@ export function TitleScreen({ state, actions }: ScreenProps) {
   const [exportCode, setExportCode] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const t = useT();
+  const m = useMessage();
   // 更新检查结果：发现新版本时在标题页给出不遮挡、不打断的入口
   const { state: updateState } = useUpdates();
   const newer = hasNewerRelease(updateState);
@@ -39,7 +40,7 @@ export function TitleScreen({ state, actions }: ScreenProps) {
       </p>
       {state.loadMessage && (
         <div className="notice" role="alert" data-testid="load-message">
-          <span>{state.loadMessage}</span>
+          <span>{m(state.loadMessage)}</span>
         </div>
       )}
       <div className="title-menu">

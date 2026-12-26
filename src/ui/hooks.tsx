@@ -13,9 +13,12 @@ import { createI18n, detectSystemLanguage, type I18n } from '../i18n';
 import type { Locale, TextParams, UiKey } from '../i18n';
 import { cardLabel, contentLabel, contentText, type ContentKind, type LabelMap } from '../i18n/content';
 import type { Rank, Suit } from '../engine/types';
+import { renderMessage } from '../i18n/message';
+import type { Message } from '../i18n/messageCore';
 
 export type { Actions, AppState };
 export type { Locale };
+export type { Message };
 
 export interface AppContext {
   store: Store;
@@ -102,6 +105,12 @@ export function useContent(): ContentApi {
     }),
     [locale],
   );
+}
+
+/** 结构化消息 → 当前语言的句子（提示、错误、读档信息、贡献明细）；语言切换时返回新的函数，组件随之重绘 */
+export function useMessage(): (message: Message | null) => string {
+  const { locale } = useI18n();
+  return useMemo(() => (message: Message | null) => (message ? renderMessage(locale, message) : ''), [locale]);
 }
 
 /** Electron：系统语言以主进程 app.getLocale() 为准（经 preload 窄接口异步取回）；用户已选过语言时不改变 */

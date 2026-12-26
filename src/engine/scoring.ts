@@ -5,17 +5,19 @@
 import type {
   BossId,
   Card,
+  ContributionSource,
   HandLevels,
   HandTypeId,
   OwnedJoker,
   ScoreContribution,
 } from './types';
 import { evaluateHand, rankCounts } from './handEvaluator';
-import { cardName, cardsByUids, chipValue } from './cards';
-import { handBase, handDef } from '../content/hands';
+import { cardsByUids, chipValue } from './cards';
+import { handBase } from '../content/hands';
 import { JOKER_HOOKS, jokerScoreFlags, activeJokers, type EffectContext } from './jokers';
 import { isCardDebuffed } from './bosses';
 import { applyCardMods, applyHeldCardMods } from './cardMods';
+import { sourceLabelZh } from './contrib';
 
 export interface ScoreContext {
   jokers: readonly OwnedJoker[];
@@ -46,30 +48,31 @@ export class ScoreAccumulator {
   mult = 0;
   readonly contributions: ScoreContribution[] = [];
 
-  /** 记录一条贡献并更新累计值 */
-  record(kind: ScoreContribution['kind'], label: string, value: number): void {
+  /** 记录一条贡献并更新累计值；label 为 zh 兼容字段，source 供界面按语言渲染 */
+  record(kind: ScoreContribution['kind'], source: ContributionSource, value: number): void {
     if (kind === 'chips') this.chips += value;
     else if (kind === 'mult') this.mult += value;
     else this.mult = this.mult * value;
     this.contributions.push({
       kind,
-      label,
+      label: sourceLabelZh(source),
+      source,
       value,
       multAfter: this.mult,
       chipsAfter: this.chips,
     });
   }
 
-  addChips(label: string, value: number): void {
-    if (value !== 0) this.record('chips', label, value);
+  addChips(source: ContributionSource, value: number): void {
+    if (value !== 0) this.record('chips', source, value);
   }
 
-  addMult(label: string, value: number): void {
-    if (value !== 0) this.record('mult', label, value);
+  addMult(source: ContributionSource, value: number): void {
+    if (value !== 0) this.record('mult', source, value);
   }
 
-  xmult(label: string, factor: number): void {
-    if (factor !== 1) this.record('xmult', label, factor);
+  xmult(source: ContributionSource, factor: number): void {
+    if (factor !== 1) this.record('xmult', source, factor);
   }
 }
 
@@ -110,9 +113,9 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
 
   // 3) 基础值
   const base = baseValues(evalRes.handType, ctx.handLevels[evalRes.handType], ctx.bossId);
-  const typeName = handDef(evalRes.handType).name;
-  acc.addChips(typeName, base.chips);
-  acc.addMult(typeName, base.mult);
+  const handSource: ContributionSource = { kind: 'hand', handType: evalRes.handType };
+  acc.addChips(handSource, base.chips);
+  acc.addMult(handSource, base.mult);
 
   // 4) 计分牌阶段：从左到右，每张触发 1 + 重触发 次
   const enabledJokers = activeJokers(ctx.jokers);
@@ -120,10 +123,10 @@ export function scoreHand(ctx: ScoreContext): ScoreResult {
     const triggers = 1 + (flags.retriggerFirst && index === 0 ? 2 : 0);
     for (let t = 0; t < triggers; t++) {
       if (debuffed(card, ctx)) {
-        acc.record('chips', `${cardName(card)}（禁用）`, 0);
+        acc.record('chips', { kind: 'card', rank: card.rank, suit: card.suit, mod: null, debuffed: true }, 0);
         continue;
       }
-      acc.addChips(cardName(card), chipValue(card));
+      acc.addChips({ kind: 'card', rank: card.rank, suit: card.suit, mod: null, debuffed: false }, chipValue(card));
       // 点数筹码 → 牌面附魔/星印（筹码 → 加性倍率 → 乘性倍率）→ 该牌的契符
       applyCardMods(acc, card);
       for (const joker of enabledJokers) {

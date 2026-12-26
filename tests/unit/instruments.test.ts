@@ -1,4 +1,5 @@
 // 星仪引擎：槽位、获得/出售、使用校验与原子性、12 星谕与 8 星变效果、青铃重选、可复现
+import { text } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { ConsumableId, RunState } from '../../src/engine/types';
 import { CONSUMABLES, CONSUMABLE_KIND_NAME, CONSUMABLE_SLOTS, consumableDef, consumablesOfKind, consumableSellPrice } from '../../src/content/consumables';
@@ -65,7 +66,7 @@ describe('使用校验与原子性', () => {
     const before = JSON.stringify(s);
     const zero = use(s, 0, []);
     expect(zero.ok).toBe(false);
-    if (!zero.ok) expect(zero.reason).toContain('1–2');
+    if (!zero.ok) expect(text(zero.reason)).toContain('1–2');
     const three = use(s, 0, ids('5c 5d 3s'));
     expect(three.ok).toBe(false);
     expect(JSON.stringify(s)).toBe(before);
@@ -93,7 +94,7 @@ describe('使用校验与原子性', () => {
   it('需要手牌目标的星仪在商店与选盲一律不可用（即使残留手牌）：原因是对局阶段限制，状态与随机数不变；无目标星轨仍可用', () => {
     const shop = withHand(withInstruments(must(claimCashout(winBlind(startRound('S1')))), ['forge-star', 'lone-star']), hand);
     const toBlind = leaveShop(shop);
-    if (!toBlind.ok) throw new Error(toBlind.reason);
+    if (!toBlind.ok) throw new Error(text(toBlind.reason));
     const outside: [RunState['phase'], RunState][] = [
       ['shop', shop],
       ['blind-select', toBlind.state],
@@ -101,12 +102,12 @@ describe('使用校验与原子性', () => {
     for (const [phase, s] of outside) {
       expect(s.phase).toBe(phase);
       expect(s.hand.length).toBeGreaterThan(0);
-      expect(consumableUsableInPhase(consumableDef('forge-star'), phase)).toBe('需要选择手牌的星仪只能在对局中使用');
+      expect(text(consumableUsableInPhase(consumableDef('forge-star'), phase))).toBe('需要选择手牌的星仪只能在对局中使用');
       // 即使选够了合法目标也被拒：先报阶段原因，而不是目标错误
       const rejected = use(s, 0, ids('5c 5d'));
       expect(rejected.ok).toBe(false);
       if (!rejected.ok) {
-        expect(rejected.reason).toBe('需要选择手牌的星仪只能在对局中使用');
+        expect(text(rejected.reason)).toBe('需要选择手牌的星仪只能在对局中使用');
         expect(rejected.state).toBe(s);
       }
       // 无目标的星轨在同阶段照常可用
@@ -128,7 +129,7 @@ describe('使用校验与原子性', () => {
     const tiny: RunState = { ...base, deck: [base.hand[0]!], hand: [base.hand[0]!], drawPile: [], discardPile: [] };
     const r = use(tiny, 0, [base.hand[0]!.uid]);
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.reason).toContain('保留');
+    if (!r.ok) expect(text(r.reason)).toContain('保留');
     expect(r.state).toBe(tiny);
   });
 });
@@ -223,7 +224,7 @@ describe('星变', () => {
     const shop = withInstruments(must(leaveShop(must(claimCashout(winBlind(startRound('T1')))))), ['time-extend']);
     const rejected = useConsumable(shop, 1);
     expect(rejected.ok).toBe(false);
-    if (!rejected.ok) expect(rejected.reason).toContain('对局');
+    if (!rejected.ok) expect(text(rejected.reason)).toContain('对局');
     expect(rejected.state.instruments).toHaveLength(1);
     const r = must(use(round(['time-extend']), 0));
     expect(r.handsLeft).toBe(round(['time-extend']).handsLeft + 1);

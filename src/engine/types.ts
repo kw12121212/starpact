@@ -1,5 +1,6 @@
 // 引擎基础类型：牌、牌型、契符、Boss 与对局状态。
-// 本文件零依赖，供 content 表与 engine 逻辑共同引用。
+// 本文件只有类型级依赖（Message 为结构化消息的类型，编译后不产生运行时引用），供 content 表与 engine 逻辑共同引用。
+import type { Message } from '../i18n/messageCore';
 
 export type Suit = 'spades' | 'hearts' | 'clubs' | 'diamonds';
 
@@ -215,11 +216,19 @@ export interface RunStats {
   bestHandScore: number;
 }
 
+/** 计分明细里一条贡献的结构化来源（界面按当前语言渲染；引擎不存已翻译的句子） */
+export type ContributionSource =
+  | { kind: 'hand'; handType: HandTypeId }
+  | { kind: 'joker'; jokerId: JokerId }
+  | { kind: 'card'; rank: Rank; suit: Suit; mod: Enhancement | Edition | null; debuffed: boolean };
+
 /** 一手牌计分中的单个贡献来源 */
 export interface ScoreContribution {
   kind: 'chips' | 'mult' | 'xmult';
-  /** 显示名：牌型名、牌 id、契符名等 */
+  /** 简体中文显示名（与 v0.3 逐字一致）；仅作兼容字段，界面用 source 按语言渲染 */
   label: string;
+  /** 结构化来源；v0.3 的旧存档没有这个字段，界面回退到 label */
+  source?: ContributionSource;
   value: number;
   /** 计入后的倍率快照，仅用于界面演示 */
   multAfter: number;
@@ -306,4 +315,4 @@ export interface SaveEnvelope {
 
 export type CommandResult<T = undefined> =
   | { ok: true; state: RunState; value: T }
-  | { ok: false; state: RunState; reason: string; value?: undefined };
+  | { ok: false; state: RunState; reason: Message; value?: undefined };

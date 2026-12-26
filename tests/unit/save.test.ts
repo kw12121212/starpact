@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { text } from './messageText';
 import type { RunState } from '../../src/engine/types';
 import { parseSave, serializeSave, toEnvelope, validateEnvelope, validateRun } from '../../src/engine/save';
 import { claimCashout, playCards } from '../../src/engine/run';
@@ -33,7 +34,7 @@ describe('存档信封往返', () => {
   it('精确还原手牌、抽牌堆、弃牌堆、契符顺序、随机数状态', () => {
     const played = must(playCards(withHand(sampleRun(), '5c 5d 3s 2h 9c Jd 2c 3h'), ids('5c 5d')));
     const parsed = parseSave(serializeSave(played));
-    if (!parsed.ok) throw new Error(parsed.reason);
+    if (!parsed.ok) throw new Error(text(parsed.reason));
     const restored = parsed.value.run;
     expect(restored.hand.map((c) => c.uid)).toEqual(played.hand.map((c) => c.uid));
     expect(restored.drawPile).toEqual(played.drawPile);
@@ -128,7 +129,7 @@ describe('主备双槽存储', () => {
     const loaded = storage.load();
     expect(loaded.status).toBe('backup');
     expect(loaded.run?.money).toBe(4);
-    expect(loaded.message).toContain('备份');
+    expect(text(loaded.message)).toContain('备份');
   });
 
   it('主备均损坏：不加载、不清空、提示存档损坏', () => {
@@ -139,7 +140,7 @@ describe('主备双槽存储', () => {
     const loaded = storage.load();
     expect(loaded.status).toBe('corrupt');
     expect(loaded.run).toBeNull();
-    expect(loaded.message).toContain('存档损坏');
+    expect(text(loaded.message)).toContain('存档损坏');
     expect(mem.map.get(SAVE_KEY)).toBe('garbage');
     expect(mem.map.get(BACKUP_KEY)).toBe('also-garbage');
   });

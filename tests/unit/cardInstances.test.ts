@@ -1,4 +1,5 @@
 // 牌实例身份：同点数同花色的多张牌可分别选中、计分、追踪；uid 随存档保持
+import { messageExact } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { RunState } from '../../src/engine/types';
 import { discardCards, playCards } from '../../src/engine/run';
@@ -91,11 +92,11 @@ describe('牌实例身份', () => {
   it('存档校验：牌组内重复实例、区域里重复实例、不在牌组中的实例都被拒绝', () => {
     const s = withHand(startRound(), HAND);
     const dupDeck = { ...s, deck: [s.deck[0]!, s.deck[0]!, ...s.deck.slice(2)] };
-    expect(validateRun(dupDeck)).toMatchObject({ ok: false, reason: '牌组中有重复的牌实例' });
+    expect(validateRun(dupDeck)).toMatchObject({ ok: false, reason: messageExact('牌组中有重复的牌实例') });
     const dupZone = { ...s, hand: [s.hand[0]!, ...s.hand.slice(1)], drawPile: [s.hand[0]!, ...s.drawPile] };
-    expect(validateRun(dupZone)).toMatchObject({ ok: false, reason: '手牌/抽牌堆/弃牌堆中有重复牌实例' });
+    expect(validateRun(dupZone)).toMatchObject({ ok: false, reason: messageExact('手牌/抽牌堆/弃牌堆中有重复牌实例') });
     const stray = { ...s, hand: [...s.hand, { uid: 999, rank: 5, suit: 'clubs' as const }] };
-    expect(validateRun(stray)).toMatchObject({ ok: false, reason: '存在不在牌组中的牌' });
+    expect(validateRun(stray)).toMatchObject({ ok: false, reason: messageExact('存在不在牌组中的牌') });
     const badFace = { ...s, hand: [{ uid: s.hand[0]!.uid, rank: 1, suit: s.hand[0]!.suit }, ...s.hand.slice(1)] };
     expect(validateRun(badFace)).toMatchObject({ ok: false });
   });

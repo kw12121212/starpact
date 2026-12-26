@@ -1,4 +1,5 @@
 // 牌面匣（第 5 类星匣）：五类权重、选项数量/去重/概率、满槽可买、选牌入牌组末尾、跳过、保存恢复、可复现。
+import { messageContaining } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { CasketSize, CasketType, RunState, VoucherId } from '../../src/engine/types';
 import { buyCasket, leaveShop, pickPackOption, rerollShop, skipPack, claimCashout } from '../../src/engine/run';
@@ -114,7 +115,7 @@ describe('购买与开匣', () => {
     const r = must(buyCasket(base, 0));
     expect(r.money).toBe(5);
     const broke = buyCasket({ ...base, money: 4 }, 0);
-    expect(broke).toMatchObject({ ok: false, reason: expect.stringContaining('星币不足') });
+    expect(broke).toMatchObject({ ok: false, reason: messageContaining('星币不足') });
     expect(broke.state.money).toBe(4);
   });
 

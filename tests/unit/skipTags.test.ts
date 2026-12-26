@@ -1,4 +1,5 @@
 // 跳过盲注与 6 种星签：推进规则、Boss 不可跳、作废、效果与回退、独立星签 RNG、存档恢复。
+import { messageContaining, text } from './messageText';
 import { describe, expect, it } from 'vitest';
 import type { RunState, SkipTagId } from '../../src/engine/types';
 import { newRun, leaveShop, selectBlind, skipBlind, claimCashout } from '../../src/engine/run';
@@ -19,7 +20,7 @@ describe('跳过盲注的推进规则', () => {
     const s = withTags({ ...newRun('SKIP1'), money: 4 }, 'glean', 'daybreak');
     const r = skipBlind(s);
     expect(r.ok).toBe(true);
-    if (!r.ok) throw new Error(r.reason);
+    if (!r.ok) throw new Error(text(r.reason));
     expect(r.state.money).toBe(8);
     expect(r.state.phase).toBe('blind-select');
     expect(r.state.ante).toBe(1);
@@ -29,7 +30,7 @@ describe('跳过盲注的推进规则', () => {
     expect(r.state.stats.handsPlayed).toBe(0);
     expect(r.state.skipTags.map((t) => t.status)).toEqual(['claimed', 'pending']);
     expect(r.value.tagId).toBe('glean');
-    expect(r.value.message).toBe('获得 $4');
+    expect(text(r.value.message)).toBe('获得 $4');
     // 出牌/弃牌次数只在进入盲注时设定，跳过不触碰
     expect(r.state.handsLeft).toBe(s.handsLeft);
     expect(r.state.discardsLeft).toBe(s.discardsLeft);
@@ -48,7 +49,7 @@ describe('跳过盲注的推进规则', () => {
   it('Boss 星蚀不可跳过：拒绝且状态不变', () => {
     const s = { ...newRun('SKIP3'), blindIndex: 2 as const };
     const r = skipBlind(s);
-    expect(r).toMatchObject({ ok: false, reason: expect.stringContaining('不可跳过') });
+    expect(r).toMatchObject({ ok: false, reason: messageContaining('不可跳过') });
     expect(r.state).toBe(s);
     // 非选盲阶段也拒绝
     expect(skipBlind(must(selectBlind(newRun('SKIP4')))).ok).toBe(false);
@@ -64,7 +65,7 @@ describe('跳过盲注的推进规则', () => {
     expect(next.blindIndex).toBe(1);
     expect(next.skipTags[0]!.status).toBe('forfeited');
     const stale = { ...next, skipTags: tagsOf('glean', 'daybreak', 'forfeited') };
-    expect(skipBlind(stale)).toMatchObject({ ok: false, reason: expect.stringContaining('星签') });
+    expect(skipBlind(stale)).toMatchObject({ ok: false, reason: messageContaining('星签') });
   });
 });
 
@@ -111,7 +112,7 @@ describe('6 种星签效果', () => {
     const changed = HAND_TYPE_IDS.filter((h) => levels[h] !== 1);
     expect(changed).toHaveLength(1);
     expect(levels[changed[0]!]).toBe(2);
-    expect(day.message).toBe(`${handDef(changed[0]!).name}等级 +1`);
+    expect(text(day.message)).toBe(`${handDef(changed[0]!).name}等级 +1`);
     expect({ ...day.state, handLevels: initialHandLevels() }).toEqual(s);
   });
 
@@ -128,13 +129,13 @@ describe('6 种星签效果', () => {
       expect(consumableDef(r.state.instruments[0]!.id).kind).toBe(kind);
       expect(r.state.instrumentCounter).toBe(1);
       expect(r.state.money).toBe(s.money);
-      expect(r.message).toBe(`获得${consumableDef(r.state.instruments[0]!.id).name}`);
+      expect(text(r.message)).toBe(`获得${consumableDef(r.state.instruments[0]!.id).name}`);
       // 槽满：改得星币，不发星仪
       const full = withInstruments(s, consumablesOfKind(kind).slice(0, 2).map((c) => c.id));
       const fr = applySkipTag(full, id, new Rng(3));
       expect(fr.state.instruments).toHaveLength(2);
       expect(fr.state.money).toBe(s.money + fallback);
-      expect(fr.message).toContain(`$${fallback}`);
+      expect(text(fr.message)).toContain(`$${fallback}`);
       // 星仪券后上限 3：2 张时仍有空槽
       const three = { ...full, instrumentLimit: 3, vouchers: ['instrument-voucher' as const] };
       expect(applySkipTag(three, id, new Rng(3)).state.instruments).toHaveLength(3);
@@ -149,7 +150,7 @@ describe('6 种星签效果', () => {
     expect(ENHANCEMENTS).toContain(changed[0]!.enh);
     expect(r.state.deck.map((c) => c.uid)).toEqual(s.deck.map((c) => c.uid));
     expect(r.state.money).toBe(s.money);
-    expect(r.message).toContain('获得');
+    expect(text(r.message)).toContain('获得');
     // 手牌中的牌被强化时，手牌区同步
     const inRound = must(selectBlind(newRun('EFFECT4')));
     const r2 = applySkipTag(inRound, 'whet-card', new Rng(9));
@@ -162,7 +163,7 @@ describe('6 种星签效果', () => {
     const allEnhanced: RunState = { ...s, deck: s.deck.map((c, i) => ({ ...c, enh: ENHANCEMENTS[i % ENHANCEMENTS.length]! })) };
     const r3 = applySkipTag(allEnhanced, 'whet-card', new Rng(5));
     expect(r3.state.money).toBe(s.money + 3);
-    expect(r3.message).toContain('$3');
+    expect(text(r3.message)).toContain('$3');
   });
 });
 

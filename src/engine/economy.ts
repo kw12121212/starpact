@@ -2,7 +2,6 @@
 import type { JokerId, OwnedJoker, RunState } from './types';
 import { INTEREST_CAP, INTEREST_PER } from '../content/constants';
 import { blindReward } from './bosses';
-import { jokerDef } from '../content/jokers';
 import { interestCapFor } from './vouchers';
 
 export interface JokerIncome {
@@ -71,8 +70,4 @@ export function computeCashout(state: RunState): CashoutBreakdown {
   const goldCardIncome = goldCards * GOLD_CARD_INCOME;
   const total = reward + unused + interest + jokerIncome.reduce((sum, e) => sum + e.amount, 0) + goldCardIncome;
   return { blindReward: reward, unusedHands: unused, interest, jokerIncome, goldCards, goldCardIncome, total };
-}
-
-export function incomeLabel(jokerId: JokerId): string {
-  return jokerDef(jokerId).name;
 }
