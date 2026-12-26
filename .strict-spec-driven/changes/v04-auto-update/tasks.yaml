@@ -55,7 +55,7 @@ sections:
         - 新增 windows-latest 集成测试 job（名称含 "Windows updater integration"，如 `Windows updater integration (unsigned)`）：用仓库临时副本构建旧版（当前 package.json 版本）与新版（临时提高 package 版本并同步 package-lock，仅临时目录）未签名 NSIS；静默安装旧版（per-user，无需管理员/签名）；把测试安装目录 resources/app-update.yml 指向本地回环 generic feed（仅测试环境）；本地 HTTP 服务同时提供 mock GitHub releases/latest JSON（返回临时新版及资产信息）、新版 latest.yml 与新版安装包；以环境变量 STARPACT_UPDATE_TEST_API_URL=http://127.0.0.1:<port> 启动旧版应用，用 Playwright/Electron 在设置/更新面板点击检查（命中本地 mock 的新版本）→ 确认下载（electron-updater 从本地 feed 下载并校验 SHA-512）→ 确认重启安装（quitAndInstall 退出旧进程后等待 NSIS 安装进程结束、重新拉起安装后的 Starpact.exe 核对版本为临时新版）；同时验证哈希/校验失败或回退不会安装新版。该 job 在分支 push 与 tag run 都执行，成功才启用 Windows 自动安装；若无法稳定通过，停报架构师，不静默跳过/不把失败标成功（按拍板退回仅检测+打开下载页并走 modify）。
         - 校验 electron-builder 生成的 latest.yml 的 version、path 与 files[0].url 均指向 Windows setup.exe 且与 package.json 一致；Linux 本地构建的 latest-linux.yml 由 electron-builder 自动生成（测试任务验证）；workflow 保持无签名/无证书/无密钥。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck && npm run build` 退出码 0（日志 /tmp/v04au/base/build.log）；`gh run list --commit dcb2773` 当前无 change/v04-auto-update 分支 run（基线无法定位，待实现 push 后验证）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     update-docs-and-release-checks:
       text: |

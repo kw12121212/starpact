@@ -19,6 +19,7 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "npm run build && playwright test",
     "test:electron": "node scripts/run-electron-smoke.mjs",
+    "test:updater:win": "node scripts/windows-updater-integration.mjs",
     "electron:build": "npm run build && electron-builder --linux AppImage dir --publish never",
     "electron:build:win": "npm run build && electron-builder --win --x64 --publish never",
     "electron:build:mac": "npm run build && electron-builder --mac --x64 --arm64 --publish never",
