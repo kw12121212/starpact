@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: avd-54e10d
+  title: 模拟器冒烟须用专用 AVD 并按序列号寻址
+category: testing
+status: active
+created_at: '2026-12-26T03:25:10.113Z'
+updated_at: '2026-12-26T03:25:10.113Z'
+context: 在 Windows 侧 Android 模拟器上给星契牌局的最终 APK 做冒烟（装包、真实点击、DevTools 读状态）。
+observation: 看到已有一台模拟器在线就当作空闲机器复用，并全程用 adb -e；实际它正被别人使用，前台被切走导致导入与 DevTools 连接异常，排查时执行的 adb -e forward --remove-all 还清掉了别人的全部端口转发。
+takeaway: 冒烟只用项目专属 AVD（独立端口与 serial），所有命令按 adb -s <serial> 寻址，不用 adb -e，不执行影响全局的命令（如 forward --remove-all）；动手前先确认该设备无人占用。
+applies_when: 在共享主机上运行 Android 模拟器做自动化测试或冒烟，且主机上可能同时有他人或其它任务的设备、模拟器在线。
+occurrences:
+  - origin: v02-art-replacement
+    date: '2026-12-26'
+    evidence: 任务 v02-art-android-emulator-smoke：复用共享模拟器时前台是他人应用，冒烟中断并停报；改用专属 AVD（emulator-5580，全程 adb -s）后 89/89 通过。
