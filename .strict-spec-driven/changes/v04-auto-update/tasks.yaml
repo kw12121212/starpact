@@ -85,7 +85,7 @@ sections:
         AVD 实测（改造后 release APK）：用专用 AVD Starpact_Game（port 5580；所有 adb 用 adb -s emulator-5580；禁止碰物理设备与其他模拟器；如需联网才用已验证的启动参数 -http-proxy http://127.0.0.1:8118）启动旧 WebView 91；重建本树 release 签名 APK（release keystore 环境变量经 shell 注入，不得打印值或写入日志），`npm run verify:android` 通过后用 `adb -s emulator-5580 install -r` 覆盖安装并核对 sha256；打开有更新可用+较长发布说明的设置/更新弹层（可经 WebView 调试 seed starpact:update:v1，或用临时 QA Release；QA 资产用完即删、latest 恢复 v0.3.0，不碰 v0.3.0/v0.4.0 正式 Release 与 tag），探针/截图确认：computed max-height 非 none 且使弹层不超过视口、弹层可滚动、× 初始可见、「关闭」滚动后可见可点、无横向溢出、关闭后回到标题；证据存仓库外同一 QA 目录。完成后关闭 AVD 留档。
         推送后等本提交触发的新 desktop-packages run：确认 Windows updater integration (unsigned)、Windows x64 (unsigned)、macOS x64 + arm64 (unsigned) 均 success（按 v04-update-actions-run 口径记录 run URL/SHA/job 结论；分支 run 不作发布依据）；若失败立即停报。并在最终树复跑 v04-update-originality-scan 的命令，须 SCAN_RC=0。
         基线命令实跑（2026-12-27，943f8af，change/v04-auto-update）：`npm ci && npm run verify` 退出码 0；单测 34 文件 499 用例全过，行覆盖 94.08%（语句 90.65 / 分支 88.4 / 函数 92.42），E2E 125 passed + 1 skipped，Electron PASS；日志 /tmp/v04au/fix-modal-baseline-verify.log。修复前 CSS 的旧 WebView 溢出证据见上（16-overflow-probe.json）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
   Testing:
     v04-update-unit-e2e:
