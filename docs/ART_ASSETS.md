@@ -1,10 +1,10 @@
 # 美术资源清单（gflow 生成）
 
-本游戏的位图分两组：① gflow 原图 88 张（v0.1.0 的 52 张 + v0.2 的 36 张），由 Google Flow（`gflow` CLI，`gflow image t2i`，模型 NARWHAL）按原创提示词生成；② v0.3 程序生成占位 27 张（契符 8、星蚀 4、星券 8、星签 6、星匣 1，见「程序生成占位（v0.3，27 张，待 gflow 替换）」一节）。v0.3 占位均**待 gflow 替换**，不计入 gflow 原图数与 credits。无任何第三方游戏素材。
-生成日期：v0.1.0 为 2026-12-24（UTC 15:20–16:18），v0.2 前 28 张为 2026-12-25（UTC 03:59–04:25），v0.2 的 8 张替换图为 2026-12-26（UTC 02:29–02:38）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
+本游戏的位图全部是 gflow 原图，共 115 张（v0.1.0 的 52 张 + v0.2 的 36 张 + v0.3 的 27 张），由 Google Flow（`gflow` CLI，`gflow image t2i`，模型 NARWHAL）按原创提示词生成。无任何第三方游戏素材，仓库内没有程序绘制或临时顶替的位图。
+生成日期：v0.1.0 为 2026-12-24（UTC 15:20–16:18），v0.2 前 28 张为 2026-12-25（UTC 03:59–04:25），v0.2 的 8 张替换图为 2026-12-26（UTC 02:29–02:38），v0.3 的 27 张为 2026-12-26（UTC 04:38–05:17）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
 
-统计口径：gflow 原图 88 + v0.3 占位 27 = 关键位图 115（gflow 原图 88 张：公共图 6、契符 30、星蚀 16、星仪 32、星匣 4；v0.3 占位 27 张：契符 8、星蚀 4、星券 8、星签 6、星匣 1）。v0.2 新增位图 36 张（星仪 28 张 + 2026-12-26 替换的 8 张），v0.3 新增位图 27 张；v0.2 占位已全部替换为 gflow 原图，27 张 v0.3 占位待 gflow 替换、不计入 gflow 原图数与 credits。gflow 原图全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念；占位图同样逐张读图确认清晰、无文字水印。
-仓库入库：web 文件 113 个（public/assets/gen，WebP：gflow 原图派生 86 个 + v0.3 程序占位 27 个）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
+统计口径：gflow 原图 115 张 = 关键位图 115 张（公共图 6、契符 38、星蚀 20、星仪 32、星匣 5、星券 8、星签 6）；v0.1.0 52 张 + v0.2 36 张（星仪 28 张 + 2026-12-26 替换的 8 张）+ v0.3 27 张（2026-12-26 生成）。115 张全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。
+仓库入库：web 文件 113 个（public/assets/gen，WebP，全部由 gflow 原图派生）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
 
 ## 批次与 credits
 
@@ -21,14 +21,21 @@
 | 星变（v0.2，前 4 张） | 4 | 976 | 976 | 0 |
 | 星变（v0.2 替换，4 张） | 4 | 976 | 976 | 0 |
 | 星匣（v0.2 替换，4 张） | 4 | 976 | 976 | 0 |
+| 契符（v0.3，8 张） | 8 | 976 | 976 | 0 |
+| 星蚀（v0.3，4 张） | 4 | 976 | 976 | 0 |
+| 星券（v0.3，8 张） | 8 | 976 | 976 | 0 |
+| 星签（v0.3，6 张） | 6 | 976 | 976 | 0 |
+| 牌面匣（v0.3，1 张） | 1 | 976 | 976 | 0 |
 
-合计消耗 credits：0（v0.1.0、v0.2 与 v0.2 替换批的余额均为 976 → 976）。
+合计消耗 credits：0（v0.1.0、v0.2、v0.2 替换批与 v0.3 换图批的余额均为 976 → 976）。
 
 gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：① `gflow image batch … --project` 报 `No such option '--project'`（退出码 2）；② `gflow image t2i --prompts-file … --json` 报 `--json is single-prompt only`（`charged: no`）。
 
 v0.2（2026-12-25）gflow 事故记录：星轨 12 张、星谕 12 张、星变前 4 张各自单独调用一次 t2i，逐张前后余额均为 976 → 976、合计消耗 0。第 29 张 spirit-gather 提交时被 WAF 拦截（HTTP 403，`PUBLIC_ERROR_UNUSUAL_ACTIVITY`，`charged: no`，未扣费、未生成），按规矩立即停手、未重试、未再发起任何 gflow 调用；老板 2026-12-25 决定当日不再调用 gflow，剩余 8 张（星变 4 张、星匣 4 张）当日改用代码绘制的临时图顶替，次日另批用 gflow 生成替换（见下一段）。另如实记录：v0.2 第一张 lone-star 生成成功（exit 0），但本机 runner 未识别返回字段 `media_name` 而自停，按原返回手工登记并修正解析后继续，未重复生成。
 
 v0.2 替换批（2026-12-26）记录：只读探针正常（余额 976、状态 ok）。按上批相同的参数提交第 1 张时，Flow 对原项目 `caccacfd-b57c-4cbb-8187-d2d22f4683da`（标题 starpact-art）返回 project-not-found（`ConfigurationError`，HTTP 404，`charged: no`，未扣费、未生成）；该情况在 gflow CLI 0.119.0 与升级后的 0.123.0 下各发生一次，两次均立即停手、未重试、未换参数。本地项目目录里该 id 仍登记为 starpact-art（80 张），Flow 网页侧已不可访问，原因未知。老板 2026-12-26 拍板：授权用 `--project-name starpact-art` 新建同名项目生成这 8 张。新项目 id `e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，与原 80 张不在同一个 Flow 项目。8 张各单独调用一次 t2i（gflow CLI 0.123.0，模型 NARWHAL，1:1，相邻提交间隔 ≥60 秒），逐张前后余额均为 976 → 976、合计消耗 0，无报错、无拦截。上批为这 8 张准备的提示词原文只存在本机临时目录、未入库且已丢失，本批按同一模板重写原创提示词。两次失败调用的原始返回保存在仓库外的证据目录，未入库。
+
+v0.3 换图批（2026-12-26）记录：v0.3 新增的 27 张位图在 2026-12-25 因当日不调用 gflow，先用代码绘制的临时图顶替；老板 2026-12-26 选定「现在用 gflow 生成 27 张替换图、复审后再发布 v0.3.0」。只读探针正常（gflow CLI 0.123.0，余额 976、状态 ok），沿用 v0.2 替换批新建的同名项目 `e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，未新建或切换项目。27 张各单独调用一次 t2i（模型 NARWHAL、1:1，按同一模板新写原创提示词），相邻提交间隔 60.1–70.5 秒，逐张前后余额均为 976 → 976、合计消耗 0。第 7 张 star-interest 在进入 Flow 客户端时返回 `UnexpectedError`（退出码 1，`charged: maybe`，`retryable: false`，发生在账号引导 / 区域解析阶段，不是 WAF / 403 / 404），按规矩立即停手、未重试、未改参数，期间未再发起任何 gflow 调用；经 Chief 转达老板授权后，先只读查余额确认仍为 976（那次失败未扣费），再以原脚本、原参数续跑一轮，余下 21 张全部成功。27 张逐张用 read_image 读图确认后全部采用、无废稿；short-chapter 的书签缎带上有细小的符号状纹样，经裁定在 256×256 下只作装饰点线、接受不重出。临时图生成脚本已随本批删除；原始返回、余额记录与原图保存在仓库外，未入库。
 
 ## 逐张记录
 
@@ -122,8 +129,35 @@ v0.2 替换批（2026-12-26）记录：只读探针正常（余额 976、状态 
 | 86 | oracle | NARWHAL | 976 | 976 | 0 |
 | 87 | mutation | NARWHAL | 976 | 976 | 0 |
 | 88 | joker | NARWHAL | 976 | 976 | 0 |
+| 89 | polish | NARWHAL | 976 | 976 | 0 |
+| 90 | inscription | NARWHAL | 976 | 976 | 0 |
+| 91 | short-chapter | NARWHAL | 976 | 976 | 0 |
+| 92 | dawn-dew | NARWHAL | 976 | 976 | 0 |
+| 93 | star-weave | NARWHAL | 976 | 976 | 0 |
+| 94 | lone-stake | NARWHAL | 976 | 976 | 0 |
+| 95 | star-interest | NARWHAL | 976 | 976 | 0 |
+| 96 | resonance | NARWHAL | 976 | 976 | 0 |
+| 97 | dark-lamp | NARWHAL | 976 | 976 | 0 |
+| 98 | star-leak | NARWHAL | 976 | 976 | 0 |
+| 99 | mute-rite | NARWHAL | 976 | 976 | 0 |
+| 100 | silent-echo | NARWHAL | 976 | 976 | 0 |
+| 101 | lingering-interest | NARWHAL | 976 | 976 | 0 |
+| 102 | light-shake | NARWHAL | 976 | 976 | 0 |
+| 103 | merchant-pact | NARWHAL | 976 | 976 | 0 |
+| 104 | broad-pact | NARWHAL | 976 | 976 | 0 |
+| 105 | instrument-voucher | NARWHAL | 976 | 976 | 0 |
+| 106 | full-hand | NARWHAL | 976 | 976 | 0 |
+| 107 | returning-spin | NARWHAL | 976 | 976 | 0 |
+| 108 | extended-battle | NARWHAL | 976 | 976 | 0 |
+| 109 | glean | NARWHAL | 976 | 976 | 0 |
+| 110 | daybreak | NARWHAL | 976 | 976 | 0 |
+| 111 | orbit-trace | NARWHAL | 976 | 976 | 0 |
+| 112 | oracle-heed | NARWHAL | 976 | 976 | 0 |
+| 113 | mutation-drift | NARWHAL | 976 | 976 | 0 |
+| 114 | whet-card | NARWHAL | 976 | 976 | 0 |
+| 115 | standard | NARWHAL | 976 | 976 | 0 |
 
-## 采用的 gflow 图（web 文件 86 个）
+## 采用的 gflow 图（web 文件 113 个）
 
 | 文件 | 用途 | 体积 | 模型 | media id | 生成文件名 | 宽高比 | 读图结论 |
 |---|---|---|---|---|---|---|---|
@@ -213,42 +247,33 @@ v0.2 替换批（2026-12-26）记录：只读探针正常（余额 976、状态 
 | `public/assets/gen/caskets/oracle.webp` | 星匣「星谕匣」图形（商店星匣位、开匣界面；三档共用） | 12.5 KB | NARWHAL | `e55134ce-29c9-44a9-b783-35df5e10bead` | `e55134ce-29c9-44a9-b783-35df5e10bead_1.jpg` | 1:1 | 同款星匣，盖面黄铜星徽向八方放光；侧面有极小星盘刻纹 |
 | `public/assets/gen/caskets/mutation.webp` | 星匣「星变匣」图形（商店星匣位、开匣界面；三档共用） | 16.1 KB | NARWHAL | `c7c59dee-cf7a-4319-8b9a-e8ed1dbcc028` | `c7c59dee-cf7a-4319-8b9a-e8ed1dbcc028_1.jpg` | 1:1 | 同款星匣，盖面紫金相间的六瓣风车 |
 | `public/assets/gen/caskets/joker.webp` | 星匣「契符匣」图形（商店星匣位、开匣界面；三档共用） | 12.8 KB | NARWHAL | `ce04fa4a-7800-4ad9-91b6-459e2f810ac2` | `ce04fa4a-7800-4ad9-91b6-459e2f810ac2_1.jpg` | 1:1 | 同款星匣，盖面扇开的两张黄铜牌，前牌带星 |
-
-## 程序生成占位（v0.3，27 张，待 gflow 替换）
-
-v0.3 新增的 27 张位图（契符 8、星蚀 4、星券 8、星签 6、牌面匣 1）按老板 2026-12-25 口径「当日不调用 gflow、新图先用程序化占位并如实标注」改为程序生成占位：**待 gflow 替换**（另批处理，不属 v0.3 本期范围），**不计入** gflow 原图数（88 张）与 credits。口径：gflow 原图 88 + v0.3 占位 27 = 关键位图 115，其中 27 张 v0.3 占位待替换。v0.2 的 8 张已替换为 gflow 原图，记录见上文「逐张记录」第 81–88 条。
-
-生成方式：`node scripts/gen-placeholder-art-v03.mjs`——独立脚本，在 Playwright Chromium 内用 Canvas 2D 矢量绘制 1024×1024 原图，两步缩放到 256×256 WebP；深靛夜空 + 黄铜金 + 星光米白，与既有图同一套配色，27 张共用同一画框（契符/星蚀/星匣为圆形画框，星券为两端带缺口的票券，星签为垂挂的牌匾）；确定性伪随机，同一 key 每次输出一致；不调用任何外部服务、模型或第三方素材，图上无文字、无水印。27 张已于 2026-12-26 用 read_image 逐张读图确认（联络表 + 单图）。用 gflow 替换时删除本脚本与这 27 个文件，并更新本清单与 README 的美术来源说明。
-
-| 文件 | 用途 | 体积 | 画面（读图结论） | 生成方式 | credits |
-|---|---|---|---|---|---|
-| `public/assets/gen/jokers/polish.webp` | 契符「润色」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.4 KB | 深靛牌面带方片花色，一道米白高光扫过，三颗小星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/jokers/inscription.webp` | 契符「铭印」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.7 KB | 深靛牌面压着一枚黄铜星印封蜡，外圈八颗米白小星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/jokers/short-chapter.webp` | 契符「短章」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 9.8 KB | 红桃与黑桃两张小牌叠放，一枚黄铜书签夹在前牌；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/jokers/dawn-dew.webp` | 契符「朝露」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.4 KB | 黄铜地平线上一片绿叶托着露珠，身后是黎明的橙色光晕；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/jokers/star-weave.webp` | 契符「织星」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 9.2 KB | 两组星座被黄铜色与米白色金线交织，交点一颗星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/jokers/lone-stake.webp` | 契符「孤注」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.4 KB | 一张黑桃牌独自立在黄铜支架上，四周空旷；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/jokers/star-interest.webp` | 契符「星利」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.5 KB | 一摞黄铜星币上冒出一颗米白小星苗；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/jokers/resonance.webp` | 契符「共鸣」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 11.1 KB | 黄铜音叉顶端一颗星，向外三圈共鸣环；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/bosses/dark-lamp.webp` | 星蚀「暗灯」图形（选盲界面本底注星蚀面板） | 8.6 KB | 幽暗的灯里一顶灰暗王冠，三张灰牌绕在旁边；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/bosses/star-leak.webp` | 星蚀「漏星」图形（选盲界面本底注星蚀面板） | 8.7 KB | 裂开的深靛星币罐，一枚枚星币正从裂缝漏出；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/bosses/mute-rite.webp` | 星蚀「封仪」图形（选盲界面本底注星蚀面板） | 8.2 KB | 米白卷轴贴着黄铜封条，封条上一把锁；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/bosses/silent-echo.webp` | 星蚀「绝响」图形（选盲界面本底注星蚀面板） | 8.8 KB | 一口裂开的黄铜钟，被一道橙红斜线划过，没有声波；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/lingering-interest.webp` | 星券「余息券」图形（商店待售星券与已拥有星券列表） | 9.3 KB | 两端带缺口的黄铜票券，一弯新月悬在一摞星币上；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/light-shake.webp` | 星券「轻摇券」图形（商店待售星券与已拥有星券列表） | 9.3 KB | 票券上一颗星被两支环形箭头环绕摇动；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/merchant-pact.webp` | 星券「商约券」图形（商店待售星券与已拥有星券列表） | 9.2 KB | 票券上一杆黄铜天平，一端是牌一端是星币；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/broad-pact.webp` | 星券「广契券」图形（商店待售星券与已拥有星券列表） | 9.2 KB | 票券上一排六个牌槽，中间两个亮着；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/instrument-voucher.webp` | 星券「星仪券」图形（商店待售星券与已拥有星券列表） | 9.2 KB | 票券上三个轨道槽各托一颗星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/full-hand.webp` | 星券「盈手券」图形（商店待售星券与已拥有星券列表） | 9.9 KB | 票券上一把九张扇开的牌，最右边一张被点亮；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/returning-spin.webp` | 星券「回旋券」图形（商店待售星券与已拥有星券列表） | 9.4 KB | 票券上一张牌沿回旋箭头飞出去又回来；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/vouchers/extended-battle.webp` | 星券「续战券」图形（商店待售星券与已拥有星券列表） | 9.5 KB | 票券上一只星沙沙漏，旁边一枚加号星徽；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/tags/glean.webp` | 星签「拾遗签」图形（选盲界面星签与跳过按钮） | 9.5 KB | 垂挂的深靛牌匾上一只装满星币的小袋；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/tags/daybreak.webp` | 星签「启明签」图形（选盲界面星签与跳过按钮） | 9.2 KB | 牌匾上地平线升起的星带向上箭头；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/tags/orbit-trace.webp` | 星签「循轨签」图形（选盲界面星签与跳过按钮） | 9.7 KB | 牌匾上交错轨道环托一颗星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/tags/oracle-heed.webp` | 星签「聆谕签」图形（选盲界面星签与跳过按钮） | 10.7 KB | 牌匾上一道聆听的耳形弧线围着一颗发光星；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/tags/mutation-drift.webp` | 星签「异变签」图形（选盲界面星签与跳过按钮） | 9.4 KB | 牌匾上紫金相间的六瓣风车；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/tags/whet-card.webp` | 星签「砺牌签」图形（选盲界面星签与跳过按钮） | 9.5 KB | 牌匾上一块磨石磨出带星火的方片牌边；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
-| `public/assets/gen/caskets/standard.webp` | 星匣「牌面匣」图形（商店星匣位、开匣界面；三档共用） | 9.2 KB | 同款星匣，正面扇开的三张牌面（红桃 / 黑桃 / 方片）；无文字无水印 | `node scripts/gen-placeholder-art-v03.mjs` | 0 |
+| `public/assets/gen/jokers/polish.webp` | 契符「润色」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 10.6 KB | NARWHAL | `e5a79564-f9d2-4681-835a-ffed25c0b9a8` | `e5a79564-f9d2-4681-835a-ffed25c0b9a8_1.jpg` | 1:1 | 深靛牌面居中，抛光的黄铜方片与四颗小星芒，右下角搭着米白擦布；无文字 |
+| `public/assets/gen/jokers/inscription.webp` | 契符「铭印」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.9 KB | NARWHAL | `99d86e41-0d6f-40b5-8084-c426464437c9` | `99d86e41-0d6f-40b5-8084-c426464437c9_1.jpg` | 1:1 | 深靛牌面正中一枚黄铜封蜡压着五角星，外圈一圈米白小星；无文字 |
+| `public/assets/gen/jokers/short-chapter.webp` | 契符「短章」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 13.2 KB | NARWHAL | `d79c9564-f765-4281-9ca5-4aec7edfd078` | `d79c9564-f765-4281-9ca5-4aec7edfd078_1.jpg` | 1:1 | 两张深靛小牌叠放（米白红桃 / 黄铜梅花），黄铜书签缎带绕过两牌；缎带上有细小的符号状纹样，256px 下只是装饰点线（已裁定接受） |
+| `public/assets/gen/jokers/dawn-dew.webp` | 契符「朝露」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 6.4 KB | NARWHAL | `2a4a6c5c-eeb3-4d39-bf7a-7cd514c1676a` | `2a4a6c5c-eeb3-4d39-bf7a-7cd514c1676a_1.jpg` | 1:1 | 绿叶横过黄铜地平线，叶上露珠内含发光的米白小星，下方桃色黎明天光；无文字 |
+| `public/assets/gen/jokers/star-weave.webp` | 契符「织星」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 11.6 KB | NARWHAL | `04512210-204e-462f-9b50-dbfbebd20faa` | `04512210-204e-462f-9b50-dbfbebd20faa_1.jpg` | 1:1 | 左右两组星座被多股黄铜金线交织，交点处皆为亮星；无文字 |
+| `public/assets/gen/jokers/lone-stake.webp` | 契符「孤注」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 5.5 KB | NARWHAL | `88b3e254-1686-4b55-83bb-f3a091e579ee` | `88b3e254-1686-4b55-83bb-f3a091e579ee_1.jpg` | 1:1 | 一张深靛牌面（大号黄铜黑桃）独自立在黄铜小画架上，四周空旷星空；无文字 |
+| `public/assets/gen/jokers/star-interest.webp` | 契符「星利」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 8.7 KB | NARWHAL | `9e7aeab7-8305-4614-955a-9fb22151260a` | `9e7aeab7-8305-4614-955a-9fb22151260a_1.jpg` | 1:1 | 黄铜大星币中央长出米白星苗与两片绿叶，币缘一圈星座符号装饰；无文字 |
+| `public/assets/gen/jokers/resonance.webp` | 契符「共鸣」图形（对局契符栏、商店商品位与契符匣选项、契符详情） | 9.1 KB | NARWHAL | `cce6fbb4-4de2-41e0-9d8c-6514ff292d3c` | `cce6fbb4-4de2-41e0-9d8c-6514ff292d3c_1.jpg` | 1:1 | 黄铜音叉顶端一颗米白星，三圈米白共鸣环；无文字 |
+| `public/assets/gen/bosses/dark-lamp.webp` | 星蚀「暗灯」图形（选盲界面本底注星蚀面板） | 11.7 KB | NARWHAL | `8dce7338-a795-4c78-8fcc-f16ed5141d12` | `8dce7338-a795-4c78-8fcc-f16ed5141d12_1.jpg` | 1:1 | 珊瑚色日蚀与暗影之眼，三张灰旧的人头牌倚立，一盏将熄的铁油灯；牌面无字母 |
+| `public/assets/gen/bosses/star-leak.webp` | 星蚀「漏星」图形（选盲界面本底注星蚀面板） | 10.0 KB | NARWHAL | `11a869bd-2a20-46f1-8cfe-48245a349873` | `11a869bd-2a20-46f1-8cfe-48245a349873_1.jpg` | 1:1 | 倾倒开裂的深靛星币罐，黄铜星币从裂缝漏入黑水；无文字 |
+| `public/assets/gen/bosses/mute-rite.webp` | 星蚀「封仪」图形（选盲界面本底注星蚀面板） | 11.9 KB | NARWHAL | `089369db-2e5f-4164-aa35-1eed383e3f06` | `089369db-2e5f-4164-aa35-1eed383e3f06_1.jpg` | 1:1 | 星图卷轴被黄铜封条与挂锁锁住，背后日蚀与黑烟；无文字 |
+| `public/assets/gen/bosses/silent-echo.webp` | 星蚀「绝响」图形（选盲界面本底注星蚀面板） | 14.2 KB | NARWHAL | `2804b4bf-c4e5-4150-ac6e-b3c43e8b7c63` | `2804b4bf-c4e5-4150-ac6e-b3c43e8b7c63_1.jpg` | 1:1 | 开裂的黄铜号角被珊瑚红斜线划过，无声波环；无文字 |
+| `public/assets/gen/vouchers/lingering-interest.webp` | 星券「余息券」图形（商店待售星券与已拥有星券列表） | 8.2 KB | NARWHAL | `69c39aab-61cf-4b6b-99a6-56cb730e4f66` | `69c39aab-61cf-4b6b-99a6-56cb730e4f66_1.jpg` | 1:1 | 两端带缺口的黄铜票券，新月拖着余辉，下方三枚小币；无文字 |
+| `public/assets/gen/vouchers/light-shake.webp` | 星券「轻摇券」图形（商店待售星券与已拥有星券列表） | 10.1 KB | NARWHAL | `6774e5a2-8e6c-495f-88aa-cf62d7ee908c` | `6774e5a2-8e6c-495f-88aa-cf62d7ee908c_1.jpg` | 1:1 | 票券上一颗米白星被两支环形箭头摇动，带动势线；无文字 |
+| `public/assets/gen/vouchers/merchant-pact.webp` | 星券「商约券」图形（商店待售星券与已拥有星券列表） | 13.5 KB | NARWHAL | `067d1ede-0f14-4a90-ac50-b99088fd5af0` | `067d1ede-0f14-4a90-ac50-b99088fd5af0_1.jpg` | 1:1 | 票券上的黄铜天平，一端深靛小牌、一端叠起的金币；无文字 |
+| `public/assets/gen/vouchers/broad-pact.webp` | 星券「广契券」图形（商店待售星券与已拥有星券列表） | 11.5 KB | NARWHAL | `996f46b9-aa92-462c-86a2-6be86c699fcb` | `996f46b9-aa92-462c-86a2-6be86c699fcb_1.jpg` | 1:1 | 票券上六个牌槽，中间两个亮起；无文字 |
+| `public/assets/gen/vouchers/instrument-voucher.webp` | 星券「星仪券」图形（商店待售星券与已拥有星券列表） | 7.5 KB | NARWHAL | `7c3e1c30-4d01-4469-a139-be2fb7e16f8d` | `7c3e1c30-4d01-4469-a139-be2fb7e16f8d_1.jpg` | 1:1 | 票券上三条弧形轨道各托一颗米白星；无文字 |
+| `public/assets/gen/vouchers/full-hand.webp` | 星券「盈手券」图形（商店待售星券与已拥有星券列表） | 11.8 KB | NARWHAL | `20974607-1e56-47cc-ae3a-29caea15938f` | `20974607-1e56-47cc-ae3a-29caea15938f_1.jpg` | 1:1 | 票券上扇开的空白深靛牌，最右一张发亮；无文字 |
+| `public/assets/gen/vouchers/returning-spin.webp` | 星券「回旋券」图形（商店待售星券与已拥有星券列表） | 12.9 KB | NARWHAL | `dab785dd-480a-450c-a7eb-066daa4dddf8` | `dab785dd-480a-450c-a7eb-066daa4dddf8_1.jpg` | 1:1 | 票券上一张深靛牌沿回旋箭头绕回起点；无文字 |
+| `public/assets/gen/vouchers/extended-battle.webp` | 星券「续战券」图形（商店待售星券与已拥有星券列表） | 10.3 KB | NARWHAL | `80f73aee-57a8-4127-83a9-f4074d1cb4bb` | `80f73aee-57a8-4127-83a9-f4074d1cb4bb_1.jpg` | 1:1 | 票券上一排淡牌影，末端多出一张发亮的牌，券角四个花色徽记；无文字 |
+| `public/assets/gen/tags/glean.webp` | 星签「拾遗签」图形（选盲界面星签与跳过按钮） | 10.7 KB | NARWHAL | `b9ff65a6-ec23-46c7-84ed-3a8de1a5d2ce` | `b9ff65a6-ec23-46c7-84ed-3a8de1a5d2ce_1.jpg` | 1:1 | 垂挂牌匾前一只系黄铜绳的米白钱袋，下方几小堆金币；无文字 |
+| `public/assets/gen/tags/daybreak.webp` | 星签「启明签」图形（选盲界面星签与跳过按钮） | 7.6 KB | NARWHAL | `11088e77-4b47-4b4e-ba9d-ed4ef0366e0d` | `11088e77-4b47-4b4e-ba9d-ed4ef0366e0d_1.jpg` | 1:1 | 牌匾上晨星升过黄铜地平线，一支米白箭头上扬；无文字 |
+| `public/assets/gen/tags/orbit-trace.webp` | 星签「循轨签」图形（选盲界面星签与跳过按钮） | 7.9 KB | NARWHAL | `f3840996-2e24-4044-97e2-754170fdc961` | `f3840996-2e24-4044-97e2-754170fdc961_1.jpg` | 1:1 | 牌匾上一颗星沿金色椭圆轨道拖出光点轨迹；无文字 |
+| `public/assets/gen/tags/oracle-heed.webp` | 星签「聆谕签」图形（选盲界面星签与跳过按钮） | 8.1 KB | NARWHAL | `6c90c02b-7cef-448e-8cd6-906b8ab437f2` | `6c90c02b-7cef-448e-8cd6-906b8ab437f2_1.jpg` | 1:1 | 牌匾上米白八角星被一道黄铜聆听弧（耳形卷尾）环抱；无文字 |
+| `public/assets/gen/tags/mutation-drift.webp` | 星签「异变签」图形（选盲界面星签与跳过按钮） | 10.9 KB | NARWHAL | `064e9199-241f-4a67-8f2c-20a8fe846983` | `064e9199-241f-4a67-8f2c-20a8fe846983_1.jpg` | 1:1 | 牌匾上紫色晶茧裂开，飞出星翼蛾；无文字 |
+| `public/assets/gen/tags/whet-card.webp` | 星签「砺牌签」图形（选盲界面星签与跳过按钮） | 15.1 KB | NARWHAL | `a66a2735-3fdb-4b52-8a6e-03e88ea6fc72` | `a66a2735-3fdb-4b52-8a6e-03e88ea6fc72_1.jpg` | 1:1 | 牌匾下方灰色磨石磨着深靛牌的牌边，火星四溅；牌面与匾上为星座轮；无文字 |
+| `public/assets/gen/caskets/standard.webp` | 星匣「牌面匣」图形（商店星匣位、开匣界面；三档共用） | 13.5 KB | NARWHAL | `4946bc86-4d31-4d92-8005-c593ed063c61` | `4946bc86-4d31-4d92-8005-c593ed063c61_1.jpg` | 1:1 | 黄铜与深靛星匣，匣盖扇开三张米白牌（红桃 / 黑桃 / 方片金徽），与既有 4 类星匣同族；无文字 |
 
 ## 派生文件（29 个：favicon / Electron / Android）
 
@@ -287,8 +312,6 @@ v0.3 新增的 27 张位图（契符 8、星蚀 4、星券 8、星签 6、牌面
 派生文件不再消耗 credits（均为已采用原图的缩放 / 裁切 / 转码）。
 
 v0.2 替换批（8 张）：`node scripts/derive-art.mjs --mapping <mapping.json> --src-root <原图目录> --no-manifest --rows-json <path>`，mapping 只含这 8 个 key（`sourceFile` 指向 gflow `--out` 目录里的原图），输出 256×256 WebP 原地覆盖上表 8 个目标文件；清单行由 `--rows-json` 导出后并入上表。
-
-v0.3 程序生成占位：`node scripts/gen-placeholder-art-v03.mjs`（同样支持 `--sheet <本机目录>`）直接输出 256×256 WebP 到 public/assets/gen/ 的 jokers/、bosses/、vouchers/、tags/ 与 caskets/standard.webp，不经 derive-art.mjs；星券与星签为新目录。
 
 ## 提示词
 
@@ -731,6 +754,143 @@ v0.3 程序生成占位：`node scripts/gen-placeholder-art-v03.mjs`（同样支
 - 序号 #88（v0.2 替换，2026-12-26）；模型：NARWHAL，media id：`ce04fa4a-7800-4ad9-91b6-459e2f810ac2`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
 - prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A closed star casket of brass gold and deep indigo, its lid inlaid with two fanned brass gold cards, the front card bearing one small star
 
+### polish
+
+- 序号 #89（v0.3，2026-12-26）；模型：NARWHAL，media id：`e5a79564-f9d2-4681-835a-ffed25c0b9a8`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A deep indigo playing card with one brass gold diamond pip, buffed to a soft mirror gleam, a small ivory polishing cloth resting on its corner and three tiny stars sparkling off its surface
+
+### inscription
+
+- 序号 #90（v0.3，2026-12-26）；模型：NARWHAL，media id：`99d86e41-0d6f-40b5-8084-c426464437c9`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A deep indigo playing card pressed with a round brass gold wax seal stamped with a small five-pointed star, a thin ring of tiny ivory stars circling the seal
+
+### short-chapter
+
+- 序号 #91（v0.3，2026-12-26）；模型：NARWHAL，media id：`d79c9564-f765-4281-9ca5-4aec7edfd078`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Two small overlapping deep indigo playing cards, the front bearing one ivory heart pip and the back one brass gold club pip, joined by a slender brass gold bookmark ribbon
+
+### dawn-dew
+
+- 序号 #92（v0.3，2026-12-26）；模型：NARWHAL，media id：`2a4a6c5c-eeb3-4d39-bf7a-7cd514c1676a`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A single large clear dew drop cradling a tiny ivory star, resting on a green leaf above a thin brass gold horizon line, lit by a soft peach dawn glow
+
+### star-weave
+
+- 序号 #93（v0.3，2026-12-26）；模型：NARWHAL，media id：`04512210-204e-462f-9b50-dbfbebd20faa`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: Two small constellations linked by crossing threads of brass gold and ivory light, one bright star shining at every crossing point
+
+### lone-stake
+
+- 序号 #94（v0.3，2026-12-26）；模型：NARWHAL，media id：`88b3e254-1686-4b55-83bb-f3a091e579ee`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A single deep indigo playing card with one brass gold spade pip standing upright on a small brass gold easel, surrounded by quiet empty starry space
+
+### star-interest
+
+- 序号 #95（v0.3，2026-12-26）；模型：NARWHAL，media id：`9e7aeab7-8305-4614-955a-9fb22151260a`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: One large brass gold star coin lying flat with a small ivory star sprout growing up out of its center, two tiny green leaves at its base
+
+### resonance
+
+- 序号 #96（v0.3，2026-12-26）；模型：NARWHAL，media id：`cce6fbb4-4de2-41e0-9d8c-6514ff292d3c`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold tuning fork with a small ivory star on the top of its stem, three thin concentric ivory rings spreading outward from its prongs
+
+### dark-lamp
+
+- 序号 #97（v0.3，2026-12-26）；模型：NARWHAL，media id：`8dce7338-a795-4c78-8fcc-f16ed5141d12`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: three grey blank-faced court cards slumped in the weak flickering glow of a dying black iron oil lamp, its flame nearly out, menacing, deep indigo and black.
+
+### star-leak
+
+- 序号 #98（v0.3，2026-12-26）；模型：NARWHAL，media id：`11a869bd-2a20-46f1-8cfe-48245a349873`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a cracked deep indigo clay coin jar tipped on its side, brass gold star coins slipping one by one through the dark fissure and vanishing into blackness, menacing, deep indigo and black.
+
+### mute-rite
+
+- 序号 #99（v0.3，2026-12-26）；模型：NARWHAL，media id：`089369db-2e5f-4164-aa35-1eed383e3f06`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: an ivory star chart scroll bound shut by a broad brass gold seal strap carrying a small closed padlock, its constellations dimmed to grey, menacing, deep indigo and black.
+
+### silent-echo
+
+- 序号 #100（v0.3，2026-12-26）；模型：NARWHAL，media id：`2804b4bf-c4e5-4150-ac6e-b3c43e8b7c63`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, a dark eclipse boss entity, deep indigo and black background with brass gold and coral accents, clean flat-shaded painterly style, single centered subject, ominous soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: a brass war horn split by a jagged crack, hanging mute and motionless with a thin coral red slash across it and no sound rings at all, menacing, deep indigo and black.
+
+### lingering-interest
+
+- 序号 #101（v0.3，2026-12-26）；模型：NARWHAL，media id：`69c39aab-61cf-4b6b-99a6-56cb730e4f66`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing a thin ivory crescent moon drifting above a short row of three brass gold coins, a faint ivory afterglow trailing behind it
+
+### light-shake
+
+- 序号 #102（v0.3，2026-12-26）；模型：NARWHAL，media id：`6774e5a2-8e6c-495f-88aa-cf62d7ee908c`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing a small ivory star shaken side to side by two thin curved brass gold arrows circling it
+
+### merchant-pact
+
+- 序号 #103（v0.3，2026-12-26）；模型：NARWHAL，media id：`067d1ede-0f14-4a90-ac50-b99088fd5af0`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing a slender brass gold balance scale with a small deep indigo card on one pan and two stacked coins on the other
+
+### broad-pact
+
+- 序号 #104（v0.3，2026-12-26）；模型：NARWHAL，media id：`996f46b9-aa92-462c-86a2-6be86c699fcb`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing a row of six small empty card slots outlined in brass gold, the two center slots glowing warm ivory
+
+### instrument-voucher
+
+- 序号 #105（v0.3，2026-12-26）；模型：NARWHAL，media id：`7c3e1c30-4d01-4469-a139-be2fb7e16f8d`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing three slim parallel brass gold orbit tracks, each carrying one small ivory star
+
+### full-hand
+
+- 序号 #106（v0.3，2026-12-26）；模型：NARWHAL，media id：`20974607-1e56-47cc-ae3a-29caea15938f`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing a wide fan of plain deep indigo cards with blank faces, the rightmost card glowing warm ivory
+
+### returning-spin
+
+- 序号 #107（v0.3，2026-12-26）；模型：NARWHAL，media id：`dab785dd-480a-450c-a7eb-066daa4dddf8`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing a small deep indigo card following a looping brass gold arrow that curves out and comes back to its starting point
+
+### extended-battle
+
+- 序号 #108（v0.3，2026-12-26）；模型：NARWHAL，media id：`80f73aee-57a8-4127-83a9-f4074d1cb4bb`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A brass gold admission ticket with notched ends, its face showing a row of faint deep indigo card outlines with one extra solid card glowing warm ivory at the end of the row
+
+### glean
+
+- 序号 #109（v0.3，2026-12-26）；模型：NARWHAL，media id：`b9ff65a6-ec23-46c7-84ed-3a8de1a5d2ce`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A small hanging deep indigo plaque on a short brass gold chain, a plump ivory coin pouch tied with brass cord resting against it, a few brass gold coins gathered in a neat little pile below
+
+### daybreak
+
+- 序号 #110（v0.3，2026-12-26）；模型：NARWHAL，media id：`11088e77-4b47-4b4e-ba9d-ed4ef0366e0d`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A small hanging deep indigo plaque on a short brass gold chain, a bright ivory morning star rising above a thin brass gold horizon, a slender ivory arrow curving upward beside it
+
+### orbit-trace
+
+- 序号 #111（v0.3，2026-12-26）；模型：NARWHAL，media id：`f3840996-2e24-4044-97e2-754170fdc961`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A small hanging deep indigo plaque on a short brass gold chain, a single ivory star racing along a long elliptical brass gold orbit and leaving a bright dotted trail behind it
+
+### oracle-heed
+
+- 序号 #112（v0.3，2026-12-26）；模型：NARWHAL，media id：`6c90c02b-7cef-448e-8cd6-906b8ab437f2`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A small hanging deep indigo plaque on a short brass gold chain, a glowing ivory star encircled by a curved brass gold listening arc shaped like a cupped ear
+
+### mutation-drift
+
+- 序号 #113（v0.3，2026-12-26）；模型：NARWHAL，media id：`064e9199-241f-4a67-8f2c-20a8fe846983`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A small hanging deep indigo plaque on a short brass gold chain, a small violet crystal chrysalis cracked open with a tiny moth with star-shaped wings emerging from it
+
+### whet-card
+
+- 序号 #114（v0.3，2026-12-26）；模型：NARWHAL，media id：`a66a2735-3fdb-4b52-8a6e-03e88ea6fc72`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A small hanging deep indigo plaque on a short brass gold chain, a grey whetstone honing the edge of a deep indigo playing card so that tiny ivory sparks fly from its edge
+
+### standard
+
+- 序号 #115（v0.3，2026-12-26）；模型：NARWHAL，media id：`4946bc86-4d31-4d92-8005-c593ed063c61`，项目：`e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，生成日期：2026-12-26，credits 消耗：0
+- prompt：Original digital illustration for an astrology-themed poker roguelite card game, deep indigo night-sky background with brass gold and warm ivory accents, clean flat-shaded painterly style, single centered subject, soft glow, no border, no frame, no text, no letters, no watermark, no logo. Subject: A closed star casket of brass gold and deep indigo, its lid inlaid with three small ivory cards fanned side by side, each bearing a single brass gold emblem of hearts, spades and diamonds
+
 ## 派生
 
 `node scripts/derive-art.mjs --mapping <mapping.json> --src-root <原图目录> --android --electron` 用 Playwright Chromium 把原图缩放/转码为上表文件（WebP/PNG）；Android 启动器图标（mipmap 48–192）、自适应图标前景（108–432，Logo 居中留安全区）、各密度启动图（JPG）、Electron 图标与 favicon 均由同一批产物派生。派生处理：`table-bg` 裁边 7% 去画框；`app-icon` 裁边 9% 去白边并做圆角。
+
+v0.3 换图批（27 张）：`node scripts/derive-art.mjs --mapping <mapping.json> --src-root <原图目录> --no-manifest --rows-json <path>`，mapping 只含这 27 个 key（`sourceFile` 指向 gflow `--out` 目录里的原图），输出 256×256 WebP 原地覆盖上表 27 个目标文件（`vouchers/`、`tags/` 为 v0.3 新增目录）；清单行由 `--rows-json` 导出后并入上表。

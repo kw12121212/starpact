@@ -40,10 +40,12 @@ const JOKER_KEYS = [
   'stardust', 'gravel', 'twin-star', 'tri-glow', 'prism', 'afterglow', 'stockpile', 'spatter', 'ember-heart', 'dusk-blade',
   'gilt', 'root-cudgel', 'even-cadence', 'odd-cadence', 'guise', 'grin', 'coffer', 'echo', 'night-veil', 'fourfold',
   'byway', 'mayhem', 'hoard', 'nine-sky', 'flower-vase', 'minstrel', 'corona', 'eclipse', 'crown', 'reprise',
+  'polish', 'inscription', 'short-chapter', 'dawn-dew', 'star-weave', 'lone-stake', 'star-interest', 'resonance',
 ];
 const BOSS_KEYS = [
   'grapple', 'flame-sever', 'dim-gold', 'withered-vine', 'black-thorn', 'mind-read', 'shackle', 'old-scar', 'rampart',
   'silver-pin', 'crystal-etch', 'sun-fruit', 'shadow-frond', 'amethyst-colossus', 'scarlet-core', 'blue-chime',
+  'dark-lamp', 'star-leak', 'mute-rite', 'silent-echo',
 ];
 /** v0.2 星仪：12 星轨 + 12 星谕 + 8 星变 */
 const CONSUMABLE_KEYS = [
@@ -53,8 +55,13 @@ const CONSUMABLE_KEYS = [
   'rainbow-etch', 'star-fall', 'guide-star', 'mirror-shade',
   'myriad-form', 'star-cluster', 'void-return', 'quench-star', 'spirit-gather', 'bounty', 'time-extend', 'star-mantle',
 ];
-/** v0.2 星匣：三档共用类型图 */
-const CASKET_KEYS = ['orbit', 'oracle', 'mutation', 'joker'];
+/** 星匣：三档共用类型图（v0.2 四类 + v0.3 牌面匣） */
+const CASKET_KEYS = ['orbit', 'oracle', 'mutation', 'joker', 'standard'];
+
+/** v0.3 星券：8 张永久优惠券（两端带缺口的票券） */
+const VOUCHER_KEYS = ['lingering-interest', 'light-shake', 'merchant-pact', 'broad-pact', 'instrument-voucher', 'full-hand', 'returning-spin', 'extended-battle'];
+/** v0.3 星签：6 种（垂挂的牌匾） */
+const TAG_KEYS = ['glean', 'daybreak', 'orbit-trace', 'oracle-heed', 'mutation-drift', 'whet-card'];
 
 /** @type {Record<string, Array<[string, number, number, 'webp'|'png', number?, object?]>>} */
 const TARGETS = {
@@ -73,6 +80,8 @@ for (const k of JOKER_KEYS) TARGETS[k] = [[`public/assets/gen/jokers/${k}.webp`,
 for (const k of BOSS_KEYS) TARGETS[k] = [[`public/assets/gen/bosses/${k}.webp`, 256, 256, 'webp', 0.85]];
 for (const k of CONSUMABLE_KEYS) TARGETS[k] = [[`public/assets/gen/consumables/${k}.webp`, 256, 256, 'webp', 0.85]];
 for (const k of CASKET_KEYS) TARGETS[k] = [[`public/assets/gen/caskets/${k}.webp`, 256, 256, 'webp', 0.85]];
+for (const k of VOUCHER_KEYS) TARGETS[k] = [[`public/assets/gen/vouchers/${k}.webp`, 256, 256, 'webp', 0.85]];
+for (const k of TAG_KEYS) TARGETS[k] = [[`public/assets/gen/tags/${k}.webp`, 256, 256, 'webp', 0.85]];
 
 /** Android：由 app-icon（前景用 logo）与 splash 派生 */
 const MIPMAP = { mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 };
@@ -93,7 +102,7 @@ await page.setContent('<html><body></body></html>');
 function resolveSource(entry) {
   const unc = /\\\\wsl\.localhost\\[^\\]+\\(.*)$/.exec(entry.sourceFile ?? '');
   const candidates = [entry.sourceFile, unc ? `/${unc[1].replace(/\\/g, '/')}` : '', `${SRC_ROOT}/${entry.media}_1.jpg`];
-  for (const dir of ['shared', 'jokers', 'bosses', 'consumables', 'caskets']) candidates.push(`${SRC_ROOT}/${dir}/${entry.media}_1.jpg`);
+  for (const dir of ['shared', 'jokers', 'bosses', 'consumables', 'caskets', 'vouchers', 'tags']) candidates.push(`${SRC_ROOT}/${dir}/${entry.media}_1.jpg`);
   for (const c of candidates) if (c && existsSync(c)) return c;
   throw new Error(`找不到原图：${entry.media}`);
 }
@@ -266,6 +275,8 @@ const USE = {
 const USE_KIND = {
   consumable: '星仪图形（对局星仪栏、商店商品位与开匣选项、星仪详情）',
   casket: '星匣图形（商店星匣位、开匣界面；三档共用类型图）',
+  voucher: '星券图形（商店待售星券与已拥有星券列表）',
+  tag: '星签图形（选盲界面星签与跳过按钮）',
 };
 const useOf = (k) =>
   USE[k] ??
@@ -277,9 +288,13 @@ const useOf = (k) =>
         ? USE_KIND.consumable
         : CASKET_KEYS.includes(k)
           ? USE_KIND.casket
-          : '图形');
+          : VOUCHER_KEYS.includes(k)
+            ? USE_KIND.voucher
+            : TAG_KEYS.includes(k)
+              ? USE_KIND.tag
+              : '图形');
 
-// 逐图读图结论（v0.1.0 于 2026-12-24、v0.2 前 28 张于 2026-12-25、v0.2 替换批 8 张于 2026-12-26 用 read_image 逐张看过；全部采用，无废稿）
+// 逐图读图结论（v0.1.0 于 2026-12-24、v0.2 前 28 张于 2026-12-25、v0.2 替换批 8 张与 v0.3 换图批 27 张于 2026-12-26 用 read_image 逐张看过；全部采用，无废稿）
 const REVIEW = {
   logo: '双星交扣于黄铜环内，星轨为衬；无文字，缩到 120px 仍可辨',
   'card-back': '黄铜八角星印 + 轨道环，米白星点铺底，对称，无文字',
@@ -341,28 +356,60 @@ const REVIEW = {
   oracle: '同款星匣，盖面黄铜星徽向八方放光；侧面有极小星盘刻纹',
   mutation: '同款星匣，盖面紫金相间的六瓣风车',
   joker: '同款星匣，盖面扇开的两张黄铜牌，前牌带星',
+  polish: '深靛牌面居中，抛光的黄铜方片与四颗小星芒，右下角搭着米白擦布；无文字',
+  inscription: '深靛牌面正中一枚黄铜封蜡压着五角星，外圈一圈米白小星；无文字',
+  'short-chapter': '两张深靛小牌叠放（米白红桃 / 黄铜梅花），黄铜书签缎带绕过两牌；缎带上有细小的符号状纹样，256px 下只是装饰点线（已裁定接受）',
+  'dawn-dew': '绿叶横过黄铜地平线，叶上露珠内含发光的米白小星，下方桃色黎明天光；无文字',
+  'star-weave': '左右两组星座被多股黄铜金线交织，交点处皆为亮星；无文字',
+  'lone-stake': '一张深靛牌面（大号黄铜黑桃）独自立在黄铜小画架上，四周空旷星空；无文字',
+  'star-interest': '黄铜大星币中央长出米白星苗与两片绿叶，币缘一圈星座符号装饰；无文字',
+  resonance: '黄铜音叉顶端一颗米白星，三圈米白共鸣环；无文字',
+  'dark-lamp': '珊瑚色日蚀与暗影之眼，三张灰旧的人头牌倚立，一盏将熄的铁油灯；牌面无字母',
+  'star-leak': '倾倒开裂的深靛星币罐，黄铜星币从裂缝漏入黑水；无文字',
+  'mute-rite': '星图卷轴被黄铜封条与挂锁锁住，背后日蚀与黑烟；无文字',
+  'silent-echo': '开裂的黄铜号角被珊瑚红斜线划过，无声波环；无文字',
+  'lingering-interest': '两端带缺口的黄铜票券，新月拖着余辉，下方三枚小币；无文字',
+  'light-shake': '票券上一颗米白星被两支环形箭头摇动，带动势线；无文字',
+  'merchant-pact': '票券上的黄铜天平，一端深靛小牌、一端叠起的金币；无文字',
+  'broad-pact': '票券上六个牌槽，中间两个亮起；无文字',
+  'instrument-voucher': '票券上三条弧形轨道各托一颗米白星；无文字',
+  'full-hand': '票券上扇开的空白深靛牌，最右一张发亮；无文字',
+  'returning-spin': '票券上一张深靛牌沿回旋箭头绕回起点；无文字',
+  'extended-battle': '票券上一排淡牌影，末端多出一张发亮的牌，券角四个花色徽记；无文字',
+  glean: '垂挂牌匾前一只系黄铜绳的米白钱袋，下方几小堆金币；无文字',
+  daybreak: '牌匾上晨星升过黄铜地平线，一支米白箭头上扬；无文字',
+  'orbit-trace': '牌匾上一颗星沿金色椭圆轨道拖出光点轨迹；无文字',
+  'oracle-heed': '牌匾上米白八角星被一道黄铜聆听弧（耳形卷尾）环抱；无文字',
+  'mutation-drift': '牌匾上紫色晶茧裂开，飞出星翼蛾；无文字',
+  'whet-card': '牌匾下方灰色磨石磨着深靛牌的牌边，火星四溅；牌面与匾上为星座轮；无文字',
+  standard: '黄铜与深靛星匣，匣盖扇开三张米白牌（红桃 / 黑桃 / 方片金徽），与既有 4 类星匣同族；无文字',
 };
 
 // 批次（按调用顺序切分）：每批前后各查一次余额
 const BATCHES = [
   { name: '公共图', keys: ['logo', 'card-back', 'table-bg', 'app-icon', 'splash'] },
-  { name: '契符', keys: JOKER_KEYS },
-  { name: '星蚀', keys: BOSS_KEYS },
+  { name: '契符（v0.1.0）', keys: JOKER_KEYS.slice(0, 30) },
+  { name: '星蚀（v0.1.0）', keys: BOSS_KEYS.slice(0, 16) },
   { name: '牌面底图', keys: ['card-face'] },
   { name: '星轨', keys: CONSUMABLE_KEYS.slice(0, 12) },
   { name: '星谕', keys: CONSUMABLE_KEYS.slice(12, 24) },
   { name: '星变（v0.2，前 4 张）', keys: CONSUMABLE_KEYS.slice(24, 28) },
   { name: '星变（v0.2 替换）', keys: CONSUMABLE_KEYS.slice(28) },
-  { name: '星匣（v0.2 替换）', keys: CASKET_KEYS },
+  { name: '星匣（v0.2 替换）', keys: CASKET_KEYS.slice(0, 4) },
+  { name: '契符（v0.3）', keys: JOKER_KEYS.slice(30) },
+  { name: '星蚀（v0.3）', keys: BOSS_KEYS.slice(16) },
+  { name: '星券（v0.3）', keys: VOUCHER_KEYS },
+  { name: '星签（v0.3）', keys: TAG_KEYS },
+  { name: '牌面匣（v0.3）', keys: ['standard'] },
 ];
 
 const lines = [];
 lines.push('# 美术资源清单（gflow 生成）');
 lines.push('');
 lines.push('本游戏的位图全部是 gflow 原图，由 Google Flow（`gflow` CLI，`gflow image t2i`，模型 NARWHAL）按原创提示词生成。无任何第三方游戏素材。');
-lines.push('生成日期见各张记录（v0.1.0 为 2026-12-24，v0.2 前 28 张为 2026-12-25，v0.2 替换批 8 张为 2026-12-26）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。');
+lines.push('生成日期见各张记录（v0.1.0 为 2026-12-24，v0.2 前 28 张为 2026-12-25，v0.2 替换批 8 张与 v0.3 换图批 27 张为 2026-12-26）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。');
 lines.push('');
-lines.push(`gflow 原图 ${calls.length} 张（公共图 ${calls.filter((c) => ![...JOKER_KEYS, ...BOSS_KEYS, ...CONSUMABLE_KEYS, ...CASKET_KEYS].includes(c.key)).length}、契符 ${JOKER_KEYS.length}、星蚀 ${BOSS_KEYS.length}、星仪 ${CONSUMABLE_KEYS.length}、星匣 ${CASKET_KEYS.length}），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。`);
+lines.push(`gflow 原图 ${calls.length} 张（公共图 ${calls.filter((c) => ![...JOKER_KEYS, ...BOSS_KEYS, ...CONSUMABLE_KEYS, ...CASKET_KEYS, ...VOUCHER_KEYS, ...TAG_KEYS].includes(c.key)).length}、契符 ${JOKER_KEYS.length}、星蚀 ${BOSS_KEYS.length}、星仪 ${CONSUMABLE_KEYS.length}、星匣 ${CASKET_KEYS.length}、星券 ${VOUCHER_KEYS.length}、星签 ${TAG_KEYS.length}），全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。`);
 lines.push(`仓库入库：web 文件 ${rows.length} 个（public/assets/gen，WebP，全部由 gflow 原图派生）+ 派生文件 ${DERIVED.length} 个（favicon、Electron 图标${androidCount ? `、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 ${androidCount} 个` : ''}）。原图与中间图不入库。`);
 lines.push('');
 lines.push('## 批次与 credits');
