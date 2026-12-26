@@ -123,7 +123,7 @@ function fileVersion(file) {
   return (result.stdout || '').trim() || null;
 }
 
-function installOld(setupPath) {
+async function installOld(setupPath) {
   log(`静默安装旧版：${setupPath}`);
   const result = spawnSync(setupPath, ['/S'], { stdio: 'ignore', timeout: 300_000 });
   if (result.status !== 0) throw new Error(`安装旧版失败：退出码 ${result.status}`);
@@ -242,6 +242,12 @@ async function killStrayInstances() {
   }
 }
 
+/** 按映像名判断是否还有同名进程在运行（tasklist） */
+function isProcessRunning(image) {
+  const result = spawnSync('tasklist', ['/FI', `IMAGENAME eq ${image}`, '/NH', '/FO', 'CSV'], { encoding: 'utf8' });
+  return (result.stdout || '').toLowerCase().includes(image.toLowerCase());
+}
+
 function dumpDiagnostics() {
   for (const name of ['corrupted', 'update', 'verify']) {
     const lines = readMainLog(name);
@@ -283,7 +289,7 @@ async function main() {
     const meta = parseLatestYml(latestYml);
     log(`latest.yml：version=${meta.version} path=${meta.path} files[0].url=${meta.files[0] ? meta.files[0].url : '(无)'}`);
 
-    const installedExe = installOld(oldSetup);
+    const installedExe = await installOld(oldSetup);
     const before = fileVersion(installedExe);
     log(`已安装旧版：${installedExe}（文件版本 ${before}）`);
     if (!before || !before.startsWith(oldVersion)) fail(`安装后的文件版本应为 ${oldVersion}，实际为 ${before}`);
@@ -311,8 +317,11 @@ async function main() {
       3_000,
     );
     log(`安装器已完成：已安装文件版本 ${afterInstall}`);
-    // 安装器收尾并（按 --force-run）拉起新版；稍等后关掉这些实例，再由测试重新拉起核对
-    await sleep(10_000);
+    // 安装器收尾并（按 --force-run）拉起新版；等安装器进程退出、稍等片刻后关掉这些实例，再由测试重新拉起核对
+    await waitFor(() => !isProcessRunning(setupFileName(newVersion)), '安装器进程结束', 300_000, 2_000).catch((err) => {
+      log(`没等到安装器进程结束（${err.message}），继续按已安装文件判断`);
+    });
+    await sleep(5_000);
     await killStrayInstances();
 
     const { app, page } = await launchInstalled(installedExe, 'verify', server.baseUrl);
