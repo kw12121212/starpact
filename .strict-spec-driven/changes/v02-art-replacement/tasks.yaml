@@ -9,7 +9,7 @@ sections:
       text: |
         把 v0.2 剩余 8 张程序生成占位位图替换为 gflow 原图并更新全部口径。密钥：星变 spirit-gather、bounty、time-extend、star-mantle；星匣 orbit、oracle、mutation、joker。老板 2026-12-26 拍板选 2：gflow 已从 0.119.0 升级到 0.123.0；旧 Flow 项目 caccacfd-b57c-4cbb-8187-d2d22f4683da 在 0.119.0 与 0.123.0 下均返回项目 404（ConfigurationError，charged no，已停手未重试），因此用 `--project-name starpact-art` 新建同名项目生成 8 张（按 0.123.0 实际 CLI 用法，可先 `gflow project create --name starpact-art` 或直接 `--project-name`；不得再用旧项目 id）。每张之间间隔 ≥60 秒；每张前后查 credits 并记录；用原创 prompt 单张 t2i，逐张读图确认后转 256×256 WebP，原地覆盖 public/assets/gen/consumables/ 与 public/assets/gen/caskets/ 对应 8 个文件（不改应用加载路径）。任何 gflow 报错/WAF/限流立即停手回报，不重试、不换参数/项目。更新 docs/ART_ASSETS.md：把这 8 张并入 gflow 逐张记录（第 81–88 行，含 prompt、模型、media id 或生成文件名、新 project id、credits 与批次前后余额，并如实记录旧项目 404/charged no 事实）、更新批次表与统计口径为 gflow 原图 88 张（公共图 6、契符 30、星蚀 16、星仪 32、星匣 4）、v0.2 新增 36 张、web 文件 86 个（全部 gflow 派生）+ 派生 29 个；删除「程序生成占位」整节与待替换字样。删除 scripts/gen-placeholder-art.mjs；更新 scripts/derive-art.mjs 的清单模板、src/ui/styles/global.css 注释、README.md、docs/MECHANICS.md、AGENTS.md 去掉占位例外；更新 tests/unit/artManifest.test.ts 为 88 张 gflow / 36 张 v0.2 / 无占位 / 新 8 张逐张校验。不得手改主规格；v02-new-art-provenance 由本 change 的 delta spec 合并。
         基线命令实跑（2026-12-26，commit 9b8bec6）：`npm run typecheck && npx vitest run tests/unit/artManifest.test.ts` 退出码 0，1 个文件 4 个用例全过。
-      status: pending
+      status: complete
       command: |
         npm run typecheck && npx vitest run tests/unit/artManifest.test.ts
   Testing:
