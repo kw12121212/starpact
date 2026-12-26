@@ -99,7 +99,7 @@ sections:
       text: |
         用最终 release 签名 APK 在星契牌局专用 AVD Starpact_Game（独立端口 5580、serial emulator-5580；所有 adb 命令必须用 adb -s emulator-5580，禁止 adb -e，不碰物理设备与其他模拟器；先确认/启动专用模拟器，跑完关闭留档）做 Android 冒烟：前置命令 `adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'` 必须退出码 0。然后安装最终 release APK 并核对设备上 sha256 与本地一致；启动应用验证标题页/设置入口/当前版本显示/自动检查开关（可关、重开持久化）/手动检查（断网与联网错误友好、不阻塞游戏）/发现新版本时的更新面板；用临时 QA 预发布（同仓 GitHub HTTPS、同 release 签名的新旧版本 APK；测试后删除 QA 资产，不碰 v0.3.0/v0.4.0 正式 Release 与 tags）或等效 QA 路径验证应用内下载、SHA-256 校验、未知来源授权引导、系统安装器弹出与用户确认升级；同时验证哈希不匹配被拒绝且不弹安装器；截图/录屏存仓库外 QA 目录不入库。如超时/失败/环境限制，立即停报，不绕过。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动专用 AVD 后必须退出码 0 并完成上述校验）。注意：`adb devices` 同时显示物理设备 427076ea，禁止触碰。
-      status: pending
+      status: complete
       command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
     v04-update-actions-run:
       text: |
