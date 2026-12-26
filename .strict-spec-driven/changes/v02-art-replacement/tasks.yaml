@@ -17,7 +17,7 @@ sections:
       text: |
         在最终树上执行 `npm ci && npm run verify`，覆盖 typecheck、单测 + 覆盖率（line ≥80%）、E2E（桌面+手机）与 Electron 冒烟；必须退出码 0。回报单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 输出与退出码。须在 replace-eight-art 完成后执行。
         基线命令实跑（2026-12-26，commit 9b8bec6）：`npm ci && npm run verify` 退出码 0；19 文件 286 用例、行覆盖 94.38%；E2E 77 passed + 1 skipped；Electron [electron-smoke] PASS（退出码 0）。
-      status: pending
+      status: complete
       command: |
         npm ci && npm run verify
     v02-art-electron-build:
