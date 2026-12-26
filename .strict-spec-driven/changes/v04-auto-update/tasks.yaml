@@ -87,7 +87,7 @@ sections:
       text: |
         在最终树运行 `npm run electron:build` 并验证 Linux 更新元数据与产物命名：退出码 0；release 目录生成 Starpact-<版本>-linux-x86_64.AppImage 与 latest-linux.yml；latest-linux.yml 的 version 等于 package.json 版本、引用的文件名为实际 AppImage 名且含 SHA-512；release/linux-unpacked/ 非空。回报 AppImage 字节数/sha256、latest-linux.yml 关键内容与退出码。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run electron:build` 退出码 0，生成 release/Starpact-0.3.0.AppImage（129,446,641 字节，sha256 b16458be8ef6c97ac265d89cbd34d59bdd789f23e22046c3a621e8ce5df8d404）；但无 latest-linux.yml 且文件名为旧格式，完整断言（test -s latest-linux.yml 等）按预期退出码 1（日志 /tmp/v04au/base/electron-metadata-baseline.log）。
-      status: pending
+      status: complete
       command: 'npm run electron:build && test -s release/latest-linux.yml && VER=$(node -p "require(''./package.json'').version") && test -s "release/Starpact-${VER}-linux-x86_64.AppImage" && grep -q "version: ${VER}" release/latest-linux.yml && grep -q "Starpact-${VER}-linux-x86_64.AppImage" release/latest-linux.yml && echo LATEST_LINUX_METADATA_OK'
     v04-update-android-release-build:
       text: |
