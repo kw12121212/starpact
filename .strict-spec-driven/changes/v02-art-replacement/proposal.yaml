@@ -20,7 +20,7 @@ scope:
   out:
     - 不改变玩法规则、存档格式、界面布局与交互；不新增游戏内容；不改动 v0.3 worktree/分支或实现内容。
     - 不处理 v0.2.0 的版本号升级、main 合并、tag、GitHub Release 与 worktree/分支清理（验收通过后由 Chief 指定的发布步骤另行执行）。
-    - 不使用 Game-Anything；不调用其他 AI 生图或外部素材；不改 gflow 登录/参数文件（gflow 已按 Chief 指示升级到 0.123.0，不再升级）；不触碰物理设备（Android 只用模拟器与 adb -e）。
+    - 不使用 Game-Anything；不调用其他 AI 生图或外部素材；不改 gflow 登录/参数文件（gflow 已按 Chief 指示升级到 0.123.0，不再升级）；Android 只用游戏专用模拟器（独立 AVD `Starpact_Game`、端口 5580、serial `emulator-5580`，adb 命令用 `adb -s emulator-5580`），不碰物理设备 427076ea 或他人的模拟器（Medium_Phone_API_36.1/api31）。
 unchanged_behavior:
   - 原有 80 张 gflow 图与 29 个派生文件保持不变（除清单生成代码与总计数说明更新外）；牌面、玩法、存档 v2 和 E2E 行为不变。
   - 公开仓库红线不变：不提交密钥、token、个人数据、本机绝对路径、构建产物或签名文件；原图/未采用草稿/mapping 不入库，只提交最终采用图。

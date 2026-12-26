@@ -47,3 +47,10 @@ resolved:
     status: resolved
     kind: technical
     answered_by: human
+  - id: v02-dedicated-avd
+    question: 模拟器被他人占用后，Android 冒烟如何继续？
+    context: Medium_Phone_API_36.1 当时正被其他 Bot 使用；api31 也受多模拟器共存影响，继续用 adb -e 会有歧义并可能影响别人。
+    answer: 老板 2026-12-26 拍板：给星契牌局新建一个游戏专用 Android 模拟器（独立 AVD），专用、不再复用或打扰别人的模拟器。本轮决定：AVD 命名 Starpact_Game（基于 Windows SDK 可用的 android-31 或 android-36.1 system image），独立端口 5580、serial emulator-5580；所有 adb 命令用 adb -s emulator-5580，不用 adb -e；只在这个专属模拟器上装包、跑冒烟、卸载/重装，不碰 Medium_Phone_API_36.1、api31 里别人的状态，也不执行影响全局的 adb -e forward --remove-all 等命令；跑完按需保留或关闭并回报 AVD 名、端口、serial。
+    status: resolved
+    kind: technical
+    answered_by: human
