@@ -1,16 +1,17 @@
-import { useAudio } from '../hooks';
-import { STR } from '../strings';
+import { useAudio, useT } from '../hooks';
 
 /** 静音总开关：所有主要屏幕常显；带可访问名称与 aria 状态，至少 44×44 */
 export function MuteToggle() {
   const { muted, sfx, toggleMute } = useAudio();
+  const t = useT();
+  const label = muted ? t('soundOff') : t('soundOn');
   return (
     <button
       type="button"
       className="icon-btn mute-toggle"
       aria-pressed={muted}
-      aria-label={muted ? STR.soundOff : STR.soundOn}
-      title={muted ? STR.soundOff : STR.soundOn}
+      aria-label={label}
+      title={label}
       data-testid="mute-toggle"
       data-muted={muted ? 'true' : 'false'}
       onClick={() => {

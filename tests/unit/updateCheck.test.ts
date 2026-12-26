@@ -18,7 +18,7 @@ import {
   type UpdateTransport,
 } from '../../src/platform/updateCheck';
 import { createWebTransport } from '../../src/platform/desktopBridge';
-import { UPDATE_ERROR_TEXTS, formatText } from '../../src/ui/updateTexts';
+import { UPDATE_ERROR_TEXTS, formatText } from '../../src/i18n';
 
 const release = (tag: string, extra: Record<string, unknown> = {}): Record<string, unknown> => ({
   tag_name: tag,
@@ -257,8 +257,8 @@ describe('更新日志摘要与文案', () => {
 
   it('每个稳定错误码都有中文文案；模板占位符被替换', () => {
     for (const code of UPDATE_ERROR_CODES) {
-      expect(UPDATE_ERROR_TEXTS[code], code).toBeTruthy();
-      expect(UPDATE_ERROR_TEXTS[code], code).toMatch(/。$/);
+      expect(UPDATE_ERROR_TEXTS['zh-CN'][code], code).toBeTruthy();
+      expect(UPDATE_ERROR_TEXTS['zh-CN'][code], code).toMatch(/。$/);
     }
     expect(formatText('发现新版本 {version}（{count}）', { version: '0.4.0', count: 3 })).toBe('发现新版本 0.4.0（3）');
     expect(formatText('保留 {unknown}', {})).toBe('保留 {unknown}');

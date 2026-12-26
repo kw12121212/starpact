@@ -1,6 +1,9 @@
 // 本地设置：与对局存档完全独立，三端共用同一份 localStorage 键。
 // v0.4 起写入改为增量合并：读取现有对象后只更新本次给出的字段，保留 muted 与其它（含未来/未知）字段。
 // 读取逐字段校验：损坏或非法值回退默认，永不抛错阻断游戏。
+// v0.4 起增加 locale（界面语言）：null 表示用户尚未选择，界面按系统语言决定（见 i18n）。
+import { isLocale, type Locale } from '../i18n/types';
+
 export const SETTINGS_KEY = 'starpact:settings:v1';
 
 export interface GameSettings {
@@ -9,6 +12,8 @@ export interface GameSettings {
   autoUpdateCheck: boolean;
   /** 上次检查更新的尝试时间（毫秒时间戳，失败也计入）；null 表示从未检查 */
   lastUpdateCheckAt: number | null;
+  /** 界面语言；null 表示未保存过选择，按系统语言决定 */
+  locale: Locale | null;
 }
 
 /** 可写入的字段（与 GameSettings 相同；未知字段不会被写入，但读取时保留） */
@@ -23,6 +28,7 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = Object.freeze({
   muted: false,
   autoUpdateCheck: true,
   lastUpdateCheckAt: null,
+  locale: null,
 });
 
 function defaultBackend(): SettingsBackend | null {
@@ -36,7 +42,9 @@ export function parseSettings(raw: unknown): GameSettings {
   const autoUpdateCheck = typeof src.autoUpdateCheck === 'boolean' ? src.autoUpdateCheck : DEFAULT_SETTINGS.autoUpdateCheck;
   const t = src.lastUpdateCheckAt;
   const lastUpdateCheckAt = typeof t === 'number' && Number.isFinite(t) && t >= 0 ? Math.floor(t) : null;
-  return { muted, autoUpdateCheck, lastUpdateCheckAt };
+  // 语言：只接受支持的两种；缺失、损坏或未知值一律视为「未选择」（null → 按系统语言），不影响其它字段
+  const locale = isLocale(src.locale) ? src.locale : null;
+  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale };
 }
 
 /** 读出一份已存储的设置对象；不是 JSON 对象（或读不到）时返回空对象 */

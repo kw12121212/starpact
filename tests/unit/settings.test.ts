@@ -42,12 +42,22 @@ describe('parseSettings 逐字段校验', () => {
       muted: false,
       autoUpdateCheck: false,
       lastUpdateCheckAt: 123,
+      locale: null,
     });
     expect(parseSettings({ muted: true, autoUpdateCheck: 0 })).toEqual({
       muted: true,
       autoUpdateCheck: true,
       lastUpdateCheckAt: null,
+      locale: null,
     });
+  });
+
+  it('语言：只接受 zh-CN 与 en；缺失、损坏或未知值一律视为未选择（null），不影响其它字段', () => {
+    expect(parseSettings({ locale: 'en' })).toEqual({ ...DEFAULT_SETTINGS, locale: 'en' });
+    expect(parseSettings({ locale: 'zh-CN', muted: true })).toEqual({ ...DEFAULT_SETTINGS, locale: 'zh-CN', muted: true });
+    for (const bad of ['zh', 'en-US', 'fr', '', 1, null, {}]) {
+      expect(parseSettings({ locale: bad, autoUpdateCheck: false })).toEqual({ ...DEFAULT_SETTINGS, locale: null, autoUpdateCheck: false });
+    }
   });
 
   it('上次检查时间：负数、非有限数、非数字一律视为从未检查；小数向下取整', () => {
@@ -82,8 +92,8 @@ describe('loadSettings', () => {
 
   it('读出已保存的全部字段', () => {
     const mem = memory();
-    mem.map.set(SETTINGS_KEY, JSON.stringify({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 500 }));
-    expect(loadSettings(mem)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 500 });
+    mem.map.set(SETTINGS_KEY, JSON.stringify({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 500, locale: 'en' }));
+    expect(loadSettings(mem)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 500, locale: 'en' });
   });
 });
 
@@ -96,7 +106,18 @@ describe('patchSettings 增量合并写入', () => {
     );
     const next = patchSettings({ muted: false }, mem);
     expect(stored(mem)).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: 123, futureField: 'keep', nested: { a: 1 } });
-    expect(next).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: 123 });
+    expect(next).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: 123, locale: null });
+  });
+
+  it('切换语言只写 locale，保留静音、自动检查与未知字段', () => {
+    const mem = memory();
+    mem.map.set(
+      SETTINGS_KEY,
+      JSON.stringify({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 123, futureField: 'keep' }),
+    );
+    const next = patchSettings({ locale: 'en' }, mem);
+    expect(stored(mem)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 123, futureField: 'keep', locale: 'en' });
+    expect(next).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 123, locale: 'en' });
   });
 
   it('从空存储开始：只写给出的字段（与旧版只含 muted 的写法逐字一致）', () => {
@@ -110,20 +131,20 @@ describe('patchSettings 增量合并写入', () => {
   it('存储损坏时以空对象为基础重写，不再保留损坏内容', () => {
     const mem = memory();
     mem.map.set(SETTINGS_KEY, '{broken');
-    expect(patchSettings({ autoUpdateCheck: false }, mem)).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: null });
+    expect(patchSettings({ autoUpdateCheck: false }, mem)).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: null, locale: null });
     expect(stored(mem)).toEqual({ autoUpdateCheck: false });
   });
 
   it('没有存储或写入抛错时不抛出，并返回按现有设置合并的结果', () => {
-    const current: GameSettings = { muted: true, autoUpdateCheck: true, lastUpdateCheckAt: 7 };
-    expect(patchSettings({ autoUpdateCheck: false }, null, current)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 7 });
+    const current: GameSettings = { muted: true, autoUpdateCheck: true, lastUpdateCheckAt: 7, locale: null };
+    expect(patchSettings({ autoUpdateCheck: false }, null, current)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 7, locale: null });
     const throwing: SettingsBackend = {
       getItem: () => null,
       setItem: () => {
         throw new Error('quota');
       },
     };
-    expect(patchSettings({ lastUpdateCheckAt: 9 }, throwing, current)).toEqual({ muted: true, autoUpdateCheck: true, lastUpdateCheckAt: 9 });
+    expect(patchSettings({ lastUpdateCheckAt: 9 }, throwing, current)).toEqual({ muted: true, autoUpdateCheck: true, lastUpdateCheckAt: 9, locale: null });
   });
 
   it('读取抛错的存储也能写入', () => {

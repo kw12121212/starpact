@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { useSyncExternalStore } from 'react';
 import { createActions, type Actions } from '../state/actions';
 import { createStore, type AppState, type Store } from '../state/store';
@@ -9,8 +9,13 @@ import { createPlatformTransport, runtimePlatform, type RuntimePlatform } from '
 import { createDesktopUpdater, type DesktopUpdater, type DesktopUpdaterView } from '../platform/desktopUpdater';
 import { createUpdateController, type UpdateController, type UpdateState } from '../platform/updateController';
 import { createAndroidUpdater, type AndroidUpdater, type AndroidUpdateView } from '../platform/androidUpdater';
+import { createI18n, detectSystemLanguage, type I18n } from '../i18n';
+import type { Locale, TextParams, UiKey } from '../i18n';
+import { cardLabel, contentLabel, contentText, type ContentKind, type LabelMap } from '../i18n/content';
+import type { Rank, Suit } from '../engine/types';
 
 export type { Actions, AppState };
+export type { Locale };
 
 export interface AppContext {
   store: Store;
@@ -23,6 +28,8 @@ export interface AppContext {
   desktopUpdater: DesktopUpdater;
   /** Android 更新控制器：原生下载、SHA-256 校验与系统安装器的状态（其它平台为空实现） */
   androidUpdater: AndroidUpdater;
+  /** 界面语言：当前语言、切换与持久化、文案取词 */
+  i18n: I18n;
 }
 
 const Ctx = createContext<AppContext | null>(null);
@@ -37,7 +44,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const updates = createUpdateController({ transport: createPlatformTransport(__APP_VERSION__) });
     const desktopUpdater = createDesktopUpdater();
     const androidUpdater = createAndroidUpdater();
-    ref.current = { store, actions: createActions(store, createStorage(), { play: (name) => audio.sfx(name) }), audio, updates, desktopUpdater, androidUpdater };
+    // 界面语言：Web / Android 用 navigator.language；Electron 随后由主进程 app.getLocale() 覆盖（见下方 effect）
+    const i18n = createI18n({ systemLanguage: detectSystemLanguage() });
+    ref.current = { store, actions: createActions(store, createStorage(), { play: (name) => audio.sfx(name) }), audio, updates, desktopUpdater, androidUpdater, i18n };
   }
   const ctx = ref.current;
   const init = useCallback(() => ctx.actions.init(), [ctx]);
@@ -45,6 +54,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // 界面就绪后：自动检查开启且距上次尝试满 24 小时才检查一次；失败静默
   const autoCheck = useCallback(() => void ctx.updates.autoCheck(), [ctx]);
   useEffect(() => autoCheck(), [autoCheck]);
+  useElectronSystemLocale(ctx.i18n);
+  useApplyLocaleToDocument(ctx.i18n);
   useAutosaveOnHide(ctx.actions);
   useUnlockAudioOnFirstGesture(ctx.audio);
   return <Ctx.Provider value={ctx}>{children}</Ctx.Provider>;
@@ -55,6 +66,75 @@ export function useApp(): AppContext & { state: AppState } {
   if (!ctx) throw new Error('useApp 必须在 AppProvider 内使用');
   const state = useSyncExternalStore(ctx.store.subscribe, ctx.store.getState, ctx.store.getState);
   return { ...ctx, state };
+}
+
+/** 界面语言控制器与当前语言（语言切换时重渲染） */
+export function useI18n(): { i18n: I18n; locale: Locale } {
+  const { i18n } = useApp();
+  const locale = useSyncExternalStore(i18n.subscribe, i18n.getLocale, i18n.getLocale);
+  return { i18n, locale };
+}
+
+/** 取词函数：t(key, params)；随当前语言变化而更新，组件因此立即重绘 */
+export function useT(): (key: UiKey, params?: TextParams) => string {
+  const { i18n, locale } = useI18n();
+  return useMemo(() => i18n.t, [i18n, locale]);
+}
+
+/** 内容文案（名称 / 描述 / 枚举名称 / 牌名）按当前语言取词；语言切换时返回新的函数对象，组件随之重绘 */
+export interface ContentApi {
+  text(kind: ContentKind, id: string): { name: string; desc: string };
+  name(kind: ContentKind, id: string): string;
+  desc(kind: ContentKind, id: string): string;
+  label(map: LabelMap, id: string): string;
+  card(card: { rank: Rank; suit: Suit }): string;
+}
+
+export function useContent(): ContentApi {
+  const { locale } = useI18n();
+  return useMemo<ContentApi>(
+    () => ({
+      text: (kind, id) => contentText(locale, kind, id),
+      name: (kind, id) => contentText(locale, kind, id).name,
+      desc: (kind, id) => contentText(locale, kind, id).desc,
+      label: (map, id) => contentLabel(locale, map, id),
+      card: (card) => cardLabel(locale, card),
+    }),
+    [locale],
+  );
+}
+
+/** Electron：系统语言以主进程 app.getLocale() 为准（经 preload 窄接口异步取回）；用户已选过语言时不改变 */
+function useElectronSystemLocale(i18n: I18n): void {
+  useEffect(() => {
+    const bridge = typeof window !== 'undefined' ? window.starpact : undefined;
+    if (!bridge?.locale) return;
+    let alive = true;
+    bridge.locale
+      .getSystemLocale()
+      .then((lang) => {
+        if (alive && typeof lang === 'string' && lang) i18n.setSystemLanguage(lang);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [i18n]);
+}
+
+/** HTML lang 与页面标题随语言更新 */
+function useApplyLocaleToDocument(i18n: I18n): void {
+  const { locale } = useI18nShallow(i18n);
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = locale;
+    document.title = locale === 'zh-CN' ? `${i18n.t('gameTitle')} ${i18n.t('gameTitleEn')}` : i18n.t('gameTitleEn');
+  }, [i18n, locale]);
+}
+
+function useI18nShallow(i18n: I18n): { locale: Locale } {
+  const locale = useSyncExternalStore(i18n.subscribe, i18n.getLocale, i18n.getLocale);
+  return useMemo(() => ({ locale }), [locale]);
 }
 
 /** 静音状态（随设置持久化变化而重渲染）与音效触发器 */

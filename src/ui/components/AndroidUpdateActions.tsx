@@ -1,6 +1,5 @@
-import { useAndroidUpdater } from '../hooks';
+import { useAndroidUpdater, useI18n, useT } from '../hooks';
 import type { ReleaseInfo } from '../../platform/updateCheck';
-import { formatText, UPDATE_ERROR_TEXTS, UPDATE_TEXTS } from '../updateTexts';
 
 /**
  * Android 的更新动作：用户点「下载并安装」→ 原生取 SHA256SUMS.txt → 下载并校验 → 交给系统安装器。
@@ -8,6 +7,8 @@ import { formatText, UPDATE_ERROR_TEXTS, UPDATE_TEXTS } from '../updateTexts';
  */
 export function AndroidUpdateActions({ latest }: { latest: ReleaseInfo }) {
   const { view, controller } = useAndroidUpdater();
+  const t = useT();
+  const { i18n } = useI18n();
   const phase = view.phase;
   const canStart = phase === 'idle' || phase === 'error';
 
@@ -15,12 +16,12 @@ export function AndroidUpdateActions({ latest }: { latest: ReleaseInfo }) {
     <div className="update-actions" data-phase={phase} data-testid="update-actions">
       {canStart && (
         <button type="button" className="btn btn-primary" onClick={() => void controller.downloadAndInstall(latest)} data-testid="update-download">
-          {UPDATE_TEXTS.androidDownloadInstall}
+          {t('androidDownloadInstall')}
         </button>
       )}
       {phase === 'preparing' && (
         <p className="small muted" role="status" data-testid="update-download-status">
-          {UPDATE_TEXTS.androidPreparing}
+          {t('androidPreparing')}
         </p>
       )}
       {phase === 'downloading' && (
@@ -28,7 +29,7 @@ export function AndroidUpdateActions({ latest }: { latest: ReleaseInfo }) {
           <div
             className="update-progress"
             role="progressbar"
-            aria-label={UPDATE_TEXTS.downloading.replace(' {percent}%', '')}
+            aria-label={t('downloadingLabel')}
             aria-valuenow={view.percent ?? 0}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -37,28 +38,28 @@ export function AndroidUpdateActions({ latest }: { latest: ReleaseInfo }) {
             <div className="update-progress-bar" style={{ width: `${view.percent ?? 0}%` }} />
           </div>
           <p className="small muted" role="status" data-testid="update-download-status">
-            {formatText(UPDATE_TEXTS.downloading, { percent: view.percent ?? 0 })}
+            {t('downloading', { percent: view.percent ?? 0 })}
           </p>
         </>
       )}
       {phase === 'needs-permission' && (
         <>
           <p className="small" role="alert" data-testid="update-download-error">
-            {UPDATE_TEXTS.androidPermissionNeeded}
+            {t('androidPermissionNeeded')}
           </p>
           <button type="button" className="btn btn-primary" onClick={() => void controller.install()} data-testid="update-install">
-            {UPDATE_TEXTS.androidContinueInstall}
+            {t('androidContinueInstall')}
           </button>
         </>
       )}
       {phase === 'installing' && (
         <p className="small" role="status" data-testid="update-download-status">
-          {UPDATE_TEXTS.androidInstalling}
+          {t('androidInstalling')}
         </p>
       )}
       {phase === 'error' && (
         <p className="small" role="alert" data-testid="update-download-error">
-          {view.missing ? UPDATE_TEXTS.androidMissingAssets : UPDATE_ERROR_TEXTS[view.code ?? 'DOWNLOAD_FAILED']}
+          {view.missing ? t('androidMissingAssets') : i18n.error(view.code ?? 'DOWNLOAD_FAILED')}
         </p>
       )}
     </div>

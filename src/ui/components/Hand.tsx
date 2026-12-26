@@ -1,5 +1,6 @@
 import type { Card } from '../../engine/types';
 import { PlayingCard } from './Card';
+import { useT } from '../hooks';
 
 export interface HandProps {
   cards: readonly Card[];
@@ -11,8 +12,9 @@ export interface HandProps {
 }
 
 export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle }: HandProps) {
+  const t = useT();
   return (
-    <div className="hand-row" data-testid="hand" role="group" aria-label="手牌">
+    <div className="hand-row" data-testid="hand" role="group" aria-label={t('handCards')}>
       {cards.map((c) => (
         <PlayingCard
           key={c.uid}

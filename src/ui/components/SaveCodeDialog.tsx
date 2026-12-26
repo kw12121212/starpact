@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Modal } from './Modal';
-import { STR } from '../strings';
+import { useT } from '../hooks';
 
 export interface SaveCodeDialogProps {
   mode: 'export' | 'import';
@@ -14,6 +14,7 @@ export function SaveCodeDialog({ mode, code, onClose, onImport }: SaveCodeDialog
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const t = useT();
 
   const copy = async () => {
     if (!code) return;
@@ -29,10 +30,10 @@ export function SaveCodeDialog({ mode, code, onClose, onImport }: SaveCodeDialog
   };
 
   return (
-    <Modal title={mode === 'export' ? STR.exportTitle : STR.importTitle} onClose={onClose} testId="save-code-dialog">
+    <Modal title={mode === 'export' ? t('exportTitle') : t('importTitle')} onClose={onClose} testId="save-code-dialog">
       {mode === 'export' ? (
         <>
-          <p className="small muted">{STR.exportHint}</p>
+          <p className="small muted">{t('exportHint')}</p>
           <textarea
             id="save-code-text"
             className="textarea"
@@ -43,13 +44,13 @@ export function SaveCodeDialog({ mode, code, onClose, onImport }: SaveCodeDialog
           />
           <div className="row">
             <button type="button" className="btn btn-primary" onClick={copy} data-testid="copy-save-code">
-              {copied ? STR.copied : STR.copy}
+              {copied ? t('copied') : t('copy')}
             </button>
           </div>
         </>
       ) : (
         <>
-          <p className="small muted">{STR.importHint}</p>
+          <p className="small muted">{t('importHint')}</p>
           <textarea
             className="textarea"
             value={text}
@@ -57,7 +58,7 @@ export function SaveCodeDialog({ mode, code, onClose, onImport }: SaveCodeDialog
               setText(e.target.value);
               setError(null);
             }}
-            placeholder={STR.importPlaceholder}
+            placeholder={t('importPlaceholder')}
             data-testid="import-code-text"
           />
           {error && (
@@ -71,12 +72,12 @@ export function SaveCodeDialog({ mode, code, onClose, onImport }: SaveCodeDialog
               className="btn btn-primary"
               disabled={!text.trim()}
               onClick={() => {
-                if (!onImport(text)) setError('存档码无效，请检查后重试');
+                if (!onImport(text)) setError(t('invalidSaveCode'));
                 else onClose();
               }}
               data-testid="do-import"
             >
-              {STR.importConfirm}
+              {t('importConfirm')}
             </button>
           </div>
         </>

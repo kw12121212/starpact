@@ -179,6 +179,8 @@ app.whenReady().then(() => {
   });
   const updateSession = createUpdateSession();
   registerUpdateIpc(updateSession);
+  // 系统语言：渲染层首次启动据此决定界面语言（用户在设置里选过语言后不再使用）
+  ipcMain.handle('system-locale', () => app.getLocale());
   // 更新器（Windows / Linux 下载与安装）：只在用户点击后才动，网络同样走白名单 session
   const updater = updaterModule.createUpdater({
     updateSession,

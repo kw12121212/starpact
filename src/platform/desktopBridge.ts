@@ -48,6 +48,8 @@ export interface ElectronUpdatesBridge {
 
 export interface StarpactBridge {
   readonly platform: 'electron';
+  /** 系统语言（主进程 app.getLocale()），用于首次启动决定界面语言 */
+  readonly locale?: { getSystemLocale(): Promise<string> };
   readonly updates?: ElectronUpdatesBridge;
 }
 

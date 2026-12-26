@@ -4,7 +4,6 @@ import { activeBossId, isCardDebuffed, targetScore } from '../../engine/bosses';
 import { evaluateHand } from '../../engine/handEvaluator';
 import { baseValues } from '../../engine/scoring';
 import { jokerScoreFlags } from '../../engine/jokers';
-import { handDef } from '../../content/hands';
 import { MAX_PLAY } from '../../content/constants';
 import { BlindInfo, ScorePanel } from '../components/Info';
 import { Hand } from '../components/Hand';
@@ -13,8 +12,7 @@ import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
-import { useAudio } from '../hooks';
-import { STR } from '../strings';
+import { useAudio, useContent, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
 const STEP_MS = 40;
@@ -27,6 +25,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const [localError, setLocalError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const { sfx } = useAudio();
+  const t = useT();
+  const ct = useContent();
   const last = run.lastHand;
   const boss = activeBossId(run);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
@@ -74,7 +74,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     setSelected((sel) => {
       if (sel.includes(uid)) return sel.filter((x) => x !== uid);
       if (sel.length >= maxExtra) {
-        setLocalError(STR.maxSelected);
+        setLocalError(t('maxSelected'));
         sfx('invalid');
         return sel;
       }
@@ -107,7 +107,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
         <BlindInfo run={run} />
         <section className="panel panel-jokers">
           <div className="row-between">
-            <span className="small muted">{STR.jokers}</span>
+            <span className="small muted">{t('jokers')}</span>
             <span className="small muted" data-testid="joker-slots">
               {run.jokers.length} / {run.jokerLimit}
             </span>
@@ -116,7 +116,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
         </section>
         <section className="panel panel-instruments" data-testid="instruments-panel">
           <div className="row-between">
-            <span className="small muted">{STR.instruments}</span>
+            <span className="small muted">{t('instruments')}</span>
             <span className="small muted" data-testid="instrument-slots">
               {run.instruments.length} / {run.instrumentLimit}
             </span>
@@ -130,9 +130,9 @@ export function RoundScreen({ state, actions }: ScreenProps) {
         <section className="panel hand-eval" data-testid="hand-eval">
           <div className="hand-eval-row">
             <div>
-              <div className="small muted">{STR.handType}</div>
+              <div className="small muted">{t('handType')}</div>
               <div className="name" data-testid="hand-type">
-                {shownType ? handDef(shownType).name : '—'}
+                {shownType ? ct.label('hand', shownType) : '—'}
               </div>
               {shownLevel !== null && (
                 <div className="small num hand-level" data-testid="hand-level">
@@ -150,14 +150,14 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               </span>
             </div>
             <div style={{ textAlign: 'right' }}>
-              <div className="small muted">{STR.lastScore}</div>
+              <div className="small muted">{t('lastScore')}</div>
               <div className="hand-score num" data-testid="last-score">
                 {last && (last.rejected || !animating) ? last.score : ''}
               </div>
             </div>
           </div>
           <div className="breakdown" data-testid="breakdown" style={{ marginTop: 8 }}>
-            {last?.rejected && <span className="contrib debuffed">{STR.rejected}</span>}
+            {last?.rejected && <span className="contrib debuffed">{t('rejected')}</span>}
             {last &&
               !last.rejected &&
               last.contributions.slice(0, step).map((c, i) => (
@@ -165,11 +165,11 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                   {c.label} {c.kind === 'xmult' ? `×${c.value}` : `+${c.value}`}
                 </span>
               ))}
-            {!last && <span className="small muted">{STR.selectCards}</span>}
+            {!last && <span className="small muted">{t('selectCards')}</span>}
           </div>
         </section>
         <div className="row-between hand-levels-row">
-          <span className="small muted">{STR.breakdown}</span>
+          <span className="small muted">{t('breakdown')}</span>
           <HandLevelsButton run={run} />
         </div>
         <Hand cards={run.hand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
@@ -184,7 +184,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             onClick={() => actions.playCards(selection)}
             data-testid="play-hand"
           >
-            {STR.playHand}
+            {t('playHand')}
           </button>
           <button
             type="button"
@@ -193,16 +193,16 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             onClick={() => actions.discardCards(selection)}
             data-testid="discard-cards"
           >
-            {STR.discard}
+            {t('discard')}
           </button>
           <span className="small muted num" data-testid="target-inline">
-            {STR.target} {targetScore(run)}
+            {t('target')} {targetScore(run)}
           </span>
         </div>
         {localError && (
           <div className="notice" role="alert" data-testid="local-error">
             <span>{localError}</span>
-            <button type="button" className="icon-btn" onClick={() => setLocalError(null)} aria-label="关闭提示">
+            <button type="button" className="icon-btn" onClick={() => setLocalError(null)} aria-label={t('closeNotice')}>
               ×
             </button>
           </div>
@@ -215,7 +215,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           index={run.jokers.indexOf(open)}
           count={run.jokers.length}
           canAdjust={!state.busy && !locked}
-          adjustBlockedReason={locked ? '曜果：契符翻面中，不能查看、调序或出售' : state.busy ? '计分进行中，暂不能调整契符' : null}
+          adjustBlockedReason={locked ? t('lockedBySunFruit') : state.busy ? t('busyAdjust') : null}
           onMove={(dir) => actions.reorderJoker(open.uid, dir)}
           onSell={() => {
             actions.sellJoker(open.uid);
@@ -228,7 +228,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
         <InstrumentDetail
           run={run}
           uid={openInst}
-          blockedReason={state.busy ? '计分进行中，暂不能使用星仪' : null}
+          blockedReason={state.busy ? t('busyUseInstrument') : null}
           actions={actions}
           onClose={() => setOpenInst(null)}
         />

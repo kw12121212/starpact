@@ -7,6 +7,10 @@ contextBridge.exposeInMainWorld(
   'starpact',
   Object.freeze({
     platform: 'electron',
+    locale: Object.freeze({
+      /** 主进程 app.getLocale()：系统语言，用于首次启动决定界面语言 */
+      getSystemLocale: () => invoke('system-locale'),
+    }),
     updates: Object.freeze({
       /** 主进程 app.getVersion() */
       getAppVersion: () => invoke('updates:app-version'),

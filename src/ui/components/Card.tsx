@@ -1,8 +1,8 @@
 import type { Card as CardT } from '../../engine/types';
-import { cardFace, cardName, rankLabel } from '../../engine/cards';
-import { EDITION_NAME, ENHANCEMENT_NAME } from '../../engine/cardMods';
+import { cardFace, rankLabel } from '../../engine/cards';
 import { SuitGlyph } from '../art/Suits';
 import { ART } from '../art/images';
+import { useContent, useT } from '../hooks';
 
 export interface CardProps {
   card: CardT;
@@ -14,9 +14,14 @@ export interface CardProps {
 
 /** 一张扑克牌：左上点数 + 小花色，右下大花色；选中上浮 + 勾选；禁用灰化 + 标签；强制虚线框 */
 export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardProps) {
-  const label = cardName(card);
-  const enhName = card.enh ? ENHANCEMENT_NAME[card.enh] : null;
-  const edName = card.ed ? EDITION_NAME[card.ed] : null;
+  const t = useT();
+  const ct = useContent();
+  const label = ct.card(card);
+  const enhName = card.enh ? ct.label('enhancement', card.enh) : null;
+  const edName = card.ed ? ct.label('edition', card.ed) : null;
+  const aria = `${label}${enhName ? t('paren', { text: enhName }) : ''}${edName ? t('paren', { text: edName }) : ''}${
+    debuffed ? t('paren', { text: t('debuffed') }) : ''
+  }${forced ? t('paren', { text: t('cardForced') }) : ''}`;
   return (
     <button
       type="button"
@@ -26,7 +31,7 @@ export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardP
       data-enh={card.enh ?? undefined}
       data-ed={card.ed ?? undefined}
       aria-pressed={selected}
-      aria-label={`${label}${enhName ? `（${enhName}）` : ''}${edName ? `（${edName}）` : ''}${debuffed ? '（禁用）' : ''}${forced ? '（强制选中）' : ''}`}
+      aria-label={aria}
       onClick={onClick}
       style={{ backgroundImage: `url(${ART.cardFace})` }}
     >
@@ -51,8 +56,8 @@ export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardP
           ✓
         </span>
       )}
-      {forced && <span className="tag forced">强制</span>}
-      {debuffed && <span className="tag">禁用</span>}
+      {forced && <span className="tag forced">{t('forced')}</span>}
+      {debuffed && <span className="tag">{t('debuffed')}</span>}
     </button>
   );
 }

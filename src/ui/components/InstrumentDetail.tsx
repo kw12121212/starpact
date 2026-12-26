@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import type { RunState } from '../../engine/types';
-import { CONSUMABLE_KIND_NAME, consumableDef, consumableSellPrice } from '../../content/consumables';
+import { consumableDef, consumableSellPrice } from '../../content/consumables';
 import { consumableUsableInPhase, targetError } from '../../engine/consumables';
 import { activeBossId } from '../../engine/bosses';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { PlayingCard } from './Card';
-import { STR } from '../strings';
-import type { Actions } from '../hooks';
+import { useContent, useT, type Actions } from '../hooks';
 
 export interface InstrumentDetailProps {
   run: RunState;
@@ -23,14 +22,18 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
   const inst = run.instruments.find((i) => i.uid === uid);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
+  const t = useT();
+  const ct = useContent();
   if (!inst) return null;
   const def = consumableDef(inst.id);
+  const name = ct.name('consumable', inst.id);
   const price = consumableSellPrice(def.cost);
   const phaseReason = consumableUsableInPhase(def, run.phase, activeBossId(run));
   const needTargets = def.targets !== null;
   const noHand = needTargets && run.hand.length === 0;
-  const useBlocked = blockedReason ?? phaseReason ?? (noHand ? '当前没有手牌，无法选择目标' : null);
+  const useBlocked = blockedReason ?? phaseReason ?? (noHand ? t('noHandToTarget') : null);
   const pickError = def.targets ? targetError(run, def, picked) : null;
+  const pickText = def.targets ? t('targetPick', { min: def.targets.min, max: def.targets.max }) : '';
 
   const use = () => {
     if (useBlocked) return;
@@ -59,17 +62,15 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
   };
 
   return (
-    <Modal title={def.name} onClose={onClose} testId="instrument-detail">
+    <Modal title={name} onClose={onClose} testId="instrument-detail">
       <div className="row" style={{ gap: 14 }}>
-        <img className="joker-detail-art" src={ART.consumable(def.id)} alt={def.name} />
+        <img className="joker-detail-art" src={ART.consumable(def.id)} alt={name} />
         <div>
-          <span className="rarity uncommon">{CONSUMABLE_KIND_NAME[def.kind]}</span>
-          <div className="small muted">
-            {STR.sell}：$ {price}
-          </div>
+          <span className="rarity uncommon">{ct.label('consumableKind', def.kind)}</span>
+          <div className="small muted">{t('withReason', { text: t('sell'), reason: t('price', { n: price }) })}</div>
         </div>
       </div>
-      <p data-testid="instrument-desc">{def.desc}</p>
+      <p data-testid="instrument-desc">{ct.desc('consumable', inst.id)}</p>
       {useBlocked && (
         <p className="small" style={{ color: 'var(--danger)' }} data-testid="instrument-use-blocked">
           {useBlocked}
@@ -78,9 +79,9 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
       {picking && def.targets ? (
         <div className="target-picker" data-testid="target-picker">
           <p className="small muted" data-testid="target-picker-count">
-            {STR.targetPick.replace('{min}', String(def.targets.min)).replace('{max}', String(def.targets.max))}（已选 {picked.length}）
+            {t('targetPickSelected', { pick: pickText, count: picked.length })}
           </p>
-          <div className="hand-row target-hand" role="group" aria-label={STR.targetPick}>
+          <div className="hand-row target-hand" role="group" aria-label={pickText}>
             {run.hand.map((c) => (
               <PlayingCard
                 key={c.uid}
@@ -99,20 +100,21 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
           )}
           <div className="row wrap">
             <button type="button" className="btn" onClick={() => setPicking(false)} data-testid="target-cancel">
-              {STR.cancel}
+              {t('cancel')}
             </button>
             <button type="button" className="btn btn-primary" onClick={confirmPick} disabled={pickError !== null} data-testid="target-confirm">
-              {STR.confirm}
+              {t('confirm')}
             </button>
           </div>
         </div>
       ) : (
         <div className="row wrap">
           <button type="button" className="btn btn-primary" onClick={use} disabled={useBlocked !== null} data-testid="instrument-use">
-            {STR.use}
+            {t('use')}
           </button>
           <button type="button" className="btn btn-danger" onClick={() => actions.sellInstrument(uid)} data-testid={`instrument-sell-${uid}`}>
-            {STR.sell}（$ {price}）
+            {t('sell')}
+            {t('paren', { text: t('price', { n: price }) })}
           </button>
         </div>
       )}
