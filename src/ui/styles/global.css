@@ -319,6 +319,8 @@ h3 {
   width: 480px;
   max-width: 100%;
   width: min(480px, 100%);
+  /* 旧 Android WebView（Chromium < 108）不认识 dvh，会丢弃整条声明：先给 vh 回退，再由后置的 dvh 覆盖 */
+  max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   background: var(--ink-2);
