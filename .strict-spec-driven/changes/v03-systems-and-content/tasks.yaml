@@ -120,7 +120,7 @@ sections:
         4) 开匣界面杀进程，重开→继续，确认恢复同一开匣界面与选项；再选择 1 张或跳过，核对牌组/商店状态；
         5) 记录实际 AVD、端口、serial、Android 与 WebView 版本、每步结果与关键输出；脚本打印 RESULT PASS 且退出码 0；截图/录屏存 QA 目录不入库；失败/超时如实记录并停报，不绕过。跑完可按需保留或关闭该专用模拟器并回报。
         前置 adb 校验命令（必须全部成功）：见 command 字段。基线（2026-12-26，v0.2.0 发布版 APK 在专用 AVD `Starpact_Game` / Android 12 / WebView 91.0.4472.114 上实跑记录）：设备 versionName=0.2.0，冒烟 89/89 PASS；本任务开始前先用 `adb -s emulator-5580` 实跑 command 并回报实际输出（device、Android 版本、WebView 版本、base.apk 路径、versionName）。
-      status: pending
+      status: complete
       command: |
         adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 versionName
     v03-full-verify-gate:
