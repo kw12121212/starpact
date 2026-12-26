@@ -6,14 +6,41 @@ import {
   UPDATE_TIMEOUT_MS,
   isReleasePageUrl,
   type HttpResult,
+  type UpdateErrorCode,
   type UpdateTransport,
 } from './updateCheck';
 
-/** Electron 预加载脚本暴露的更新接口（窄 IPC：版本、检查、打开发布页） */
+export type DownloadPhase = 'idle' | 'checking' | 'downloading' | 'downloaded' | 'installing' | 'error';
+
+/** 桌面端下载/安装状态（与主进程 reducer 的输出同形） */
+export interface DownloadState {
+  phase: DownloadPhase;
+  percent: number | null;
+  code: UpdateErrorCode | null;
+  version: string | null;
+}
+
+/** 当前运行方式能否应用内下载并安装 */
+export interface UpdateCapability {
+  autoInstall: boolean;
+  code: UpdateErrorCode | null;
+  platform: string;
+}
+
+export interface IpcResult {
+  ok: boolean;
+  code: UpdateErrorCode | null;
+}
+
+/** Electron 预加载脚本暴露的更新接口（窄 IPC：版本、检查、下载、安装、打开发布页） */
 export interface ElectronUpdatesBridge {
   getAppVersion(): Promise<string>;
   checkLatestRelease(): Promise<HttpResult>;
   openReleasePage(url: string): Promise<boolean>;
+  getCapabilities(): Promise<UpdateCapability>;
+  downloadUpdate(expectedVersion: string): Promise<IpcResult>;
+  installUpdate(): Promise<IpcResult>;
+  onDownloadState(callback: (state: DownloadState) => void): () => void;
 }
 
 export interface StarpactBridge {

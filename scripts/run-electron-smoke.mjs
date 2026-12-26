@@ -97,9 +97,9 @@ async function expectDesktopSettings(page) {
 
 let stub = null;
 try {
-  console.log('[electron-smoke] 构建解包应用（npm run build && electron-builder --linux dir）');
+  console.log('[electron-smoke] 构建解包应用（npm run build && electron-builder --linux dir --publish never）');
   await run('npm', ['run', 'build']);
-  await run('npx', ['electron-builder', '--linux', 'dir', '--config', 'electron-builder.yml']);
+  await run('npx', ['electron-builder', '--linux', 'dir', '--config', 'electron-builder.yml', '--publish', 'never']);
   if (!fs.existsSync(unpackedExecutable(ROOT))) fail('release/linux-unpacked 下没有可执行文件');
 
   stub = await startStub();
@@ -127,6 +127,14 @@ try {
   if (!(await page.getByTestId('update-status').innerText()).includes(STUB_VERSION)) fail('更新状态行未显示新版本');
   if (!(await page.getByTestId('update-notes').innerText()).includes('冒烟测试更新')) fail('更新日志未显示');
   console.log(`[electron-smoke] 主进程经白名单完成更新检查：发现新版本 ${STUB_VERSION}`);
+  // 解包目录运行（不是真实 AppImage）：只说明原因并保留发布页，不提供应用内下载/安装（更新器全程未被触碰）
+  const reason = page.getByTestId('update-download-unavailable');
+  await reason.waitFor({ timeout: 10_000 });
+  if ((await reason.getAttribute('data-code')) !== 'NOT_APPIMAGE') fail(`解包目录运行应判定为 NOT_APPIMAGE，实际：${await reason.getAttribute('data-code')}`);
+  if (!(await reason.innerText()).includes('不支持应用内安装')) fail('应提示当前运行方式不支持应用内安装');
+  for (const id of ['update-download', 'update-install', 'update-actions', 'update-progress']) {
+    if ((await page.getByTestId(id).count()) !== 0) fail(`解包目录运行不应出现 ${id}`);
+  }
   await page.getByTestId('settings-close').click();
 
   // 渲染层自己请求外域：仍被拦截
@@ -144,6 +152,12 @@ try {
   if (!String(req.headers.accept ?? '').includes('application/vnd.github+json')) fail(`更新检查应带 GitHub 的 Accept 头，实际：${req.headers.accept}`);
   const mainLog = readMainLog();
   if (!mainLog.some((line) => line.includes(`allowed ${stub.base}${LATEST_PATH}`))) fail(`主进程日志没有放行回环检查地址：${mainLog.join(' | ')}`);
+  if (!mainLog.some((line) => line.includes('updater capability platform=linux autoInstall=false code=NOT_APPIMAGE'))) {
+    fail(`主进程未报告更新器能力：${mainLog.join(' | ')}`);
+  }
+  if (mainLog.some((line) => /\] (download |downloaded|install |eu )/.test(line))) {
+    fail(`冒烟期间更新器被触发（应禁止静默下载/安装）：${mainLog.join(' | ')}`);
+  }
   if (mainLog.some((line) => /api\.github\.com|github\.com\//.test(line))) fail(`冒烟期间主进程访问了真实 GitHub：${mainLog.join(' | ')}`);
   if (mainLog.some((line) => line.startsWith('[starpact-updates] blocked'))) fail(`出现被拦截的主进程更新请求：${mainLog.join(' | ')}`);
   console.log(`[electron-smoke] 渲染层外域请求仍被拦截；主进程更新日志 ${mainLog.length} 行，均为白名单放行`);

@@ -388,6 +388,31 @@ h3 {
   padding: 8px 10px;
 }
 
+/* 桌面端更新动作：下载按钮 / 进度 / 重启并安装 / 错误原因，纵向排列 */
+.update-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.update-actions > * + * {
+  margin-top: 8px;
+}
+
+.update-progress {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.update-progress-bar {
+  height: 100%;
+  background: var(--brass);
+  transition: width 0.2s ease;
+}
+
 /* —— 通用牌面 —— */
 .pcard {
   flex: 0 0 auto;

@@ -4,6 +4,7 @@ const { app, BrowserWindow, session, net, ipcMain, shell } = require('electron')
 const path = require('node:path');
 const fs = require('node:fs');
 const policy = require('./update-policy.cjs');
+const updaterModule = require('./updater.cjs');
 
 const INDEX = path.join(__dirname, '..', 'dist', 'index.html');
 const LOG = '[starpact-updates]';
@@ -174,6 +175,20 @@ app.whenReady().then(() => {
   });
   const updateSession = createUpdateSession();
   registerUpdateIpc(updateSession);
+  // 更新器（Windows / Linux 下载与安装）：只在用户点击后才动，网络同样走白名单 session
+  const updater = updaterModule.createUpdater({
+    updateSession,
+    send: (channel, payload) => {
+      for (const win of BrowserWindow.getAllWindows()) {
+        if (!win.isDestroyed()) win.webContents.send(channel, payload);
+      }
+    },
+    log: logUpdate,
+  });
+  updaterModule.registerUpdaterIpc(updater);
+  logUpdate(
+    `updater capability platform=${updater.capability.platform} autoInstall=${updater.capability.autoInstall} code=${updater.capability.code ?? 'none'}`,
+  );
   logUpdate(`startup testApiBase=${testMode()} allowedHosts=${policy.GITHUB_HOSTS.length}`);
   if (!fs.existsSync(INDEX)) {
     // 没有构建产物时明确报错，而不是白屏

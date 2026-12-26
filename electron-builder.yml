@@ -15,6 +15,13 @@ linux:
   category: Game
   icon: build/icon.png
   maintainer: Starpact contributors
+  # AppImage 产物名与 GitHub Release 资产名一致，latest-linux.yml 才能引用到同名文件
+  artifactName: Starpact-${version}-linux-x86_64.${ext}
+  # 只生成更新元数据（latest-linux.yml 与 app-update.yml）；所有构建命令都显式 --publish never，不自动上传
+  publish:
+    provider: github
+    owner: kw12121212
+    repo: starpact
 
 # Windows / macOS：未签名包，由 GitHub Actions 构建（见 .github/workflows/desktop-packages.yml）。
 # artifactName 只写在平台块内，不覆盖上面 Linux 的 AppImage 命名。
@@ -24,9 +31,17 @@ win:
     - zip
   icon: build/icon.png
   artifactName: Starpact-${version}-windows-${arch}.${ext}
+  # 未签名安装包：跳过 Authenticode 校验，更新包完整性由 electron-updater 的 SHA-512 校验保证（风险在 README 如实披露）
+  verifyUpdateCodeSignature: false
+  # 只生成 latest.yml 与 app-update.yml；不自动上传
+  publish:
+    provider: github
+    owner: kw12121212
+    repo: starpact
 # NSIS 安装包单独命名（nsis 是顶层配置键，不属于 win）。
 nsis:
   artifactName: Starpact-${version}-windows-${arch}-setup.${ext}
+# macOS 不配置 publish：不产更新元数据，只检测并打开发布页
 mac:
   target:
     - dmg
