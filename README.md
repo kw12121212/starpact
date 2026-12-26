@@ -82,7 +82,7 @@ npm run verify         # typecheck + test:coverage + test:e2e + test:electron
 ## 已知限制与未验证项
 
 - Windows / macOS 桌面包未构建、未验证（本机只验证 Linux AppImage 与解包目录）。
-- Android 只产出 debug 签名 APK；正式发布签名需另行提供密钥。Android 冒烟在 Windows 侧的 Android 模拟器上完成（AVD `api31` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
+- Android 只产出 debug 签名 APK；正式发布签名需另行提供密钥。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
 - 本期范围为 30 张契符、16 个星蚀、32 张星仪、9 种牌面改造与 4 类星匣；优惠券、标签与跳过盲注、标准牌匣、其余强化与版本、其余契符与星蚀、无尽模式、牌组与难度等见 [docs/MECHANICS.md](docs/MECHANICS.md) 的 P1 清单（未实现）。
 - 多语言、设置界面（动画速度等）与文件级存档尚未实现。
 
