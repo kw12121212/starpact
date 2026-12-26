@@ -24,7 +24,7 @@ sections:
       text: |
         在最终树上执行 `npm run electron:build`，必须退出码 0，确认生成 Linux AppImage 与解包目录，回报 AppImage 字节数、sha256 与目录。版本号此时仍为 0.1.0（v0.2.0 升版在验收后的发布步骤执行）。
         基线命令实跑（2026-12-26，commit 9b8bec6）：退出码 0，生成 release/Starpact-0.1.0.AppImage，129,135,105 字节，sha256 94fb7a0f28a387c30c3370a7ee3457d75558ac93a9fc4fa04a9958bf9f045cba。
-      status: pending
+      status: complete
       command: |
         npm run electron:build
     v02-art-android-build:
