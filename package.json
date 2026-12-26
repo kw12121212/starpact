@@ -1,6 +1,6 @@
 {
   "name": "starpact",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "星契牌局 Starpact —— 原创星座题材的扑克牌型肉鸽卡牌构筑游戏（Web / Electron / Android）",
   "license": "MIT",
