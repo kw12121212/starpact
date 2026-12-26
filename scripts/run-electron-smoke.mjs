@@ -2,6 +2,8 @@
 // Electron 冒烟：构建解包应用 → 启动 → 标题可见 → 设置与更新检查 → 开新局 → 选盲 → 出牌 → 切静音 → 退出 → 重启 → 「继续」恢复同一存档且静音设置保留。
 // v0.4：更新检查只在主进程执行并用本地回环 stub 验证（不访问真实外网）；渲染层的非本地请求仍被拦截；测试专用地址的非法值被忽略。
 // 回归：Linux 解包应用以 APPIMAGE 指向可写临时文件运行时，点「下载更新」后 electron-updater 必须经主进程白名单 session 向回环更新源发出 feed 请求。
+// v0.4 i18n：首次启动跟随系统语言（冒烟固定用 zh_CN 环境启动主进程 app.getLocale()）；标题页设置里切 English 后界面与已显示的更新入口立即重绘，
+//            切回简体中文继续原流程；第 3 次启动切到 English 后，第 4 次在 C.UTF-8 宿主语言下重启仍保持 English（已保存的选择优先于系统语言）。
 // Linux 无 DISPLAY 时自动用 xvfb-run 承载；任一步失败输出原因并以非零退出码结束。
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -17,6 +19,18 @@ const LATEST_PATH = '/repos/kw12121212/starpact/releases/latest';
 /** 渲染层故意请求的外域：应被主进程拦截（.example 是保留的测试域名，不会解析到真实主机） */
 const PROBE_URL = 'https://renderer-blocked.example/ping';
 const STUB_VERSION = '99.0.0';
+/** 让主进程 app.getLocale() 报 zh-CN：既有中文断言不随宿主语言漂移 */
+const ZH_LOCALE_ENV = { LANG: 'zh_CN.UTF-8', LC_ALL: 'zh_CN.UTF-8' };
+
+/** 当前界面语言与页面标题必须与给定语言一致 */
+async function expectLocale(page, locale, titleH1) {
+  const lang = await page.evaluate(() => document.documentElement.lang);
+  if (lang !== locale) fail(`document.lang 应为 ${locale}，实际：${lang}`);
+  const title = await page.evaluate(() => document.title);
+  if (locale === 'en' ? title !== 'Starpact' : title !== '星契牌局 Starpact') fail(`页面标题未随语言更新：${title}`);
+  const h1 = (await page.locator('h1').first().innerText()).trim();
+  if (h1 !== titleH1) fail(`标题应为「${titleH1}」，实际：「${h1}」`);
+}
 
 // 无显示环境：用 xvfb-run 重新拉起自己（只包一次）
 if (process.platform === 'linux' && !process.env.DISPLAY && !process.env.STARPACT_XVFB) {
@@ -119,11 +133,12 @@ try {
 
   // ── 第一次启动：合法的回环测试地址 ──────────────────────────────────────────
   let { app, page, external, readMainLog } = await launchApp(ROOT, userDataDir, {
-    env: { STARPACT_UPDATE_TEST_API_URL: stub.base },
+    env: { ...ZH_LOCALE_ENV, STARPACT_UPDATE_TEST_API_URL: stub.base },
     ignoreOrigins: [stub.base, 'https://renderer-blocked.example'],
   });
   await page.getByTestId('title-screen').waitFor({ timeout: 30_000 });
   if (!(await page.getByTestId('logo-art').isVisible())) fail('标题页主视觉不可见');
+  await expectLocale(page, 'zh-CN', '星契牌局');
   console.log('[electron-smoke] 标题页可见');
   await waitFor(() => readMainLog().some((line) => line.includes('testApiBase=loopback')), '主进程报告已进入回环测试模式', 10_000);
 
@@ -173,6 +188,32 @@ try {
   if (mainLog.some((line) => line.startsWith('[starpact-updates] blocked'))) fail(`出现被拦截的主进程更新请求：${mainLog.join(' | ')}`);
   console.log(`[electron-smoke] 渲染层外域请求仍被拦截；主进程更新日志 ${mainLog.length} 行，均为白名单放行`);
 
+  // v0.4 i18n：设置里切到 English → 设置面板、标题页、已显示的更新入口、document.lang 与页面标题立即重绘；再切回简体中文
+  await page.getByTestId('settings-open').click();
+  await page.getByTestId('settings-dialog').waitFor();
+  if ((await page.getByTestId('language-select').getAttribute('data-following-system')) !== 'true') fail('首次启动应跟随系统语言');
+  await page.getByTestId('language-select').selectOption('en');
+  await page.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 5_000 });
+  if ((await page.locator('[data-testid="settings-dialog"] h2').innerText()).trim() !== 'Settings & Updates') fail('切换后设置面板标题应为英文');
+  if ((await page.getByTestId('update-check').innerText()).trim() !== 'Check for updates') fail('切换后「检查更新」按钮未重绘为英文');
+  if ((await page.getByTestId('update-auto-toggle').innerText()).trim() !== 'Automatic update check: on') fail('切换后自动检查开关文案未重绘为英文');
+  if ((await page.getByTestId('language-select').getAttribute('data-following-system')) !== 'false') fail('选择语言后应不再跟随系统');
+  await page.getByTestId('settings-close').click();
+  await expectLocale(page, 'en', 'Starpact');
+  if ((await page.getByTestId('new-run').innerText()).trim() !== 'New Game') fail('切换后标题页按钮未重绘为英文');
+  if ((await page.getByTestId('update-banner').innerText()).trim() !== 'New version 99.0.0 · View') fail('已显示的更新入口未重绘为英文');
+  const englishSettings = await page.evaluate(() => JSON.parse(localStorage.getItem('starpact:settings:v1') ?? '{}'));
+  if (englishSettings.locale !== 'en') fail(`切换语言应写入 settings 的 locale：${JSON.stringify(englishSettings)}`);
+  await page.getByTestId('settings-open').click();
+  await page.getByTestId('settings-dialog').waitFor();
+  await page.getByTestId('language-select').selectOption('zh-CN');
+  await page.waitForFunction(() => document.documentElement.lang === 'zh-CN', null, { timeout: 5_000 });
+  if ((await page.locator('[data-testid="settings-dialog"] h2').innerText()).trim() !== '设置与更新') fail('切回中文后设置面板标题未重绘');
+  await page.getByTestId('settings-close').click();
+  await expectLocale(page, 'zh-CN', '星契牌局');
+  if ((await page.getByTestId('update-banner').innerText()).trim() !== '发现新版本 99.0.0 · 查看') fail('切回中文后更新入口未重绘');
+  console.log('[electron-smoke] 切 English 后设置面板、标题页、更新入口、document.lang 与标题立即重绘；切回简体中文同样即时生效');
+
   // 关闭自动检查（持久化到设置，独立于存档）
   await page.getByTestId('settings-open').click();
   await page.getByTestId('update-auto-toggle').click();
@@ -210,11 +251,14 @@ try {
   ({ app, page, external, readMainLog } = await launchApp(ROOT, userDataDir, { env: { STARPACT_UPDATE_TEST_API_URL: 'http://evil.example:8080' } }));
   await page.getByTestId('title-screen').waitFor({ timeout: 30_000 });
   await waitFor(() => readMainLog().some((line) => line.includes('testApiBase=ignored')), '主进程报告非法的测试地址已忽略', 10_000);
+  // v0.4 i18n：这次启动不带 zh 环境变量（宿主 C.UTF-8 → app.getLocale 非 zh），已保存的简体中文选择仍优先于系统语言
   await page.getByTestId('settings-open').click();
   await page.getByTestId('settings-dialog').waitFor();
   if ((await page.getByTestId('update-auto-toggle').getAttribute('aria-pressed')) !== 'false') fail('重启后自动检查开关应保持关闭');
   await expectDesktopSettings(page);
+  if ((await page.getByTestId('language-select').inputValue()) !== 'zh-CN') fail('重启后语言选择应保持简体中文');
   await page.getByTestId('settings-close').click();
+  await expectLocale(page, 'zh-CN', '星契牌局');
   await sleep(800);
   if (stub.requests.length !== 1) fail(`自动检查关闭后不应再请求，stub 请求数为 ${stub.requests.length}`);
   if (external.length > 0) fail(`重启后出现非本地请求：${external.join(', ')}`);
@@ -233,7 +277,7 @@ try {
 
   // ── 第三次启动：重新开启自动检查并手动检查，仍只走回环 ──────────────────
   ({ app, page, external, readMainLog } = await launchApp(ROOT, userDataDir, {
-    env: { STARPACT_UPDATE_TEST_API_URL: stub.base },
+    env: { ...ZH_LOCALE_ENV, STARPACT_UPDATE_TEST_API_URL: stub.base },
     ignoreOrigins: [stub.base],
   }));
   await page.getByTestId('title-screen').waitFor({ timeout: 30_000 });
@@ -249,6 +293,22 @@ try {
   if (external.length > 0) fail(`手动检查期间出现非本地请求：${external.join(', ')}`);
   if (readMainLog().some((line) => /api\.github\.com|github\.com\//.test(line))) fail('手动检查期间主进程访问了真实 GitHub');
   console.log(`[electron-smoke] 手动检查经主进程白名单到达回环 stub（共 ${stub.requests.length} 次请求），未访问真实外网`);
+  // v0.4 i18n：切到 English，已显示的「上次检查」与按钮立即重绘；存档不变；保留 English 给下一次启动
+  const saveBeforeSwitch = await page.evaluate(() => localStorage.getItem('starpact:save:v3'));
+  // 时间按语言本地化（zh 2026/12/27 04:52:01 · en 12/27/2026, 04:52:01）：比较时分秒与年月日数字集合
+  const clockOf = (s) => /\d{2}:\d{2}:\d{2}/.exec(s)?.[0];
+  const datePartsOf = (s) => s.replace(clockOf(s) ?? '', '').split(/\D+/).filter(Boolean).map(Number).sort().join('-');
+  await page.getByTestId('language-select').selectOption('en');
+  await page.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 5_000 });
+  const lastCheckedEn = (await page.getByTestId('update-last-checked').innerText()).trim();
+  if (!lastCheckedEn.startsWith('Last checked:') || clockOf(lastCheckedEn) !== clockOf(lastChecked) || datePartsOf(lastCheckedEn) !== datePartsOf(lastChecked)) {
+    fail(`切换后「上次检查」未重绘为英文：${lastCheckedEn}`);
+  }
+  if ((await page.getByTestId('update-check').innerText()).trim() !== 'Check for updates') fail('切换后「检查更新」按钮未重绘为英文');
+  if ((await page.evaluate(() => localStorage.getItem('starpact:save:v3'))) !== saveBeforeSwitch) fail('切换语言改动了存档');
+  await page.getByTestId('settings-close').click();
+  await expectLocale(page, 'en', 'Starpact');
+  console.log(`[electron-smoke] 切 English：已显示的「上次检查」与按钮立即重绘（${lastCheckedEn}），存档未变`);
   await app.close();
 
   // ── 第四次启动（回归）：APPIMAGE 指向可写的临时文件，让能力判定为「可应用内安装」，再点「下载更新」。
@@ -270,13 +330,14 @@ try {
     );
     const userDataDir4 = makeUserDataDir();
     ({ app, page, external, readMainLog } = await launchApp(ROOT, userDataDir4, {
-      env: { STARPACT_UPDATE_TEST_API_URL: stub.base, APPIMAGE: appImage },
+      env: { ...ZH_LOCALE_ENV, STARPACT_UPDATE_TEST_API_URL: stub.base, APPIMAGE: appImage },
       ignoreOrigins: [stub.base],
     }));
     app.process().stderr.on('data', (chunk) => {
       appStderr += String(chunk);
     });
     await page.getByTestId('title-screen').waitFor({ timeout: 30_000 });
+    await expectLocale(page, 'zh-CN', '星契牌局');
     await waitFor(
       () => readMainLog().some((line) => line.includes('updater capability platform=linux autoInstall=true code=none')),
       '主进程报告更新器能力为可应用内安装',
@@ -317,6 +378,25 @@ try {
     fs.writeFileSync(appUpdateYml, originalAppUpdateYml);
     fs.rmSync(appImageDir, { recursive: true, force: true });
   }
+
+  // ── 第五次启动（i18n）：复用第一个 userData（第 3 次启动末尾已切成 English），不带 zh 环境变量 → 重启保持 English，对局存档原样
+  ({ app, page, external, readMainLog } = await launchApp(ROOT, userDataDir, { env: { STARPACT_UPDATE_TEST_API_URL: 'http://evil.example:8080' } }));
+  await page.getByTestId('title-screen').waitFor({ timeout: 30_000 });
+  await expectLocale(page, 'en', 'Starpact');
+  if ((await page.getByTestId('settings-open').innerText()).trim() !== 'Settings') fail('重启后标题页按钮应为英文');
+  if ((await page.getByTestId('continue-run').innerText()).trim() !== 'Continue') fail('重启后英文标题页应有「Continue」');
+  await page.getByTestId('continue-run').click();
+  await page.getByTestId('round-screen').waitFor();
+  if ((await page.getByTestId('play-hand').innerText()).trim() !== 'Play Hand') fail('重启后对局页应为英文');
+  const afterSwitch = await readState(page);
+  // seed 标签随语言变化（种子 → Seed），只比较分数、出牌次数与手牌
+  if (afterSwitch.score !== before.score || afterSwitch.hands !== before.hands || JSON.stringify(afterSwitch.hand) !== JSON.stringify(before.hand)) {
+    fail(`切语言并重启前后状态不一致：${JSON.stringify({ before, afterSwitch })}`);
+  }
+  if (afterSwitch.seed !== `Seed ${SEED}`) fail(`重启后种子标签应为英文：${afterSwitch.seed}`);
+  if (external.length > 0) fail(`重启后出现非本地请求：${external.join(', ')}`);
+  console.log(`[electron-smoke] 重启（宿主 C.UTF-8）保持 English：标题页与对局页为英文，分数 ${afterSwitch.score}，出牌 ${afterSwitch.hands}，与切语言前一致`);
+  await app.close();
 
   fs.rmSync(userDataDir, { recursive: true, force: true });
   console.log('[electron-smoke] PASS');

@@ -262,6 +262,11 @@ h3 {
   margin-top: 4px;
 }
 
+/* English 下主标题已是 Starpact，不再重复副标题 */
+html[lang='en'] .title .en {
+  display: none;
+}
+
 .title-menu {
   display: flex;
   flex-direction: column;

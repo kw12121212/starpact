@@ -249,7 +249,7 @@ export async function expectNoHorizontalOverflow(page: Page, label: string): Pro
 export async function expectTapTargets(page: Page, label: string): Promise<void> {
   const small = await page.evaluate(() => {
     const out: string[] = [];
-    for (const el of Array.from(document.querySelectorAll('button, a, input, textarea'))) {
+    for (const el of Array.from(document.querySelectorAll('button, a, input, select, textarea'))) {
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (r.width < 44 || r.height < 44) out.push(`${el.getAttribute('data-testid') || el.tagName}:${Math.round(r.width)}x${Math.round(r.height)}`);

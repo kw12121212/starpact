@@ -114,7 +114,7 @@ export const UI_EN: Record<UiKey, string> = {
   disabledByScarlet: '{disabled}: Scarlet Core silences this Sigil for this hand',
   rarity: 'Rarity',
   instruments: 'Instruments',
-  instrumentEmpty: 'Empty Instrument slot',
+  instrumentEmpty: 'Empty slot',
   instrumentSlotsFull: 'Instrument slots are full',
   instrumentAria: '{name} ({kind}): {desc} {sell} for {price}',
   targetPick: 'Select {min}\u2013{max} cards from your hand',
