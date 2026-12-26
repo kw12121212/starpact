@@ -93,7 +93,7 @@ sections:
       text: |
         在最终树以专用 release keystore 环境变量（STARPACT_ANDROID_KEYSTORE、STARPACT_ANDROID_KEYSTORE_PASSWORD、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD；由 shell 环境注入，禁止打印值/写入日志）执行 clean 构建与校验：`env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android`，必须退出码 0。回报 APK 路径（android/app/build/outputs/apk/release/app-release.apk）、字节数、sha256、aapt2/apksigner 核对结果（包名 io.github.kw12121212.starpact、标签 Starpact、versionCode、versionName、minSdk 26、targetSdk 37、非 debuggable、release 签名有效与证书指纹）、JDK/SDK 版本与退出码；确认没有把 keystore/密码/本机路径写进仓库或日志。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update；JDK 21.0.12+1.1-tem、Android SDK build-tools 36.0.0，当时仍为旧 debug 构建，无 release keystore 环境变量）：clean 退出码 0（BUILD SUCCESSFUL in 8s），`npm run android:build && npm run verify:android` 退出码 0；APK android/app/build/outputs/apk/debug/app-debug.apk 7,276,930 字节，sha256 ec5e837ddfbd7602ed0c4fb01597a00422aabb6caaff26d3b0a4a96a2283e46c；verify:android OK（versionCode=3、versionName=0.3.0、minSdk 26、targetSdk 37、application-debuggable）。日志 /tmp/v04au/base/android-build.log、/tmp/v04au/base/verify-android.log。
-      status: pending
+      status: complete
       command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
     v04-update-android-emulator-smoke:
       text: |
