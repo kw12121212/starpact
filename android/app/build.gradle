@@ -7,6 +7,17 @@ def junitVersion = rootProject.ext.junitVersion
 def androidxJunitVersion = rootProject.ext.androidxJunitVersion
 def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
 
+// Release 签名只从环境变量读取（变量说明见 README 的 Android 一节），keystore 与密码不写入仓库。
+// 缺失任一项时，需要 release 签名的构建在执行前失败并指出缺哪一项，绝不回退 debug 签名；
+// gradlew clean、assembleDebug 等不涉及 release 签名的任务不受影响。
+def releaseSigningEnv = [
+        keystore    : 'STARPACT_ANDROID_KEYSTORE',
+        storePassword: 'STARPACT_ANDROID_KEYSTORE_PASSWORD',
+        keyAlias    : 'STARPACT_ANDROID_KEY_ALIAS',
+        keyPassword : 'STARPACT_ANDROID_KEY_PASSWORD',
+]
+def releaseSigningValues = releaseSigningEnv.collectEntries { name, env -> [name, System.getenv(env)] }
+
 android {
     namespace = "io.github.kw12121212.starpact"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -19,13 +30,35 @@ android {
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
-            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (releaseSigningValues.keystore) {
+                storeFile file(releaseSigningValues.keystore)
+            }
+            storePassword releaseSigningValues.storePassword
+            keyAlias releaseSigningValues.keyAlias
+            keyPassword releaseSigningValues.keyPassword
         }
     }
     buildTypes {
         release {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig signingConfigs.release
+        }
+    }
+}
+
+// 只在 release 签名校验任务真正要执行时检查：缺失即失败，不产生未签名包，也不回退 debug 签名。
+tasks.matching { it.name == 'validateSigningRelease' }.configureEach {
+    doFirst {
+        def missing = releaseSigningEnv.findAll { name, env -> !releaseSigningValues[name] || releaseSigningValues[name].toString().trim().isEmpty() }
+                .collect { name, env -> env }
+        if (!missing.isEmpty()) {
+            throw new GradleException("Release signing is missing environment variable(s): ${missing.join(', ')}. The build never falls back to the debug key. See README (Android section).")
         }
     }
 }

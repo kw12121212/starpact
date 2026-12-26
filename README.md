@@ -69,15 +69,24 @@ Linux 运行需要 Electron 45 的常规系统库；无显示环境（如 WSL �
 
 ### Android（Capacitor）
 
-前提：JDK 21、Android SDK（build-tools 含 Linux 侧 `aapt2`、`platforms/android-37`）。SDK 与 JDK 路径通过环境变量传入，不写进仓库：
+前提：JDK 21、Android SDK（build-tools 含 Linux 侧 `aapt2` 与 `apksigner`、`platforms/android-37`）。SDK、JDK 路径与 release 签名材料都只通过环境变量传入，不写进仓库：
 
 ```bash
 export JAVA_HOME=<JDK 21 目录> ANDROID_HOME=<Android SDK 目录>
-npm run android:build    # npm run build + cap sync android + gradlew assembleDebug
-npm run verify:android   # aapt2 校验包名 / 应用名 / minSdk 26 / targetSdk 37 / debuggable
+# release 签名所需的 4 个环境变量（这里只列变量名，值与 keystore 都不入库）
+export STARPACT_ANDROID_KEYSTORE=<release keystore 文件路径>
+export STARPACT_ANDROID_KEYSTORE_PASSWORD=<keystore 密码>
+export STARPACT_ANDROID_KEY_ALIAS=<密钥别名>
+export STARPACT_ANDROID_KEY_PASSWORD=<密钥密码>
+npm run android:build    # npm run build + cap sync android + gradlew assembleRelease
+npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 26 / targetSdk 37 / 非 debuggable / release 签名 / 版本号
 ```
 
-产物：`android/app/build/outputs/apk/debug/app-debug.apk`（debug 签名，可直接安装；正式签名需另行提供 keystore）。应用图标与启动图由 `scripts/derive-art.mjs --android` 从 gflow 产物派生。
+产物：`android/app/build/outputs/apk/release/app-release.apk`（release 签名、不可调试），发布时改名为 `Starpact-<版本>-android.apk`。应用图标与启动图由 `scripts/derive-art.mjs --android` 从 gflow 产物派生。
+
+- **签名材料**：专用 release keystore 存放在仓库外（文件 0600、目录 0700）并另做离线备份——丢失后将无法再发布可覆盖升级的版本。4 个变量缺失任意一个时，`npm run android:build` 与 Gradle 都直接失败并指出缺哪一项，不会回退到 debug 签名；`npm run verify:android` 会确认 APK 不是 debug 签名，需要时另设 `STARPACT_ANDROID_EXPECTED_SHA256`（签名证书 SHA-256 指纹，公开信息）做逐位比对。
+- **从 v0.3.0 升级需卸载重装一次**：v0.3.0 的安装包是 debug 签名，Android 不允许不同签名的包覆盖安装。请先在标题页用存档码导出进度，卸载旧版后再安装 v0.4.0 起的 release 签名包（卸载会清除本机存档）。
+- **版本号**：`versionName` 与 `package.json` 一致，`versionCode` 在 `android/app/build.gradle`，每次发布递增；`npm run verify:android` 会核对 `versionName`。
 
 ## 存档
 
@@ -104,7 +113,7 @@ npm run verify         # typecheck + test:coverage + test:e2e + test:electron
 ## 已知限制与未验证项
 
 - Windows / macOS 桌面包由 GitHub Actions 构建，均为未签名包（未做代码签名，macOS 未公证），系统可能提示未知发布者或无法验证；发布前只核对产物命名、非空与 zip 完整性，未在真实的 Windows / macOS 桌面上做启动与游玩验证（本机只验证 Linux AppImage 与解包目录）。
-- Android 只产出 debug 签名 APK；正式发布签名需另行提供密钥。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
+- Android 自 v0.4.0 起产出 release 签名 APK（v0.3.0 为 debug 签名，升级需卸载重装一次，见上文「Android」一节）。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
 - 本期范围为 38 张契符、20 个星蚀（15 常规 + 5 终局）、32 张星仪、8 张星券、6 种星签、9 种牌面改造与 5 类星匣；余下消耗牌、负片 / 蜡封等版本类改造、其余强化、其余契符与星蚀、无尽模式、牌组与难度等见 [docs/MECHANICS.md](docs/MECHANICS.md) 的 P1 清单（未实现）。
 - 多语言、设置界面（动画速度等）与文件级存档尚未实现。
 

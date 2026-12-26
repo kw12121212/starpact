@@ -36,7 +36,7 @@ sections:
         - scripts/build-android.mjs 改为构建 release APK（npm run build → cap sync android → gradlew assembleRelease），产物路径 android/app/build/outputs/apk/release/app-release.apk；不再接受缺少签名环境变量的构建。scripts/verify-android.mjs 校验包名 io.github.kw12121212.starpact、标签 Starpact、minSdk 26、targetSdk 37、非 application-debuggable、使用 SDK apksigner verify --print-certs 校验签名有效且签名证书不是 CN=Android Debug（拒绝调试证书），可选在 STARPACT_ANDROID_EXPECTED_SHA256 存在时比对签名证书/公钥 SHA-256 指纹（指纹为公开信息，不含密钥），并校验 versionName 与 package.json 一致；失败退出非零并指出原因。README 更新 JDK 21/Android SDK 前提、release 签名变量名、v0.3 debug 安装包需卸载一次、后续发布 versionCode 递增与产物名 Starpact-<版本>-android.apk 说明。
         - 更新任何仍引用 debug APK/application-debuggable 的脚本、文档与测试说明（保留历史归档/规格不改）。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update；JDK 21.0.12+1.1-tem、Android SDK build-tools 36.0.0，环境变量经 shell 传入）：`env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android` 退出码 0（clean BUILD SUCCESSFUL in 9s；build BUILD SUCCESSFUL in 23s；verify:android OK）；生成 android/app/build/outputs/apk/debug/app-debug.apk 7,276,930 字节，sha256 ec5e837ddfbd7602ed0c4fb01597a00422aabb6caaff26d3b0a4a96a2283e46c；verify:android 显示 versionCode=3、versionName=0.3.0、minSdk 26、targetSdk 37、application-debuggable（实现前基线）。日志 /tmp/v04au/base/android-exact.log。
-      status: pending
+      status: complete
       command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
     add-android-updater-plugin:
       text: |
