@@ -52,6 +52,6 @@ sections:
       text: |
         对照 proposal 与 delta spec 汇总最终证据：8 张 gflow 图（key、新 project id、旧项目 404/未扣费记录、media id、prompt、credits 前后、读图确认）、docs/ART_ASSETS.md 为 88 张 gflow/无占位、README/MECHANICS/AGENTS 与脚本无占位残留、tests/unit/artManifest.test.ts 通过、npm ci && npm run verify 通过（单测/覆盖率/E2E/Electron）、Electron AppImage 大小与 sha256、Android APK 大小/sha256/verify:android、模拟器冒烟结果、原创扫描输出；提交/分支/HEAD 与工作树状态。确认没有改 v0.3、没有用 Game-Anything、没有提交密钥/本机路径/构建产物。完成后停报等待架构师复审；复审通过后按流程归档本 change 并合入 dev，v0.2.0 发布按 Chief 指定另行执行。
         基线命令实跑（2026-12-26，commit 9b8bec6）：npm ci && npm run verify 退出码 0。
-      status: pending
+      status: complete
       command: |
         npm ci && npm run verify
