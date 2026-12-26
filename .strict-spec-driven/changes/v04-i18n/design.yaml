@@ -10,6 +10,8 @@ approach:
     按顺序在 v04-auto-update 之后实施：先合并其合入 dev 后的代码（含更新面板/设置文案），再统一抽取与翻译；不得改动更新逻辑或下载边界，只把其界面文案纳入字典。若 v04-auto-update 未合入或接口变化，停报等待。
   - |
     流程：方案完成后先送副脑做方案预审（含英文术语表审校，只审不改），通过后才派游戏匠实施；实现与门禁完成后送副脑做实现评审；通过后归档并合入 dev，与 v04-auto-update 一起纳入 v0.4.0 发布。
+  - |
+    实施前置：开始编码前先把 origin/dev（含已归档合入的 v04-auto-update、更新检查/安装/回退代码、README 与设置增量写入）合并到本分支，核对更新层已返回稳定错误码、starpact:settings:v1 已为增量合并写入、README/preload/src/ui 的更新面板改动已就位；若发现缺失或冲突无法安全合并，停报架构师，不自行重写更新逻辑。
 decisions:
   i18n-model:
     decision: |
@@ -18,14 +20,14 @@ decisions:
       强类型字典能在编译期/测试期抓出缺键与漏翻译；内容 id 稳定不变可保持存档与逻辑兼容；自建轻量实现避免新依赖与运行时远程资源。
   locale-default-and-persistence:
     decision: |
-      默认语言与持久化：首次启动无保存值时，系统语言以 zh 开头（含 zh-CN/zh-Hans/zh-TW 等）用 zh-CN，否则用 en；Electron 通过主进程 app.getLocale() 经 preload 暴露，Web/Android 用 navigator.language；语言值保存到本地设置 starpact:settings:v1（与静音、自动更新开关共存，损坏或未知值时回退系统默认；与对局存档完全独立），切换立即重绘当前界面并更新 document.lang；重载/重启保持选择。
+      默认语言与持久化：首次启动无保存值时，系统语言以 zh 开头（含 zh-CN/zh-Hans/zh-TW 等）用 zh-CN，否则用 en；Electron 通过主进程 app.getLocale() 经 preload 暴露，Web/Android 用 navigator.language；语言值保存到本地设置 starpact:settings:v1（与静音、自动更新开关共存；依赖 v04-auto-update 的增量合并写入，读取保留其他字段并保留未知字段；损坏或未知值回退系统默认，与对局存档完全独立），切换立即重绘当前界面（含当前已显示提示/错误/结算明细）并更新 document.lang；重载/重启保持选择。
     rationale: |
-      老板/Chief 拍板首次启动跟随系统、设置里可切换；与静音/更新设置同键可复用现有设置读取与“损坏不阻断游戏”的策略，且不影响存档与游戏状态。
+      老板/Chief 拍板首次启动跟随系统、设置里可切换；与静音、自动更新开关共用 starpact:settings:v1 的增量合并策略，不覆盖其他偏好，也不影响存档与游戏状态。
   engine-structured-messages:
     decision: |
-      引擎与消息结构化：评估/计分/商店/存档/迁移等返回的错误与展示标签改为稳定 code + 参数（或 key 列表），由 UI 层按 Locale 渲染；存档信封、键名、内容 ID、数值、RNG 与迁移规则不变；默认 zh-CN 的可见输出与原行为一致，现有中文测试在固定 zh-CN 环境下继续通过，新增英文断言覆盖关键用户界面消息。
+      引擎/状态/存储层与更新层结构化：把引擎、商店/开匣、存档/迁移与更新层（Electron 主进程 IPC、Android UpdatePlugin/原生下载器）的用户可见结果改为稳定 code/message key + 参数；store.notice 与 lastScore.breakdown 必须存结构化键/参数而非已渲染字符串，确保切换语言时当前已显示的提示、错误与贡献明细立即重绘；UI 按当前 Locale 渲染。v04-auto-update 的更新错误码（NETWORK_ERROR、TIMEOUT、RATE_LIMITED、INVALID_RESPONSE、INVALID_URL、DOWNLOAD_FAILED、HASH_MISMATCH、SIZE_EXCEEDED、PERMISSION_REQUIRED、NOT_APPIMAGE、UPDATE_NOT_AVAILABLE、VERSION_MISMATCH、INSTALL_FAILED、UNSUPPORTED 等）纳入字典映射与中英测试；默认 zh-CN 可见输出与原行为一致，现有中文测试在固定 zh-CN 环境下继续通过。存档信封、键名、存档码前缀、内容 ID、数值、RNG 与迁移规则不变。
     rationale: |
-      语言切换必须不改变任何逻辑/存档；把展示文案从引擎剥离可避免全局 locale 污染纯函数，并让中英文覆盖可被单元测试穷举。
+      语言切换必须不改变任何逻辑/存档；把展示文案从引擎/更新层剥离可避免全局 locale 污染纯函数与原生侧中文残留，当前界面已显示内容也能立即重绘，并让中英文覆盖可被单元测试穷举。
   coverage-scope:
     decision: |
       覆盖范围：全部游戏内用户可见文案（标题/选盲/对局/商店/开匣/结算/终局、按钮、提示、模态、错误、ARIA 标签、商店/槽位/价格、牌型与贡献明细、契符/星蚀/星仪/星券/星签/星匣/附魔/星印名称与描述、存档码导出/导入与错误/迁移提示、自动更新设置/检查状态/更新日志入口/下载安装/失败回退提示）以及现有引导文案；不新增独立教程；README/MECHANICS 等仓库文档保持中文，仅更新语言与测试说明；v0.4.0 Release 说明中英双语。
@@ -33,9 +35,9 @@ decisions:
       满足老板/Chief “游戏内所有文案、卡牌/契符等名称与描述、教程/存档提示/更新提示都覆盖”的要求，同时避免本期扩展到文档翻译或新教程流程。
   english-glossary:
     decision: |
-      英文术语与原创性：在 docs/I18N_GLOSSARY.md 固化核心术语表与风格规则（如契符 Pact Sigils、星蚀 Star Eclipses、星仪 Astral Instruments、星券 Star Charters、星签 Star Omens、星匣 Star Caskets、附魔 Enchantments、星印 Star Marks、星轨/星谕/星变 Orbit/Oracle/Mutation 等，最终以副脑审校通过为准），禁止使用对标原版及其它商业游戏的专名/商标；中文为默认语言，所有英文内容为原创翻译；更新说明/Release 说明双语。
+      英文术语与原创性（按副脑审校固化）：docs/I18N_GLOSSARY.md 作为唯一译名来源并记录风格/禁用规则。核心：Starpact（星契牌局）、Pact Sigils（短 Sigils；契符）、Star Eclipses（短 Eclipse；星蚀）、Astral Instruments（短 Instruments；星仪）、Star Charters（短 Charters；星券）、Star Omens（短 Omens；星签）、Star Caskets（短 Caskets；星匣）；星轨/星谕/星变 = Orbit/Oracle/Mutation；星匣类型 = Orbit Casket / Oracle Casket / Mutation Casket / Sigil Casket / Card Casket（禁止 Standard Pack），尺寸 = Small / Large / Grand（禁止 Mega）；附魔 = Enchantments：Ember Core（炽核）、Flow Tint（流彩）、Myriad（万华，禁 Wild）、Iron Star（铁星，禁 Steel）、Gilded（岁金，可用 Gilded Year，禁裸 Gold Card）、Crystal（琉璃，可用 Glazed；严禁面向玩家使用 Glass，尽管代码 id 为 glass）；星印 = Star Marks：Frost Mark（霜印，禁 Foil）、Flame Mark（焰印，禁 Holographic）、Prism Mark（虹印，禁 Polychrome）；通用：Ante、Small Blind / Big Blind、Star Coins（数值用 $）、Chips、Mult（说明可用 Multiplier）、Hands / Discards、Reroll、Common / Uncommon / Rare；12 个牌型用直白扑克名：High Card、Pair、Two Pair、Three of a Kind、Straight、Flush、Full House、Four of a Kind、Straight Flush、Five of a Kind、Flush Full House（同花葫芦）、Flush Five of a Kind（同花五条）；4 花色用公有领域标准 Spades / Hearts / Clubs / Diamonds。面向玩家的英文文案禁止出现对标商业游戏专名/回声：Balatro、Joker、Tarot、Planet、Spectral、Voucher、Booster Pack、Glass、Polychrome、Holographic、Foil、Skip Tag、Wild、Steel、Mega（代码内部 id 如 glass 不在玩家可见文案中）。中文为默认语言，英文内容为原创翻译；术语表经副脑审校，后续变动同步评审。
     rationale: |
-      老板要求英文术语表由副脑审校；统一术语可避免同一系统在不同界面翻译不一致，并守住原创边界。
+      老板要求英文术语表由副脑审校；已按副脑审校意见采用原创术语、短称与禁用词清单，避免与对标商业游戏专名/译名撞名，并统一长文案/窄屏用词。
   layout-and-touch:
     decision: |
       布局与可用性：英文较长文案通过换行/伸缩/合理缩写适配 1280×800 与 390×844，不出现横向滚动、文字截断或控件重叠；按钮/触控目标保持 ≥44×44；重点检查标题菜单、选盲、对局手牌与契符/星仪说明、商店/开匣、结算/终局、设置/更新面板与存档对话框；保留并适配现有桌面+手机 E2E。
@@ -43,9 +45,9 @@ decisions:
       中文转英文后长度变化最易在小屏溢出；老板明确要求切换后布局不溢出并验证 390×844 手机。
   testing-and-originality:
     decision: |
-      测试策略：默认测试上下文设置 locale=zh-CN，保留现有中文断言；新增单元测试覆盖默认语言解析、切换/持久化、缺失键/内容翻译完整性（所有 UI key 与内容 id 在 zh-CN/en 均非空）、引擎错误码本地化、切语言不改存档/状态；Playwright 新增英文场景覆盖主要界面 + 桌面/手机溢出检测 + 设置切换与重载持久化；Electron 冒烟验证默认语言与设置切换；Android 用专用 AVD 验证 release 签名 APK 的英文界面与切换（或至少 Playwright 手机 + 构建 APK 检查）；原创扫描覆盖中英文与无密钥/本机路径。
+      测试策略（硬门槛）：Playwright 配置默认 locale=zh-CN 以固定既有中文回归；英文专项用 test.use({ locale: 'en-US' }) 或设置切换。新增 tests/unit/i18n.test.ts 覆盖：所有 UI key、内容 id 与更新错误码在 zh-CN/en 均存在非空译文且插值占位一致；无原始 key 泄漏；无面向玩家的禁用译名（Balatro/Joker/Tarot/Planet/Spectral/Voucher/Booster/Glass/Polychrome/Holographic/Foil/Skip Tag/Wild/Steel/Mega）；默认语言解析、设置增量合并与损坏回退、切换语言即时重绘（含当前 notice、结算明细、更新错误）、切语言不改存档/对局/RNG。E2E 覆盖双语主要界面、设置切换/重载持久化、桌面 1280×800 与手机 390×844 无溢出/触控 ≥44px、更新面板与错误提示双语。Electron 冒烟验证语言切换/重启保持；Android 必须构建 release 签名 APK 并执行 verify:android（env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android）且用专用 AVD 完成安装/主要界面/切换语言/更新面板冒烟（硬门槛，不用 Playwright 替代）；原创扫描覆盖中英文、glossary 文件存在与无密钥/本机路径。
     rationale: |
-      语言是横切改动，必须同时验“全覆盖”与“不回归”；固定 zh-CN 测试上下文避免默认随系统语言导致 CI 不稳定。
+      语言是横切改动，必须同时验“全覆盖/无禁用词/已显示内容立即重绘”与“不回归”；固定默认测试语言避免 CI 随系统语言漂移；Android 作为最终 v0.4.0 APK 必须用真实签名包验证双语界面。
   no-delta-scene:
     decision: |
       本变更是全界面/内容文案的横切本地化与设置项扩展，不新增玩法步骤或新角色流程；现有 gameplay 场景保持，语言切换行为由 delta spec 场景与桌面/手机 E2E 验收，因此不新增 delta scene。
