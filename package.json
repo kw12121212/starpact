@@ -20,6 +20,8 @@
     "test:e2e": "npm run build && playwright test",
     "test:electron": "node scripts/run-electron-smoke.mjs",
     "electron:build": "npm run build && electron-builder --linux AppImage dir",
+    "electron:build:win": "npm run build && electron-builder --win --x64 --publish never",
+    "electron:build:mac": "npm run build && electron-builder --mac --x64 --arm64 --publish never",
     "android:sync": "npm run build && cap sync android",
     "android:build": "node scripts/build-android.mjs",
     "verify:android": "node scripts/verify-android.mjs",

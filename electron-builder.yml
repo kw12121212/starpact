@@ -15,3 +15,25 @@ linux:
   category: Game
   icon: build/icon.png
   maintainer: Starpact contributors
+
+# Windows / macOS：未签名包，由 GitHub Actions 构建（见 .github/workflows/desktop-packages.yml）。
+# artifactName 只写在平台块内，不覆盖上面 Linux 的 AppImage 命名。
+win:
+  target:
+    - nsis
+    - zip
+  icon: build/icon.png
+  artifactName: Starpact-${version}-windows-${arch}.${ext}
+# NSIS 安装包单独命名（nsis 是顶层配置键，不属于 win）。
+nsis:
+  artifactName: Starpact-${version}-windows-${arch}-setup.${ext}
+mac:
+  target:
+    - dmg
+    - zip
+  icon: build/icon.png
+  artifactName: Starpact-${version}-macos-${arch}.${ext}
+  # 不签名、不公证：不自动发现签名身份，关闭加固运行与 Gatekeeper 评估。
+  identity: null
+  hardenedRuntime: false
+  gatekeeperAssess: false

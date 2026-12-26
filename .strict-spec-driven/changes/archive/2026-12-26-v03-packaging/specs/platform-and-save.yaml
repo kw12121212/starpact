@@ -1,0 +1,29 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+operations:
+  ADDED: {}
+  MODIFIED:
+    electron-desktop-delivery:
+      strength: MUST
+      statement: '仓库 MUST 能构建 Electron Linux 桌面产物（AppImage 与解包目录，npm run electron:build）并可离线启动完整游玩；应用窗口 MUST 启用上下文隔离与沙箱、关闭 Node 集成，且不得打开外部导航或加载远程内容；应用重启后 MUST 能继续同一本地存档；仓库 MUST 提供 GitHub Actions 工作流，在 windows-latest 与 macos-latest 上以 Node 24 与 npm ci 构建未签名 Windows x64 安装包（NSIS）与 zip，以及 macOS x64/arm64 的 dmg 与 zip；6 个产物命名 MUST 分别为 Starpact-<版本>-windows-x64-setup.exe、Starpact-<版本>-windows-x64.zip、Starpact-<版本>-macos-x64.dmg、Starpact-<版本>-macos-x64.zip、Starpact-<版本>-macos-arm64.dmg、Starpact-<版本>-macos-arm64.zip，MUST 上传为 windows-unsigned / macos-unsigned Actions artifact（if-no-files-found: error）且可下载、非空；macOS MUST 设置 CSC_IDENTITY_AUTO_DISCOVERY=false 并在 electron-builder 配置 identity: null、hardenedRuntime: false、gatekeeperAssess: false（不签名不公证），Windows MUST 不签名；工作流 MUST 在 on.push 显式声明 branches: [''**'']、tags: [''v*''] 与打包相关 paths（.github/workflows/desktop-packages.yml、electron-builder.yml、package.json、package-lock.json、build/**），tag push MUST 无条件触发（不受 paths 过滤），分支 path 命中 push MUST 触发，workflow_dispatch MUST 可手动触发，并 MUST 配置按 workflow+ref 的 concurrency（cancel-in-progress）；README 与 Release 说明 MUST 如实写明 Windows/macOS 包未签名、系统可能提示、未做代码签名/公证，并说明 Linux AppImage/Android APK 仍本地构建、Windows/macOS 由 GitHub Actions 构建及各平台限制。'
+      scenarios:
+        electron-build-artifacts:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: 退出码 0，release 目录下存在 Linux AppImage 与解包目录产物
+        electron-launch-and-play:
+          - GIVEN: 已构建的 Electron 应用
+          - WHEN: 在 Linux 图形会话（无显示时用 xvfb）启动应用
+          - THEN: 窗口显示标题页，可新开局、选盲、出牌并正常退出
+        desktop-github-actions-unsigned:
+          - GIVEN: '仓库包含 desktop-packages 工作流与 electron-builder 的 win/mac 配置（on.push 显式含 branches: [''**''] 与 tags: [''v*''] 及打包路径过滤）'
+          - WHEN: 打包相关文件路径的 push、v* tag push 或 workflow_dispatch 触发工作流
+          - THEN: windows-latest 产出未签名 Windows x64 NSIS 安装包 Starpact-<版本>-windows-x64-setup.exe 与 Starpact-<版本>-windows-x64.zip；macos-latest 产出未签名 macOS x64 与 arm64 的 Starpact-<版本>-macos-x64.dmg/.zip 与 Starpact-<版本>-macos-arm64.dmg/.zip；6 个文件均可下载、非空且 zip 可解压，并上传为 windows-unsigned / macos-unsigned artifact；无签名/公证步骤、无证书依赖
+        desktop-unsigned-disclosure:
+          - GIVEN: README 与 GitHub Release 说明
+          - WHEN: 核对平台与下载说明
+          - THEN: 明确写明 Windows/macOS 包未签名、可能触发系统安全提示、未做代码签名/公证；写明 Linux AppImage 与 Android APK 本地构建、Windows/macOS 用 GitHub Actions 构建
+  REMOVED: {}

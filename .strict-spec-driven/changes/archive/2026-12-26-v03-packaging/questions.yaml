@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v03-packaging
+open: []
+resolved:
+  - id: requirement-problem
+    question: 为什么要新增 Windows/macOS 打包工作流？
+    context: 决定本变更必要性；依据老板/Chief 2026-12-26 拍板。
+    answer: v0.3.0 老板要求桌面三端都发未签名包；v0.2 只发布了 Linux AppImage，Windows/macOS 还没打；macOS 必须 macOS 构建、Windows 本地 WSL 也缺环境/wine，因此用 GitHub Actions（windows-latest/macos-latest）构建未签名 Windows/macOS 包。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: 做到什么程度算打包工作流完成？
+    context: 决定验收标准与发布衔接。
+    answer: GitHub Actions 工作流在 windows-latest 与 macos-latest 上真实跑通，产出命名清晰且带版本号的未签名 Windows（x64 NSIS + zip）与 macOS（x64/arm64 dmg + zip）包；Actions artifact 可下载并核对大小/哈希；README/规格如实说明未签名与限制；副脑方案预审与实现评审通过；v0.3.0 发布时与 APK/AppImage 一起上传 GitHub Release 并写未签名提示。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: 什么时候触发验证与发布？
+    context: 决定工作流触发方式与发布前置。
+    answer: 工作流在 workflow_dispatch、push v* tag、以及打包相关文件路径变更的分支 push 时运行；实现后先在分支触发真实运行验证；v0.3.0 发布需 v03-art-replacement 与本变更均验收通过，在最终版本/标签上再运行取得产物，由 Chief 指定游戏匠执行发布。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: 本次明确不做什么？
+    context: 限定范围与红线。
+    answer: 不做代码签名/公证/证书申请，不绕过系统安全提示；不改玩法/存档/UI/美术；不做 Linux/Android CI；不自动创建 GitHub Release；若 Actions 权限或配额有问题立即停报不绕过；不用 Game-Anything，不使用外部素材，不提交任何密钥/证书/构建产物。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: “桌面三端都发未签名包、macOS/Windows 用 GitHub Actions”如何落地？
+    context: 影响工作流、构建配置、README、规格与 Release 资产。
+    answer: 按老板/Chief 原话：桌面三端都发未签名包；macOS 和 Windows 用 GitHub Actions 来打。落地为新增公开仓 GitHub Actions 打包工作流（windows-latest/macos-latest）并配置 electron-builder：Windows x64 NSIS+zip，macOS x64/arm64 dmg+zip，全部未签名（macOS 关闭签名/公证自动发现），产物命名带版本并作为 v0.3.0 Release 资产；README/Release 说明写明未签名、系统可能提示、未做代码签名/公证；走 strict 并请副脑预审与实现评审。
+    status: resolved
+    kind: requirement
+    answered_by: human

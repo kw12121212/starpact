@@ -1,0 +1,76 @@
+name: desktop-packages
+
+# 未签名的 Windows / macOS 桌面包：只在 GitHub Actions 上构建并上传 artifact。
+# 不做代码签名、不公证、不读取任何证书或密钥，也不创建 GitHub Release。
+# Linux AppImage 与 Android APK 仍由本地构建，不在此工作流产出。
+on:
+  push:
+    # 显式同时声明 branches 与 tags：分支 push 只在命中 paths 时触发；
+    # v* 标签 push 按 GitHub Actions 机制不受 paths 过滤、无条件触发（发布用）。
+    branches: ['**']
+    tags: ['v*']
+    paths:
+      - .github/workflows/desktop-packages.yml
+      - electron-builder.yml
+      - package.json
+      - package-lock.json
+      - build/**
+  workflow_dispatch:
+
+# 只用默认只读权限，不引用任何 secret。
+permissions:
+  contents: read
+
+concurrency:
+  group: "${{ github.workflow }}-${{ github.ref }}"
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64 (unsigned)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --win --x64 --publish never
+      - name: Upload windows-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-unsigned
+          path: |
+            release/Starpact-*-windows-x64-setup.exe
+            release/Starpact-*-windows-x64.zip
+          if-no-files-found: error
+
+  macos:
+    name: macOS x64 + arm64 (unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx electron-builder --mac --x64 --arm64 --publish never
+        env:
+          # 关闭签名身份自动发现：不签名、不公证。
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+      - name: Upload macos-unsigned
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-unsigned
+          path: |
+            release/Starpact-*-macos-x64.dmg
+            release/Starpact-*-macos-x64.zip
+            release/Starpact-*-macos-arm64.dmg
+            release/Starpact-*-macos-arm64.zip
+          if-no-files-found: error

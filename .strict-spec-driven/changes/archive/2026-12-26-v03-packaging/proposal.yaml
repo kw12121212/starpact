@@ -1,0 +1,31 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: v03-packaging
+  status: proposed
+summary:
+  what:
+    - 为星契牌局新增 GitHub Actions 未签名桌面打包工作流与 Electron 打包配置：在 windows-latest 与 macos-latest 上用 electron-builder 构建 Windows（x64 NSIS 安装包 + zip）与 macOS（x64/arm64 的 dmg + zip）未签名包，并把版本化产物作为 v0.3.0 GitHub Release 资产；同步更新 README/发布说明与平台规格。
+  why:
+    - 老板拍板 v0.3.0 桌面三端都发未签名包，Windows/macOS 用 GitHub Actions 构建；此前只在 Linux 本地打了 AppImage，没有 Windows/macOS 资产。
+scope:
+  in:
+    - 触发真实 Actions 运行并验证：在分支 push 触发后等待工作流完成，下载 windows-unsigned / macos-unsigned artifacts，检查全部预期文件存在、命名/架构正确、非空且未做签名；记录 run URL/id、commit、各产物大小与 sha256。若 Actions 权限/配额问题或构建失败，停报不绕过。
+    - v0.3.0 发布阶段（等 v03-art-replacement 与本变更都验收通过后由 Chief 指定游戏匠执行）：在 GitHub Release 同时上传 Windows/macOS 未签名产物、Linux AppImage、Android APK 与 SHA256SUMS，并在 Release 说明中明确未签名；发布前在最终版本/标签上再跑工作流取得对应版本产物。
+    - |
+      新增 `.github/workflows/desktop-packages.yml`：在 GitHub Actions 免费公开仓运行，触发方式显式包含 workflow_dispatch、push tags `v*`（tag push 不受 paths 过滤、无条件触发）、以及 push 且 `branches: ['**']` 与打包相关文件路径（`.github/workflows/desktop-packages.yml`、`electron-builder.yml`、`package.json`、`package-lock.json`、`build/**`）命中（便于发布前在分支真实验证）；设置 `concurrency`（按 workflow+ref 分组，cancel-in-progress）；windows-latest 与 macos-latest 两个 job；Node 24、npm ci、构建后用 electron-builder 打未签名包并上传 Actions artifact。
+    - |
+      Windows x64：NSIS 安装包与 zip；macOS x64 与 arm64：dmg 与 zip。产物名固定为 `Starpact-<v>-windows-x64-setup.exe`、`Starpact-<v>-windows-x64.zip`、`Starpact-<v>-macos-x64.dmg`、`Starpact-<v>-macos-x64.zip`、`Starpact-<v>-macos-arm64.dmg`、`Starpact-<v>-macos-arm64.zip`（版本号取自 package.json；electron-builder artifactName 按平台配置，不在顶层覆盖 Linux 命名）。全部未签名：macOS 设置 `CSC_IDENTITY_AUTO_DISCOVERY=false`，electron-builder mac 配置 `identity: null`、`hardenedRuntime: false`、`gatekeeperAssess: false`，不做公证；Windows 不配置证书。
+    - |
+      更新 electron-builder.yml（win/mac 目标、产物名与图标引用）、package.json 打包脚本（Linux 脚本不变）；win/mac 图标直接引用已登记的原创 `build/icon.png`（512×512 PNG），不提交 `.ico`/`.icns` 文件；若某平台构建确需平台图标格式，只在 CI 构建期从 `build/icon.png` 临时生成到 gitignored 构建输出，不入库、不改 `docs/ART_ASSETS.md` 派生清单。更新 README 平台/打包/已知限制说明与下载/警告说明（未签名、系统可能提示、未做代码签名/公证）；同步 platform-and-save 的 electron-desktop-delivery 规格。
+  out:
+    - 不做代码签名、公证、macOS Gatekeeper 认证或 Windows 签名；不申请/提交任何证书或密钥；不承诺消除系统安全提示；不改 macOS quarantine 绕过方式。
+    - 不改玩法、UI、存档或资源内容；不负责 Linux AppImage/Android APK 的 CI 构建（仍本地构建）；不执行版本号升级、合 main、打 tag、建 Release 与清理（验收后按 Chief 安排）。
+    - 不使用 Game-Anything、外部游戏模板、第三方素材或签名凭据；不改其它仓库；不在本次变更引入自动发布（workflow 只构建并上传 Actions artifact，不自动创建 Release）。
+unchanged_behavior:
+  - Linux 本地构建命令 npm run electron:build、Android 构建/verify:android、存档与游戏行为保持不变；现有测试和门禁口径不变。
+  - 公开仓库红线不变：不提交密钥/token/证书/本机绝对路径/个人数据/构建产物；工作流只用 GITHUB_TOKEN 默认权限，不引用外部秘密。
+  - |
+    gflow 换图由并行 change v03-art-replacement 负责；本 change 不新增或替换任何美术位图，不提交 .ico/.icns，不修改 docs/ART_ASSETS.md，不影响 v03-art-replacement 的美术清单与溯源口径。
