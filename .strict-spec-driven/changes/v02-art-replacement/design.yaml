@@ -4,13 +4,13 @@ artifact_type: change_design
 schema_file: templates/strict-spec-driven/schemas/change-design.yaml
 change: v02-art-replacement
 approach:
-  - gflow 只读探针确认可用后，用上批 8 个 key 的原创提示词与 gflow 0.119.0 原参数逐张 t2i；每张前后查 credits 并记录，逐张读图通过后按既有 256×256 WebP 目标交换 public/assets/gen/consumables/{spirit-gather,bounty,time-extend,star-mantle}.webp 与 public/assets/gen/caskets/{orbit,oracle,mutation,joker}.webp。
   - 同步更新 docs/ART_ASSETS.md 的逐张记录、批次 credits 与统计口径（88 张 gflow 原图、无程序生成占位），删除占位生成脚本与占位例外，更新 README/AGENTS/MECHANICS、derive-art 清单模板与 artManifest 测试，并通过 delta spec 修改 platform-and-save 的 v02-new-art-provenance。
   - 换图完成后重跑受影响门禁并由架构师复审；通过后归档本 change、合入 dev，供 v0.3 任务 11 合入替换后的 dev；v0.2.0 的版本升级、重打产物、main/tag/Release 与清理按 Chief 指定由游戏匠另行执行。
+  - gflow 只读探针确认可用后，按老板 2026-12-26 授权用 gflow 0.123.0（已按 Chief 指示从 0.119.0 升级）以 `--project-name starpact-art` 新建同名 Flow 项目（旧项目 caccacfd-b57c-4cbb-8187-d2d22f4683da 在 Flow 侧 404，旧失败记录归档并如实写入清单），用上批 8 个 key 的原创提示词与单张 t2i 原参数逐张生成，每张间隔 ≥60 秒；每张前后查 credits 并记录、逐张读图通过后按既有 256×256 WebP 目标交换 public/assets/gen/consumables/{spirit-gather,bounty,time-extend,star-mantle}.webp 与 public/assets/gen/caskets/{orbit,oracle,mutation,joker}.webp。
 decisions:
   gflow-same-params:
-    decision: 沿用上批 8 个 key 的原创提示词与 gflow 0.119.0 单张 t2i 参数：星变 spirit-gather/bounty/time-extend/star-mantle，星匣 orbit/oracle/mutation/joker；每张单独调用并记录 creditsBefore/After、media id、prompt、生成日期；失败/WAF/限流立即停手不重试、不换参数。
-    rationale: 补的是同批明确失败的第 29–36 张；沿用原参数可保持同一视觉体系与可追溯记录，单张调用和前后余额记录是既有 gflow 规矩。
+    decision: 沿用上批 8 个 key 的原创提示词与单张 t2i 原参数，使用 gflow 0.123.0：星变 spirit-gather/bounty/time-extend/star-mantle，星匣 orbit/oracle/mutation/joker；旧 Flow 项目 caccacfd-b57c-4cbb-8187-d2d22f4683da 返回 404 后，老板 2026-12-26 拍板选 2，授权以 `--project-name starpact-art` 新建同名项目生成 8 张并在 ART_ASSETS 如实记录旧项目失败与新 project id。每张单独调用、间隔 ≥60 秒，记录 creditsBefore/After、media id、prompt、生成日期；失败/WAF/限流立即停手不重试、不换参数。
+    rationale: 补的是同批明确失败的第 29–36 张；老板已明确授权新建同名项目并已批准 gflow 升级到 0.123.0；沿用原参数与原创提示词保持同一视觉体系，60 秒间隔与逐张余额记录遵守 gflow 规则。
   asset-targets:
     decision: 替换文件沿用现有目标路径与尺寸（大小/星匣图 256×256 WebP），不改应用加载代码；删除 scripts/gen-placeholder-art.mjs，移除 README/MECHANICS/AGENTS、CSS 注释与 derive-art 模板中的程序生成占位口径。
     rationale: 原占位目标路径已被应用引用，原地替换可把改动限制在资产与文档，避免影响玩法、UI 与 E2E 结构；占位脚本与说明一并删除可防止旧口径回流。
@@ -38,3 +38,4 @@ risks:
   - 8 张图与既有 80 张风格不一致或读图不合格：逐张读图确认后再替换；不合格不提交并回报，不自行重试 gflow。
   - 清单/批次/统计与主规格口径不一致：重算 88、36、86、29 等计数并由 artManifest 测试与架构师核对。
   - v0.3 合并冲突或残留 v0.2 占位例外：任务 11 以 dev 的替换图为准，逐项核对 README/AGENTS/ART_ASSETS 与 v0.3 规格引用。
+  - 新项目与原 80 张不在同一个 Flow 项目：清单与映射必须如实记录新 project id、新 prompt、media id 和旧项目 404 失败，不得伪装成原项目产物。

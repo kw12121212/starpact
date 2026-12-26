@@ -40,3 +40,10 @@ resolved:
     status: resolved
     kind: requirement
     answered_by: human
+  - id: v02-gflow-project
+    question: 旧 Flow 项目返回 404 后，gflow 8 张替换图如何继续生成？
+    context: 旧项目 caccacfd-b57c-4cbb-8187-d2d22f4683da 在 gflow 0.119.0 与 0.123.0 下均返回 project-not-found（charged no），需确认是否授权新建项目或改用其他方式；影响 8 张替换图、v0.2 发布与 v0.3 任务 11。
+    answer: 用户 2026-12-26 拍板选 2：授权用 gflow 0.123.0 的 --project-name starpact-art 新建一个同名项目来生成剩余 8 张图（星变 spirit-gather/bounty/time-extend/star-mantle，星匣 orbit/oracle/mutation/joker）。要求原创 prompt、每张前后查余额、间隔 ≥60 秒、逐张读图确认、转 WebP；新 project id、prompt、media id 如实写进 ART_ASSETS.md 与映射；遇错仍立即停手不重试。
+    status: resolved
+    kind: technical
+    answered_by: human
