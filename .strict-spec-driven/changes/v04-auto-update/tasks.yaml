@@ -79,7 +79,7 @@ sections:
     fix-settings-modal-old-webview:
       text: |
         修复旧 Android WebView（不支持 dvh；本机专用 AVD 为 WebView 91）上的设置/更新弹层溢出。
-        现状证据（仓库外）：/home/wx766/Code/game-desk/qa/starpact-v04-auto-update/task10-emulator-smoke/16-overflow-probe.json——视口 412×843 时 .modal 高度 958.429px、computed maxHeight=none、modalClose top=-41、settingsClose top=840（不可见），弹层不可滚动且关闭控件被裁出视口。根因：src/ui/styles/global.css 的 .modal 只声明 `max-height: calc(100dvh - 32px)`，旧 WebView 不支持 dvh 时整条声明被忽略。
+        现状证据（仓库外 QA 目录）：game-desk/qa/starpact-v04-auto-update/task10-emulator-smoke/16-overflow-probe.json——视口 412×843 时 .modal 高度 958.429px、computed maxHeight=none、modalClose top=-41、settingsClose top=840（不可见），弹层不可滚动且关闭控件被裁出视口。根因：src/ui/styles/global.css 的 .modal 只声明 `max-height: calc(100dvh - 32px)`，旧 WebView 不支持 dvh 时整条声明被忽略。
         实现：为 .modal 在 dvh 声明前增加 `max-height: calc(100vh - 32px)` 的 vh 回退（现代浏览器仍由后置 dvh 覆盖），并检查 src/ui/styles/global.css 其余 dvh 声明均有同属性 vh 回退；不得改更新逻辑/白名单/权限；不做 Android 返回键关闭弹层（留待后续版本，不纳入本变更）。
         测试：新增单元测试静态校验 CSS 中每个 dvh 声明都有前置同属性 vh 回退（在修复前的 CSS 上应失败并指出 .modal，修复后通过）；在最终树执行 `npm ci && npm run verify` 退出码 0（含新增单测、typecheck、覆盖率、E2E、Electron）。
         AVD 实测（改造后 release APK）：用专用 AVD Starpact_Game（port 5580；所有 adb 用 adb -s emulator-5580；禁止碰物理设备与其他模拟器；如需联网才用已验证的启动参数 -http-proxy http://127.0.0.1:8118）启动旧 WebView 91；重建本树 release 签名 APK（release keystore 环境变量经 shell 注入，不得打印值或写入日志），`npm run verify:android` 通过后用 `adb -s emulator-5580 install -r` 覆盖安装并核对 sha256；打开有更新可用+较长发布说明的设置/更新弹层（可经 WebView 调试 seed starpact:update:v1，或用临时 QA Release；QA 资产用完即删、latest 恢复 v0.3.0，不碰 v0.3.0/v0.4.0 正式 Release 与 tag），探针/截图确认：computed max-height 非 none 且使弹层不超过视口、弹层可滚动、× 初始可见、「关闭」滚动后可见可点、无横向溢出、关闭后回到标题；证据存仓库外同一 QA 目录。完成后关闭 AVD 留档。
