@@ -1,0 +1,50 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v03-packaging
+sections:
+  Implementation:
+    add-desktop-packaging:
+      text: |
+        实现桌面三端未签名打包的 GitHub Actions 工作流与配置：
+        1) 新增 `.github/workflows/desktop-packages.yml`（workflow 名 desktop-packages；触发器：workflow_dispatch、push tags `v*`、以及任意分支 push 且改动路径命中 .github/workflows/desktop-packages.yml / electron-builder.yml / package.json / package-lock.json / build/**；默认分支为 main，分支 push 触发用于发布前真实验证）。Windows job 在 windows-latest、macOS job 在 macos-latest，用 actions/checkout@v4、actions/setup-node@v4（Node 24，npm 缓存）、npm ci、构建后以 electron-builder 打包；两个 job 设置 `--publish never`，无签名步骤、无证书/密钥；权限仅默认 contents: read。
+        2) Windows x64 出 NSIS 安装包与 zip；macOS 出 x64 与 arm64 的 dmg 与 zip。产物命名（版本号取自 package.json）：`Starpact-<v>-windows-x64-setup.exe`、`Starpact-<v>-windows-x64.zip`、`Starpact-<v>-macos-x64.dmg`、`Starpact-<v>-macos-x64.zip`、`Starpact-<v>-macos-arm64.dmg`、`Starpact-<v>-macos-arm64.zip`；用 actions/upload-artifact@v4 以 `windows-unsigned` / `macos-unsigned` 上传，`if-no-files-found: error`。macOS 设置 `CSC_IDENTITY_AUTO_DISCOVERY=false` 并在 electron-builder 配置 identity=null，关闭签名/公证；Windows 不配置证书。
+        3) 更新 electron-builder.yml（win/mac 目标、图标与平台产物名）、package.json（win/mac 打包脚本如 electron:build:win、electron:build:mac，Linux 脚本不变）、build/icon.ico 与 build/icon.icns（由现有原创 build/icon.png 派生，不引入第三方图标/Electron 默认图标）；确保 Linux 本地 `npm run electron:build` 仍正常。
+        4) 更新 README：Electron 桌面端平台说明（Linux 本地 AppImage；Windows/macOS 用 GitHub Actions 未签名包）、三种平台下载/产物命名与 x64/arm64 说明、手动触发/标签触发方式、未签名警告（Windows/macOS 系统可能提示、未做代码签名/公证）、已知限制与构建前提；保留现有扫描关键词与功能文档。
+        5) 不得手改主规格；electron-desktop-delivery 由本 change 的 delta spec 合并。
+        基线命令实跑（2026-12-26，dev 0462aba 等价树）：`npm run typecheck && npm run build` 退出码 0（构建成功；完整 verify 基线另见 v03-packaging-local-gates）。
+      status: pending
+      command: |
+        npm run typecheck && npm run build
+  Testing:
+    v03-packaging-local-gates:
+      text: |
+        在最终树上执行 `npm ci && npm run verify`，覆盖 typecheck、单测 + 覆盖率、E2E（桌面+手机）与 Electron 冒烟；必须退出码 0。回报单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 输出与退出码。须在 add-desktop-packaging 完成后执行。
+        基线命令实跑（2026-12-26，dev 0462aba）：`npm ci && npm run verify` 退出码 0；24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped；Electron [electron-smoke] PASS（存档 version 3）。
+      status: pending
+      command: |
+        npm ci && npm run verify
+    v03-packaging-actions-run:
+      text: |
+        真实触发并验证 GitHub Actions 打包。先确保 add-desktop-packaging 已提交并 push 到 origin/change/v03-packaging（push 会触发 desktop-packages 工作流）；等该提交的运行出现在 Actions 后执行 command：按当前 HEAD 找到 run、gh run watch 到结束（失败则非零），再把 windows-unsigned / macos-unsigned artifacts 下载到 /tmp/starpact-v03-packaging-artifacts 并列出文件。若 run 尚未出现，稍等后重跑同一命令。
+        必须核对并回报：run URL/id、head SHA、workflow 结论；两个 artifact 内 6 个文件齐全且命名符合规格（Windows x64 setup.exe/zip；macOS x64 与 arm64 的 dmg/zip），字节数与 sha256（空文件/缺文件即失败）；用 `file` 与 zip 列表抽查格式（win exe/zip、mac dmg/zip）；日志中无签名/公证步骤、无证书/密钥（macOS 应关闭自动发现）；Actions 权限或配额报错立即停报，不绕过。
+        基线（实现前，dev 0462aba）：仓库无任何 GitHub Actions 工作流/运行（`gh run list --commit 0462aba` 查询为空，command 取不到 RUN，预期退出非 0）。
+      status: pending
+      command: |
+        SHA=$(git rev-parse HEAD); RUN=$(gh run list --repo kw12121212/starpact --commit "$SHA" --limit 1 --json databaseId --jq '.[0].databaseId'); test -n "$RUN" && echo "RUN_ID=$RUN" && gh run watch "$RUN" --repo kw12121212/starpact --exit-status && rm -rf /tmp/starpact-v03-packaging-artifacts && gh run download "$RUN" --repo kw12121212/starpact --dir /tmp/starpact-v03-packaging-artifacts && find /tmp/starpact-v03-packaging-artifacts -maxdepth 2 -type f -printf '%f %s bytes\n' | sort
+  Verification:
+    v03-packaging-originality-scan:
+      text: |
+        在最终提交前实跑公开仓库合规/原创扫描，须退出码 0，输出 README_OK、BRANCH_OK、SCAN_RC=0；再自查新增工作流/文档/图标不含密钥、token、本机绝对路径、个人数据、构建产物、签名文件或第三方素材（Icon 必须由仓库原创 build/icon.png 派生）。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。
+        基线命令实跑（2026-12-26，dev 0462aba）：退出码 0，输出 README_OK、BRANCH_OK、SCAN_RC=0。
+      status: pending
+      command: |
+        set +e; hit=0; git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }; git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }; git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }; git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }; test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }; case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v03-packaging) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac; echo SCAN_RC=$hit; exit $hit
+    v03-packaging-final-acceptance-evidence:
+      text: |
+        对照 proposal 与 delta spec 汇总最终证据：工作流文件与触发器、Windows/macOS job 与 Node/electron-builder 配置、未签名证据（macOS 关闭签名/公证、无证书密钥）、6 个预期产物命名/大小/sha256/zip 抽查、Actions run URL/id 与结论、README 未签名说明与平台说明、`npm ci && npm run verify` 本地门禁输出、原创扫描、提交/分支/HEAD/工作树状态；确认没有改玩法/存档/UI/美术、没有动 v0.2.0 标签/Release、没有提交构建产物/密钥/本机路径。确认副脑方案预审与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
+        基线命令实跑（2026-12-26，dev 0462aba）：npm ci && npm run verify 退出码 0。
+      status: pending
+      command: |
+        npm ci && npm run verify
