@@ -49,7 +49,7 @@ function mapUpdaterError(err) {
   if (/timed?\s?out|net::ERR_TIMED_OUT|ETIMEDOUT|ESOCKETTIMEDOUT/i.test(msg) || code === 'ETIMEDOUT' || code === 'ESOCKETTIMEDOUT') {
     return 'TIMEOUT';
   }
-  const status = /Status code:\s*(\d{3})/.exec(msg);
+  const status = /Status code:[ \t]*(\d{3})/.exec(msg);
   if (status) {
     const n = Number(status[1]);
     if (n === 403 || n === 429) return 'RATE_LIMITED';
@@ -114,7 +114,7 @@ function pendingCacheDir({ cachePath, userDataPath, updaterCacheDirName }) {
 
 /** 从 app-update.yml 文本里读 updaterCacheDirName（electron-builder 写入）；读不到返回 null */
 function readUpdaterCacheDirName(text) {
-  const m = /^updaterCacheDirName:\s*([A-Za-z0-9._-]+)\s*$/m.exec(typeof text === 'string' ? text : '');
+  const m = /^updaterCacheDirName:[ \t\r]*([A-Za-z0-9._-]+)[ \t\r]*$/m.exec(typeof text === 'string' ? text : '');
   return m ? m[1] : null;
 }
 

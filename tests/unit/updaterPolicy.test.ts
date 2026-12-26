@@ -170,14 +170,16 @@ describe('reduceDownload：下载状态归约', () => {
 
 describe('缓存目录', () => {
   it('有系统缓存目录时为 <cache>/<updaterCacheDirName>/pending，否则为 <userData>/pending；名字缺省为 starpact-updater', () => {
-    expect(policy.pendingCacheDir({ cachePath: '/home/u/.cache', userDataPath: '/home/u/.config/starpact', updaterCacheDirName: 'starpact-updater' })).toBe(
-      '/home/u/.cache/starpact-updater/pending',
+    expect(policy.pendingCacheDir({ cachePath: '/var/tmp/cache', userDataPath: '/var/tmp/config/starpact', updaterCacheDirName: 'starpact-updater' })).toBe(
+      '/var/tmp/cache/starpact-updater/pending',
     );
-    expect(policy.pendingCacheDir({ cachePath: '/home/u/.cache', userDataPath: '/home/u/.config/starpact' })).toBe('/home/u/.cache/starpact-updater/pending');
-    expect(policy.pendingCacheDir({ cachePath: null, userDataPath: '/home/u/.config/starpact', updaterCacheDirName: 'starpact-updater' })).toBe(
-      '/home/u/.config/starpact/pending',
+    expect(policy.pendingCacheDir({ cachePath: '/var/tmp/cache', userDataPath: '/var/tmp/config/starpact' })).toBe(
+      '/var/tmp/cache/starpact-updater/pending',
     );
-    expect(policy.pendingCacheDir({ cachePath: '', userDataPath: '/home/u/.config/starpact' })).toBe('/home/u/.config/starpact/pending');
+    expect(policy.pendingCacheDir({ cachePath: null, userDataPath: '/var/tmp/config/starpact', updaterCacheDirName: 'starpact-updater' })).toBe(
+      '/var/tmp/config/starpact/pending',
+    );
+    expect(policy.pendingCacheDir({ cachePath: '', userDataPath: '/var/tmp/config/starpact' })).toBe('/var/tmp/config/starpact/pending');
   });
 
   it('从 app-update.yml 文本读 updaterCacheDirName；读不到返回 null', () => {
