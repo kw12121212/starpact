@@ -31,7 +31,7 @@ sections:
       text: |
         在 JDK 21 与 Android SDK 环境变量下 clean 构建并校验 Android 包：`npm run android:build && npm run verify:android` 必须退出码 0；记录 APK 相对路径、字节数、sha256、aapt2 badging 的 package/application-label/minSdk/targetSdk/debuggable。构建环境路径不写入仓库。
         基线命令实跑（v0.3 任务 15，等价最终代码树）：退出码 0，BUILD SUCCESSFUL in 22s，verify:android OK；APK android/app/build/outputs/apk/debug/app-debug.apk，7,243,946 字节，sha256 15187c4c60900f910680a153805208e9f23e32d68eed0d9c4587cf47e7b3c579；package io.github.kw12121212.starpact、application-label Starpact、minSdk 26、targetSdk 37、application-debuggable（versionName 0.2.0，v0.3.0 另行升版）。
-      status: pending
+      status: complete
       command: |
         npm run android:build && npm run verify:android
     v03-art-android-emulator-smoke:
