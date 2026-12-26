@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: electron-updater-netsession-partition-684129
+  title: electron-updater 的 netSession 只读：白名单要挂到它的 partition 上
+category: coding
+status: active
+created_at: '2026-12-26T17:48:48.472Z'
+updated_at: '2026-12-26T17:48:48.472Z'
+context: 给星契牌局 Electron 主进程的更新检查与 electron-updater 下载流量挂统一的 GitHub HTTPS 白名单。
+observation: 把自定义 session 赋给 autoUpdater.netSession 想让更新器走白名单；electron-updater 6.8.11 里它是只读 getter（固定指向 electron-updater partition），严格模式下赋值抛 TypeError 并中断后面的监听注册，Windows 集成测试 run 51966638045 失败、更新面板无响应。
+takeaway: '不要给 autoUpdater.netSession 赋值；用 session.fromPartition(''electron-updater'', { cache: false }) 取同一个 session，把 webRequest 白名单挂在它上面并断言与 autoUpdater.netSession 是同一对象；用可写 APPIMAGE + 本地回环 feed 的冒烟验证更新器请求确实经过白名单。'
+applies_when: 在 Electron 主进程用 electron-updater 做自动更新，并要给更新检查/下载流量加网络白名单或请求拦截。
+occurrences:
+  - origin: v04-auto-update
+    date: '2026-12-26'
+    evidence: 任务 fix-updater-session-wiring：run 51966638045 集成测试日志里的 netSession TypeError；修复提交 b3b8187 后 run 51970870386 三 job success，Electron 冒烟 APPIMAGE 回归输出「经主进程白名单 session 请求了回环更新源」。

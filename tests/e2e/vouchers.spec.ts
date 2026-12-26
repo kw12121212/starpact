@@ -1,5 +1,5 @@
 // 商店星券与牌面匣 UI：待售/购买/已拥有/动态槽位/当店即时改价/星币不足/待售跨店、牌面匣开匣/选牌/跳过/刷新恢复、手机与桌面布局。
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import type { RunState, VoucherId } from '../../src/engine/types';
 import { cashoutState, openWithSave, shopWith } from './helpers';
 

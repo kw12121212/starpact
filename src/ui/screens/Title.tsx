@@ -1,8 +1,12 @@
 import { useState } from 'react';
 import type { Actions, AppState } from '../hooks';
+import { useUpdates } from '../hooks';
 import { ART } from '../art/images';
 import { Modal } from '../components/Modal';
 import { SaveCodeDialog } from '../components/SaveCodeDialog';
+import { SettingsDialog } from '../components/SettingsDialog';
+import { hasNewerRelease } from '../updateView';
+import { formatText, UPDATE_TEXTS } from '../updateTexts';
 import { STR } from '../strings';
 
 export interface ScreenProps {
@@ -14,6 +18,10 @@ export function TitleScreen({ state, actions }: ScreenProps) {
   const [seed, setSeed] = useState('');
   const [saveDialog, setSaveDialog] = useState<'export' | 'import' | null>(null);
   const [exportCode, setExportCode] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  // 更新检查结果：发现新版本时在标题页给出不遮挡、不打断的入口
+  const { state: updateState } = useUpdates();
+  const newer = hasNewerRelease(updateState);
 
   const openExport = () => {
     setExportCode(actions.exportSaveCode());
@@ -36,6 +44,11 @@ export function TitleScreen({ state, actions }: ScreenProps) {
         </div>
       )}
       <div className="title-menu">
+        {newer && updateState.latest && (
+          <button type="button" className="btn update-banner" onClick={() => setSettingsOpen(true)} data-testid="update-banner">
+            {formatText(UPDATE_TEXTS.banner, { version: updateState.latest.version })}
+          </button>
+        )}
         {state.hasSave && (
           <button type="button" className="btn btn-primary" onClick={() => actions.continueGame()} data-testid="continue-run">
             {STR.continue}
@@ -63,8 +76,13 @@ export function TitleScreen({ state, actions }: ScreenProps) {
           <button type="button" className="btn btn-ghost btn-small" onClick={() => setSaveDialog('import')} data-testid="import-save">
             {STR.importSave}
           </button>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => setSettingsOpen(true)} data-testid="settings-open">
+            {UPDATE_TEXTS.settingsEntry}
+          </button>
         </div>
       </div>
+
+      {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
 
       {state.pendingNewGame && (
         <Modal title={STR.overwriteTitle} onClose={() => actions.cancelNewGame()} testId="overwrite-confirm">

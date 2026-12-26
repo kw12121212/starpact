@@ -13,8 +13,11 @@ android/build/
 android/local.properties
 *.keystore
 *.jks
+*.p12
+*.pepk
 playwright-report/
 test-results/
+updater-integration/
 
 # Capacitor / Android 构建期生成
 android/app/src/main/assets/public/

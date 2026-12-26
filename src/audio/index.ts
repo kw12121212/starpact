@@ -1,7 +1,7 @@
 // 对外入口：把设置与引擎接起来。AudioContext 在首次用户手势（unlock）时才创建；
 // 没有 AudioContext 或创建失败时静默降级：所有调用都是空操作，静音开关仍可切换并持久化。
 import { createEngine, type AudioEngine, type TimerHost } from './engine';
-import { loadSettings, saveSettings, type GameSettings, type SettingsBackend } from './settings';
+import { loadSettings, patchSettings, type GameSettings, type SettingsBackend } from './settings';
 import { SFX_NAMES, type AudioBackend, type SfxName } from './synth';
 
 export type ContextFactory = () => AudioBackend | null;
@@ -90,8 +90,8 @@ export function createAudio(deps: AudioDeps = {}): AudioController {
     },
     setMuted(muted) {
       if (settings.muted === muted) return;
-      settings = { muted };
-      saveSettings(settings, backend);
+      // 增量写入：只改 muted，保留自动检查等其它设置字段
+      settings = patchSettings({ muted }, backend, settings);
       engine?.setMuted(muted);
       emit();
     },

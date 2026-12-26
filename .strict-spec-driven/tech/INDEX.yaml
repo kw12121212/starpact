@@ -3,7 +3,15 @@ schema_version: 1
 artifact_type: tech_index
 schema_file: ../schemas/tech-index.yaml
 standards:
+  - id: css-viewport-compat
+    title: 样式视口单位兼容
+    category: coding
+    path: .strict-spec-driven/tech/css-viewport-compat.yaml
   - id: save-versioning
     title: 存档版本与迁移
     category: architecture
     path: .strict-spec-driven/tech/save-versioning.yaml
+  - id: security-baselines
+    title: 安全基线
+    category: security
+    path: .strict-spec-driven/tech/security-baselines.yaml

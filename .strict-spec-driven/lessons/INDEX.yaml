@@ -3,6 +3,17 @@ schema_version: 2
 artifact_type: lessons_index
 schema_file: templates/strict-spec-driven/schemas/lessons-index.yaml
 categories:
+  coding:
+    electron-updater-netsession-partition-684129:
+      title: electron-updater 的 netSession 只读：白名单要挂到它的 partition 上
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/electron-updater-netsession-partition-684129.yaml
+    android-webview-dvh-vh-467d89:
+      title: 旧 Android WebView 会整条丢弃 dvh 声明，须有 vh 回退
+      status: promoted
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/android-webview-dvh-vh-467d89.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收
@@ -22,5 +33,5 @@ categories:
     lesson-5681f2:
       title: 杀进程恢复测试前须等待本地存储落盘
       status: active
-      occurrences: 1
+      occurrences: 2
       path: .strict-spec-driven/lessons/testing/lesson-5681f2.yaml

@@ -1,0 +1,22 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: android-webview-dvh-vh-467d89
+  title: 旧 Android WebView 会整条丢弃 dvh 声明，须有 vh 回退
+category: coding
+status: promoted
+created_at: '2026-12-26T17:48:48.692Z'
+updated_at: '2026-12-26T17:48:48.958Z'
+context: 用专用 AVD（WebView 91）实测星契牌局 Android 的更新流程时打开设置/更新弹层。
+observation: '弹层在 412×843 视口里高 958px、不可滚动，「×」在视口上方、「关闭」在视口下方，computed max-height 为 none。原因是 .modal 只写了 max-height: calc(100dvh - 32px)，WebView 91 不支持 dvh，整条声明被丢弃；桌面 Chromium 上完全正常，桌面 E2E 发现不了。'
+takeaway: 用到 dvh/svh/lvh 时同一规则块紧前写等值的 vh 回退，并用静态单测守卫每一条动态视口单位声明（已晋升为技术标准 css-viewport-compat 的 MUST 规则）；涉及弹层布局的改动要在旧 WebView 的 AVD 上实测。
+applies_when: 在面向 Android WebView（Capacitor）或旧 Chromium 的 Web 核心里使用 CSS 动态视口单位 dvh/svh/lvh。
+occurrences:
+  - origin: v04-auto-update
+    date: '2026-12-26'
+    evidence: 任务 v04-update-android-emulator-smoke 的 16-overflow-probe.json（computed maxHeight=none、modal 高 958px）；修复提交 25a3eb1 后 tests/unit/viewportUnitsFallback.test.ts 3/3、AVD 实测 12/12（fix-modal-avd/02-avd-check.log）。
+promoted_to:
+  standard: css-viewport-compat
+  rule: dynamic-viewport-unit-vh-fallback

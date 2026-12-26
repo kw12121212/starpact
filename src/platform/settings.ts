@@ -1,0 +1,74 @@
+// 本地设置：与对局存档完全独立，三端共用同一份 localStorage 键。
+// v0.4 起写入改为增量合并：读取现有对象后只更新本次给出的字段，保留 muted 与其它（含未来/未知）字段。
+// 读取逐字段校验：损坏或非法值回退默认，永不抛错阻断游戏。
+export const SETTINGS_KEY = 'starpact:settings:v1';
+
+export interface GameSettings {
+  muted: boolean;
+  /** 界面就绪后是否自动检查更新（默认开启） */
+  autoUpdateCheck: boolean;
+  /** 上次检查更新的尝试时间（毫秒时间戳，失败也计入）；null 表示从未检查 */
+  lastUpdateCheckAt: number | null;
+}
+
+/** 可写入的字段（与 GameSettings 相同；未知字段不会被写入，但读取时保留） */
+export type SettingsPatch = Partial<GameSettings>;
+
+export interface SettingsBackend {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+export const DEFAULT_SETTINGS: Readonly<GameSettings> = Object.freeze({
+  muted: false,
+  autoUpdateCheck: true,
+  lastUpdateCheckAt: null,
+});
+
+function defaultBackend(): SettingsBackend | null {
+  return (globalThis as { localStorage?: SettingsBackend }).localStorage ?? null;
+}
+
+/** 逐字段校验：任何非法字段回退默认值，不影响其它字段 */
+export function parseSettings(raw: unknown): GameSettings {
+  const src = typeof raw === 'object' && raw !== null ? (raw as Record<string, unknown>) : {};
+  const muted = typeof src.muted === 'boolean' ? src.muted : DEFAULT_SETTINGS.muted;
+  const autoUpdateCheck = typeof src.autoUpdateCheck === 'boolean' ? src.autoUpdateCheck : DEFAULT_SETTINGS.autoUpdateCheck;
+  const t = src.lastUpdateCheckAt;
+  const lastUpdateCheckAt = typeof t === 'number' && Number.isFinite(t) && t >= 0 ? Math.floor(t) : null;
+  return { muted, autoUpdateCheck, lastUpdateCheckAt };
+}
+
+/** 读出一份已存储的设置对象；不是 JSON 对象（或读不到）时返回空对象 */
+function readStoredObject(backend: SettingsBackend | null): Record<string, unknown> {
+  try {
+    const raw = backend?.getItem(SETTINGS_KEY);
+    if (typeof raw !== 'string') return {};
+    const parsed: unknown = JSON.parse(raw);
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function loadSettings(backend: SettingsBackend | null = defaultBackend()): GameSettings {
+  return parseSettings(readStoredObject(backend));
+}
+
+/**
+ * 增量写入：读现有对象 → 只覆盖本次给出的字段 → 写回，并返回校验后的完整设置。
+ * 存储不可用或写入抛错时静默（返回按现有内存设置合并的结果），不阻断游戏。
+ */
+export function patchSettings(
+  patch: SettingsPatch,
+  backend: SettingsBackend | null = defaultBackend(),
+  current: GameSettings = loadSettings(backend),
+): GameSettings {
+  const merged: Record<string, unknown> = { ...readStoredObject(backend), ...patch };
+  try {
+    backend?.setItem(SETTINGS_KEY, JSON.stringify(merged));
+  } catch {
+    // 存不了设置也不阻断游戏
+  }
+  return parseSettings({ ...current, ...patch });
+}

@@ -1,5 +1,5 @@
 // 存档：刷新续玩、商店刷新恢复、存档码导出导入往返、损坏回退备份提示
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { encodeSaveCode } from '../../src/platform/saveCode';
 import { freshRound, openWithSave, shopState, cardEl } from './helpers';
 import { openWithLegacySave, v1Run } from './helpers';

@@ -1,15 +1,14 @@
-// 原创：界面中文可读、无外部域名请求；美术：关键图片为本地资源且加载成功
-import { expect, test, type Page } from '@playwright/test';
-import { freshRound, openWithSave, shopState } from './helpers';
+// 原创：界面中文可读、除被 mock 的 GitHub 更新检查外无外部域名请求（关闭自动检查时零外部请求）；美术：关键图片为本地资源且加载成功
+import { expect, test, type Page } from './fixtures';
+import { RELEASES_LATEST_URL } from './fixtures';
+import { freshRound, openWithSave, openWithSettings, shopState, watchExternalRequests } from './helpers';
 
-/** 记录所有非本站（预览服务器）的 http(s) 请求 */
-function watchExternalRequests(page: Page): string[] {
-  const external: string[] = [];
-  page.on('request', (req) => {
-    const url = new URL(req.url());
-    if (url.protocol.startsWith('http') && url.host !== '127.0.0.1:4173') external.push(req.url());
-  });
-  return external;
+/** 更新检查只会访问这一个地址（公共 fixture 已 mock，不产生真实外网请求） */
+const isUpdateCheck = (url: string): boolean => url.startsWith(RELEASES_LATEST_URL);
+
+function expectOnlyUpdateChecks(external: string[], label: string): void {
+  expect(external.filter((u) => !isUpdateCheck(u)), `${label}: 除被 mock 的 GitHub 更新检查外不应有外部域名请求`).toEqual([]);
+  expect(external.filter(isUpdateCheck).every((u) => u === RELEASES_LATEST_URL), `${label}: 更新检查只访问 GitHub latest`).toBe(true);
 }
 
 async function expectImagesOk(page: Page, label: string) {
@@ -22,7 +21,7 @@ async function expectImagesOk(page: Page, label: string) {
 }
 
 test.describe('original presentation', () => {
-  test('Chinese UI and no external requests across the main screens', async ({ page }) => {
+  test('Chinese UI and no external requests besides the mocked update check across the main screens', async ({ page }) => {
     const external = watchExternalRequests(page);
     await page.goto('/');
     await page.getByTestId('title-screen').waitFor();
@@ -43,7 +42,10 @@ test.describe('original presentation', () => {
     await page.getByTestId('continue-run').click();
     await page.getByTestId('shop-screen').waitFor();
     await expect(page.getByTestId('shop-offers')).toContainText('普通');
-    expect(external, '不应有外部域名请求').toEqual([]);
+    await page.waitForLoadState('networkidle');
+    expectOnlyUpdateChecks(external, '主流程');
+    // 默认开启的自动检查确实发生过（且只有它）
+    expect(external.filter(isUpdateCheck).length, '启动后应恰好自动检查一次').toBe(1);
   });
 
   test('generated art loads locally on title, round and shop', async ({ page }) => {
@@ -66,6 +68,26 @@ test.describe('original presentation', () => {
     await page.getByTestId('continue-run').click();
     await page.getByTestId('shop-screen').waitFor();
     await expectImagesOk(page, 'shop');
-    expect(external, '美术不应请求外部域名').toEqual([]);
+    await page.waitForLoadState('networkidle');
+    expectOnlyUpdateChecks(external, '美术');
+  });
+
+  test('with auto-check off there are zero external requests and every resource is local', async ({ page, githubApi }) => {
+    const external = watchExternalRequests(page);
+    const all: string[] = [];
+    page.on('request', (req) => all.push(req.url()));
+    await openWithSettings(page, { muted: false, autoUpdateCheck: false });
+    await page.getByTestId('title-screen').waitFor();
+    await page.getByTestId('new-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await page.getByTestId('blind-start').click();
+    await page.getByTestId('round-screen').waitFor();
+    await page.waitForLoadState('networkidle');
+    expect(external, '关闭自动检查时不应有任何外部请求').toEqual([]);
+    expect(githubApi.requests(), '关闭自动检查时不应请求 GitHub').toEqual([]);
+    // 图片 / 字体 / 脚本 / 样式 / 媒体全部来自本地预览服务器（同源），没有任何远程资源
+    expect(all.length).toBeGreaterThan(0);
+    for (const url of all) expect(url.startsWith('http://127.0.0.1:4173/'), `资源应来自本地：${url}`).toBe(true);
+    await expectImagesOk(page, 'round');
   });
 });

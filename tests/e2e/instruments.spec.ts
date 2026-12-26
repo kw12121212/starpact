@@ -1,5 +1,5 @@
 // v0.2：星仪栏与详情、目标选择、牌面标记与牌型等级、岁金结算、静音开关与无音频降级、v1 存档码迁移。
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page } from './fixtures';
 import { cardEl, cashoutState, freshRound, openWithSave, shopState, shopWith, withInstruments, withMods } from './helpers';
 import { leaveShop } from '../../src/engine/run';
 import { encodeSaveCode, decodeSaveCode } from '../../src/platform/saveCode';
@@ -158,6 +158,10 @@ test.describe('星仪与牌面改造', () => {
 });
 
 test.describe('音频与设置', () => {
+  // 设置键里还会有自动更新检查写入的「上次检查时间」等字段（增量合并）：这里只断言静音字段
+  const storedMuted = async (page: Page): Promise<unknown> =>
+    page.evaluate(() => (JSON.parse(localStorage.getItem('starpact:settings:v1') ?? 'null') as { muted?: unknown } | null)?.muted);
+
   test('静音开关：立即更新 aria 状态、刷新后保持、与新游戏互不影响，控件至少 44×44', async ({ page }) => {
     await openWithSave(page, freshRound());
     const toggle = page.getByTestId('mute-toggle');
@@ -167,7 +171,7 @@ test.describe('音频与设置', () => {
     expect(box.height).toBeGreaterThanOrEqual(44);
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.evaluate(() => localStorage.getItem('starpact:settings:v1'))).toBe('{"muted":true}');
+    expect(await storedMuted(page)).toBe(true);
     await page.reload();
     await expect(page.getByTestId('mute-toggle')).toHaveAttribute('aria-pressed', 'true');
     await page.getByTestId('mute-toggle').click();
@@ -176,7 +180,7 @@ test.describe('音频与设置', () => {
     await page.getByTestId('new-run').click();
     await page.getByTestId('confirm-new-game').click();
     await expect(page.getByTestId('blind-select-screen')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('starpact:settings:v1'))).toBe('{"muted":true}');
+    expect(await storedMuted(page), '新游戏不改动静音设置').toBe(true);
   });
 
   test('设置损坏回退为开启；没有 AudioContext 时游戏照常、开关仍可持久化', async ({ page }) => {
@@ -193,7 +197,7 @@ test.describe('音频与设置', () => {
     await expect(page.getByTestId('last-score')).not.toHaveText('');
     await page.getByTestId('mute-toggle').click();
     await expect(page.getByTestId('mute-toggle')).toHaveAttribute('aria-pressed', 'true');
-    expect(await page.evaluate(() => localStorage.getItem('starpact:settings:v1'))).toBe('{"muted":true}');
+    expect(await storedMuted(page)).toBe(true);
   });
 });
 

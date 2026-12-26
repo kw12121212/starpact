@@ -1,5 +1,5 @@
 // 星蚀盲注在界面上的关键行为：青铃强制选牌、曜果翻面契符
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import type { Page } from '@playwright/test';
 import { bossRound, openWithSave } from './helpers';
 

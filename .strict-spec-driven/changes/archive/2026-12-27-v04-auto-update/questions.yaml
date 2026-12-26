@@ -1,0 +1,47 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v04-auto-update
+open: []
+resolved:
+  - id: requirement-problem
+    question: 为什么要为 v0.4 增加自动更新、Android release 签名与更新元数据？
+    context: 决定本变更必要性；依据老板/Chief 2026-12-26 拍板与当前 v0.3.0 发布事实。
+    answer: |
+      v0.3.0 没有更新检查/自动更新，用户只能手动下载；Android 用本机 debug keystore 签名，不能保证后续覆盖安装；发布链路缺 latest*.yml 更新元数据。老板/Chief 要求 v0.4 先做自动更新。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: 做到什么程度算 v04-auto-update 完成？
+    context: 决定验收标准与 v0.4.0 发布衔接。
+    answer: |
+      完成标准：统一 GitHub Releases API 检查与设置入口；Web/Electron（Windows、Linux、macOS）/Android 按平台能力完成更新动作或下载页回退；Android 改 release 签名并能在后续版本覆盖安装；发布链路产出并上传 latest.yml / latest-linux.yml 与 SHA256SUMS；Windows 在 windows-latest 做更新集成测试；副脑方案预审与实现评审通过；全部通过后纳入 v0.4.0 发布。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: 什么时候检查、下载、安装和触发验证？
+    context: 决定更新检查频率、用户确认边界与 CI 触发。
+    answer: |
+      应用启动后按 24 小时限频自动检查（默认开启，可在设置关闭），设置里可手动点「检查更新」；tag 触发的发布构建与 Windows CI 集成测试也在发布/实现阶段触发验证。超时、断网或限流静默失败，不阻塞游戏；不自动安装，下载/安装/刷新都必须用户确认。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: 本次明确不做什么？
+    context: 限定范围与红线。
+    answer: |
+      不做多语言（v04-i18n）、不做玩法内容、不申请代码签名/公证证书、不做 macOS 自动安装、不做 Android 商店/AAB 或把 Android 构建搬进 CI、不自动创建 GitHub Release、不做更新渠道/灰度/回滚、不提交 keystore/密码/证书/构建产物，不使用 Game-Anything。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: “自动更新”在各平台如何落地、未签名与签名问题如何处理？
+    context: 影响平台适配、签名方案、发布元数据、规格与验收方式。
+    answer: |
+      按老板/Chief 拍板：多平台统一检查 GitHub Releases API；Web 提示后用户刷新；Electron Windows/Linux 用 electron-updater + latest*.yml，Windows 未签名自动下载安装并失败回退下载页、必须在 windows-latest 集成测试通过（不通过则退化为只检测+打开下载页并如实记录）；macOS 只检测并打开下载页；Android 专用 release keystore 签名、应用内下载+SHA-256 校验+系统安装器，v0.3 debug 用户需卸载一次；自动检查默认开启、最多 24 小时一次、只访问 GitHub HTTPS 更新接口，离线可完整游玩。
+    status: resolved
+    kind: requirement
+    answered_by: human

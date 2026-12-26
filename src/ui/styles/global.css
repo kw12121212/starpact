@@ -319,6 +319,8 @@ h3 {
   width: 480px;
   max-width: 100%;
   width: min(480px, 100%);
+  /* 旧 Android WebView（Chromium < 108）不认识 dvh，会丢弃整条声明：先给 vh 回退，再由后置的 dvh 覆盖 */
+  max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
   overflow-y: auto;
   background: var(--ink-2);
@@ -333,6 +335,84 @@ h3 {
 .modal h2 {
   font-size: 20px;
   color: var(--brass-2);
+}
+
+/* —— 设置与更新（v0.4）：所有可点控件沿用 .btn / .icon-btn，保证 ≥44×44 —— */
+.update-banner {
+  border-color: var(--brass);
+  color: var(--brass-2);
+  background: rgba(212, 168, 75, 0.14);
+  white-space: normal;
+}
+
+.update-toggle {
+  width: 100%;
+  text-align: left;
+}
+
+/* 状态行：文字可能较长，允许在按钮旁换行 */
+.update-status {
+  flex: 1 1 160px;
+  min-width: 0;
+  min-height: var(--tap);
+  display: flex;
+  align-items: center;
+  overflow-wrap: anywhere;
+}
+
+.update-available > * + * {
+  margin-top: 8px;
+}
+
+.update-available h3 {
+  color: var(--brass-2);
+  font-size: 18px;
+}
+
+.update-available h4 {
+  font-size: 14px;
+}
+
+/* 更新日志：保留换行、长词可断，不撑宽面板 */
+.update-notes {
+  max-height: 220px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: left;
+  user-select: text;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+/* 桌面端更新动作：下载按钮 / 进度 / 重启并安装 / 错误原因，纵向排列 */
+.update-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.update-actions > * + * {
+  margin-top: 8px;
+}
+
+.update-progress {
+  height: 12px;
+  border-radius: 6px;
+  background: var(--ink);
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+
+.update-progress-bar {
+  height: 100%;
+  background: var(--brass);
+  transition: width 0.2s ease;
 }
 
 /* —— 通用牌面 —— */

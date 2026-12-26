@@ -3,6 +3,7 @@ name: desktop-packages
 # 未签名的 Windows / macOS 桌面包：只在 GitHub Actions 上构建并上传 artifact。
 # 不做代码签名、不公证、不读取任何证书或密钥，也不创建 GitHub Release。
 # Linux AppImage 与 Android APK 仍由本地构建，不在此工作流产出。
+# Windows 应用内自动安装以 “Windows updater integration (unsigned)” job 通过为准：分支 push 与 tag run 都执行。
 on:
   push:
     # 显式同时声明 branches 与 tags：分支 push 只在命中 paths 时触发；
@@ -15,6 +16,10 @@ on:
       - package.json
       - package-lock.json
       - build/**
+      - electron/**
+      - src/**
+      - scripts/**
+      - tests/**
   workflow_dispatch:
 
 # 只用默认只读权限，不引用任何 secret。
@@ -43,10 +48,40 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: windows-unsigned
+          # 除安装包与 zip 外，带上更新元数据 latest.yml 与生成的 blockmap
           path: |
             release/Starpact-*-windows-x64-setup.exe
             release/Starpact-*-windows-x64.zip
+            release/latest.yml
+            release/*.blockmap
           if-no-files-found: error
+
+  windows-updater-integration:
+    name: Windows updater integration (unsigned)
+    runs-on: windows-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # 旧版 = 当前 package.json 版本；随后由集成脚本在临时副本里升一档构建新版
+      - run: npm run electron:build:win
+      # 静默安装旧版 → 应用内检查、下载并校验 → 重启安装 → 重新拉起核对版本；
+      # 同时验证安装包与 SHA-512 不符时拒绝安装。只用本机回环更新源，不访问 GitHub、不读取密钥。
+      - name: Install the current build, then update to a newer temporary build
+        run: npm run test:updater:win
+      - name: Upload updater integration logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-updater-integration
+          path: |
+            updater-integration/*.log
+            updater-integration/app-update.yml.original
+          if-no-files-found: ignore
 
   macos:
     name: macOS x64 + arm64 (unsigned)
