@@ -81,7 +81,7 @@ sections:
       text: |
         在最终树执行 `npm ci && npm run verify`，必须退出码 0；覆盖 typecheck、单测+行覆盖率（≥80%）、E2E（桌面 1280×800 + 手机 390×844，公共 fixture 以 page.route mock/abort https://api.github.com/**，不访问真实外网）与 Electron 冒烟（使用本地回环测试 API/关闭自动检查，不访问真实 api.github.com）。须在 fix-updater-session-wiring 修复之后重新实跑，确认 Electron 冒烟新增的 APPIMAGE+回环 feed 回归（真实发出 electron-updater feed 请求、无 netSession TypeError）与全部更新测试通过。重点确认新增更新测试通过：版本比较/24h 限频/API 失败静默与手动报错/错误码映射/设置增量合并与开关持久化不改存档/更新日志显示/Web 刷新动作/更新面板布局/Electron 设置入口与当前版本/渲染层外域仍被拦截；确认 original.spec.ts 已按“仅 mock 的 GitHub 更新检查、无其他外域；关闭自动检查时零外域”更新且常规玩法、存档 v3、美术测试不回归。回报单测文件/用例数、覆盖率、E2E passed/skipped、Electron 输出与退出码。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm ci && npm run verify` 退出码 0；24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped（45.4s）；Electron [electron-smoke] PASS；日志 /tmp/v04au/base/verify.log。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
     v04-update-electron-metadata:
       text: |
