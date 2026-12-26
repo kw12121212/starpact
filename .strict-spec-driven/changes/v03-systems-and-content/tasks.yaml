@@ -113,16 +113,16 @@ sections:
         npm run android:build && npm run verify:android
     v03-android-emulator-smoke:
       text: |
-        用最终 debug APK 在 Windows 侧 Android 模拟器（AVD api31 或 Medium_Phone_API_36.1；仅用 adb -e，不碰物理设备）做冒烟，按以下顺序：
+        用 v0.3 最终 debug APK 在星契牌局专用 Windows 侧 Android 模拟器（AVD `Starpact_Game`，独立端口 5580、serial `emulator-5580`；所有 adb 命令必须用 `adb -s emulator-5580`，禁止 `adb -e`，禁止触碰其他模拟器与物理设备 427076ea，禁止执行 `adb -e forward --remove-all` 等全局命令；如专用模拟器已关闭则启动它）做冒烟，按以下顺序：
         1) 新局在选盲界面跳过小盲注，确认获得星签并直接进入大盲注选盲（无对局/结算/商店、无盲注奖励）；
         2) 打大盲注至击破并确认结算，进入商店购买一张待售星券，确认扣款与槽位/上限/价格即时更新；
         3) 导入一条固定的合法 v3 商店存档码（由实现内测试 helper 生成，含可买的牌面匣且星币充足；仅测试用，不记录进仓库），购买牌面匣进入开匣；
         4) 开匣界面杀进程，重开→继续，确认恢复同一开匣界面与选项；再选择 1 张或跳过，核对牌组/商店状态；
-        5) 记录实际 AVD、Android 与 WebView 版本、每步结果与关键输出；脚本打印 RESULT PASS 且退出码 0；截图/录屏存 QA 目录不入库；失败/超时如实记录并停报，不绕过。
-        前置 adb 校验命令（必须全部成功）：见 command 字段。基线实跑（2026-12-25，AVD api31 / Android 12 / WebView 91.0.4472.114，已装 v0.2 APK）：退出码 0，输出 device、12、Current WebView package (com.google.android.webview, 91.0.4472.114)、base.apk 路径与 versionName=1.0。
+        5) 记录实际 AVD、端口、serial、Android 与 WebView 版本、每步结果与关键输出；脚本打印 RESULT PASS 且退出码 0；截图/录屏存 QA 目录不入库；失败/超时如实记录并停报，不绕过。跑完可按需保留或关闭该专用模拟器并回报。
+        前置 adb 校验命令（必须全部成功）：见 command 字段。基线（2026-12-26，v0.2.0 发布版 APK 在专用 AVD `Starpact_Game` / Android 12 / WebView 91.0.4472.114 上实跑记录）：设备 versionName=0.2.0，冒烟 89/89 PASS；本任务开始前先用 `adb -s emulator-5580` 实跑 command 并回报实际输出（device、Android 版本、WebView 版本、base.apk 路径、versionName）。
       status: pending
       command: |
-        adb -e get-state && adb -e shell getprop ro.build.version.release && adb -e shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -e shell pm path io.github.kw12121212.starpact && adb -e shell dumpsys package io.github.kw12121212.starpact | grep -m1 versionName
+        adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 versionName
     v03-full-verify-gate:
       text: |
         在 v0.3 最终修复后、且 v03-integrate-v02-art 完成之后，于 worktree 执行 `npm ci && npm run verify`，必须退出码 0；回报 typecheck、单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 冒烟输出与退出码。此任务排在 Implementation 与其余 Testing 之后，不得在 v0.2 替换图合入前作为最终门禁。
