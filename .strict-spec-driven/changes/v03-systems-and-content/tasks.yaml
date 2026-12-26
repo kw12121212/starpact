@@ -127,7 +127,7 @@ sections:
       text: |
         在 v0.3 最终修复后、且 v03-integrate-v02-art 完成之后，于 worktree 执行 `npm ci && npm run verify`，必须退出码 0；回报 typecheck、单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 冒烟输出与退出码。此任务排在 Implementation 与其余 Testing 之后，不得在 v0.2 替换图合入前作为最终门禁。
         基线命令实跑（2026-12-25）：`npm ci && npm run verify` 退出码 0（npm ci added 405 packages in 4s；19 文件 286 用例全过；行覆盖 94.38%；E2E 77 passed + 1 skipped；Electron [electron-smoke] PASS；耗时 52.89s）。
-      status: pending
+      status: complete
       command: |
         npm ci && npm run verify
   Verification:
