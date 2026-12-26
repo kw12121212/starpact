@@ -1,0 +1,13 @@
+schema: strict-spec-driven/change-evidence/v1
+schema_version: 1
+artifact_type: change_evidence
+schema_file: templates/strict-spec-driven/schemas/change-evidence.yaml
+change: v04-auto-update
+project_regression:
+  command: npm ci && npm run verify
+  exit_status: 0
+  started_at: '2026-12-26T17:43:26.503Z'
+  finished_at: '2026-12-26T17:45:13.284Z'
+  log_path: .strict-spec-driven/.runtime/evidence/v04-auto-update.log
+  fingerprint:
+    digest: sha256:83c2ad196e3ac8ab39c2ec87aa33e76a3b0cd4beeb85d9880ca2f68724097287

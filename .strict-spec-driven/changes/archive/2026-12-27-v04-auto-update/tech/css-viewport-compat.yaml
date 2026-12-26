@@ -1,0 +1,24 @@
+schema: strict-spec-driven/delta-tech/v1
+schema_version: 1
+artifact_type: delta_tech
+schema_file: templates/strict-spec-driven/schemas/delta-tech.yaml
+target_standard: css-viewport-compat
+standard:
+  title: 样式视口单位兼容
+  category: coding
+operations:
+  ADDED:
+    dynamic-viewport-unit-vh-fallback:
+      strength: MUST
+      statement: 样式表中使用动态视口单位（dvh/svh/lvh）的声明，同一规则块内 MUST 紧前提供把单位换成 vh 的等值回退声明（同属性、同数值），回退自身不得再使用动态视口单位。
+      rationale: Android WebView / Chromium < 108 不支持动态视口单位，会把整条声明当作无效丢弃：.modal 曾因此失去 max-height，设置/更新弹层高出视口、不可滚动、关闭按钮被裁出视口（专用 AVD WebView 91 实测），而现代浏览器上完全看不出来。
+      enforcement:
+        method: test
+        detail: tests/unit/viewportUnitsFallback.test.ts 静态解析 src/ui/styles/global.css：每个 dvh/svh/lvh 声明的前一条同属性声明必须是等值 vh 回退；随 npm run verify 执行，缺回退即失败并指出行号与规则块。
+      examples:
+        good:
+          - '.modal { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }'
+        bad:
+          - '.modal { max-height: calc(100dvh - 32px); }'
+  MODIFIED: {}
+  REMOVED: {}

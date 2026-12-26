@@ -1,0 +1,38 @@
+schema: strict-spec-driven/delta-tech/v1
+schema_version: 1
+artifact_type: delta_tech
+schema_file: templates/strict-spec-driven/schemas/delta-tech.yaml
+target_standard: security-baselines
+standard:
+  title: 安全基线
+  category: security
+operations:
+  ADDED:
+    release-signing-from-env-no-debug-fallback:
+      strength: MUST
+      statement: Android release 包的签名材料 MUST 只经环境变量注入 keystore 路径与密码，任一缺失时构建 MUST 失败，不得回退到 debug 签名；构建后 MUST 运行 npm run verify:android 核对签名者证书摘要与预期一致。
+      rationale: 公开仓库，keystore 与密码不得入库或写进日志；debug 签名的 release 包无法覆盖安装已发布的 release 包，用户会装到不可升级的版本。
+      enforcement:
+        method: test
+        detail: android/app/build.gradle 读取签名环境变量，缺失即失败；scripts/verify-android.mjs 用 STARPACT_ANDROID_EXPECTED_SHA256 核对 apksigner 输出的签名者摘要、版本号与 package。
+    updater-allowlist-shares-updater-session:
+      strength: MUST
+      statement: 'Electron 主进程为更新流量挂网络白名单时，MUST 挂在 electron-updater 实际使用的 session（session.fromPartition(''electron-updater'', { cache: false })）上，主进程自身的更新检查 MUST 复用同一 session；MUST NOT 给 autoUpdater.netSession 赋值。渲染层默认 session MUST 继续拦截一切外域请求。'
+      rationale: electron-updater 6.8.x 的 autoUpdater.netSession 是只读 getter，赋值会抛 TypeError 并中断后续监听注册（Windows 集成测试 run 51966638045 失败）；白名单若挂在别的 session 上，更新器的下载流量会绕过白名单。
+      enforcement:
+        method: test
+        detail: Electron 冒烟（scripts/run-electron-smoke.mjs）APPIMAGE 回归：可写 APPIMAGE + 回环 feed，断言点「下载更新」后 electron-updater 经白名单 session 请求 /feed/latest-linux.yml；CI job「Windows updater integration (unsigned)」在 windows-latest 复跑集成场景。
+      examples:
+        good:
+          - 'const updaterSession = session.fromPartition(''electron-updater'', { cache: false }); updaterSession.webRequest.onBeforeRequest(allowlist);'
+        bad:
+          - autoUpdater.netSession = customSession;
+    test-api-override-loopback-only:
+      strength: MUST
+      statement: 测试专用的更新源覆盖（环境变量 STARPACT_UPDATE_TEST_API_URL）MUST 只在值为 http://127.0.0.1 或 http://localhost（可带端口/路径）时生效，其它值 MUST 忽略；关闭自动检查时应用 MUST 不发出任何外部请求。
+      rationale: 测试钩子若能指向任意主机，生产构建的更新检查就可能被导向非 GitHub 地址；回环限制让测试回环覆盖只用于测试。
+      enforcement:
+        method: test
+        detail: electron/update-policy.cjs 解析并校验回环基址；Electron 冒烟断言「非法测试地址已忽略、自动检查关闭时无任何外部请求」；E2E 用 page.route mock/abort api.github.com，不访问真实外网。
+  MODIFIED: {}
+  REMOVED: {}
