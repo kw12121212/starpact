@@ -14,14 +14,14 @@ sections:
         4) 更新 README：Electron 桌面端平台说明（Linux 本地 AppImage；Windows/macOS 用 GitHub Actions 未签名包）、三种平台下载/产物命名与 x64/arm64 说明、手动触发/标签触发方式、未签名警告（Windows/macOS 系统可能提示、未做代码签名/公证）、已知限制与构建前提；保留现有扫描关键词与功能文档。
         5) 不得手改主规格；electron-desktop-delivery 由本 change 的 delta spec 合并。
         基线命令实跑（2026-12-26，change/v03-packaging 基线 c1cb513 = dev 0462aba 等价树；先 npm ci 退出码 0）：`npm run typecheck && npm run build` 退出码 0，vite build 成功（dist/index.html 0.57 kB、index-*.css 16.54 kB、index-*.js 334.90 kB，built in 181ms；日志 /tmp/pkg_rev/task1-baseline.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
   Testing:
     v03-packaging-local-gates:
       text: |
         在最终树上执行 `npm ci && npm run verify && npm run electron:build`，并确认 release/Starpact-<版本>.AppImage 存在且非空、release/linux-unpacked/ 存在且非空；必须退出码 0。覆盖 typecheck、单测 + 覆盖率、E2E（桌面+手机）、Electron 冒烟，以及 Linux AppImage 与解包目录回归（本 change 修改 electron-builder.yml，必须验证原 Linux 功能不变）。回报单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 输出、AppImage 文件名/字节数与退出码。须在 add-desktop-packaging 完成后执行。
         基线命令实跑（2026-12-26，c1cb513）：`npm ci && npm run verify && npm run electron:build` + AppImage/解包目录非空校验，退出码 0；单测 24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped（45.7s）；Electron [electron-smoke] PASS（存档 version 3）；electron-builder 产出 release/Starpact-0.2.0.AppImage（129,413,881 字节）与 release/linux-unpacked/（日志 /tmp/pkg_rev/local-gates-baseline.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify && npm run electron:build && test -n "$(find release -maxdepth 1 -name 'Starpact-*.AppImage' -size +0c -print -quit)" && test -n "$(find release/linux-unpacked -maxdepth 1 -type f -print -quit)"
     v03-packaging-actions-run:
       text: |
