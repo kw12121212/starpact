@@ -1,0 +1,73 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v04-i18n
+sections:
+  Implementation:
+    add-i18n-core-and-settings:
+      text: |
+        实现 i18n 核心与语言设置（承接 v04-auto-update 合入后的 dev：先合并最新 dev，若未合入停报）：
+        - 新增轻量强类型 i18n 模块（不引入第三方 i18n 框架）：Locale 仅 'zh-CN' | 'en'；界面文案用强类型 key 字典 + t(key, params) 参数插值（支持数字/占位符，避免手拼句子）；提供当前 locale 的订阅/重渲染机制；内容名称/描述按稳定 id 的字典接口（本任务先建立结构/基础字典，完整内容翻译在任务 2）。
+        - 语言默认与持久化：首次启动无保存值时按系统语言选择，zh 开头用 zh-CN，否则 en；Electron 由主进程 app.getLocale() 经 preload 窄 API 暴露，Web/Android 用 navigator.language；语言存入本地设置 starpact:settings:v1（与静音、自动更新开关共存，读取保留其他字段；损坏/未知值回退系统默认且不阻断游戏，与对局存档独立）。设置面板新增语言选择（简体中文 / English），切换后立即重绘全部界面，更新 document.documentElement.lang 与页面标题；重载/重启保持选择。
+        - 把现有集中文案（strings.ts）与所有屏幕/组件/模态/无障碍标签中硬编码中文迁入字典并补齐 English（标题、选盲、对局、商店、开匣、结算、终局、槽位/价格、按钮/提示/确认/取消、存档码对话框、更新设置入口的静态标签等）；保持默认 zh-CN 输出与原界面一致；不修改玩法逻辑与存档格式。
+        - 测试适配与新增：Playwright/Vitest 固定使用 zh-CN 上下文避免默认语言随 CI 系统变化；新增单元测试覆盖系统语言解析、设置读写与损坏回退、切换订阅/重绘、默认 zh-CN 下既有字符串行为，以及字典中所有已迁移 key 在 zh-CN/en 都存在非空译文；不引入外部翻译/字体/资源。若与 v04-auto-update 的更新面板/设置结构有重叠，按合并后的代码统一，不丢弃更新功能。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-i18n，npm ci 退出码 0）：`npm run typecheck && npm run test:unit` 退出码 0；24 文件 375 用例全部通过（日志 /tmp/v04i18n/base/unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    translate-content-and-engine-messages:
+      text: |
+        完成全部游戏内容与引擎消息的双语化：
+        - 内容字典补齐 zh-CN 与 English：契符 38 张（名称与描述）、星蚀 20 个（名称与描述）、星仪 32 张、星券 8 张、星签 6 种、星匣 5 类与 3 档尺寸、12 个牌型、6 种附魔、3 种星印、稀有度、花色/点数/牌面与无障碍标签；全部按稳定内容 id 取词，英文使用 docs/I18N_GLOSSARY.md 的原创术语（不用对标原版或其它商业游戏专名；如契符 Pact Sigils、星蚀 Star Eclipses、星仪 Astral Instruments、星券 Star Charters、星签 Star Omens、星匣 Star Caskets 等，最终以副脑审校为准）。确保总数与卡片/契符/星蚀/星券/星签/星匣/牌面改造文案无遗漏。
+        - 引擎/状态/存储层用户可见中文改为结构化结果：save/load/migrate/import 错误与提示改为稳定错误码/消息键+参数；计分贡献明细、禁用/强制原因、商店禁用原因、音频/设置提示等由 UI 按当前 Locale 渲染；引擎纯函数不依赖全局 locale。保持存档信封 v3、键名、存档码前缀 STARPACT1:、内容 ID、数值、RNG 与迁移规则逐字节/逐行为不变。
+        - 更新现有单元测试（固定 zh-CN 上下文）并新增英文断言：覆盖存档/迁移错误码本地化、计分贡献标签、商店/开匣/星签提示、内容名称/描述在两种语言下存在且非空、无原始 key 泄漏；不改变既有中文语义与数值。
+        - 默认 zh-CN 的可见输出与原行为一致；英文输出不含中文残留（品牌名 Starpact/星契牌局、专有名词与数字/符号除外），不加载远程字体/翻译资源。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：`npm run typecheck && npm run test:unit` 退出码 0；24 文件 375 用例全过；`npm ci && npm run verify` 退出码 0（24 文件 375 用例、行覆盖 94.06%、E2E 103 passed + 1 skipped、Electron PASS；日志 /tmp/v04i18n/base/unit.log、/tmp/v04i18n/base/verify.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    translate-update-ui-and-layout:
+      text: |
+        完成更新界面双语化、英文布局与文档：
+        - 把 v04-auto-update 合入的更新面板/标题页更新提示/检查状态/更新日志入口/自动检查开关/下载进度/重启安装/打开下载页/错误与回退提示全部纳入 i18n 字典，在 zh-CN 与 en 下均无中文或英文残留混入（品牌名、数字与专名除外）；更新行为、网络边界与确认逻辑不改。
+        - 英文布局与样式：调整 CSS/结构，使 English 下标题页、选盲、对局（含手牌/契符/星仪说明）、商店/开匣、结算/终局、设置/更新面板、存档码对话框在桌面 1280×800 与手机 390×844 均无横向滚动、文字截断或控件重叠，触控目标保持 ≥44×44；中文布局不回归。把英文术语表落盘 docs/I18N_GLOSSARY.md（核心术语、风格、禁用词说明），README/AGENTS 更新支持语言、默认跟随系统、设置切换/持久化不影响存档、测试命令与术语表位置；README 同时保留原有关键词并包含 English 与 I18N_GLOSSARY；Release 说明采用中英双语的发布要求写入文档。
+        - 新增 Playwright E2E 覆盖：切 English 后标题/主要界面/更新面板进入并截图检查（桌面 1280×800 + 手机 390×844），断言无横向溢出/控件可见可点；重载后语言保持；切回中文；切换语言不改存档与对局；默认语言按系统语言（测试中用 locale 或配置固定）。Electron 冒烟覆盖设置中切 English 后界面重绘与重启保持（或等价自动化断言）。
+        - 保持默认 zh-CN 输出与既有测试兼容；不新增独立教程；不修改仓库其他文档为英文；不引入第三方 i18n/翻译服务。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：`npm run typecheck && npm run test:unit` 退出码 0（24 文件 375 用例；日志 /tmp/v04i18n/base/unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+  Testing:
+    v04-i18n-full-gates:
+      text: |
+        在最终树执行 `npm ci && npm run verify`，必须退出码 0；覆盖 typecheck、单测+行覆盖率（≥80%）、E2E（桌面 1280×800 + 手机 390×844，含 zh-CN 回归与 English 场景、语言切换/持久化/不改存档、更新面板双语）与 Electron 冒烟。回报单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 输出与退出码；确认既有玩法/存档/美术/原中文测试不回归，且测试不依赖真实外网。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：`npm ci && npm run verify` 退出码 0；24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped；Electron [electron-smoke] PASS；日志 /tmp/v04i18n/base/verify.log。
+      status: pending
+      command: npm ci && npm run verify
+    v04-i18n-android-emulator-smoke:
+      text: |
+        在 v04-auto-update 合入后的最终树上构建 release 签名 APK（环境变量按 auto-update 约定的 STARPACT_ANDROID_KEYSTORE 等注入，禁止打印值）并在星契牌局专用 AVD Starpact_Game（端口 5580、serial emulator-5580；所有 adb 命令必须 adb -s emulator-5580，禁止 adb -e，不碰物理设备 427076ea 与其他模拟器）实机冒烟：
+        - 前置命令 `adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'` 必须退出码 0（开始前专用模拟器可先启动，跑完关闭留档）。安装本树 release APK（与本地 sha256 一致），启动应用：验证默认语言/首开跟随系统、设置中切换 English 后标题/选盲/对局/商店/设置与更新面板英文完整且无溢出、重启后保持 English、切回简体中文正常、存档与对局不受影响；截图（中英对比）存仓库外 QA 目录不入库。如失败或环境不可用，立即停报。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动专用 AVD 后必须退出码 0 并完成冒烟）。
+      status: pending
+      command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
+  Verification:
+    v04-i18n-originality-scan:
+      text: |
+        在最终提交前实跑公开仓库原创/合规扫描，须退出码 0，输出 README_OK、I18N_DOCS_OK、BRANCH_OK、SCAN_RC=0；覆盖禁止商业游戏名称（含中文/英文大小写）、本机绝对路径、被跟踪构建产物与签名证书文件、密钥/token 模式、README 原有必需关键词及新增 English/I18N_GLOSSARY 文档关键词。再自查：英文术语无对标原版/其它商业游戏专名、无中英混杂残留、无缺键/空译文、无新密钥/本机路径/构建产物入库、无 v0.3.0 资产改动。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：退出码 1，输出 README_OK、I18N_DOCS_MISSING、BRANCH_OK、SCAN_RC=1（README 尚无 English/I18N_GLOSSARY 文档，属预期；实现后须退出码 0）。日志 /tmp/v04i18n/base/scan.log。
+      status: pending
+      command: |-
+        set +e; hit=0
+        git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
+        git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }
+        git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
+        git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
+        test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '未签名' README.md && grep -q 'GitHub Actions' README.md && grep -q 'Windows' README.md && grep -q 'macOS' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }
+        grep -q 'English' README.md && grep -q 'I18N_GLOSSARY' README.md && echo I18N_DOCS_OK || { echo I18N_DOCS_MISSING; hit=1; }
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v04-i18n) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac
+        echo SCAN_RC=$hit; exit $hit
+    v04-i18n-final-acceptance-evidence:
+      text: |
+        对照 proposal、design 与 delta specs 汇总最终证据：zh-CN 与 English 全量范围（UI、内容 38/20/32/8/6/5/12/6/3 等、存档与更新提示、现有引导、ARIA）、默认跟随系统语言、设置切换与持久化、不影响存档/对局/RNG、中英文桌面 1280×800 与手机 390×844 无溢出/≥44px、更新面板双语、术语表与副脑审校、所有测试与扫描证据、提交/分支/HEAD/工作树状态；确认未改玩法/内容/存档/美术/更新逻辑/主规格手改、未改 v0.3.0 资产、未入库密钥/构建产物/本机路径。确认副脑方案预审（含英文术语）与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
+        基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：`npm ci && npm run verify` 退出码 0（24 文件 375 用例、行覆盖 94.06%、E2E 103 passed + 1 skipped、Electron PASS；日志 /tmp/v04i18n/base/verify.log）。
+      status: pending
+      command: npm ci && npm run verify

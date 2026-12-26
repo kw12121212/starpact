@@ -1,0 +1,47 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v04-i18n
+open: []
+resolved:
+  - id: requirement-problem
+    question: 为什么要为 v0.4 增加多语言（简体中文 + English）？
+    context: 决定本变更必要性；依据老板/Chief 2026-12-26 在 v0.4 范围中的追加要求。
+    answer: |
+      老板/Chief 在 v0.4 追加多语言要求：至少简体中文 + English，覆盖游戏内全部文案、卡牌/契符/星蚀/星券/星签/星匣名称与描述、现有引导、存档提示与更新提示。当前代码大量中文硬编码，无法直接满足。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: 做到什么程度算 v04-i18n 完成？
+    context: 决定验收标准与 v0.4.0 发布衔接。
+    answer: |
+      完成标准：简体中文与 English 两套完整游戏内文案；首次启动跟随系统语言（中文系统→简中，其他→English）；设置里可切换并持久化、不影响存档；切换后所有主要界面在桌面 1280×800 与手机 390×844 不溢出；副脑方案预审（含英文术语表审校）与实现评审通过；与 v04-auto-update 一起并入 v0.4.0。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: 什么时候用哪种语言、切换后有什么效果？
+    context: 决定默认语言、持久化与测试策略。
+    answer: |
+      首次启动无设置时按系统语言选择；用户在设置中切换后立即全量重绘；重开应用/刷新后保留选择；更新检查/安装提示也随当前语言显示；现有中文测试在默认 zh-CN 下继续回归，新增双语 E2E。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: 本次明确不做什么？
+    context: 限定语言范围、教程与文档边界。
+    answer: |
+      不做繁體中文/日本語/韓語等更多语言、不新增独立新手教程流程（只双语化现有引导）、不翻译 README/MECHANICS 等仓库文档、不改玩法/内容/存档/美术/更新逻辑、不引入远程翻译服务或第三方 i18n 框架。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: “多语言”在 v0.4 的具体范围和落地口径是什么？
+    context: 影响语言集合、覆盖范围、默认行为、布局验收与评审流程。
+    answer: |
+      按老板/Chief 原话：v0.4 加多语言，至少简体中文 + English；英文术语表由副脑审校；首次启动跟随系统语言、设置可切换并持久化、不影响存档与对局；所有游戏内文案/内容名称描述/现有教程引导/存档提示/更新提示全覆盖；切换后布局不溢出，手机 390×844 也验；本期只做简中 + English。
+    status: resolved
+    kind: requirement
+    answered_by: human
