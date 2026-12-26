@@ -132,12 +132,16 @@ requirements:
         - THEN: 包含平台与原创声明、Web/Electron/Android 构建与运行命令及依赖前提、存档位置与存档码说明、测试命令与已知限制（含未验证项）
   generated-art-provenance:
     strength: MUST
-    statement: 游戏使用的关键位图美术（牌面、牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等）MUST 由 gflow 在制作期生成并随仓库离线提供，但 v03-new-art-provenance 明确列为程序生成占位的例外按该条规则执行；仓库 MUST 在 docs/ART_ASSETS.md 记录每张被应用引用的图片：文件相对路径、用途/页面位置、生成 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前/后的 credits 余额与合计消耗；favicon、Electron 图标与 Android 图标/启动图 MUST 由已记录的 gflow 产物派生；对程序生成占位 MUST 按 v03-new-art-provenance 例外条款在 docs/ART_ASSETS.md 记录生成方式、相对路径、用途与 credits 0，并注明待 gflow 替换，不得把这些占位计入 gflow 原图数或 credits；只提交最终采用图，未采用草稿与中间图 MUST 不入库；手写 SVG 仅可作为临时占位或界面控件符号，不得作为最终关键美术；生成提示词 MUST 为原创，不得要求复刻原版或其它商业游戏的卡面、角色、Logo 或素材；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
+    statement: 游戏使用的关键位图美术（牌面、牌背、契符与星蚀图形、背景、Logo、角色或装饰插画等）MUST 由 gflow 在制作期生成并随仓库离线提供；仓库 MUST 在 docs/ART_ASSETS.md 记录每张被应用引用的图片：文件相对路径、用途/页面位置、生成 prompt、模型、gflow media id 或生成文件名、credits 消耗，并记录每次生图批次前/后的 credits 余额与合计消耗；favicon、Electron 图标与 Android 图标/启动图 MUST 由已记录的 gflow 产物派生；只提交最终采用图，未采用草稿与中间图 MUST 不入库；手写 SVG 仅可作为临时占位或界面控件符号，不得作为最终关键美术；生成提示词 MUST 为原创，不得要求复刻原版或其它商业游戏的卡面、角色、Logo 或素材；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。
     scenarios:
       art-provenance-manifest:
         - GIVEN: 仓库中已构建的游戏与应用引用的关键位图
         - WHEN: 对照 docs/ART_ASSETS.md 与图片目录核对
-        - THEN: 每张被引用的位图在清单中都有文件路径与用途；gflow 图有 prompt、模型、gflow media id 或生成文件名与 credits 消耗；程序生成占位有生成方式、路径、用途与 credits 0 并注明待替换；清单同时记录每次生图批次前后余额与合计消耗
+        - THEN: 每张被引用的位图在清单中都有文件路径、用途、prompt、模型、gflow media id 或生成文件名、credits 消耗；清单同时记录每次生图批次前后余额与合计消耗
+      art-generated-not-svg-placeholder:
+        - GIVEN: 构建后的应用在标题、选盲、对局、商店与终局界面
+        - WHEN: 检查牌面、牌背、契符、星蚀、背景与 Logo
+        - THEN: 均显示清单中记录的 gflow 生成位图（由产物派生的图标与启动图同样可追溯至清单），不存在以手写 SVG 充当最终关键美术的占位
       art-renders-offline:
         - GIVEN: 构建后的应用在离线环境
         - WHEN: 打开各界面
@@ -146,14 +150,6 @@ requirements:
         - GIVEN: 仓库已跟踪文件
         - WHEN: 列出图片资源
         - THEN: 每张位图都有应用或派生用途并被 docs/ART_ASSETS.md 记录，未采用的 gflow 草稿与中间图不在仓库中
-      art-generated-not-svg-placeholder:
-        - GIVEN: 构建后的应用在标题、选盲、对局、商店与终局界面
-        - WHEN: 检查牌面、牌背、契符、星蚀、背景与 Logo
-        - THEN: 均显示清单中记录的 gflow 生成位图或按 v03 例外标注的程序生成占位（二者均可追溯至清单），不存在以手写 SVG 充当最终关键美术的占位
-      placeholder-exceptions-recorded:
-        - GIVEN: 仓库含 v0.3 的程序生成占位图（v0.2 的 8 张已替换为 gflow 原图）
-        - WHEN: 对照 docs/ART_ASSETS.md 与对应条款
-        - THEN: 每张 v0.3 占位均如实标注「程序生成占位，待 gflow 替换」并记录生成方式、路径、用途与 credits 0，未计入 gflow 原图数或 credits
   local-save-v2-and-migration:
     strength: MUST
     statement: 本地存档 MUST 使用信封 version 3 与键 starpact:save:v3（备份键 starpact:save:v3:backup），保存并恢复完整对局状态（含牌张实例标识、12 个牌型等级、星仪槽与当前上限、每张牌的附魔与星印、2 个商品位、2 个星匣位、开匣中的星匣与选项（含牌面选项）、星券与待售星券、当前底注星签与星签 RNG 状态、随机数状态与统计）。读取 MUST 按 v3 主档、v3 备份、v2 主档、v2 备份、v1 主档、v1 备份的顺序取首个有效存档；采用备份时 MUST 提示回退了备份；所有代主备均无效时 MUST 不加载、不静默清空并提示存档损坏。有效 v2 存档 MUST 迁移为 v3：保留 v2 全部状态，星券列表为空、无待售星券、星签 RNG 状态由对局种子派生，并为当前底注生成小盲注与大盲注两张不同星签；生成的星签 MUST 按迁移时阶段与当前 blindIndex 标记状态：早于当前 blindIndex 的盲注星签 MUST 已失效，phase 不是 blind-select 时当前 blindIndex 的盲注星签 MUST 也已失效，其余尚未开始的盲注星签保持待领取；当前商店不补发星券，之后进入的商店起正常提供；迁移前 MUST 通过 v2 字段校验。有效 v1 存档 MUST 依次按 v1→v2→v3 迁移；其中 v1→v2 阶段 MUST 使用冻结的 v2 四类星匣权重与冻结的 v2 校验规则（不得在 v2 中间态产出牌面匣），通过后再进入 v2→v3 迁移。迁移成功后 MUST 写入 v3 主档与备份并移除 v1、v2 旧键；任何 v3 写入、v3 导入成功或清空活动存档 MUST 移除 v1、v2 旧键。刷新或重开后「继续」MUST 精确恢复保存时的状态（含开匣中途、牌面匣选项、星签与星券）。
@@ -212,17 +208,21 @@ requirements:
         - THEN: 不再有程序生成占位节或“待 gflow 替换”的 v0.2 记录；8 个原占位文件均为 gflow 图且逐张有 prompt、media id 与 credits 记录；v0.2 新增 36 张全部计入 gflow 原图
   v03-new-art-provenance:
     strength: MUST
-    statement: 本期新增的 8 张契符、4 个星蚀、8 张星券、6 张星签与 1 张牌面匣图（共 27 张）MUST 各有一张原创位图并随仓库离线提供；因今天不调用 gflow，本期这 27 张 MUST 由代码程序化生成原创占位图，docs/ART_ASSETS.md MUST 如实标注为「程序生成占位，待 gflow 替换」并记录生成方式、路径、用途与 credits 0，不得把这 27 张计入 gflow 原图数或 credits；本期验收按该口径进行，不因这些图未由 gflow 生成而失败，后续 gflow 替换另行处理。不得提交未采用草稿或中间图；运行时只加载本地资源，不得请求 gflow 或任何外部域名。本期修改 MUST NOT 覆盖或修改 v0.2 的 8 张星变/星匣图（替换前为占位图、替换后为 gflow 原图）；合并后以 v0.2 的替换图为准，v0.2 的替换图 MUST 保持生效。
+    statement: 本期新增的 8 张契符、4 个星蚀、8 张星券、6 张星签与 1 张牌面匣图（共 27 张）MUST 各有一张原创位图并随仓库离线提供；以上 27 张 MUST 全部由 gflow 在本期按原创提示词生成，并在 docs/ART_ASSETS.md 逐张记录相对路径、用途、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；不得把任何一张记为程序生成占位。不得提交未采用草稿或中间图；运行时 MUST 只加载本地资源，不得请求 gflow 或任何外部域名。本期修改 MUST NOT 覆盖或修改 v0.2 的 8 张星变/星匣图；v0.2 的替换图 MUST 保持生效。
     scenarios:
-      v03-placeholders-present-recorded:
-        - GIVEN: 完成 v0.3 美术占位
-        - WHEN: 核对 27 张新图与 docs/ART_ASSETS.md
-        - THEN: 27 张均存在、可离线加载、由代码程序化生成并清晰可读；清单如实标注程序生成占位/待 gflow 替换、生成方式、路径、用途、credits 0，且未计入 gflow 原图数
+      v03-gflow-27-images-recorded:
+        - GIVEN: 已生成 27 张 gflow 原图（8 契符、4 星蚀、8 星券、6 星签与 1 张牌面匣）
+        - WHEN: 逐项核对仓库图片与 docs/ART_ASSETS.md
+        - THEN: 27 张均存在且可离线加载；每张都有相对路径、用途、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额记录；无一张记为程序生成占位
       v03-runtime-offline:
         - GIVEN: 应用运行时
         - WHEN: 打开含新契符、星蚀、星券、星签与牌面匣的界面
         - THEN: 所有图像来自本地资源，无对 gflow 或外部域名的请求
       v03-v02-assets-untouched:
-        - GIVEN: v0.2 的 8 张星变/星匣图（替换前为占位图，替换后为 gflow 原图）
-        - WHEN: 比较 v0.3 分支相对基线的改动
-        - THEN: v0.3 的改动不包含这 8 个文件的覆盖或删除；后续任务 11 合并 dev 时以 v0.2 替换图为准，v0.2 替换图最终保持生效
+        - GIVEN: v0.2 的 8 张星变/星匣图
+        - WHEN: 比较 v0.3 相对基线的改动
+        - THEN: v0.3 的改动不包含这 8 个文件的覆盖或删除，v0.2 的替换图保持生效
+      v03-no-placeholder-residue:
+        - GIVEN: 完成 27 张替换后的仓库
+        - WHEN: 查看 docs/ART_ASSETS.md、README、AGENTS、MECHANICS 与公开图片目录
+        - THEN: 不再有 v0.3 程序生成占位/待 gflow 替换记录与占位生成脚本；全部 115 张关键位图为 gflow 原图
