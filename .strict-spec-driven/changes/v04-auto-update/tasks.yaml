@@ -23,7 +23,7 @@ sections:
         - package.json dependencies 增加 electron-updater（当前 npmjs 最新 6.8.11；npm install 更新 package-lock），并把 electron:build 及 scripts/run-electron-smoke.mjs 内的 electron-builder 调用均显式加 `--publish never`（现有 electron:build 与 smoke 均未传该参数，配置 publish 后可能在 CI/tag 下隐式发布）；electron:build:win/mac 已带 --publish never 保持。
         - electron-builder.yml：只给 win 与 linux 配置显式 GitHub publish（provider: github、owner: kw12121212、repo: starpact；不自动上传/发布）；win 设置 verifyUpdateCodeSignature:false（未签名包跳过 Authenticode，README/UI 如实披露）；linux 设置 artifactName: Starpact-${version}-linux-x86_64.${ext}，使本地 AppImage 与 latest-linux.yml 引用名一致；macOS 不产更新元数据。
         - 主进程更新流程（Win/Linux）：仅当更新检查发现新版且用户点击「下载更新」时调用 electron-updater.checkForUpdates()，核对版本一致后 downloadUpdate()；通过事件回传下载进度/完成/错误（使用稳定错误码与 phase/percent 字段）；校验失败或下载失败删除缓存并提示，提供打开下载页；用户确认「重启并安装」后 quitAndInstall。Linux 仅当 process.env.APPIMAGE 存在且可写时启用自动安装，否则仅提供打开下载页；macOS 永不调用自动安装。更新页提供「打开下载页」按钮（shell.openExternal 只允许本仓库 Release URL）。
-        - 主进程网络：electron-updater/主进程 net 请求通过受控 GitHub HTTPS 白名单，不放开渲染层的外域限制（与任务 1 的渲染/主进程请求区分方案一致）；测试证明渲染层仍被拦截。
+        - 主进程网络与 session（修复后口径）：electron-updater 6.8.11 的 netSession 只有 getter、固定使用 session.fromPartition('electron-updater', { cache: false })，严禁对 autoUpdater.netSession 赋值（严格模式下会 TypeError，且 ensure() 在设日志/监听器前失败）；更新检查与 electron-updater 共用该 session，并在其上挂 GitHub HTTPS 白名单（测试模式仅额外放行严格回环基址）；默认 session 仍只允许本地文件并拦截渲染层外域。测试证明渲染层仍被拦截、主进程可访问允许的更新接口。
         - preload 暴露窄 updates API（状态、进度事件、下载、安装、打开下载页、错误码），contextIsolation/sandbox 不变；渲染层更新面板显示下载/安装按钮与进度/错误。单元/Electron 测试覆盖错误回退（网络/校验/非 AppImage、稳定错误码映射）与禁止静默安装；Electron 冒烟继续使用本地回环测试 API 不访问真实外网。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck` 退出码 0、`npm run build` 退出码 0（76 modules，built in 267ms；日志 /tmp/v04au/base/typecheck.log、/tmp/v04au/base/build.log）。
       status: complete
@@ -66,10 +66,20 @@ sections:
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm run typecheck && npm run build` 退出码 0（日志 /tmp/v04au/base/build.log）；基线 README 无更新文档，任务 12 扫描预期 README 的 UPDATE_DOCS_MISSING（见基线扫描输出）。
       status: complete
       command: npm run typecheck && npm run build
+    fix-updater-session-wiring:
+      text: |
+        修复 CI 抓到的产品缺陷：electron-updater 会话接线（integration test run 51966638045，任务 2 遗留）。
+        - 根因：electron/updater.cjs 的 ensure() 里 `autoUpdater.netSession = updateSession;`；electron-updater 6.8.11 的 AppUpdater.netSession 只有 getter（固定 getNetSession() → session.fromPartition('electron-updater', { cache: false })），且文件 'use strict'，赋值抛 TypeError；异常在设置 logger/error 监听之前发生，导致点击下载后直接 DOWNLOAD_FAILED、更新源零 /feed 请求、日志无 eu 行。Windows/Linux 的应用内下载均受影响。
+        - 修法（保持「主进程独立 session + 仅 GitHub HTTPS 白名单」目标不变，不改白名单规则/测试回环覆盖/用户确认与不静默安装边界）：electron/main.cjs 的 createUpdateSession() 改为 session.fromPartition('electron-updater', { cache: false })（与 electron-updater 的 getNetSession 同一分区/选项），在其上挂现有 onBeforeRequest 白名单，并让主进程更新检查 fetchLatestRelease 与 createUpdater 共用该 session；electron/updater.cjs 删除对 autoUpdater.netSession 的赋值（不得给只读 getter 赋值），ensure() 只设置可写属性（autoDownload/autoInstallOnAppQuit/autoRunAppAfterInstall/allowPrerelease/allowDowngrade/logger/事件）。核对 package 内 electron-updater 使用同一 session（fromPartition 返回同实例）；不得在 defaultSession 放行 GitHub 或渲染层外域。
+        - 回归（本机必须能抓到此缺陷）：扩展 scripts/run-electron-smoke.mjs（可抽辅助，但默认冒烟仍不访问真实外网）：Linux 解包应用的测试中设置 APPIMAGE 为可写临时文件（使 platformCapability autoInstall=true），把用于测试的解包目录 resources/app-update.yml 指到本地回环 generic feed，回环测试服务同时处理 mock GitHub releases/latest 与 feed 请求并记录收到的路径；在更新面板点「下载更新」后，断言回环更新源实际收到至少一次 electron-updater 的 feed 请求（例如 /feed/latest-linux.yml；返回 404 或错误结束均可，但必须发生请求），且日志/输出不含 netSession TypeError；现有 Electron 冒烟三项场景与测试不访问真实外网的断言保持通过。若能在本机复现修复前的失败（如临时还原赋值），记录对照更好，但不为测试改产品。
+        - 实跑 `npm ci && npm run verify` 必须退出码 0（含新增回归冒烟）；提交（只暂存本修复涉及文件）并 push origin/change/v04-auto-update；等待新的分支 Actions run（本修复改了 electron/** 与 scripts/**，命中路径会触发），用 gh run watch 确认整条 run 与 `Windows updater integration (unsigned)` job success、Windows/macOS 构建 job success（如 macOS job 因 GitHub runner 容量被取消，按真实原因回报并可仅重跑失败/取消 job，不改产品）；若 Windows 集成测试仍失败，立即停报失败步骤/日志，不为通过改产品行为。确认后标记本任务（返回 taskId 应为 fix-updater-session-wiring），再继续原任务 7 的重新验证与标记。
+        本任务命令基线实跑（2026-12-26，a501fa7，change/v04-auto-update；修复前，尚无相应回归时）：`npm ci && npm run verify` 退出码 0；34 文件 499 用例、行覆盖 94.08%（语句 90.65 / 分支 88.4 / 函数 92.42）、E2E 125 passed + 1 skipped、Electron [electron-smoke] PASS；日志 /tmp/v04au/fix-baseline-verify.log。
+      status: pending
+      command: npm ci && npm run verify
   Testing:
     v04-update-unit-e2e:
       text: |
-        在最终树执行 `npm ci && npm run verify`，必须退出码 0；覆盖 typecheck、单测+行覆盖率（≥80%）、E2E（桌面 1280×800 + 手机 390×844，公共 fixture 以 page.route mock/abort https://api.github.com/**，不访问真实外网）与 Electron 冒烟（使用本地回环测试 API/关闭自动检查，不访问真实 api.github.com）。重点确认新增更新测试通过：版本比较/24h 限频/API 失败静默与手动报错/错误码映射/设置增量合并与开关持久化不改存档/更新日志显示/Web 刷新动作/更新面板布局/Electron 设置入口与当前版本/渲染层外域仍被拦截；确认 original.spec.ts 已按“仅 mock 的 GitHub 更新检查、无其他外域；关闭自动检查时零外域”更新且常规玩法、存档 v3、美术测试不回归。回报单测文件/用例数、覆盖率、E2E passed/skipped、Electron 输出与退出码。
+        在最终树执行 `npm ci && npm run verify`，必须退出码 0；覆盖 typecheck、单测+行覆盖率（≥80%）、E2E（桌面 1280×800 + 手机 390×844，公共 fixture 以 page.route mock/abort https://api.github.com/**，不访问真实外网）与 Electron 冒烟（使用本地回环测试 API/关闭自动检查，不访问真实 api.github.com）。须在 fix-updater-session-wiring 修复之后重新实跑，确认 Electron 冒烟新增的 APPIMAGE+回环 feed 回归（真实发出 electron-updater feed 请求、无 netSession TypeError）与全部更新测试通过。重点确认新增更新测试通过：版本比较/24h 限频/API 失败静默与手动报错/错误码映射/设置增量合并与开关持久化不改存档/更新日志显示/Web 刷新动作/更新面板布局/Electron 设置入口与当前版本/渲染层外域仍被拦截；确认 original.spec.ts 已按“仅 mock 的 GitHub 更新检查、无其他外域；关闭自动检查时零外域”更新且常规玩法、存档 v3、美术测试不回归。回报单测文件/用例数、覆盖率、E2E passed/skipped、Electron 输出与退出码。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm ci && npm run verify` 退出码 0；24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped（45.4s）；Electron [electron-smoke] PASS；日志 /tmp/v04au/base/verify.log。
       status: pending
       command: npm ci && npm run verify
@@ -117,7 +127,7 @@ sections:
         echo SCAN_RC=$hit; exit $hit
     v04-update-final-acceptance-evidence:
       text: |
-        对照 proposal、design 与 delta specs 汇总最终证据：更新检查（默认开启/24h/手动/失败静默/只访问 GitHub HTTPS；测试回环覆盖只用于测试）、错误码与 UI 中文映射、设置增量合并与更新开关独立于存档、设置/更新面板、各平台动作与回退（Web 刷新、Windows electron-updater + windows-latest 集成测试、Linux AppImage/回退、macOS 仅下载页、Android 原生下载 SHA256SUMS.txt/APK + SHA-256 + 系统安装器 + 未知来源授权）、Android release 签名与新 APK/verify 结果及 ProGuard 插件可用、latest.yml/latest-linux.yml/blockmap/SHA256SUMS 与版本一致性、workflow 新 paths 与 --publish never、README/文档披露、所有测试与 Actions run 证据、提交/分支/HEAD/工作树状态；确认未改玩法/存档/内容/美术/主规格手改、未改 v0.3.0 资产、未入库密钥/keystore/构建产物/本机路径。确认副脑方案预审与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
+        对照 proposal、design 与 delta specs 汇总最终证据：更新检查（默认开启/24h/手动/失败静默/只访问 GitHub HTTPS；测试回环覆盖只用于测试）、Electron 更新检查与 electron-updater 共用 electron-updater session 白名单接线、修复前/后的 Windows 集成测试 run 与 Linux APPIMAGE+回环 feed 回归、错误码与 UI 中文映射、设置增量合并与更新开关独立于存档、设置/更新面板、各平台动作与回退（Web 刷新、Windows electron-updater + windows-latest 集成测试、Linux AppImage/回退、macOS 仅下载页、Android 原生下载 SHA256SUMS.txt/APK + SHA-256 + 系统安装器 + 未知来源授权）、Android release 签名与新 APK/verify 结果及 ProGuard 插件可用、latest.yml/latest-linux.yml/blockmap/SHA256SUMS 与版本一致性、workflow 新 paths 与 --publish never、README/文档披露、所有测试与 Actions run 证据、提交/分支/HEAD/工作树状态；确认未改玩法/存档/内容/美术/主规格手改、未改 v0.3.0 资产、未入库密钥/keystore/构建产物/本机路径。确认副脑方案预审与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm ci && npm run verify` 退出码 0（24 文件 375 用例、行覆盖 94.06%、E2E 103 passed + 1 skipped、Electron PASS；日志 /tmp/v04au/base/verify.log）。
       status: pending
       command: npm ci && npm run verify

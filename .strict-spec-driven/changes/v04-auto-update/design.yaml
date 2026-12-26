@@ -18,9 +18,9 @@ decisions:
       GitHub Releases API 是公开仓唯一无需 token 的权威版本源；24 小时限频避免触发匿名 60 次/小时限制；默认开启符合老板/Chief 拍板；失败静默保证离线可玩且不打扰对局。
   network-boundary:
     decision: |
-      网络边界：Electron 的更新检查与下载只在主进程进行（通过 preload 暴露窄 IPC），渲染层继续禁止任何非本地请求。实现时必须区分渲染层与主进程请求：调整现有 webRequest 拦截，仅取消来自渲染 webContents 的非 file:// 请求（或使用独立 session/partition），主进程的 Electron net / electron-updater 请求只允许受控的 GitHub HTTPS 主机白名单（api.github.com、github.com、objects.githubusercontent.com、release-assets.githubusercontent.com 及 electron-updater GitHub provider 所需主机），不接受渲染层传入任意 URL，也不为渲染层放行 GitHub。用 Electron 冒烟/集成验证证明渲染层仍不能请求外网、主进程可访问允许的更新接口。Web/Android 检查由共享 TS 模块仅 HTTPS 访问 GitHub API；Android 的 Release 资产（APK、SHA256SUMS.txt）只由原生插件经 HTTPS 下载，WebView JS 不直接 fetch Release 资产下载 URL。打开发布页只在用户点击后通过系统默认浏览器（Electron shell.openExternal / Android ACTION_VIEW）打开，URL 限定为本仓库 Release 页；下载只由用户确认后触发，绝不静默下载/安装。
+      网络边界：Electron 的更新检查与下载只在主进程进行（通过 preload 暴露窄 IPC），渲染层继续禁止任何非本地请求。实现时必须区分渲染与主进程请求：默认 session 只允许加载本地文件并拦截来自渲染 webContents 的非 file:// 请求；主进程更新检查与 electron-updater 共用 electron-updater 包固定使用的隔离 session —— session.fromPartition('electron-updater', { cache: false })（electron-updater 6.8.11 的 netSession 只有 getter 且固定使用该分区，禁止对 netSession 赋值，否则严格模式抛 TypeError）；在该 session 上挂 onBeforeRequest 允许 GitHub HTTPS 主机白名单（api.github.com、github.com、objects.githubusercontent.com、release-assets.githubusercontent.com、github-releases.githubusercontent.com 及 electron-updater GitHub provider 所需主机），测试模式仅额外放行严格合法的回环基址；不接受渲染层传入任意 URL，也不为渲染层放行 GitHub。用 Electron 冒烟/集成测试证明渲染层仍不能请求外网、主进程可访问允许的更新接口。Web/Android 检查由共享 TS 模块仅 HTTPS 访问 GitHub API；Android 的 Release 资产（APK、SHA256SUMS.txt）只由原生插件经 HTTPS 下载，WebView JS 不直接 fetch Release 资产下载 URL。打开发布页只在用户点击后通过系统默认浏览器（Electron shell.openExternal / Android ACTION_VIEW）打开，URL 限定为本仓库 Release 页；下载只由用户确认后触发，绝不静默下载/安装。
     rationale: |
-      既保持 Electron 本地渲染边界不被放开，又让 electron-updater/主进程检查可工作；Android WebView 对 GitHub 资产下载无 CORS，必须由原生层下载元数据与 APK，避免永远失败并保证主机白名单可控。
+      既保持 Electron 本地渲染边界不被放开、只允许 GitHub HTTPS 白名单，又对齐 electron-updater 6.8.11 的只读 netSession 实际实现（固定 electron-updater 分区），避免对 getter 赋值在严格模式下抛 TypeError；主进程检查与更新器共用一个会话，白名单只需维护一份。
   update-ui:
     decision: |
       设置/更新界面：标题页新增「设置」入口（可用模态/面板，沿用现有视觉），显示当前版本、自动检查开关（默认开）、「检查更新」按钮、检查状态、最新版本/更新日志摘要与平台动作按钮；发现新版本时在标题页显示非打断式入口，不中断进行中的对局。Web 动作是「刷新页面」；Windows/Linux 为「下载更新」→ 进度/校验 →「重启并安装」，失败显示原因与「打开下载页」；macOS 为「打开下载页」；Android 为「下载并安装」→ 系统安装器，失败/无权限给出提示与「打开下载页」。所有新控件在桌面 1280×800 与手机 390×844 可操作、≥44×44、无横向溢出。
@@ -53,9 +53,9 @@ decisions:
       必须显式 --publish never 才能确保不会因 CI/tag 环境触发 electron-builder 隐式自动发布；统一命名与校验可避免 latest-linux.yml 指向不存在的文件名；扩充 paths 确保更新代码/CI 测试变更会触发真实构建与集成测试；SHA256SUMS 继续提供独立产品校验。
   testing-scope:
     decision: |
-      测试与范围边界：新增单元测试覆盖版本比较/限频/API 响应与错误/元数据与 SHA 清单解析/错误码映射；Playwright 公共 fixture 默认用 page.route mock/abort https://api.github.com/**（不产生真实外网请求），更新 UI 测试用路由提供确定响应，测试默认不访问真实外网；existing original.spec.ts 调整断言为“除被 mock 的 GitHub 更新检查外无其他外部域名请求；关闭自动检查时零外部请求；图片/字体/脚本/音频只来自本地”。Electron 冒烟使用测试环境变量 STARPACT_UPDATE_TEST_API_URL 指向本地回环 mock（或返回无更新的本地 stub）并断言不访问真实外网、渲染层非本地请求仍被拦截、设置入口/当前版本/开关可用。Android 构建/校验与专用 AVD 冒烟覆盖 release 签名安装、更新面板、当前版本、未知来源授权/下载/哈希不符/系统安装器流程（用 QA 资产/本地测试路径，公开 v0.3.0 Release 资产不动）；本地构建 release APK 与 verify:android 为硬门槛。
+      测试与范围边界：新增单元测试覆盖版本比较/限频/API 响应与错误/元数据与 SHA 清单解析/错误码映射；Playwright 公共 fixture 默认用 page.route mock/abort https://api.github.com/**（不产生真实外网请求），更新 UI 测试用路由提供确定响应，测试默认不访问真实外网；existing original.spec.ts 调整断言为“除被 mock 的 GitHub 更新检查外无其他外部域名请求；关闭自动检查时零外部请求；图片/字体/脚本/音频只来自本地”。Electron 冒烟使用测试环境变量 STARPACT_UPDATE_TEST_API_URL 指向本地回环 mock（或返回无更新的本地 stub）并断言不访问真实外网、渲染层非本地请求仍被拦截、设置入口/当前版本/开关可用；额外回归：在 Linux 解包应用上把 APPIMAGE 指向可写临时文件（使能力判定可安装）、把测试解包目录的 resources/app-update.yml 指向本地回环 generic feed、回环 API 返回新版本，在更新面板点击「下载更新」后断言回环更新源实际收到 electron-updater 的 feed 请求（允许 404/错误结束，但必须有请求），且日志无 netSession TypeError；该回归不得访问真实外网。Android 构建/校验与专用 AVD 冒烟覆盖 release 签名安装、更新面板、当前版本、未知来源授权/下载/哈希不符/系统安装器流程（用 QA 资产/本地测试路径，公开 v0.3.0 Release 资产不动）；本地构建 release APK 与 verify:android 为硬门槛。
     rationale: |
-      以确定性测试覆盖主路径和失败路径；默认开启自动检查若不在测试中隔离，会破坏既有“无外域请求”E2E、打满匿名限流并造成不稳定。
+      以确定性测试覆盖主路径和失败路径；默认开启自动检查若不在测试中隔离，会破坏既有“无外域请求”E2E、打满匿名限流并造成不稳定；APPIMAGE+回环 feed 回归能在本机直接抓到 session 接线/只读 getter 类错误，避免只靠 Windows CI 才发现。
   no-delta-scene:
     decision: 本变更新增的设置/更新入口与平台更新动作是横切工具流程，不改变现有玩法场景（mvp-player-run、v03-commerce-and-tags 等）的步骤；更新流程的用户可见行为由 platform-and-save 与 player-experience 的 delta spec 场景和 E2E 覆盖，因此不新增独立 gameplay scene。
     rationale: scene-first routing：没有新增玩法角色流程，不虚构场景；平台交付与用户确认流程由 delta spec 与任务验证覆盖。
