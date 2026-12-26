@@ -41,6 +41,6 @@ sections:
       text: |-
         对照 proposal 与 delta spec 汇总最终证据：工作流文件与触发器、Windows/macOS job 与 Node/electron-builder 配置、未签名证据（macOS 关闭签名/公证、无证书密钥）、6 个预期产物命名/大小/sha256/zip 抽查、Actions run URL/id 与结论、README 未签名说明与平台说明、`npm ci && npm run verify` 本地门禁输出、原创扫描、提交/分支/HEAD/工作树状态；确认没有改玩法/存档/UI/美术、没有动 v0.2.0 标签/Release、没有提交构建产物/密钥/本机路径。确认副脑方案预审与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
         基线命令实跑（2026-12-26，dev 0462aba）：npm ci && npm run verify 退出码 0。
-      status: pending
+      status: complete
       command: |
         npm ci && npm run verify
