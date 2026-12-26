@@ -140,5 +140,5 @@ sections:
       text: |
         对照 proposal、design 与 delta specs 汇总最终证据：更新检查（默认开启/24h/手动/失败静默/只访问 GitHub HTTPS；测试回环覆盖只用于测试）、Electron 更新检查与 electron-updater 共用 electron-updater session 白名单接线、修复前/后的 Windows 集成测试 run 与 Linux APPIMAGE+回环 feed 回归、错误码与 UI 中文映射、设置增量合并与更新开关独立于存档、设置/更新面板、各平台动作与回退（Web 刷新、Windows electron-updater + windows-latest 集成测试、Linux AppImage/回退、macOS 仅下载页、Android 原生下载 SHA256SUMS.txt/APK + SHA-256 + 系统安装器 + 未知来源授权）、Android release 签名与新 APK/verify 结果及 ProGuard 插件可用、latest.yml/latest-linux.yml/blockmap/SHA256SUMS 与版本一致性、workflow 新 paths 与 --publish never、README/文档披露、所有测试与 Actions run 证据、提交/分支/HEAD/工作树状态；确认未改玩法/存档/内容/美术/主规格手改、未改 v0.3.0 资产、未入库密钥/keystore/构建产物/本机路径。确认副脑方案预审与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
         基线命令实跑（2026-12-26，dcb2773，change/v04-auto-update）：`npm ci && npm run verify` 退出码 0（24 文件 375 用例、行覆盖 94.06%、E2E 103 passed + 1 skipped、Electron PASS；日志 /tmp/v04au/base/verify.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
