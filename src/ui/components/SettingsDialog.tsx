@@ -31,11 +31,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Modal title={t('settingsTitle')} onClose={onClose} testId="settings-dialog">
-      <div className="row-between">
+      <div className="row-between settings-row">
         <label htmlFor="language-select">{t('languageLabel')}</label>
         <select
           id="language-select"
-          className="input language-select"
+          className="input settings-select language-select"
           value={i18n.getLocale()}
           onChange={(e) => i18n.setLocale(e.target.value as (typeof LOCALES)[number])}
           data-testid="language-select"
@@ -49,11 +49,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </select>
       </div>
       <p className="small muted">{t('languageHint')}</p>
-      <div className="row-between">
+      <div className="row-between settings-row">
         <label htmlFor="score-speed-select">{t('scoreSpeedLabel')}</label>
         <select
           id="score-speed-select"
-          className="input"
+          className="input settings-select"
           value={scoreSpeed}
           onChange={(e) => setMotionPrefs({ scoreSpeed: Number(e.target.value) as ScoreSpeed })}
           data-testid="score-speed-select"
@@ -64,11 +64,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </select>
       </div>
       <p className="small muted">{t('scoreSpeedHint')}</p>
-      <div className="row-between">
+      <div className="row-between settings-row">
         <label htmlFor="reduced-motion-select">{t('reducedMotionLabel')}</label>
         <select
           id="reduced-motion-select"
-          className="input"
+          className="input settings-select"
           value={reducedMotionPref}
           onChange={(e) => setMotionPrefs({ reducedMotion: e.target.value as ReducedMotion })}
           data-testid="reduced-motion-select"

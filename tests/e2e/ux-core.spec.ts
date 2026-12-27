@@ -1,6 +1,7 @@
 // v05-ux-core：缺陷清零与布局（真实浏览器几何 / 命中 / 时序；桌面 1280×800 + 手机 390×844，zh-CN + English）。
 import { test } from './fixtures';
 import { buyCasket, newRun } from '../../src/engine/run';
+import { contentLabel } from '../../src/i18n/content';
 import type { RunState } from '../../src/engine/types';
 import {
   bossRound,
@@ -28,6 +29,7 @@ import {
   hitAtCenter,
   jokerCardIssues,
   nineMarkedHand,
+  settingsSelectRowIssues,
   overlapOf,
   verticalOrder,
   visiblePrimaryButtons,
@@ -1005,18 +1007,71 @@ test.describe('v05-ux-core · hand sort and deck viewer', () => {
     await expectTapTargets(page, 'deck view');
   });
 
-  test('the deck viewer marks enhancements, editions and debuffed cards', async ({ page }) => {
-    await enterRound(page, withDisabledJoker(bossRound('sun-fruit', ['stardust', 'gravel']), 1));
+  test('the deck viewer marks enhancements, editions and debuffed cards', async ({ page }, testInfo) => {
+    // 9 张手牌覆盖 6 种附魔 + 3 种星印；星蚀「焰切」禁用全部红桃（13 张）——角标与禁用都要真实渲染出来
+    await enterRound(page, withHand(bossRound('flame-sever'), nineMarkedHand().hand));
     await page.getByTestId('deck-view-open').click();
     await page.getByTestId('deck-view').waitFor();
-    const counts = await page.evaluate(() => ({
-      chips: document.querySelectorAll('[data-testid="deck-grid"] .deck-chip').length,
-      debuffed: document.querySelectorAll('[data-testid="deck-grid"] .deck-chip.debuffed').length,
-      mods: document.querySelectorAll('[data-testid="deck-grid"] .deck-chip .mod').length,
-    }));
-    test.expect(counts.chips).toBeGreaterThan(0);
-    test.expect(counts.mods).toBe(0);
-    test.expect(counts.debuffed).toBeGreaterThanOrEqual(0);
+    const counts = await page.evaluate(() => {
+      const chips = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="deck-grid"] .deck-chip'));
+      return {
+        chips: chips.length,
+        enh: chips.filter((c) => c.querySelector('.mod.enh')).length,
+        ed: chips.filter((c) => c.querySelector('.mod.ed')).length,
+        ante: chips.filter((c) => c.querySelector('.mod.ante')).length,
+        debuffed: chips.filter((c) => c.classList.contains('debuffed')).length,
+        debuffMarks: chips.filter((c) => c.querySelector('.mod.debuff')).length,
+        heartsDebuffed: chips.filter((c) => c.classList.contains('suit-hearts') && c.classList.contains('debuffed')).length,
+        othersDebuffed: chips.filter((c) => !c.classList.contains('suit-hearts') && c.classList.contains('debuffed')).length,
+        marked: chips
+          .filter((c) => c.getAttribute('data-enh') || c.getAttribute('data-ed') || c.getAttribute('data-debuffed') === 'true')
+          .map((c) => ({ enh: c.getAttribute('data-enh'), ed: c.getAttribute('data-ed'), debuffed: c.getAttribute('data-debuffed'), aria: c.getAttribute('aria-label') ?? '' })),
+      };
+    });
+    test.expect(counts.chips).toBe(52);
+    test.expect(counts.enh, '6 种附魔').toBe(6);
+    test.expect(counts.ed, '3 种星印').toBe(3);
+    test.expect(counts.ante, '还没出过牌：没有「出过」标记').toBe(0);
+    test.expect(counts.heartsDebuffed, '焰切禁用全部红桃').toBe(13);
+    test.expect(counts.othersDebuffed).toBe(0);
+    test.expect(counts.debuffed).toBe(13);
+    test.expect(counts.debuffMarks, '每张禁用牌都有角标').toBe(13);
+    // 可访问名称写明附魔 / 星印 / 禁用
+    test.expect(counts.marked.filter((m) => m.enh)).toHaveLength(6);
+    test.expect(counts.marked.filter((m) => m.ed)).toHaveLength(3);
+    for (const m of counts.marked) {
+      if (m.enh) test.expect(m.aria, `附魔 ${m.enh}`).toContain(contentLabel('zh-CN', 'enhancement', m.enh));
+      if (m.ed) test.expect(m.aria, `星印 ${m.ed}`).toContain(contentLabel('zh-CN', 'edition', m.ed));
+      if (m.debuffed === 'true') test.expect(m.aria).toContain('禁用');
+    }
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task6-deck-marks-${testInfo.project.name}.png` });
+    await page.keyboard.press('Escape');
+  });
+
+  test('under Old Scar the deck viewer flags the cards played this ante (data-played-this-ante) as debuffed', async ({ page }) => {
+    await enterRound(page, bossRound('old-scar'));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 6000 });
+    await page.getByTestId('deck-view-open').click();
+    await page.getByTestId('deck-view').waitFor();
+    const played = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('[data-testid="deck-grid"] .deck-chip[data-played-this-ante="true"]')).map((el) => ({
+        id: el.getAttribute('data-testid'),
+        zone: el.getAttribute('data-zone'),
+        debuffed: el.getAttribute('data-debuffed'),
+        aria: el.getAttribute('aria-label') ?? '',
+      })),
+    );
+    test.expect(played.map((p) => p.id).sort()).toEqual(['deck-card-5-clubs', 'deck-card-5-diamonds']);
+    for (const p of played) {
+      test.expect(p.zone).toBe('played');
+      test.expect(p.debuffed, '旧伤：本底注出过的牌被禁用').toBe('true');
+      test.expect(p.aria).toContain('本底注已出');
+      test.expect(p.aria).toContain('禁用');
+    }
+    test.expect(await page.evaluate(() => document.querySelectorAll('[data-testid="deck-grid"] .deck-chip.debuffed').length)).toBe(2);
     await page.keyboard.press('Escape');
   });
 });
@@ -1236,7 +1291,7 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     test.expect(Date.now() - heldAt).toBeGreaterThanOrEqual(600);
   });
 
-  test('settings: Scoring speed and Reduce motion persist and drive the presentation', async ({ page }) => {
+  test('settings: Scoring speed and Reduce motion persist and drive the presentation', async ({ page }, testInfo) => {
     await openWithSave(page, freshRound());
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
@@ -1245,6 +1300,9 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     await page.getByTestId('settings-dialog').waitFor();
     await test.expect(page.getByTestId('score-speed-select')).toHaveValue('1');
     await test.expect(page.getByTestId('reduced-motion-select')).toHaveValue('system');
+    // 三个下拉行的标签都单行横排（中文不竖排）、下拉框不被压窄也不出弹层——桌面与手机都要过
+    test.expect(await settingsSelectRowIssues(page), '设置面板三个下拉行的几何').toEqual([]);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-settings-zh-${testInfo.project.name}.png` });
     await page.getByTestId('score-speed-select').selectOption('2');
     await page.getByTestId('reduced-motion-select').selectOption('on');
     await test.expect(page.getByTestId('reduced-motion-select')).toHaveAttribute('data-effective', 'reduced');
@@ -1261,6 +1319,119 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     await test.expect(page.getByTestId('score-speed-select')).toHaveValue('2');
     await test.expect(page.getByTestId('reduced-motion-select')).toHaveValue('on');
     await expectTapTargets(page, 'settings motion');
+    test.expect(await settingsSelectRowIssues(page), '设置面板三个下拉行的几何（改值后）').toEqual([]);
+  });
+
+  test('under Blue Chime the engine re-picks a forced card at once, but Play and Discard stay disabled until the hand has played out; no second settlement', async ({ page }, testInfo) => {
+    // 星屑契符 + 三张牌：演出有 5 条贡献（≈1.1s），够在演出中做断言
+    await enterRound(page, withJokers(bossRound('blue-chime'), ['stardust']));
+    const pressed = page.locator('button[data-testid^="card-"][aria-pressed="true"]');
+    await test.expect(pressed).toHaveCount(1);
+    const unpressed = page.locator('button[data-testid^="card-"][aria-pressed="false"]');
+    await unpressed.nth(0).click();
+    await unpressed.nth(1).click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    // 演出中：引擎已结算并选好了新的强制牌（selection 非空），但出牌 / 弃牌都禁用
+    await test.expect(page.getByTestId('play-hand')).toBeDisabled();
+    await test.expect(page.getByTestId('discard-cards')).toBeDisabled();
+    test.expect(await page.getByTestId('round-screen').getAttribute('data-stage')).toBe('animating');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-blue-chime-locked-${testInfo.project.name}.png` });
+    // 连点（绕过可点性检查的强制点击）也不产生第二次结算
+    await page.getByTestId('play-hand').click({ force: true, timeout: 1000 }).catch(() => undefined);
+    await page.getByTestId('discard-cards').click({ force: true, timeout: 1000 }).catch(() => undefined);
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    await test.expect(page.getByTestId('discards-left')).toHaveText('3');
+    // 演出结束：新强制牌已在选牌里（1 张 pressed），按钮恢复，第二手照常只结算一次
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 6000 });
+    await test.expect(pressed).toHaveCount(1);
+    await test.expect(page.getByTestId('play-hand')).toBeEnabled();
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('hands-left')).toHaveText('2');
+    await test.expect(page.getByTestId('last-score')).not.toHaveText('', { timeout: 6000 });
+    await test.expect(page.getByTestId('discards-left')).toHaveText('3');
+    await test.expect(pressed).toHaveCount(1);
+  });
+
+  test('abandoning mid-presentation and starting a new run never replays the old hand', async ({ page }) => {
+    await enterRound(page, withJokers(freshRound(), ['stardust']));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    // 演出中经局内菜单放弃本局
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-abandon').click();
+    await page.getByTestId('abandon-confirm-button').click();
+    await page.getByTestId('title-screen').waitFor();
+    // 新游戏 → 选盲 → 对局页：没有旧手的牌、旧总分或明细
+    await page.getByTestId('seed-input').fill('FRESH1');
+    await page.getByTestId('new-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await page.getByTestId('blind-start').click();
+    await page.getByTestId('round-screen').waitFor();
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0);
+    test.expect(await page.getByTestId('round-screen').getAttribute('data-stage')).toBe('idle');
+    await test.expect(page.getByTestId('score-total')).toHaveText('0');
+    await test.expect(page.getByTestId('hands-left')).toHaveText('4');
+    await test.expect(page.locator('[data-testid="breakdown"] .contrib')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toBeDisabled();
+
+    // 演出中「保存并返回标题」→ 继续：续局不带快照（已结算的那一手留在明细里，但不重播）；换回固定手牌的存档
+    await enterRound(page, withJokers(freshRound(), ['stardust']));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-back-title').click();
+    await page.getByTestId('title-screen').waitFor();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0);
+    test.expect(await page.getByTestId('round-screen').getAttribute('data-stage')).toBe('idle');
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    await test.expect(page.getByTestId('play-hand')).toBeDisabled();
+  });
+
+  test('Reduce motion "system" follows prefers-reduced-motion; "off" keeps the steps even when the system asks for less', async ({ page }) => {
+    await openWithSave(page, withJokers(freshRound(), ['stardust']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-settings').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    await test.expect(page.getByTestId('reduced-motion-select')).toHaveValue('system');
+    await test.expect(page.getByTestId('reduced-motion-select')).toHaveAttribute('data-effective', 'reduced');
+    await page.getByTestId('settings-close').click();
+    await page.getByTestId('run-menu-resume').click();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    // 跟随系统：不分步，直接定格
+    await test.expect(page.getByTestId('last-score')).toHaveText('120', { timeout: 1500 });
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 1500 });
+    await test.expect(page.getByTestId('score-total')).toHaveText('120');
+    // 「关」覆盖系统偏好：恢复分步（总分从旧值起步、Last hand 最后才定格）
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-settings').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    await page.getByTestId('reduced-motion-select').selectOption('off');
+    await test.expect(page.getByTestId('reduced-motion-select')).toHaveAttribute('data-effective', 'full');
+    await page.getByTestId('settings-close').click();
+    await page.getByTestId('run-menu-resume').click();
+    await cardEl(page, '3-spades').click();
+    await cardEl(page, '2-hearts').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    await test.expect(page.getByTestId('last-score')).toHaveText('');
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 6000 });
+    const second = Number(await page.getByTestId('last-score').innerText());
+    test.expect(second).toBeGreaterThan(0);
+    await test.expect(page.getByTestId('score-total')).toHaveText(String(120 + second));
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
   });
 });
 
@@ -1295,6 +1466,9 @@ test.describe('v05-ux-core · scoring and outcome presentation (English)', () =>
     await test.expect(page.locator('label[for="score-speed-select"]')).toHaveText('Scoring speed');
     await test.expect(page.locator('label[for="reduced-motion-select"]')).toHaveText('Reduce motion');
     await test.expect(page.getByTestId('score-speed-select').locator('option')).toHaveText(['1× (standard)', '2× (fast)', '4× (fastest)']);
+    // 英文标签同样单行（AVD 上曾见 "Scoring / speed"、"Reduce / motion" 折行）
+    test.expect(await settingsSelectRowIssues(page), 'settings select rows (English)').toEqual([]);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-settings-en-${testInfo.project.name}.png` });
   });
 });
 

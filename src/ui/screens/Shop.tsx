@@ -13,31 +13,50 @@ import { consumableDef } from '../../content/consumables';
 import { VOUCHER_PRICE } from '../../content/vouchers';
 import { rankLabel } from '../../engine/cards';
 import { casketLabel, casketTitle } from '../../i18n/content';
+import { cardMarkShort } from '../../i18n/cardMarks';
 import { useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
 const jokerRarity = (id: JokerId): string => jokerDef(id).rarity;
 const consumableKind = (id: ConsumableId): string => consumableDef(id).kind;
 
-/** 牌面匣选项的牌面：复用扑克牌样式（只展示，不可点） */
+/** 牌面匣选项的牌面：与 PlayingCard 同一结构（rank-row + 完整名称 / 短标识互斥显示），只展示、不可点 */
 function CardOptionView({ option, index }: { option: CardOption; index: number }) {
   const ct = useContent();
+  const t = useT();
+  const { locale } = useI18n();
   const enhName = option.enh ? ct.label('enhancement', option.enh) : null;
   const edName = option.ed ? ct.label('edition', option.ed) : null;
   const label = ct.card(option);
+  const aria = `${label}${enhName ? t('paren', { text: enhName }) : ''}${edName ? t('paren', { text: edName }) : ''}`;
   return (
     <div
       className={`pcard suit-${option.suit} pack-card-option`}
       data-testid={`pack-card-${index}`}
       data-face={`${rankLabel(option.rank)}-${option.suit}`}
+      data-enh={option.enh ?? undefined}
+      data-ed={option.ed ?? undefined}
       style={{ backgroundImage: `url(${ART.cardFace})` }}
-      aria-label={label}
+      aria-label={aria}
     >
-      <span className="rank">{rankLabel(option.rank)}</span>
+      <span className="rank-row">
+        <span className="rank">{rankLabel(option.rank)}</span>
+      </span>
       <SuitGlyph suit={option.suit} className="suit-sm" />
       <SuitGlyph suit={option.suit} className="suit-big" />
-      {enhName && <span className="mod enh">{enhName}</span>}
-      {edName && <span className="mod ed">{edName}</span>}
+      {/* 与 PlayingCard 一致：完整名称（桌面）与短标识（手机）互斥显示，带附魔 + 星印的选项牌面不折行 */}
+      {enhName && option.enh && (
+        <span className={`mod enh enh-${option.enh}`}>
+          <span className="mod-full">{enhName}</span>
+          <span className="mod-short">{cardMarkShort(locale, option.enh)}</span>
+        </span>
+      )}
+      {edName && option.ed && (
+        <span className={`mod ed ed-${option.ed}`}>
+          <span className="mod-full">{edName}</span>
+          <span className="mod-short">{cardMarkShort(locale, option.ed)}</span>
+        </span>
+      )}
     </div>
   );
 }

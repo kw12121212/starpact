@@ -21,7 +21,7 @@ export function getMotionPrefs(): MotionPrefs {
 /** 改一项或两项：先写设置（增量合并），再通知订阅者 */
 export function setMotionPrefs(patch: Partial<MotionPrefs>): void {
   cache = { ...cache, ...patch };
-  patchSettings({ scoreSpeed: cache.scoreSpeed, reducedMotion: cache.reducedMotion });
+  patchSettings(patch);
   for (const l of listeners) l();
 }
 

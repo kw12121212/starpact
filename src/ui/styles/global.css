@@ -355,16 +355,17 @@ html[lang='en'] .title .en {
   word-break: break-all;
 }
 
-/* 设置面板语言行：.input 的 width:100% 会把中文「语言」标签压成竖排两行——标签不换行，下拉框按内容宽度 */
-.row-between label[for='language-select'] {
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.language-select {
+.settings-select {
   width: auto;
   min-width: 160px;
   flex: 0 1 auto;
+}
+
+/* 设置面板的下拉行（语言 / 计分速度 / 减少动态效果）：.input 的 width:100% 会把中文标签压成单字竖排
+ * （v04-i18n 修过「语言」，v05-ux-core 复审时另两项复发）——标签不换行、不收缩，三项下拉共用 .settings-select */
+.settings-row > label {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* —— 弹层 —— */

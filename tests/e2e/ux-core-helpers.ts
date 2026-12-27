@@ -258,4 +258,40 @@ export async function blankVisibleImages(page: Page): Promise<string[]> {
   );
 }
 
+/**
+ * 设置面板三个下拉行（语言 / 计分速度 / 减少动态效果）的几何问题：标签必须单行横排（不按单字竖排）、
+ * 不被下拉框挤压；下拉框 ≥160px 且不出所在行与弹层。返回问题描述（空 = 全部正常）。
+ */
+export async function settingsSelectRowIssues(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const issues: string[] = [];
+    const rows = Array.from(document.querySelectorAll<HTMLElement>('.settings-row'));
+    if (rows.length !== 3) issues.push(`expected 3 settings rows, found ${rows.length}`);
+    for (const row of rows) {
+      const label = row.querySelector<HTMLElement>('label');
+      const select = row.querySelector<HTMLSelectElement>('select');
+      if (!label || !select) {
+        issues.push('settings row without label/select');
+        continue;
+      }
+      const id = select.id;
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const lines = new Set(Array.from(range.getClientRects()).map((r) => Math.round(r.top))).size;
+      if (lines !== 1) issues.push(`${id}: label wraps into ${lines} lines ("${label.textContent}")`);
+      if (getComputedStyle(label).whiteSpace !== 'nowrap') issues.push(`${id}: label is not nowrap`);
+      const sb = select.getBoundingClientRect();
+      const lb = label.getBoundingClientRect();
+      const rb = row.getBoundingClientRect();
+      if (sb.width < 160) issues.push(`${id}: select narrower than 160px (${Math.round(sb.width)})`);
+      if (lb.right > sb.left + 0.5) issues.push(`${id}: label overlaps the select`);
+      if (sb.right > rb.right + 0.5 || lb.left < rb.left - 0.5) issues.push(`${id}: row overflows its box`);
+      if (row.scrollWidth > row.clientWidth + 1) issues.push(`${id}: row scrolls horizontally (${row.scrollWidth} > ${row.clientWidth})`);
+      const dialog = row.closest<HTMLElement>('.modal, [role="dialog"]');
+      if (dialog && sb.right > dialog.getBoundingClientRect().right + 0.5) issues.push(`${id}: select overflows the dialog`);
+    }
+    return issues;
+  });
+}
+
 export { expect, area };
