@@ -190,7 +190,6 @@ export const UI_ZH = {
   slotsFull: '契符槽已满',
   notEnoughMoney: '星币不足',
   packBlocked: '开匣中：不能重摇、离店、购买、使用或出售',
-  packBlockedHint: '开匣中：不能重摇、离店、购买、使用或出售。',
   vouchers: '星券',
   voucherAllOwned: '星券已全部拥有',
   voucherNoneOffered: '本店没有待售星券',

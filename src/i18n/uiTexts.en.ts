@@ -194,7 +194,6 @@ export const UI_EN: Record<UiKey, string> = {
   slotsFull: 'Sigil slots are full',
   notEnoughMoney: 'Not enough Star Coins',
   packBlocked: 'A Casket is open: no rerolling, leaving, buying, using or selling',
-  packBlockedHint: 'A Casket is open: no rerolling, leaving, buying, using or selling.',
   vouchers: 'Charters',
   voucherAllOwned: 'All Charters owned',
   voucherNoneOffered: 'No Charter for sale in this shop',
