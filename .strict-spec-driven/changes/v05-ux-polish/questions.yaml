@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v05-ux-polish
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only with the requester. A "problem" here means what someone does or suffers today — not a feature that is missing. If the answer names a button, a field, a page, or an endpoint, it is a solution, and the underlying problem is still unstated. What a sufficient answer contains: who is affected, what they do today instead, and how often. Worked example: "every Monday one person spends forty minutes copying order rows into a spreadsheet to send the weekly report". What it changes: this becomes the proposal''s why, and it decides whether the change is worth making.'
+    answer: v0.5 第二阶段要补的是 v0.4.0 两份独立 UX 走查里的 P1/P2 体验缺口：不可逆操作（卖契符/卖星仪、跳过盲注、导入覆盖存档）没有防误触；全站除核心计分/过关演出外缺少过渡与动效；契符/星仪/星券没有快览；开匣页保留无意义禁用按钮；标题页层级与主按钮不清晰；桌面没有键盘快捷键且焦点不可见；声音只有总开关；牌面附魔/星印难认、手机牌偏小；结算/终局复盘信息薄；没有玩法说明/术语速查与首局引导；提示条会推挤布局且不消失。老板另追加「增加各种动画效果」。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: 完成标准：卖契符/卖星仪/跳过盲注两段确认（2.5s 自动复位），导入覆盖二次确认展示两边状态；Toast 不推挤、普通 3s 消失、错误保留、同错去重；全站关键流程有 120–300ms 且可跳过/遵循 6× CPU 与减少动态的动效；快览/商店开匣清理/标题层级/键盘快捷键+焦点锁/音频 BGM-SFX 独立设置/手机牌 ≥56×82 与 9 类图标+颜色+边框/结算终局复盘（利息副注、失败差额、最终契符、复制种子、同种子重开）/双语玩法说明+术语速查+首局 3–5 步可跳过引导/P2 抛光全部完成；zh-CN+English、1280×800 与 390×844 无溢出且 44px 不回退；npm ci && npm run verify、Android release APK+verify:android、专用 AVD 冒烟、分支 Actions、原创扫描全过；副脑方案预审/实现评审通过后归档合 dev；全部完成并由铁匠复验后随 v0.5.0 发布（macOS 只 arm64）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: 2026-12-27 铁匠与副脑独立 UX 走查列出 P1/P2 缺口、老板追加「增加各种动画效果」，Chief/架构师把 v0.5 拆为 core（已归档合 dev）与 polish 两条；现在 v05-macos-arm64 在实施，按已批准范围启动 v05-ux-polish 方案。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: 不改玩法规则/引擎结算/内容数值与数量/牌组/星蚀/契符/星仪/星券/星签/星匣效果、存档 v3/存档码/RNG、更新逻辑/网络边界、语言范围（仍 zh-CN+English）；不新增外部框架/动画库/依赖/远程资源/位图美术（图标只用 CSS/SVG）；不回退或重做 v05-ux-core 已交付行为；不做性能专项（只要求 6× CPU 不回归）；不发布、不升版本、不动 main/tag/Release/v0.4.0 资产；不覆盖真机触感/听感/Electron 窗口缩放/底注 5–8 长局。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: 把 v05-ux-polish 理解为 v0.5.0 的第二条也是最后一条功能 change：只做 P1/P2 体验、双语帮助「玩法说明/术语速查」、首局 3–5 步可跳过且只一次的轻量引导，以及老板追加的全站扩展动效（transform/opacity 为主、120–300ms、配合音效、遵循 1×/2×/4× 与减少动态/系统偏好、可跳过、不拖沓、6× CPU 不出现长任务）。防误触采用两段确认（2.5s 自动复位），导入覆盖采用二次确认并显示两边状态；首局引导不得强制、不得打扰有活动存档的老玩家；提示改浮层 Toast。发布须等 core、macos-arm64、polish 与铁匠复验全部完成后再做。
+    status: resolved
+    kind: requirement
+    answered_by: human

@@ -1,0 +1,136 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v05-ux-polish
+sections:
+  Implementation:
+    add-mistap-confirmations:
+      text: |-
+        实现两段确认与导入覆盖二次确认（v05-ux-polish-mistap-protection；同时落实 blind-select-screen、v03-blind-skip-tag-ui、shop-screen 的修订）：出售契符/星仪、跳过盲注首次点击只进入待确认态并在 2.5 秒后自动复位（取消/切页/失焦/按 Esc 也复位），不写 store/存档/不改 RNG，2.5 秒内再次确认才调用原动作；待确认态有明确文案、可访问状态与 ≥44px 的确认/取消命中，跳过按钮保持次级样式；导入存档码覆盖现有活动存档前弹层二次确认，展示当前与待导入两边的底注、阶段/盲注、星币，取消不改存档、确认才走原导入；补单测（计时/复位/无副作用）与 E2E。命令 `npm run typecheck && npm run test:unit`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    extend-motion-across-flows:
+      text: |-
+        扩展全站动效（v05-ux-polish-motion）：发牌/抽牌、出牌、弃牌、买卡、开匣翻牌、切页、星币增减、选牌/悬停/按压、弹层/提示出现与关闭、星蚀触发、胜利/失败反馈等提供 120–300ms（按 1×/2×/4× 速度档缩放）的可观察 CSS transition/animation 或 WAAPI 过渡，主要以 transform/opacity 实现并配对应节奏音效；遵守 v05-ux-core 的计分速度/减少动态设置与系统 prefers-reduced-motion（减少动态或高速档跳过/缩短非必要位移、缩放、闪烁但保留结果与状态）；可点击/空格/Esc 快进/跳过适用演出；不阻塞引擎结算/自动存档/普通输入；6× CPU 降速观测无 >200ms 长任务；不引入动画库/位图/远程资源；暴露可供 E2E 观察的运行状态（如 CSS 动画/过渡或运行中的 animation）。命令 `npm run typecheck && npm run build`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-quick-peek-tooltips:
+      text: |-
+        实现快览（v05-ux-polish-quick-peek）：桌面 1280×800 悬停或键盘聚焦已持有契符、星仪、待售星券时显示快览提示卡（名称、稀有度/类别、效果、关键数值），不遮挡目标卡/主操作/不超出视口，移出/失焦消失；点击/Enter 仍打开完整详情/操作弹层。手机 390×844 详情弹层可上一项/下一项切换相邻持有项/星券并显示当前位置；快览文案随当前语言与状态更新、可访问（如 aria-describedby/label）、不发起外部网络请求。命令 `npm run typecheck && npm run build`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-shop-and-pack-cleanup:
+      text: |-
+        商店与开匣清理（v05-ux-polish-shop-and-pack-cleaning）：确认 v05-ux-core 的 1280×800 常规商店标准态双栏（货架 + 持有契符/星仪/星币同屏、价格清晰、每屏至多一个金色主按钮）不回归；开匣阶段移除无意义的禁用「重摇」「离开商店」按钮，只保留选择牌面、跳过与明确阻断说明；仍阻断重摇/离店/再购/使用出售，刷新后保持同一开匣状态；Toast/提示不遮挡选项或跳过。命令 `npm run typecheck && npm run build`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-title-hierarchy:
+      text: |-
+        重排标题页层级（v05-ux-polish-title-hierarchy）：Logo 透明柔边+黄铜星环（仅 CSS/SVG，不新增位图）；无存档时「新游戏」唯一金色主按钮且无「继续」，有存档时「继续」唯一金色主按钮并显示底注/盲注/星币进度；种子输入折叠进可展开的「自定义种子」高级区；设置/语言/静音/检查更新等辅助入口仍可达、不遮挡主按钮/弹窗；双视口 + 中英文无横向溢出/重叠、可点控件 ≥44px。命令 `npm run typecheck && npm run build`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-keyboard-and-focus-accessibility:
+      text: |-
+        实现键盘快捷键与焦点/a11y 增强（v05-ux-polish-keyboard-and-focus）：桌面无弹层且焦点不在 input/textarea/select/contenteditable 时，1–9/0 选择/取消对应手牌、Enter 出牌、D 弃牌、S 切换排序、H 打开牌型等级/帮助、Esc 关闭最上层弹层/菜单/提示；弹层打开时除 Esc/弹层控件外不触发游戏快捷键。所有可交互控件有高对比金色 :focus-visible（与背景对比度 ≥4.5:1）；所有弹层焦点移入并 Tab/Shift+Tab 锁定、关闭归还触发控件；结算与终局总分/结果经 aria-live=polite 播报；快捷键清单在帮助与 README 列出；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    add-audio-settings:
+      text: |-
+        实现音频设置（v05-ux-polish-audio-controls）：保留总静音与各主屏静音开关；设置面板新增 BGM 开关/音量与音效开关/音量（≥44px、可键盘、在弹层内可达不被遮挡），用一致 SVG 图标；总静音使全部声音静默；设置增量写入 starpact:settings:v1（保留 muted/autoUpdateCheck/locale/计分速度/减少动态/排序偏好/未知字段；非法或损坏回退默认，不影响存档）；音频仍用代码内 Web Audio 合成，为 BGM/SFX 增加独立增益接口，不加载外部音频/网络，AudioContext 不可用静默降级。补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    add-card-readability:
+      text: |-
+        提升牌面可读性（v05-ux-polish-card-readability）：手机标准手牌牌面 ≥56×82 CSS px（8 张叠放时暴露可点宽仍 ≥44px、牌面文字 ≥12px、仍守住 390×844 一屏）；6 附魔 + 3 星印各自使用唯一组合（内联 SVG/符号 + 颜色 + 边框/底纹，不只靠颜色/相同缩写），中英文双视口不重叠/不溢出；长按（触屏）/悬停/聚焦显示效果说明且不阻挡选牌；新增单测守卫 9 类标识唯一；不新增位图或外部资源。命令 `npm run typecheck && npm run build`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    add-settlement-endgame-recap:
+      text: |-
+        实现结算/终局复盘（v05-ux-polish-settlement-recap）：结算利息旁注（每满 $5 +$1、上限 $5，余息券 $7）与逐行亮起（可点击/空格快进，不改金额，确认后才入账一次）；失败页显示得分/目标/差额；胜利/失败页展示最终契符缩略条、到达底注、最高牌型得分、本底注星蚀，胜负在标题/配色/动效上明显区分；终局提供一键复制种子（成功/失败反馈、剪贴板不可用回退）与「同种子重开」（现有新局路径+同种子，确定性起手，不改 RNG/规则/存档）；复盘数据全部由当前 run 与规则派生；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    add-help-glossary-and-onboarding:
+      text: |-
+        实现帮助与首局引导（v05-ux-polish-help-and-onboarding）：标题页与局内菜单新增双语「玩法说明 / 术语速查」弹层（核心循环与计分公式、8 个核心术语、12 种牌型示例、6 附魔+3 星印效果表、利息/经济、快捷键；可滚动、焦点管理合规、不改对局状态）；首局 3–5 步可跳过轻量引导（Next/Back/Skip，每步/全局可跳过；仅「无活动存档且 onboardingSeen 未标记」首次新局出现；有活动存档/老玩家不弹；完成或跳过写设置增量 onboardingSeen，不写对局存档/不改 RNG/结算）；全双语离线无外部请求；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    redesign-toast-and-feedback:
+      text: |-
+        提示改浮层 Toast（v05-ux-polish-toast-feedback）：独立于文档流的浮层，出现/消失前后手牌、按钮、面板几何位移 0px；普通提示约 3 秒自动消失且可手动关闭；错误保留到关闭或修正；同错未消失前去重；导入存档失败只在弹窗或 Toast 单处呈现；Toast 有 role/aria-live、关闭 ≥44px、双视口双语言不溢出且不遮挡主操作；替换现有内联推动布局的提示并保留既有功能反馈；补 E2E 几何/计时断言。命令 `npm run typecheck && npm run build`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    polish-p2-items:
+      text: |-
+        P2 抛光（v05-ux-polish-p2-polish）：选盲页三盲进度预览（小盲/大盲/Boss 高亮当前，星签/星蚀预览挂对应位置）；选牌「已选 x/5」+一键取消+满 5 轻提示不阻断+触屏滑动连选（不误触出牌）；空槽紧凑显示；分数/目标进度条；契符稀有度/牌型等级可区分视觉；星币/分数变化数字轻弹/滚增；英文文案 `0 chips`→`0 score`、消除 `Skipped: gained …, Gained $4` 重复拼接、无未翻译 key；结算预加载下一家商店本地图并显示占位底图（慢网不逐张空白、无外域请求）；均用现有数据/CSS/SVG/本地资产，不新增位图/依赖；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    update-docs-and-i18n-polish:
+      text: |-
+        补 v05-ux-polish 文案、术语与文档：全部新增/修改 UI/ARIA/确认/错误/帮助/引导/复盘文案入 src/i18n zh-CN/en 字典（键集合与插值一致、无禁用词/对标原名）；新术语先更新 docs/I18N_GLOSSARY.md 再改字典并保持 i18n.test 通过；README（及必要的 AGENTS）补充：玩法说明/术语速查、首局引导、快捷键、BGM/音效设置、动画/速度档/减少动态、两段确认与撤销规则、Toast、结算/终局复盘，确保 README 出现「玩法说明」「术语速查」「快捷键」「音效」「首局引导」，同时保留既有「局内菜单」「排序」「牌组」「计分速度」「Apple Silicon」「不再提供」「7 个产品资产」等 v05-ux-core/macos 文档关键词；不改主规格、不改 v0.4.0 资产。命令 `npm run typecheck && npm run build`。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+  Testing:
+    v05-ux-polish-unit-e2e:
+      text: |-
+        最终树（已合入最新 dev 含 v05-ux-core 与 v05-macos-arm64；工作树干净）执行 `npm ci && npm run verify` 必须退出码 0；覆盖 typecheck、单测+覆盖率≥80%、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English）、Electron 冒烟。新增/修改断言覆盖：两段确认/取消/2.5s 复位、导入覆盖二次确认（两边底注/阶段/星币）、Toast 不位移/3s 自动消失/错误保留/去重/导入单报、全站动效可观察/速度档 1×/2×/4×/prefers-reduced-motion 系统跟随与覆盖/6× CPU 无 >200ms 长任务、快览悬停/焦点/手机相邻切换、商店/开匣清理、标题层级/主按钮/种子折叠/继续进度、键盘快捷键作用域/金色焦点/弹层焦点锁与归还/aria-live、BGM/SFX 开关与音量持久化/增量合并/损坏回退、手机牌 ≥56×82/9 标识唯一/文字 ≥12px/效果提示、结算利息副注/逐行显示/失败差额/最终契符/复制种子/同种子重开、帮助/术语/快捷键内容/首局引导 3–5 步可跳过且只一次/老存档不弹、三盲预览/已选 x/5/一键取消/满选提示/滑动连选/空槽/进度条/稀有度/数字反馈/英文文案修正/慢网预载占位、全页面无横向溢出/核心首屏/44px/双语无缺键与原核心一屏不回退。记录单测/覆盖率/E2E/Electron 真实数字。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm ci && npm run verify` 退出码 0；单测 40 文件 552 用例全过，行覆盖 94.65%（语句 91.29 / 分支 88.83 / 函数 93.43），E2E 245 passed + 19 skipped，Electron PASS（日志 /tmp/v05polish/baseline-verify.log）。
+      status: pending
+      command: npm ci && npm run verify
+    v05-ux-polish-android-release-build:
+      text: |-
+        在最终树以专用 release keystore 的环境变量（STARPACT_ANDROID_KEYSTORE、android/app/build.gradle 中 storePassword 对应的公开环境变量（精确变量名见 README 的 Android 一节；禁止打印值或写入日志）、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD；shell 注入）执行 `env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android`，退出码 0；回报 APK 路径/字节/sha256、aapt2/apksigner 核对（包名 io.github.kw12121212.starpact、标签 Starpact、versionCode 4、versionName 0.4.0（v0.5 发布前实现期不变）、minSdk 26、targetSdk 37、非 debuggable、release 签名有效、证书 SHA-256 6b5f6d3beb4f88d8f3104d127453884c43f3d2f8f03a03ca45b41f0eff9da762）、JDK/SDK 版本；确认无 keystore/密码/路径/构建产物入库。若本会话取不到签名环境变量立即停报架构师用 vault_shell 执行同一命令。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树，经架构师 vault_shell）：退出码 0，CLEAN_RC=0、BUILD_RC=0、VERIFY_RC=0、[verify-android] OK（versionCode=4、versionName=0.4.0、minSdk 26、targetSdk 37、非 debuggable、指纹 6b5f6d3b…a762）；APK 3,582,212 字节 sha256 7464a31b602c90eaaf50ece4ababca81acbedb36fea101e6a493cbf4de3020cb；日志 /tmp/v05polish/android-baseline.log。
+      status: pending
+      command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
+    v05-ux-polish-android-emulator-smoke:
+      text: |-
+        用上一任务 release APK 在专用 AVD Starpact_Game（port 5580、serial emulator-5580；所有 adb 必须 `adb -s emulator-5580`；禁止 adb -e、物理设备 427076ea、其他模拟器；跑完关闭留档）做 Android 冒烟（硬门槛）：前置命令退出码 0；安装最终 release APK、设备 sha256 与本地一致；启动应用后在专用 AVD 视口（约 412×915，含系统栏；390×844 一屏由 Playwright 验收）验证：v05-ux-core 一屏/菜单/排序/牌组/读心/计分演出不回归；两段确认（卖出/跳过）与导入覆盖确认；Toast 不位移/自动消失/错误保留；标题层级/主按钮/种子折叠/继续进度；BGM/SFX 设置与持久化、静音可达；帮助/术语速查双语可滚动、首局引导可跳过（需清数据或全新安装状态验证，只出现一次）；快览/手机相邻切换；牌面 9 标识/手机牌 ≥56×82；结算复盘/复制种子/同种子重开；开匣清理；键盘与 WebView 快捷键（可测项）；动效可观察、减少动态生效；WebView 91 不回归。截图/录屏/日志存仓库外；测完清理并关闭 AVD。如超时/失败/环境限制立即停报，不绕过。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动后必须退出码 0 并完成上述校验；日志 /tmp/v05polish/baseline-avd.log）。
+      status: pending
+      command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
+    v05-ux-polish-actions-run:
+      text: |-
+        推送实施提交后验证 GitHub Actions：按最后一次命中 `.github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests` 的提交 SHA 定位 `headBranch=change/v05-ux-polish` 的 run（不按 HEAD，只改 `.strict-spec-driven` 的标记提交不触发；此时 workflow 已含 v05-macos-arm64 的「macOS arm64 (unsigned)」）；`gh run watch` 至结束并核对三个 job 全部 success：`Windows x64 (unsigned)`、`macOS arm64 (unsigned)`、`Windows updater integration (unsigned)`，且不再存在旧名 `macOS x64 + arm64 (unsigned)`；记录 run URL/id、SHA、各 job 结论/耗时。若 macOS job 因 GitHub runner 容量被取消：保存注解/job 证据，不改 workflow/断言/产品、不自行反复 rerun，立即停报架构师定重试时机；分支 run 不作发布依据。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：TRIGGER_SHA=0d87db3d5ad81a319f77c7fec5c1b1218d642287；NO_BRANCH_RUN_FOR_SHA=0d87db3d5ad81a319f77c7fec5c1b1218d642287，退出码 1（预期；push 后必须退出码 0；日志 /tmp/v05polish/baseline-actions.log）。
+      status: pending
+      command: SHA=$(git log -n 1 --format=%H -- .github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests); echo "TRIGGER_SHA=$SHA"; test -n "$SHA" || exit 1; RUN=$(gh run list --repo kw12121212/starpact --commit "$SHA" --limit 20 --json databaseId,headBranch --jq '.[] | select(.headBranch=="change/v05-ux-polish") | .databaseId' | head -1); test -n "$RUN" || { echo "NO_BRANCH_RUN_FOR_SHA=$SHA"; exit 1; }; echo "RUN_ID=$RUN"; gh run watch "$RUN" --repo kw12121212/starpact --exit-status && gh run view "$RUN" --repo kw12121212/starpact --json jobs,conclusion --jq '(.conclusion=="success") and (all(.jobs[]; .conclusion=="success")) and any(.jobs[]; (.name=="macOS arm64 (unsigned)") and .conclusion=="success") and any(.jobs[]; (.name=="Windows x64 (unsigned)") and .conclusion=="success") and any(.jobs[]; (.name|test("Windows updater")) and .conclusion=="success") and (any(.jobs[]; (.name|test("x64 \\+ arm64"))) | not)' | grep -q true
+  Verification:
+    v05-ux-polish-originality-scan:
+      text: |-
+        最终提交前实跑原创/合规/密钥/路径/产物与文档扫描（command），须退出码 0，输出 README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、UX_CORE_DOCS_OK、MAC_DOCS_OK、POLISH_DOCS_OK、BRANCH_OK、SCAN_RC=0；并自查无新密钥/keystore/本机绝对路径/构建产物/截图入库、无禁用词与对标原名、无 Game-Anything、无 v0.4.0 资产改动、无主规格手改；合 dev 后用同一命令复跑并确认 BRANCH_OK；命中时不得提交，停报。
+        基线实跑（2026-12-27，64d598a）：README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、UX_CORE_DOCS_OK、MAC_DOCS_MISSING、POLISH_DOCS_MISSING、BRANCH_OK、SCAN_RC=1（基线尚未含 v05-macos-arm64 与 polish 文档，属预期；实现后须退出码 0；日志 /tmp/v05polish/baseline-scan.log）。
+      status: pending
+      command: |-
+        set +e; hit=0
+        git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
+        git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }
+        git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
+        git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
+        test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '未签名' README.md && grep -q 'GitHub Actions' README.md && grep -q 'Windows' README.md && grep -q 'macOS' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }
+        grep -q '自动更新' README.md && grep -q 'latest.yml' README.md && grep -q 'STARPACT_ANDROID_KEYSTORE' README.md && echo UPDATE_DOCS_OK || { echo UPDATE_DOCS_MISSING; hit=1; }
+        test -s docs/I18N_GLOSSARY.md && grep -q 'English' README.md && grep -q 'I18N_GLOSSARY' README.md && echo I18N_DOCS_OK || { echo I18N_DOCS_MISSING; hit=1; }
+        grep -q '局内菜单' README.md && grep -q '排序' README.md && grep -q '牌组' README.md && grep -q '计分速度' README.md && echo UX_CORE_DOCS_OK || { echo UX_CORE_DOCS_MISSING; hit=1; }
+        grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '7 个产品资产' README.md && ! grep -q '8 个产品资产' README.md && ! grep -q 'macos-x64' README.md && echo MAC_DOCS_OK || { echo MAC_DOCS_MISSING; hit=1; }
+        grep -q '玩法说明' README.md && grep -q '术语速查' README.md && grep -q '快捷键' README.md && grep -q '音效' README.md && grep -q '首局引导' README.md && echo POLISH_DOCS_OK || { echo POLISH_DOCS_MISSING; hit=1; }
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v05-ux-polish) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac
+        echo SCAN_RC=$hit; exit $hit
+    v05-ux-polish-final-acceptance-evidence:
+      text: |-
+        对照 proposal、design、delta specs 汇总最终证据：3 项 MODIFIED（blind-select-screen、v03-blind-skip-tag-ui、shop-screen）与 13 项 ADDED 需求逐项对照（两段确认/导入二次确认、Toast、全站动效与速度档/减少动态/6× CPU、快览、商店开匣清理、标题层级、键盘焦点/a11y、音频设置、牌面可读性、结算终局复盘、帮助与引导、P2、响应式与双语）；单测/E2E/Electron 数字、Android release APK + verify:android、专用 AVD 冒烟、分支 Actions run 三 job、原创扫描；确认未改玩法/引擎/内容/存档/更新/语言范围、版本仍 0.4.0/versionCode 4、无新依赖/位图、无密钥/本机路径/产物入库、未动 v0.4.0 Release；确认副脑方案预审与实现评审均通过（由架构师记录）。完成后停报等待最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理；v0.5.0 发布与铁匠复验由架构师/Chief 在 core+macos+polish 全部合 dev 后统一安排。
+        基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm ci && npm run verify` 退出码 0；单测 40 文件 552 用例全过，行覆盖 94.65%（语句 91.29 / 分支 88.83 / 函数 93.43），E2E 245 passed + 19 skipped，Electron PASS（日志 /tmp/v05polish/baseline-verify.log）。
+      status: pending
+      command: npm ci && npm run verify
