@@ -23,6 +23,15 @@ export const UI_EN: Record<UiKey, string> = {
   backToTitle: 'Back to Title',
   playAgain: 'Play Again',
   logoAlt: 'Starpact',
+  // —— In-run menu ——
+  menu: 'Menu',
+  menuTitle: 'In-run Menu',
+  menuBackTitle: 'Save and Return to Title',
+  menuBackTitleHint: 'Progress is saved automatically. Continue any time from the title screen.',
+  menuAbandon: 'Abandon Run',
+  abandonTitle: 'Abandon this run?',
+  abandonBody: 'The active save on this device will be cleared and cannot be recovered. Export a save code first if you want a backup.',
+  abandonConfirm: 'Abandon',
   // —— Save code ——
   exportSave: 'Export Save Code',
   importSave: 'Import Save Code',

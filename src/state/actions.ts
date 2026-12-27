@@ -42,6 +42,8 @@ export interface Actions {
   cancelNewGame(): void;
   continueGame(): void;
   backToTitle(): void;
+  /** 放弃本局：清理活动存档并回到标题（标题页不再提供「继续」） */
+  abandonRun(): void;
   dismissNotice(): void;
   setBusy(busy: boolean): void;
   selectBlind(): void;
@@ -174,6 +176,12 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
         return;
       }
       setState({ screen: 'title', notice: null });
+    },
+
+    abandonRun() {
+      // 只清理活动存档与内存对局；设置（静音 / 语言 / 更新开关）不受影响
+      storage.clear();
+      setState({ screen: 'title', run: null, hasSave: false, notice: null, pendingNewGame: null, loadMessage: null });
     },
 
     dismissNotice() {

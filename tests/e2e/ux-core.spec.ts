@@ -1,6 +1,7 @@
 // v05-ux-core：缺陷清零与布局（真实浏览器几何 / 命中 / 时序；桌面 1280×800 + 手机 390×844，zh-CN + English）。
 import { test } from './fixtures';
 import { buyCasket, newRun } from '../../src/engine/run';
+import type { RunState } from '../../src/engine/types';
 import {
   bossRound,
   cardEl,
@@ -10,9 +11,11 @@ import {
   expectTapTargets,
   muteToggleCovering,
   nearlyDefeated,
+  openWithSettings,
   openWithSave,
   shopState,
   shopWith,
+  watchExternalRequests,
 } from './helpers';
 import {
   blankVisibleImages,
@@ -286,5 +289,210 @@ test.describe('v05-ux-core · layout order, notice and copy defects (English)', 
     test.expect(await contrastOf(page, 'shop-buy-0')).toBeGreaterThanOrEqual(4.5);
     test.expect((await visiblePrimaryButtons(page)).length).toBeLessThanOrEqual(1);
     await expectReadableText(page, 'shop en');
+  });
+});
+
+/** 局内菜单入口：可见、≥44×44、在顶栏内、与静音开关并列不重叠 */
+async function expectMenuEntry(page: import('./fixtures').Page): Promise<void> {
+  await test.expect(page.getByTestId('run-menu-open')).toBeVisible();
+  const box = await page.getByTestId('run-menu-open').boundingBox();
+  test.expect(box).not.toBeNull();
+  test.expect(box!.width).toBeGreaterThanOrEqual(44);
+  test.expect(box!.height).toBeGreaterThanOrEqual(44);
+  test.expect(await overlapOf(page, 'run-menu-open', 'mute-toggle')).toBe(0);
+  test.expect(await overlapOf(page, 'run-menu-open', 'top-bar')).toBeGreaterThan(0);
+  test.expect(await overlapOf(page, 'mute-toggle', 'top-bar')).toBeGreaterThan(0);
+}
+
+const savedRunText = (page: import('./fixtures').Page): Promise<string | null> =>
+  page.evaluate(() => localStorage.getItem('starpact:save:v3'));
+
+const handFaces = (page: import('./fixtures').Page): Promise<string[]> =>
+  page.evaluate(() => Array.from(document.querySelectorAll('.hand-row > .pcard')).map((el) => el.getAttribute('data-face') ?? ''));
+
+async function continueInto(page: import('./fixtures').Page, run: RunState, testId: string): Promise<void> {
+  await openWithSave(page, run);
+  await page.getByTestId('continue-run').click();
+  await page.getByTestId(testId).waitFor();
+}
+
+test.describe('v05-ux-core · in-run menu', () => {
+  test('the entry sits in the top bar beside the mute toggle in all five in-run phases, never on the end screen', async ({ page }) => {
+    const phases: [string, () => Promise<void>][] = [
+      ['blind-select-screen', () => continueInto(page, newRun(SEED), 'blind-select-screen')],
+      ['round-screen', () => continueInto(page, freshRound(), 'round-screen')],
+      ['cashout-screen', () => continueInto(page, cashoutState(), 'cashout-screen')],
+      ['shop-screen', () => continueInto(page, shopState(), 'shop-screen')],
+      [
+        'pack-screen',
+        async () => {
+          const opened = buyCasket(
+            shopWith(
+              [{ kind: 'joker', jokerId: 'stardust' }, { kind: 'orbit', consumableId: 'lone-star' }],
+              [{ type: 'orbit', size: 'small' }, { type: 'joker', size: 'small' }],
+            ),
+            0,
+          );
+          await continueInto(page, opened.ok ? opened.state : shopState(), 'pack-screen');
+        },
+      ],
+    ];
+    for (const [testId, enter] of phases) {
+      await enter();
+      await expectMenuEntry(page);
+      await page.getByTestId('run-menu-open').click();
+      await page.getByTestId('run-menu').waitFor();
+      for (const item of ['run-menu-resume', 'run-menu-settings', 'run-menu-export', 'run-menu-back-title', 'run-menu-abandon']) {
+        await test.expect(page.getByTestId(item)).toBeVisible();
+        const box = await page.getByTestId(item).boundingBox();
+        test.expect(box!.height, `${testId}/${item}`).toBeGreaterThanOrEqual(44);
+      }
+      await expectTapTargets(page, `menu on ${testId}`);
+      await page.getByTestId('run-menu-resume').click();
+      await test.expect(page.getByTestId('run-menu')).toHaveCount(0);
+    }
+
+    await continueInto(page, nearlyDefeated(), 'round-screen');
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('run-end').waitFor();
+    await test.expect(page.getByTestId('run-menu-open')).toHaveCount(0);
+  });
+
+  test('opening, switching language inside the menu and resuming never touch the save; nothing goes to the network', async ({ page }) => {
+    const external = watchExternalRequests(page);
+    await openWithSettings(page, { autoUpdateCheck: false });
+    await openWithSave(page, freshRound());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    const before = await savedRunText(page);
+    const facesBefore = await handFaces(page);
+
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu').waitFor();
+    await page.getByTestId('run-menu-settings').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    await page.getByTestId('language-select').selectOption('en');
+    await test.expect(page.locator('[data-testid="settings-dialog"] h2')).toHaveText('Settings & Updates');
+    await page.getByTestId('settings-close').click();
+    await page.getByTestId('run-menu').waitFor();
+    await test.expect(page.locator('[data-testid="run-menu"] h2')).toHaveText('In-run Menu');
+    await test.expect(page.getByTestId('run-menu-abandon')).toHaveText('Abandon Run');
+    await page.getByTestId('run-menu-resume').click();
+    await test.expect(page.getByTestId('run-menu')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toHaveText('Play Hand');
+    test.expect(await savedRunText(page)).toBe(before);
+    test.expect(await handFaces(page)).toEqual(facesBefore);
+    test.expect(external.filter((u) => !u.includes('127.0.0.1'))).toEqual([]);
+  });
+
+  test('Save and Return to Title, then Continue restores the identical run', async ({ page }) => {
+    await enterRound(page, freshRound());
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    await test.expect(page.getByTestId('last-score')).not.toHaveText('');
+    const faces = await handFaces(page);
+    const score = await page.getByTestId('score-total').innerText();
+    const money = await page.getByTestId('money').innerText();
+
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu').waitFor();
+    await test.expect(page.getByTestId('run-menu-back-title-hint')).toContainText('已自动保存');
+    await page.getByTestId('run-menu-back-title').click();
+    await page.getByTestId('title-screen').waitFor();
+    await test.expect(page.getByTestId('run-menu-open')).toHaveCount(0);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    test.expect(await handFaces(page)).toEqual(faces);
+    await test.expect(page.getByTestId('score-total')).toHaveText(score);
+    await test.expect(page.getByTestId('money')).toHaveText(money);
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+  });
+
+  test('Abandon: cancel keeps everything; confirm clears the save and hides Continue', async ({ page }) => {
+    await enterRound(page, freshRound());
+    const before = await savedRunText(page);
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-abandon').click();
+    await page.getByTestId('abandon-confirm').waitFor();
+    await page.getByTestId('abandon-cancel').click();
+    await test.expect(page.getByTestId('abandon-confirm')).toHaveCount(0);
+    // 取消放弃：回到局内菜单主面板，对局与存档都不变
+    await page.getByTestId('run-menu').waitFor();
+    test.expect(await savedRunText(page)).toBe(before);
+    await page.getByTestId('run-menu-abandon').click();
+    await page.getByTestId('abandon-confirm').waitFor();
+    await page.getByTestId('abandon-confirm-button').click();
+    await page.getByTestId('title-screen').waitFor();
+    await test.expect(page.getByTestId('continue-run')).toHaveCount(0);
+    test.expect(await savedRunText(page)).toBeNull();
+    // 设置不受放弃影响
+    test.expect(await page.evaluate(() => localStorage.getItem('starpact:settings:v1'))).not.toBeNull();
+  });
+
+  test('browser Back opens and closes the menu instead of leaving the run', async ({ page }) => {
+    await enterRound(page, freshRound());
+    await page.goBack();
+    await page.getByTestId('run-menu').waitFor();
+    await test.expect(page.getByTestId('title-screen')).toHaveCount(0);
+    await page.goBack();
+    await test.expect(page.getByTestId('run-menu')).toHaveCount(0);
+    await test.expect(page.getByTestId('round-screen')).toBeVisible();
+    await page.goBack();
+    await page.getByTestId('run-menu').waitFor();
+    await page.goBack();
+    await test.expect(page.getByTestId('run-menu')).toHaveCount(0);
+    await test.expect(page.getByTestId('round-screen')).toBeVisible();
+  });
+
+  test('keyboard: Enter opens, focus moves into the dialog, Esc closes and focus returns to the entry', async ({ page }) => {
+    await enterRound(page, freshRound());
+    await page.getByTestId('run-menu-open').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('run-menu').waitFor();
+    test.expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="run-menu"]'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await test.expect(page.getByTestId('run-menu')).toHaveCount(0);
+    await test.expect
+      .poll(() => page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? null))
+      .toBe('run-menu-open');
+    // 设置弹层同样焦点移入 / 归还
+    await page.keyboard.press('Enter');
+    await page.getByTestId('run-menu-settings').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    test.expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="settings-dialog"]'))).toBe(true);
+    await page.keyboard.press('Escape');
+    await test.expect(page.getByTestId('settings-dialog')).toHaveCount(0);
+    await page.getByTestId('run-menu').waitFor();
+    test.expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="run-menu"]'))).toBe(true);
+  });
+});
+
+test.describe('v05-ux-core · in-run menu (English)', () => {
+  test.use({ locale: 'en-US' });
+
+  test('English entry name and menu items, with a notice showing beside the toggle', async ({ page }, testInfo) => {
+    await openWithSave(page, newRun(SEED));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await page.getByTestId('skip-blind').click();
+    await page.getByTestId('notice').waitFor();
+    await expectMenuEntry(page);
+    test.expect(await hitAtCenter(page, 'run-menu-open')).toBe('run-menu-open');
+    test.expect(await overlapOf(page, 'run-menu-open', 'notice-dismiss')).toBe(0);
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu').waitFor();
+    await test.expect(page.getByTestId('run-menu-open')).toHaveAttribute('aria-label', 'Menu');
+    await test.expect(page.getByTestId('run-menu-resume')).toHaveText('Continue');
+    await test.expect(page.getByTestId('run-menu-settings')).toHaveText('Settings');
+    await test.expect(page.getByTestId('run-menu-export')).toHaveText('Export Save Code');
+    await test.expect(page.getByTestId('run-menu-back-title')).toHaveText('Save and Return to Title');
+    await test.expect(page.getByTestId('run-menu-abandon')).toHaveText('Abandon Run');
+    await expectTapTargets(page, 'menu en');
+    await expectReadableText(page, 'menu en');
+    test.expect((await visiblePrimaryButtons(page)).length).toBe(0);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task3-menu-en-${testInfo.project.name}.png` });
   });
 });

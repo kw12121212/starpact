@@ -89,6 +89,28 @@ h3 {
   gap: 8px;
 }
 
+/* 键盘焦点：统一的高对比可见焦点环（浅金在深底上 ≥ 4.5:1）；不支持的旧内核保留浏览器默认焦点环 */
+:focus-visible {
+  outline: 3px solid var(--brass-2);
+  outline-offset: 2px;
+}
+
+/* 局内菜单：纵向整宽按钮，每个 ≥44×44 */
+.run-menu-list {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.run-menu-list .btn {
+  width: 100%;
+}
+
+.run-menu-list p {
+  margin: 0;
+}
+
 /* —— 通用控件 —— */
 .btn {
   min-height: var(--tap);
@@ -238,6 +260,17 @@ h3 {
 .notice.ok {
   background: rgba(143, 227, 173, 0.12);
   border-color: rgba(143, 227, 173, 0.5);
+}
+
+/* 提示条里的「×」不因长文案（英文）被挤扁：始终保持 44×44；文字自己换行 */
+.notice > .icon-btn {
+  flex: 0 0 auto;
+}
+
+.notice > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .notice-slot {

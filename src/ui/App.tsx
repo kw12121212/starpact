@@ -7,6 +7,7 @@ import { CashOutScreen } from './screens/CashOut';
 import { ShopScreen } from './screens/Shop';
 import { RunEndScreen } from './screens/RunEnd';
 import { MuteToggle } from './components/MuteToggle';
+import { isInRun, RunMenu, RunMenuButton, useRunMenu } from './components/RunMenu';
 
 function Game() {
   const { state, actions } = useApp();
@@ -39,17 +40,23 @@ export function App() {
 }
 
 /**
- * 外壳：顶栏（各主屏常显的静音开关）→ 提示条 → 当前屏。
- * 顶栏与提示条都在文档流里：静音开关不再悬浮压住提示条的「×」，二者互不重叠。
+ * 外壳：顶栏（局内菜单入口 + 各主屏常显的静音开关）→ 提示条 → 局内菜单弹层 → 当前屏。
+ * 顶栏与提示条都在文档流里：菜单入口、静音开关与提示条的「×」互不重叠。
  */
 function Shell() {
   const { state, actions } = useApp();
+  const inRun = isInRun(state);
+  const menu = useRunMenu(inRun);
   return (
     <div className="app">
       <header className="top-bar" data-testid="top-bar">
+        {inRun && <RunMenuButton open={menu.view !== null} onOpen={menu.openMenu} buttonRef={menu.buttonRef} />}
         <MuteToggle />
       </header>
       <Notice message={state.notice} onDismiss={() => actions.dismissNotice()} />
+      {inRun && menu.view !== null && (
+        <RunMenu actions={actions} view={menu.view} onNavigate={menu.setView} onClose={menu.closeMenu} />
+      )}
       <Game />
     </div>
   );

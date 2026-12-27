@@ -18,6 +18,15 @@ export const UI_ZH = {
   backToTitle: '返回标题',
   playAgain: '再来一局',
   logoAlt: '星契牌局',
+  // —— 局内菜单 ——
+  menu: '菜单',
+  menuTitle: '局内菜单',
+  menuBackTitle: '保存并返回标题',
+  menuBackTitleHint: '进度已自动保存，可随时从标题页继续。',
+  menuAbandon: '放弃本局',
+  abandonTitle: '放弃本局？',
+  abandonBody: '将清除本机的活动存档，无法恢复。想留底请先用「导出存档码」。',
+  abandonConfirm: '确认放弃',
   // —— 存档码 ——
   exportSave: '导出存档码',
   importSave: '导入存档码',
