@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Modal } from './Modal';
 import { useT } from '../hooks';
+import { useContent, useI18n } from '../hooks';
 import { OPEN_HELP } from '../hotkeys';
+import { HANDS } from '../../content/hands';
+import { handExample } from '../../i18n/handExamples';
+import { cardMarkEffect } from '../../i18n/cardMarkEffects';
+import { ENHANCEMENT_SHORT, EDITION_SHORT } from '../../i18n/cardMarks';
+import { MarkGlyph } from './MarkGlyph';
 
 const SHORTCUTS = [
   ['keyCards', 'keyCardsDesc'],
@@ -26,10 +32,7 @@ const GLOSSARY = [
   'glossCasket',
 ] as const;
 
-/**
- * 玩法说明 / 术语速查 / 快捷键（v05-ux-polish）：按 H 或从菜单打开；
- * 由外壳挂载，监听 OPEN_HELP 事件，只在一处存在。
- */
+/** 可由外部按 id 打开的帮助弹层：H 快捷键、标题页与局内菜单的入口都走 OPEN_HELP */
 export function HelpDialog() {
   const [open, setOpen] = useState(false);
   const t = useT();
@@ -44,6 +47,12 @@ export function HelpDialog() {
       <section className="help-section" data-testid="help-basics">
         <p>{t('helpGoal')}</p>
         <p>{t('helpFlow')}</p>
+        <p data-testid="help-scoring">{t('helpScoring')}</p>
+      </section>
+      <HelpTables />
+      <section className="help-section" data-testid="help-economy">
+        <h3>{t('helpEconomyTitle')}</h3>
+        <p>{t('helpEconomy')}</p>
         <p>{t('helpShop')}</p>
       </section>
       <section className="help-section" data-testid="help-shortcuts">
@@ -73,5 +82,63 @@ export function HelpDialog() {
         </dl>
       </section>
     </Modal>
+  );
+}
+
+/** 牌型表与附魔 / 星印表（数据来自内容表与效果说明，随当前语言） */
+function HelpTables() {
+  const t = useT();
+  const ct = useContent();
+  const { locale } = useI18n();
+  const hands = [...HANDS].sort((a, b) => a.baseChips - b.baseChips);
+  const marks: ReactNode[] = [
+    ...(Object.keys(ENHANCEMENT_SHORT['zh-CN']) as (keyof typeof ENHANCEMENT_SHORT['zh-CN'])[]).map((id) => (
+      <tr key={id}>
+        <th scope="row">
+          <span className="help-mark">
+            <MarkGlyph mark={id} />
+            {ct.label('enhancement', id)}
+          </span>
+        </th>
+        <td>{cardMarkEffect(locale, id)}</td>
+      </tr>
+    )),
+    ...(Object.keys(EDITION_SHORT['zh-CN']) as (keyof typeof EDITION_SHORT['zh-CN'])[]).map((id) => (
+      <tr key={id}>
+        <th scope="row">
+          <span className="help-mark">
+            <MarkGlyph mark={id} />
+            {ct.label('edition', id)}
+          </span>
+        </th>
+        <td>{cardMarkEffect(locale, id)}</td>
+      </tr>
+    )),
+  ];
+  return (
+    <>
+      <section className="help-section" data-testid="help-hands">
+        <h3>{t('helpHands')}</h3>
+        <table className="help-table">
+          <tbody>
+            {hands.map((h) => (
+              <tr key={h.id} data-hand={h.id}>
+                <th scope="row">{ct.label('hand', h.id)}</th>
+                <td className="num">
+                  {h.baseChips} × {h.baseMult}
+                </td>
+                <td className="help-example">{handExample(locale, h.id)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section className="help-section" data-testid="help-marks">
+        <h3>{t('helpMarks')}</h3>
+        <table className="help-table">
+          <tbody>{marks}</tbody>
+        </table>
+      </section>
+    </>
   );
 }

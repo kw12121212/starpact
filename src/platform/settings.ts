@@ -36,6 +36,8 @@ export interface GameSettings {
   bgmVolume: number;
   sfxOn: boolean;
   sfxVolume: number;
+  /** v0.5 起：首局引导已完成或跳过（只写设置，不进对局存档） */
+  onboardingSeen: boolean;
 }
 
 /** 可写入的字段（与 GameSettings 相同；未知字段不会被写入，但读取时保留） */
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = Object.freeze({
   bgmVolume: 0.6,
   sfxOn: true,
   sfxVolume: 0.8,
+  onboardingSeen: false,
 });
 
 export function isHandSortMode(value: unknown): value is HandSortMode {
@@ -96,7 +99,8 @@ export function parseSettings(raw: unknown): GameSettings {
   const bgmVolume = isVolume(src.bgmVolume) ? src.bgmVolume : DEFAULT_SETTINGS.bgmVolume;
   const sfxOn = typeof src.sfxOn === 'boolean' ? src.sfxOn : DEFAULT_SETTINGS.sfxOn;
   const sfxVolume = isVolume(src.sfxVolume) ? src.sfxVolume : DEFAULT_SETTINGS.sfxVolume;
-  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale, handSort, scoreSpeed, reducedMotion, bgmOn, bgmVolume, sfxOn, sfxVolume };
+  const onboardingSeen = typeof src.onboardingSeen === 'boolean' ? src.onboardingSeen : DEFAULT_SETTINGS.onboardingSeen;
+  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale, handSort, scoreSpeed, reducedMotion, bgmOn, bgmVolume, sfxOn, sfxVolume, onboardingSeen };
 }
 
 /** 读出一份已存储的设置对象；不是 JSON 对象（或读不到）时返回空对象 */

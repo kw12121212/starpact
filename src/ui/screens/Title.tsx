@@ -8,6 +8,8 @@ import { SettingsDialog } from '../components/SettingsDialog';
 import { hasNewerRelease } from '../updateView';
 import { runStageLabel } from '../components/SaveCodeDialog';
 import { useContent } from '../hooks';
+import { OPEN_HELP } from '../hotkeys';
+import { armOnboarding } from '../components/OnboardingGuide';
 
 export interface ScreenProps {
   state: AppState;
@@ -72,7 +74,11 @@ export function TitleScreen({ state, actions }: ScreenProps) {
         <button
           type="button"
           className={state.hasSave ? 'btn' : 'btn btn-primary'}
-          onClick={() => actions.requestNewGame(seed)}
+          onClick={() => {
+            // 首次玩家（无活动存档）开始新局时进入轻量引导；老玩家不弹
+            if (!state.hasSave) armOnboarding();
+            actions.requestNewGame(seed);
+          }}
           data-testid="new-run"
         >
           {t('newGame')}
@@ -113,6 +119,9 @@ export function TitleScreen({ state, actions }: ScreenProps) {
           </button>
           <button type="button" className="btn btn-ghost btn-small" onClick={() => setSaveDialog('import')} data-testid="import-save">
             {t('importSave')}
+          </button>
+          <button type="button" className="btn btn-ghost btn-small" onClick={() => window.dispatchEvent(new Event(OPEN_HELP))} data-testid="help-open">
+            {t('helpEntry')}
           </button>
           <button type="button" className="btn btn-ghost btn-small" onClick={() => setSettingsOpen(true)} data-testid="settings-open">
             {t('settingsEntry')}

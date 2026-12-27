@@ -14,6 +14,7 @@ import { motionMsFor, motionShortMsFor } from './motion';
 import { useReducedMotion, useScoreSpeed } from './useMotionPrefs';
 import { ModalGhostLayer } from './modalGhost';
 import { HelpDialog } from './components/HelpDialog';
+import { OnboardingGuide } from './components/OnboardingGuide';
 import { useGlobalHotkeys } from './hotkeys';
 
 function Game() {
@@ -79,6 +80,7 @@ function Shell() {
       )}
       <ModalGhostLayer />
       <HelpDialog />
+      <OnboardingGuide />
       <Game />
     </div>
   );

@@ -4,6 +4,7 @@ import type { AppState } from '../../state/store';
 import { Modal } from './Modal';
 import { SettingsDialog } from './SettingsDialog';
 import { SaveCodeDialog } from './SaveCodeDialog';
+import { OPEN_HELP } from '../hotkeys';
 import { useT } from '../hooks';
 
 /** 局内菜单当前显示的面板；null 表示菜单关闭 */
@@ -137,6 +138,9 @@ export function RunMenu({ actions, view, onNavigate, onClose }: {
         </button>
         <button type="button" className="btn" onClick={() => onNavigate('settings')} data-testid="run-menu-settings">
           {t('settingsEntry')}
+        </button>
+        <button type="button" className="btn" onClick={() => window.dispatchEvent(new Event(OPEN_HELP))} data-testid="run-menu-help">
+          {t('helpEntry')}
         </button>
         <button
           type="button"

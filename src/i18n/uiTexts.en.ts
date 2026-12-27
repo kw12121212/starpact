@@ -299,6 +299,28 @@ export const UI_EN: Record<UiKey, string> = {
   copySeedOk: 'Seed copied',
   copySeedFail: 'Copy failed, copy it by hand: {seed}',
   restartSeed: 'Restart with this seed',
+  // —— v05-ux-polish: help / first-run onboarding ——
+  helpScoring: 'Scoring: a hand scores Chips × Mult. The hand level sets the base chips and mult; Sigils, Instruments and card marks add to it.',
+  helpHands: 'The 12 hand types (level 1 base Chips × Mult)',
+  helpMarks: '6 enhancements and 3 editions',
+  helpEconomyTitle: 'Coins and interest',
+  helpEconomy: 'Each blind pays a reward; at cash out every unused Hand gives $1 and interest pays $1 per full $5 (up to $5, or $7 with the Charter). Selling a Sigil or Instrument in the shop returns half its cost (at least $1).',
+  helpEntry: 'How to Play',
+  onboardingTitle: 'Welcome to Starpact',
+  onboardingStep1: 'Goal: reach the blind\u2019s target with your round total before your Hands run out. Look at the target and reward on the left.',
+  onboardingStep2: 'Omens: skipping a Small or Big Blind grants its Omen but forfeits the reward; skipping needs two taps to confirm.',
+  onboardingStep3: 'Sigils and Instruments: passive effects and single-use items bought with Star Coins in the shop; up to 5 Sigils and 2 Instruments.',
+  onboardingStep4: 'You are ready: press Start. In a round, select cards with the number keys, play with Enter, discard with D, and press H for help at any time.',
+  onboardingNext: 'Next',
+  onboardingBack: 'Back',
+  onboardingSkip: 'Skip the guide',
+  onboardingDone: 'Let\u2019s go',
+  onboardingStep: 'Step {i} of {n}',
+
+  onboardingShort1: 'Check the target and reward on the left',
+  onboardingShort2: 'Skipping a blind grants its Omen (two taps)',
+  onboardingShort3: 'Sigils and Instruments: buy them in the shop',
+  onboardingShort4: 'When ready, press Start',
   audioHint: 'Music and sound effects can be switched and adjusted separately; the top-bar mute still silences everything.',
 
   // —— v05-ux-polish: how to play / glossary / shortcuts ——

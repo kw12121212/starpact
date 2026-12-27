@@ -295,6 +295,28 @@ export const UI_ZH = {
   copySeedOk: '种子已复制',
   copySeedFail: '复制失败，请手动复制：{seed}',
   restartSeed: '同种子重开',
+  // —— v05-ux-polish：玩法说明 / 首局引导 ——
+  helpScoring: '计分：本手得分 = 筹码 × 倍率。牌型等级决定基础筹码与倍率，契符、星仪与牌面改造在此基础上加减。',
+  helpHands: '12 种牌型（Lv.1 基础 筹码 × 倍率）',
+  helpMarks: '6 种附魔与 3 种星印',
+  helpEconomyTitle: '星币与利息',
+  helpEconomy: '每道盲注有奖励；结算时每剩 1 次出牌 +$1，利息为每满 $5 星币 +$1（上限 $5，余息券 $7）。商店里出售契符 / 星仪可得买价的一半（最低 $1）。',
+  helpEntry: '玩法说明',
+  onboardingTitle: '欢迎来到星契牌局',
+  onboardingStep1: '目标：在出牌次数用完前，让本手累计分数达到这道盲注的目标。先看看左边的目标与奖励。',
+  onboardingStep2: '星签：跳过小盲注 / 大盲注可以直接拿星签，但会放弃这道盲注的奖励；跳过需要点两次确认。',
+  onboardingStep3: '契符与星仪：被动效果与一次性道具，在商店用星币购买；最多 5 个契符、2 个星仪。',
+  onboardingStep4: '准备好看「开始对局」。对局里用数字键选牌、Enter 出牌、D 弃牌，随时按 H 查看玩法说明。',
+  onboardingNext: '下一步',
+  onboardingBack: '上一步',
+  onboardingSkip: '跳过引导',
+  onboardingDone: '开始吧',
+  onboardingStep: '第 {i} / {n} 步',
+
+  onboardingShort1: '先看左边的目标与奖励',
+  onboardingShort2: '跳过盲注可拿星签（要点两次）',
+  onboardingShort3: '契符与星仪：去商店买',
+  onboardingShort4: '准备好了就点「开始对局」',
   audioHint: '背景音乐与音效可分别开关、调音量；顶栏的总静音仍让全部声音静默。',
 
   // —— v05-ux-polish：玩法说明 / 术语速查 / 快捷键 ——

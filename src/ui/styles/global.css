@@ -2911,3 +2911,114 @@ html[lang='en'] .title .en {
 .run-end-jokers {
   padding: 0;
 }
+
+/* —— v05-ux-polish：帮助表格与首局引导 —— */
+.help-table th,
+.help-table td {
+  text-align: left;
+  padding: 4px 10px 4px 0;
+  vertical-align: top;
+}
+
+.help-table th {
+  white-space: nowrap;
+  font-weight: 700;
+}
+
+.help-example {
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.help-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.onboarding-highlight {
+  outline: 3px solid var(--brass-2);
+  outline-offset: 4px;
+  box-shadow: 0 0 0 9999px rgba(6, 6, 24, 0.55);
+  border-radius: var(--radius);
+}
+
+.onboarding-panel {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 45;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 10px 14px;
+  /* 面板正文可点穿：只有自己的按钮接收事件，页面其它地方照常可点 */
+  pointer-events: none;
+  border: 1px solid var(--brass);
+  border-radius: var(--radius);
+  background: var(--ink-2);
+  color: var(--star);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  animation: fade-in var(--motion-ms) ease-out both;
+}
+
+.onboarding-panel .btn {
+  pointer-events: auto;
+}
+
+.onboarding-head {
+  margin-bottom: 4px;
+}
+
+.onboarding-panel p {
+  margin: 4px 0;
+}
+
+.onboarding-actions {
+  flex-wrap: nowrap;
+  gap: 8px;
+}
+
+.onboarding-actions .btn {
+  flex: 0 0 auto;
+}
+
+/* 手机：引导改成顶栏下方的单行紧凑条（短文案 + 三个按钮），不占用底部、不压住「开始对局」 */
+@media (max-width: 900px) {
+  .onboarding-panel {
+    top: calc(var(--top-bar-h) + 8px);
+    bottom: auto;
+    padding: 6px 8px 6px 12px;
+  }
+
+  .onboarding-head,
+  .ob-long {
+    display: none;
+  }
+
+  .onboarding-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .onboarding-panel p {
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .onboarding-actions {
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+}
+
+@media (min-width: 901px) {
+  .ob-step,
+  .ob-short {
+    display: none;
+  }
+}

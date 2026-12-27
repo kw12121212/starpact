@@ -43,14 +43,14 @@ describe('parseSettings 逐字段校验', () => {
       autoUpdateCheck: false,
       lastUpdateCheckAt: 123,
       locale: null,
-      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8,
+      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false,
     });
     expect(parseSettings({ muted: true, autoUpdateCheck: 0 })).toEqual({
       muted: true,
       autoUpdateCheck: true,
       lastUpdateCheckAt: null,
       locale: null,
-      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8,
+      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false,
     });
   });
 
@@ -95,7 +95,7 @@ describe('loadSettings', () => {
   it('读出已保存的全部字段', () => {
     const mem = memory();
     mem.map.set(SETTINGS_KEY, JSON.stringify({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 500, locale: 'en' }));
-    expect(loadSettings(mem)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 500, locale: 'en', handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8 });
+    expect(loadSettings(mem)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 500, locale: 'en', handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false });
   });
 });
 
@@ -108,7 +108,7 @@ describe('patchSettings 增量合并写入', () => {
     );
     const next = patchSettings({ muted: false }, mem);
     expect(stored(mem)).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: 123, futureField: 'keep', nested: { a: 1 } });
-    expect(next).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: 123, locale: null, handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8 });
+    expect(next).toEqual({ muted: false, autoUpdateCheck: false, lastUpdateCheckAt: 123, locale: null, handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false });
   });
 
   it('切换语言只写 locale，保留静音、自动检查与未知字段', () => {
@@ -119,7 +119,7 @@ describe('patchSettings 增量合并写入', () => {
     );
     const next = patchSettings({ locale: 'en' }, mem);
     expect(stored(mem)).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 123, futureField: 'keep', locale: 'en' });
-    expect(next).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 123, locale: 'en', handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8 });
+    expect(next).toEqual({ muted: true, autoUpdateCheck: false, lastUpdateCheckAt: 123, locale: 'en', handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false });
   });
 
   it('从空存储开始：只写给出的字段（与旧版只含 muted 的写法逐字一致）', () => {
@@ -138,19 +138,19 @@ describe('patchSettings 增量合并写入', () => {
       autoUpdateCheck: false,
       lastUpdateCheckAt: null,
       locale: null,
-      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8,
+      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false,
     });
     expect(stored(mem)).toEqual({ autoUpdateCheck: false });
   });
 
   it('没有存储或写入抛错时不抛出，并返回按现有设置合并的结果', () => {
-    const current: GameSettings = { muted: true, autoUpdateCheck: true, lastUpdateCheckAt: 7, locale: null, handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8 };
+    const current: GameSettings = { muted: true, autoUpdateCheck: true, lastUpdateCheckAt: 7, locale: null, handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false };
     expect(patchSettings({ autoUpdateCheck: false }, null, current)).toEqual({
       muted: true,
       autoUpdateCheck: false,
       lastUpdateCheckAt: 7,
       locale: null,
-      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8,
+      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false,
     });
     const throwing: SettingsBackend = {
       getItem: () => null,
@@ -163,7 +163,7 @@ describe('patchSettings 增量合并写入', () => {
       autoUpdateCheck: true,
       lastUpdateCheckAt: 9,
       locale: null,
-      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8,
+      handSort: 'rank', scoreSpeed: 1, reducedMotion: 'system', bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8, onboardingSeen: false,
     });
   });
 
