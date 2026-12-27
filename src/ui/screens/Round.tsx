@@ -184,6 +184,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [mindReadConfirm]);
   const requestPlay = () => {
+    // 演出中不接单：快照未清时这一手还没演完（动作层同样会挡，这里是按钮层）
+    if (pres) return;
     if (mindReadFew && !mindReadConfirm) {
       setMindReadConfirm(true);
       return;
@@ -378,7 +380,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             type="button"
             className="btn btn-primary"
             ref={playButtonRef}
-            disabled={selection.length === 0}
+            disabled={!!pres || selection.length === 0}
             onClick={requestPlay}
             data-testid="play-hand"
           >
@@ -387,7 +389,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <button
             type="button"
             className="btn"
-            disabled={selection.length === 0 || run.discardsLeft <= 0}
+            disabled={!!pres || selection.length === 0 || run.discardsLeft <= 0}
             onClick={() => actions.discardCards(selection)}
             data-testid="discard-cards"
           >
