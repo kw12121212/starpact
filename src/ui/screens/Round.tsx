@@ -233,7 +233,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     .map((uid) => run.hand.find((c) => c.uid === uid))
     .filter((c): c is Card => c !== undefined);
   const preview = selectedCards.length > 0 ? evaluateHand(selectedCards, jokerScoreFlags(run.jokers)) : null;
-  const shown = preview;
+  // 演出期间牌型区保持刚打出的手（或占位），不提前显示下一张强制牌的预览（青铃）
+  const shown = pres ? null : preview;
   const shownType = shown?.handType ?? last?.handType ?? null;
   const shownLevel = shownType ? run.handLevels[shownType] : null;
   const live = last && !last.rejected && step > 0 ? last.contributions[Math.min(step, total) - 1] : null;
@@ -344,10 +345,19 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             </span>
           </span>
           <span className="row hand-tools">
+            <span className="small num selected-count" data-testid="selected-count" aria-label={t('selectedCount', { n: selection.length, max: MAX_PLAY })}>
+              {selection.length}/{MAX_PLAY}
+            </span>
             <DeckViewButton run={run} />
             <HandLevelsButton run={run} />
           </span>
         </div>
+        {/* 选满 5 张的轻提示：固定浮层，不占文档流 */}
+        {!pres && selection.length >= MAX_PLAY && (
+          <div className="select-hint" role="status" data-testid="selection-hint">
+            {t('maxSelected')}
+          </div>
+        )}
         {pres ? (
           <div className="hand-row stacked played-row" data-testid="played-row" role="group" aria-label={t('playedCards')}>
             {pres.played.map((c) => {
@@ -440,6 +450,22 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           >
             {sortText}
           </button>
+          {/* 一键取消全部选中：只在有选中时出现的 44px 图标按钮，放在操作栏里不增加行高 */}
+          {selection.length > 0 && !pres && (
+            <button
+              type="button"
+              className="btn icon-btn clear-selection"
+              onClick={() => {
+                setSelected([]);
+                sfx('select');
+              }}
+              aria-label={t('clearSelection')}
+              title={t('clearSelection')}
+              data-testid="clear-selection"
+            >
+              ×
+            </button>
+          )}
         </div>
         )}
         {localError && (

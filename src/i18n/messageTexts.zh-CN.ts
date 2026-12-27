@@ -10,7 +10,7 @@ export const MESSAGE_ZH = {
   'save.import-ok-migrated': '存档码导入成功（旧版存档已迁移）',
   'joker.busy-sell': '计分进行中，暂不能出售契符',
   'joker.busy-reorder': '计分进行中，暂不能调整契符顺序',
-  'skip.success': '跳过成功：获得{tag}，{message}',
+  'skip.success': '跳过成功：{tag}，{message}',
   // —— 选牌 / 阶段 ——
   'select.select-range': '请选择 {min}–{max} 张牌',
   'select.invalid': '所选牌非法',

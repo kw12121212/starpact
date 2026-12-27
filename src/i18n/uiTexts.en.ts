@@ -102,7 +102,7 @@ export const UI_EN: Record<UiKey, string> = {
   discardsExhausted: 'No discards left',
   selectCards: 'Tap cards in your hand, then play or discard',
   maxSelected: 'You can select at most 5 cards',
-  rejected: 'Mind Read rejected the hand: fewer than 5 cards, 0 chips',
+  rejected: 'Mind Read rejected the hand: fewer than 5 cards, 0 score',
   handLevels: 'Hand Levels',
   // —— Hand order / draw pile / deck viewer ——
   handSortByRank: 'By Rank',
@@ -321,6 +321,10 @@ export const UI_EN: Record<UiKey, string> = {
   onboardingShort2: 'Skipping a blind grants its Omen (two taps)',
   onboardingShort3: 'Sigils and Instruments: buy them in the shop',
   onboardingShort4: 'When ready, press Start',
+  // —— v05-ux-polish: P2 polish ——
+  selectedCount: '{n} / {max} selected',
+  clearSelection: 'Clear selection',
+  blindProgress: 'This ante',
   audioHint: 'Music and sound effects can be switched and adjusted separately; the top-bar mute still silences everything.',
 
   // —— v05-ux-polish: how to play / glossary / shortcuts ——

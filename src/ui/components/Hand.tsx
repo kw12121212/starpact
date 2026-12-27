@@ -22,6 +22,14 @@ export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle 
   // 整行做一次很短的「落定」淡入（只动 opacity，不改几何）；补进来的新牌各自走发牌淡入
   const previousUids = useRef<ReadonlySet<number> | null>(null);
   const [settling, setSettling] = useState(false);
+  // 触屏滑动选牌：手指经过的未禁用牌按顺序选中；滑动过就吞掉松手时的那次点击（不会误触选 / 出牌）
+  const swipe = useRef<{ x: number; y: number; moved: boolean; touched: Set<number> } | null>(null);
+  const swallowClick = useRef(false);
+  const uidAt = (x: number, y: number): number | null => {
+    const el = document.elementFromPoint(x, y)?.closest('.pcard');
+    const id = el?.getAttribute('data-testid') ?? '';
+    return id.startsWith('card-') ? Number(id.slice(5)) : null;
+  };
   useEffect(() => {
     const prev = previousUids.current;
     const current = new Set(cards.map((c) => c.uid));
@@ -35,6 +43,37 @@ export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle 
       role="group"
       aria-label={t('handCards')}
       data-count={cards.length}
+      onPointerDown={(e) => {
+        if (e.pointerType !== 'touch') return;
+        swipe.current = { x: e.clientX, y: e.clientY, moved: false, touched: new Set() };
+      }}
+      onPointerMove={(e) => {
+        const s = swipe.current;
+        if (!s || e.pointerType !== 'touch') return;
+        if (!s.moved) {
+          if (Math.hypot(e.clientX - s.x, e.clientY - s.y) < 12) return;
+          s.moved = true;
+        }
+        const uid = uidAt(e.clientX, e.clientY);
+        if (uid === null || s.touched.has(uid)) return;
+        s.touched.add(uid);
+        if (!selectedUids.has(uid) && uid !== forcedCardUid) onToggle(uid);
+      }}
+      onPointerUp={(e) => {
+        if (e.pointerType !== 'touch') return;
+        if (swipe.current?.moved) swallowClick.current = true;
+        swipe.current = null;
+      }}
+      onPointerCancel={() => {
+        swipe.current = null;
+      }}
+      onClickCapture={(e) => {
+        if (swallowClick.current) {
+          swallowClick.current = false;
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }}
       onAnimationEnd={(e) => {
         if (e.target === e.currentTarget) setSettling(false);
       }}

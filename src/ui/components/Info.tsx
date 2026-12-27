@@ -94,7 +94,9 @@ export function ScorePanel({ run, displayScore }: { run: RunState; displayScore?
         <div>
           <div className="small muted">{t('score')}</div>
           <div className="score-big num" data-testid="score-total">
-            {displayScore ?? run.roundScore}
+            <span key={displayScore ?? run.roundScore} className="score-flash">
+              {displayScore ?? run.roundScore}
+            </span>
           </div>
           <div className="score-target num" data-testid="score-target">
             {t('target')} {targetScore(run)}
@@ -118,6 +120,10 @@ export function ScorePanel({ run, displayScore }: { run: RunState; displayScore?
         <span className="small muted" data-testid="seed">
           {t('seed')} {run.seed}
         </span>
+      </div>
+      {/* 分数 / 目标进度：4–6px 细条内嵌在面板底部，不增加面板高度 */}
+      <div className="score-progress" data-testid="score-progress" aria-hidden="true">
+        <span style={{ width: `${Math.min(100, Math.round((run.roundScore / Math.max(1, targetScore(run))) * 100))}%` }} />
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { GOLD_CARD_INCOME } from '../../engine/economy';
-import { previewCashout } from '../../engine/run';
+import { claimCashout, previewCashout } from '../../engine/run';
+import { ART } from '../art/images';
 import { interestCapFor } from '../../engine/vouchers';
 import { INTEREST_PER } from '../../content/constants';
 import { useReducedMotion } from '../useMotionPrefs';
@@ -91,6 +92,21 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
       ),
     },
   ];
+  // 预载下一家商店的本地图片：用纯函数 claimCashout 在内存里派生（不写 store / 存档、不推进 RNG）
+  useEffect(() => {
+    const next = claimCashout(run);
+    if (!next.ok || !next.state.shop) return;
+    const shop = next.state.shop;
+    const urls = [
+      ...shop.items.flatMap((it) => (it.jokerId ? [ART.joker(it.jokerId)] : it.consumableId ? [ART.consumable(it.consumableId)] : [])),
+      ...shop.caskets.map((c) => ART.casket(c.type)),
+      ...(next.state.voucherOffer ? [ART.voucher(next.state.voucherOffer)] : []),
+    ];
+    for (const url of urls) {
+      const img = new Image();
+      img.src = url;
+    }
+  }, [run]);
   const [shown, setShown] = useState(() => (reduced ? rows.length : 0));
   const done = shown >= rows.length;
   useEffect(() => {

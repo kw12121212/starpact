@@ -317,6 +317,10 @@ export const UI_ZH = {
   onboardingShort2: '跳过盲注可拿星签（要点两次）',
   onboardingShort3: '契符与星仪：去商店买',
   onboardingShort4: '准备好了就点「开始对局」',
+  // —— v05-ux-polish：P2 抛光 ——
+  selectedCount: '已选 {n} / {max}',
+  clearSelection: '取消选中',
+  blindProgress: '本底注进度',
   audioHint: '背景音乐与音效可分别开关、调音量；顶栏的总静音仍让全部声音静默。',
 
   // —— v05-ux-polish：玩法说明 / 术语速查 / 快捷键 ——

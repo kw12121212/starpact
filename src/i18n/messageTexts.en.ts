@@ -10,7 +10,7 @@ export const MESSAGE_EN: Record<MessageKey, string> = {
   'save.import-ok-migrated': 'Save code imported (older save migrated)',
   'joker.busy-sell': 'Scoring in progress: Sigils cannot be sold right now',
   'joker.busy-reorder': 'Scoring in progress: Sigils cannot be reordered right now',
-  'skip.success': 'Skipped: gained {tag}, {message}',
+  'skip.success': 'Skipped: {tag} — {message}',
   // —— selection / phases ——
   'select.select-range': 'Select {min}\u2013{max} cards',
   'select.invalid': 'Invalid card selection',

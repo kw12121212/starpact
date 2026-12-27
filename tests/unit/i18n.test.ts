@@ -337,8 +337,8 @@ describe('结构化消息字典', () => {
     expect(renderMessage('zh-CN', enh)).toBe('黑桃J获得琉璃');
     expect(renderMessage('en', enh)).toBe('Jack of Spades gained Crystal');
     const skip = msg('skip.success', { tag: contentRef('skipTag', 'glean'), message: msg('tag.gain-money', { amount: 4 }) });
-    expect(renderMessage('zh-CN', skip)).toBe('跳过成功：获得拾遗签，获得 $4');
-    expect(renderMessage('en', skip)).toBe('Skipped: gained Glean Omen, Gained $4');
+    expect(renderMessage('zh-CN', skip)).toBe('跳过成功：拾遗签，获得 $4');
+    expect(renderMessage('en', skip)).toBe('Skipped: Glean Omen — Gained $4');
   });
 
   it('引擎命令返回结构化原因；默认 zh-CN 渲染与原中文逐字一致', () => {

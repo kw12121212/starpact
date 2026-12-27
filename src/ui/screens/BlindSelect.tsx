@@ -94,6 +94,7 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
     <div className="center-page blind-select" data-testid="blind-select-screen">
       <h1>{t('chooseBlind')}</h1>
       <BlindInfo run={run} />
+      <BlindProgress run={run} />
       <SkipTagPanel run={run} actions={actions} />
       <section className="panel" data-testid="round-preview">
         <dl className="kv">
@@ -150,5 +151,29 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
         <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} nav={instrumentDetailNav(run, openInst, setOpenInst)} />
       )}
     </div>
+  );
+}
+
+/** 本底注三盲进度预览：小盲注 → 大盲注 → 星蚀，高亮当前盲注，星签挂在对应盲注上 */
+function BlindProgress({ run }: { run: RunState }) {
+  const t = useT();
+  const ct = useContent();
+  const tagAt = (blindIndex: number) => run.skipTags.find((tag) => tag.blindIndex === blindIndex);
+  return (
+    <ol className="blind-progress" data-testid="blind-progress" aria-label={t('blindProgress')}>
+      {[0, 1, 2].map((i) => {
+        const tag = i < 2 ? tagAt(i) : undefined;
+        return (
+          <li key={i} data-blind={i} data-current={run.blindIndex === i ? 'true' : 'false'} data-done={run.blindIndex > i ? 'true' : 'false'}>
+            <span className="bp-name">{i === 2 ? `${t('bossBlind')} · ${ct.name('boss', run.bossId)}` : ct.label('blind', i === 0 ? 'small' : 'big')}</span>
+            {tag && (
+              <span className="bp-tag" data-testid={`blind-progress-tag-${i}`} data-status={tag.status}>
+                {ct.name('skipTag', tag.id)}
+              </span>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }

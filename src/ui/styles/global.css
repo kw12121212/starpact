@@ -3033,3 +3033,173 @@ html[lang='en'] .title .en {
     display: none;
   }
 }
+
+/* —— v05-ux-polish：P2 抛光 —— */
+/* 已选计数 / 一键取消：并在手牌工具行里 */
+.hand-tools {
+  align-items: center;
+  gap: 8px;
+}
+
+/* 选满 5 张的轻提示：固定在操作栏上方，不占文档流、不可点 */
+.select-hint {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 43;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ink-2);
+  border: 1px solid var(--brass);
+  color: var(--star);
+  font-size: 14px;
+  pointer-events: none;
+  max-width: calc(100vw - 24px);
+  white-space: nowrap;
+  animation: fade-in var(--motion-ms-s) ease-out both;
+}
+
+/* 分数 / 目标进度：5px 细条内嵌在计分面板底部 */
+.score-panel {
+  position: relative;
+  overflow: hidden;
+}
+
+.score-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background: rgba(240, 207, 122, 0.12);
+}
+
+.score-progress > span {
+  display: block;
+  height: 100%;
+  background: var(--brass-2);
+  transition: width var(--motion-ms) ease-out;
+}
+
+@keyframes score-flash {
+  0% { text-shadow: 0 0 0 rgba(240, 207, 122, 0); }
+  40% { text-shadow: 0 0 14px rgba(240, 207, 122, 0.95); }
+  100% { text-shadow: 0 0 0 rgba(240, 207, 122, 0); }
+}
+
+.score-flash {
+  display: inline-block;
+  animation: score-flash var(--motion-ms) ease-out both;
+}
+
+/* 稀有度图形标识：绝对定位在名称条右下角，不挤占名称宽度 */
+.jcard .jlabel {
+  position: relative;
+}
+
+.jcard .rglyph {
+  position: absolute;
+  right: 5px;
+  bottom: 4px;
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* 没有持有契符 / 星仪时，空槽收紧成一行（保留节点与 testid） */
+.joker-row:not(:has(.jcard)) .jslot {
+  height: 36px;
+  min-height: 36px;
+  border: 1px solid var(--line);
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+/* 本底注三盲进度 */
+.blind-progress {
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  gap: 6px 10px;
+  scrollbar-width: none;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blind-progress > li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 13px;
+  opacity: 0.7;
+}
+
+.blind-progress > li[data-current="true"] {
+  opacity: 1;
+  border-color: var(--brass);
+  box-shadow: 0 0 0 1px var(--brass);
+}
+
+.blind-progress > li[data-done="true"] {
+  opacity: 0.85;
+}
+
+.blind-progress .bp-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ink-3);
+  font-size: 12px;
+}
+
+/* 触屏滑动选牌：横向滑动选牌，纵向仍可滚动 */
+.hand-row {
+  touch-action: pan-y;
+}
+
+/* 图片加载期间用底色占位（结算页预载后基本不会出现空框） */
+.jart,
+.pack-art {
+  background: var(--ink-3);
+}
+
+/* 已选计数：短形式 x/5，字号小，不撑宽工具行 */
+.selected-count {
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.clear-selection {
+  flex: 0 0 auto;
+  min-width: 44px;
+  padding: 8px 10px;
+}
+
+/* 提示条已是浮层：手机选盲 / 商店页不再为它留底部空白 */
+@media (max-width: 900px) {
+  .blind-select,
+  .shop-screen {
+    padding-bottom: 16px;
+  }
+}
+
+/* 手机：操作栏出现「× 取消选中」时按钮收窄内边距，英文长文案也不被截断 */
+@media (max-width: 900px) {
+  .actions:has(.clear-selection) .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+
+  .actions .clear-selection {
+    width: 44px;
+    padding: 0;
+  }
+}
+
+.round .actions .clear-selection,
+.actions .clear-selection {
+  flex: 0 0 44px;
+}
