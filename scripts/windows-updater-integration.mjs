@@ -141,7 +141,11 @@ function pointInstalledAppAtFeed(installDir, feedUrl) {
   log('已把安装目录的 app-update.yml 指向本地更新源');
 }
 
-/** 以回环更新源启动已安装的应用；userData 与主进程更新日志都落在日志目录 */
+/**
+ * 以回环更新源启动已安装的应用；userData 与主进程更新日志都落在日志目录。
+ * v0.4 起界面首启跟随系统语言（Electron 取 app.getLocale()），而 windows-latest 是 en-US、本测试断言的是中文文案：
+ * 用 --lang=zh-CN 固定主进程语言（userData 每次都是新目录，没有已保存的语言设置）。
+ */
 async function launchInstalled(exe, name, baseUrl) {
   const userDataDir = path.join(LOG_DIR, `userdata-${name}`);
   fs.rmSync(userDataDir, { recursive: true, force: true });
@@ -149,7 +153,7 @@ async function launchInstalled(exe, name, baseUrl) {
   fs.rmSync(logFile, { force: true });
   const app = await _electron.launch({
     executablePath: exe,
-    args: [],
+    args: ['--lang=zh-CN'],
     env: { ...process.env, STARPACT_USER_DATA: userDataDir, STARPACT_UPDATE_TEST_API_URL: baseUrl, STARPACT_UPDATE_LOG_FILE: logFile },
     timeout: 180_000,
   });
