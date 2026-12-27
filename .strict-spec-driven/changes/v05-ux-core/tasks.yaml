@@ -41,7 +41,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     add-mind-read-prewarning:
       text: 实现读心星蚀出牌前预警/确认（v05-mind-read-prewarning）：当前星蚀为读心且所选<5 张时，出牌按钮旁显示明确预警（需满 5 张才计分、否则 0 分且消耗次数），选牌预览筹码×倍率标「基础」；首次点击出牌进入确认态不结算，取消不改手牌/次数/分数，确认后按原规则得 0 分且次数-1；≥5 张或非读心星蚀不预警/不确认；不改引擎规则；文案双语。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     update-docs-and-i18n-core:
       text: |-
