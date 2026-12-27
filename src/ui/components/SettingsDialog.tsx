@@ -1,8 +1,11 @@
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { DesktopUpdateActions } from './DesktopUpdateActions';
 import { AndroidUpdateActions } from './AndroidUpdateActions';
 import { Modal } from './Modal';
 import { useI18n, useT, useUpdates } from '../hooks';
+import { getMotionPrefs, setMotionPrefs, subscribeMotionPrefs } from '../../platform/motionPrefs';
+import type { ReducedMotion, ScoreSpeed } from '../../platform/settings';
+import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
 import { openReleasePage, reloadForUpdate } from '../../platform/desktopBridge';
 import { summarizeNotes } from '../../platform/updateCheck';
 import { hasNewerRelease, statusTextFor } from '../updateView';
@@ -14,6 +17,9 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
   const t = useT();
   const { i18n } = useI18n();
   const [pageResult, setPageResult] = useState<'none' | 'ok' | 'failed'>('none');
+  const scoreSpeed = useScoreSpeed();
+  const reducedMotionPref = useSyncExternalStore(subscribeMotionPrefs, () => getMotionPrefs().reducedMotion);
+  const systemReduced = useReducedMotion();
   const latest = state.latest;
   const available = hasNewerRelease(state);
   const checking = state.phase === 'checking';
@@ -43,6 +49,37 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </select>
       </div>
       <p className="small muted">{t('languageHint')}</p>
+      <div className="row-between">
+        <label htmlFor="score-speed-select">{t('scoreSpeedLabel')}</label>
+        <select
+          id="score-speed-select"
+          className="input"
+          value={scoreSpeed}
+          onChange={(e) => setMotionPrefs({ scoreSpeed: Number(e.target.value) as ScoreSpeed })}
+          data-testid="score-speed-select"
+        >
+          <option value={1}>{t('speed1x')}</option>
+          <option value={2}>{t('speed2x')}</option>
+          <option value={4}>{t('speed4x')}</option>
+        </select>
+      </div>
+      <p className="small muted">{t('scoreSpeedHint')}</p>
+      <div className="row-between">
+        <label htmlFor="reduced-motion-select">{t('reducedMotionLabel')}</label>
+        <select
+          id="reduced-motion-select"
+          className="input"
+          value={reducedMotionPref}
+          onChange={(e) => setMotionPrefs({ reducedMotion: e.target.value as ReducedMotion })}
+          data-testid="reduced-motion-select"
+          data-effective={systemReduced ? 'reduced' : 'full'}
+        >
+          <option value="system">{t('reducedMotionSystem')}</option>
+          <option value="on">{t('reducedMotionOn')}</option>
+          <option value="off">{t('reducedMotionOff')}</option>
+        </select>
+      </div>
+      <p className="small muted">{t('reducedMotionHint')}</p>
       <div className="row-between">
         <span>{t('currentVersion')}</span>
         <strong className="num" data-testid="settings-version">

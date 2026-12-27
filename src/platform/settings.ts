@@ -3,12 +3,19 @@
 // 读取逐字段校验：损坏或非法值回退默认，永不抛错阻断游戏。
 // v0.4 起增加 locale（界面语言）：null 表示用户尚未选择，界面按系统语言决定（见 i18n）。
 // v0.5 起增加 handSort（手牌显示顺序）：只影响界面渲染顺序，不进对局存档。
+// v0.5 起增加 scoreSpeed（计分演出速度）与 reducedMotion（减少动态效果）。
 import { isLocale, type Locale } from '../i18n/types';
 
 export const SETTINGS_KEY = 'starpact:settings:v1';
 
 /** 手牌显示顺序：按点数（默认）/ 按花色 */
 export type HandSortMode = 'rank' | 'suit';
+
+/** 计分演出速度：1×（默认，约 220ms/步）、2×、4× */
+export type ScoreSpeed = 1 | 2 | 4;
+
+/** 减少动态效果：跟随系统 / 开 / 关 */
+export type ReducedMotion = 'system' | 'on' | 'off';
 
 export interface GameSettings {
   muted: boolean;
@@ -20,6 +27,10 @@ export interface GameSettings {
   locale: Locale | null;
   /** 手牌显示顺序（纯界面偏好） */
   handSort: HandSortMode;
+  /** 计分演出速度（纯界面偏好） */
+  scoreSpeed: ScoreSpeed;
+  /** 减少动态效果（纯界面偏好） */
+  reducedMotion: ReducedMotion;
 }
 
 /** 可写入的字段（与 GameSettings 相同；未知字段不会被写入，但读取时保留） */
@@ -36,10 +47,20 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = Object.freeze({
   lastUpdateCheckAt: null,
   locale: null,
   handSort: 'rank',
+  scoreSpeed: 1,
+  reducedMotion: 'system',
 });
 
 export function isHandSortMode(value: unknown): value is HandSortMode {
   return value === 'rank' || value === 'suit';
+}
+
+export function isScoreSpeed(value: unknown): value is ScoreSpeed {
+  return value === 1 || value === 2 || value === 4;
+}
+
+export function isReducedMotion(value: unknown): value is ReducedMotion {
+  return value === 'system' || value === 'on' || value === 'off';
 }
 
 function defaultBackend(): SettingsBackend | null {
@@ -56,7 +77,9 @@ export function parseSettings(raw: unknown): GameSettings {
   // 语言：只接受支持的两种；缺失、损坏或未知值一律视为「未选择」（null → 按系统语言），不影响其它字段
   const locale = isLocale(src.locale) ? src.locale : null;
   const handSort = isHandSortMode(src.handSort) ? src.handSort : DEFAULT_SETTINGS.handSort;
-  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale, handSort };
+  const scoreSpeed = isScoreSpeed(src.scoreSpeed) ? src.scoreSpeed : DEFAULT_SETTINGS.scoreSpeed;
+  const reducedMotion = isReducedMotion(src.reducedMotion) ? src.reducedMotion : DEFAULT_SETTINGS.reducedMotion;
+  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale, handSort, scoreSpeed, reducedMotion };
 }
 
 /** 读出一份已存储的设置对象；不是 JSON 对象（或读不到）时返回空对象 */

@@ -986,3 +986,255 @@ test.describe('v05-ux-core · hand sort and deck viewer (English)', () => {
     await expectNoHorizontalOverflow(page, 'hand tools en');
   });
 });
+
+/** 等到对局页的演出阶段变成某个值，返回此刻的时间戳 */
+async function waitStage(page: import('./fixtures').Page, stage: string): Promise<number> {
+  await test.expect(page.getByTestId('round-screen')).toHaveAttribute('data-stage', stage, { timeout: 6000 });
+  return Date.now();
+}
+
+/** 直接写入一项界面偏好（模拟设置对话框之外的持久化状态） */
+async function seedSettings(page: import('./fixtures').Page, patch: Record<string, unknown>): Promise<void> {
+  await page.evaluate((p) => {
+    const key = 'starpact:settings:v1';
+    const cur = JSON.parse(localStorage.getItem(key) ?? '{}');
+    localStorage.setItem(key, JSON.stringify({ ...cur, ...p }));
+  }, patch);
+}
+
+/** 在页面内记录停留横幅出现 / 消失的时刻（毫秒），避免 Playwright 轮询带来的延迟 */
+async function watchHold(page: import('./fixtures').Page): Promise<void> {
+  await page.evaluate(() => {
+    const w = window as unknown as { __hold: { start: number; end: number } };
+    w.__hold = { start: 0, end: 0 };
+    const tick = () => {
+      const showing = document.querySelector('[data-testid="outcome-banner"]') !== null;
+      const h = w.__hold;
+      if (showing && !h.start) h.start = performance.now();
+      if (!showing && h.start && !h.end) h.end = performance.now();
+    };
+    new MutationObserver(tick).observe(document.body, { childList: true, subtree: true });
+  });
+}
+
+const holdMs = (page: import('./fixtures').Page): Promise<number> =>
+  page.evaluate(() => {
+    const h = (window as unknown as { __hold: { start: number; end: number } }).__hold;
+    return h.end - h.start;
+  });
+
+test.describe('v05-ux-core · scoring and outcome presentation', () => {
+  test('a hand plays out step by step: played cards stay lit, the total rolls up, Last hand settles only at the end (≤3s)', async ({ page }, testInfo) => {
+    await enterRound(page, withJokers(freshRound(), ['stardust']));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    const t0 = Date.now();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    const rows = await page.locator('[data-testid="played-row"] .pcard').count();
+    test.expect(rows).toBe(2);
+    test.expect(await page.getByTestId('round-screen').getAttribute('data-stage')).toBe('animating');
+    await test.expect(page.getByTestId('last-score')).toHaveText('');
+    await test.expect(page.getByTestId('play-hand')).toBeDisabled();
+    // 总分从旧值起步，明细逐条出现
+    const early = Number(await page.getByTestId('score-total').innerText());
+    test.expect(early).toBeLessThan(120);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-animating-${testInfo.project.name}.png` });
+    // 结束：快照收起、明细全出、Last hand 与总分同时定格
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 6000 });
+    const elapsed = Date.now() - t0;
+    test.expect(elapsed, '整手演出 ≤3s').toBeLessThanOrEqual(3000);
+    await test.expect(page.getByTestId('last-score')).toHaveText('120');
+    await test.expect(page.getByTestId('score-total')).toHaveText('120');
+    await test.expect(page.locator('[data-testid="breakdown"] .contrib')).toHaveCount(5);
+    await test.expect(page.getByTestId('breakdown')).toContainText('星屑');
+    test.expect(await page.getByTestId('round-screen').getAttribute('data-stage')).toBe('idle');
+    test.expect(await page.getByTestId('last-score').evaluate((el) => el.closest('[aria-live="polite"]') !== null)).toBe(true);
+  });
+
+  test('Space or a tap jumps straight to the final result; the result is identical', async ({ page }) => {
+    await enterRound(page, withJokers(freshRound(), ['stardust']));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    const t0 = Date.now();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    await page.keyboard.press('Space');
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 2000 });
+    test.expect(Date.now() - t0).toBeLessThan(1500);
+    await test.expect(page.getByTestId('last-score')).toHaveText('120');
+    await test.expect(page.getByTestId('score-total')).toHaveText('120');
+    // 第二手：点击对局页空白也跳过
+    await cardEl(page, '3-spades').click();
+    await cardEl(page, '2-hearts').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    await page.getByTestId('hand-type').click();
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 2000 });
+    const second = Number(await page.getByTestId('last-score').innerText());
+    test.expect(second).toBeGreaterThan(0);
+    await test.expect(page.getByTestId('score-total')).toHaveText(String(120 + second));
+  });
+
+  test('clearing the blind holds the last hand on the round screen for 600–1100ms, then cash out; Continue skips the hold', async ({ page }, testInfo) => {
+    await enterRound(page, { ...freshRound(), roundScore: 299 });
+    await watchHold(page);
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    const t0 = Date.now();
+    await page.getByTestId('play-hand').click();
+    await waitStage(page, 'outcome');
+    await test.expect(page.getByTestId('outcome-banner')).toHaveAttribute('data-outcome', 'cashout');
+    await test.expect(page.getByTestId('outcome-banner')).toContainText('达标');
+    await test.expect(page.getByTestId('outcome-summary')).toContainText('累计 339');
+    await test.expect(page.getByTestId('cashout-screen')).toHaveCount(0);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-outcome-${testInfo.project.name}.png` });
+    await page.getByTestId('cashout-screen').waitFor();
+    const total = Date.now() - t0;
+    const held = await holdMs(page);
+    test.expect(held, '停留 ≥600ms').toBeGreaterThanOrEqual(590);
+    test.expect(held, '停留 ≤1100ms').toBeLessThanOrEqual(1100);
+    test.expect(total, '默认档全程 ≤3.9s').toBeLessThanOrEqual(3900);
+
+    // 第二次：点「继续」立即进入结算
+    await page.getByTestId('cashout-confirm').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await openWithSave(page, { ...freshRound(), roundScore: 299 });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await waitStage(page, 'outcome');
+    await page.getByTestId('outcome-continue').click();
+    await page.getByTestId('cashout-screen').waitFor({ timeout: 1500 });
+  });
+
+  test('running out of hands holds with the shortfall, then the run ends; Space continues', async ({ page }) => {
+    await enterRound(page, nearlyDefeated());
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    const heldAt = await waitStage(page, 'outcome');
+    await test.expect(page.getByTestId('outcome-banner')).toHaveAttribute('data-outcome', 'defeat');
+    await test.expect(page.getByTestId('outcome-banner')).toContainText('出牌次数用尽');
+    await test.expect(page.getByTestId('outcome-summary')).toContainText('差');
+    await page.keyboard.press('Space');
+    await page.getByTestId('run-end').waitFor({ timeout: 1500 });
+    test.expect(Date.now() - heldAt).toBeLessThan(1500);
+    // 失败：活动存档已清理
+    test.expect(await savedRunText(page)).toBeNull();
+  });
+
+  test('reloading during the hold restores the settled phase without paying twice', async ({ page }) => {
+    await enterRound(page, { ...freshRound(), roundScore: 299 });
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await waitStage(page, 'outcome');
+    await page.reload();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('cashout-screen').waitFor();
+    await test.expect(page.getByTestId('outcome-banner')).toHaveCount(0);
+    await test.expect(page.getByTestId('cashout-total')).toHaveText('+$6');
+    // 结算尚未领取：存档里的星币仍是出牌前的 $4（没有重复发钱）
+    const saved = await savedRunText(page);
+    test.expect(JSON.parse(saved ?? '{}').run.money).toBe(4);
+  });
+
+  test('4× speed shortens the steps; reduce motion skips them; both keep the result', async ({ page }) => {
+    await openWithSave(page, withJokers(freshRound(), ['stardust']));
+    await seedSettings(page, { scoreSpeed: 4 });
+    await page.reload();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('played-row').waitFor();
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 2000 });
+    await test.expect(page.getByTestId('last-score')).toHaveText('120');
+
+    await enterRound(page, withJokers(freshRound(), ['stardust']));
+    await seedSettings(page, { reducedMotion: 'on' });
+    await page.reload();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('last-score')).toHaveText('120', { timeout: 1500 });
+    await test.expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 1500 });
+    await test.expect(page.getByTestId('score-total')).toHaveText('120');
+    // 减少动态仍保留过关停留
+    await openWithSave(page, { ...freshRound(), roundScore: 299 });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    const heldAt = await waitStage(page, 'outcome');
+    await page.getByTestId('cashout-screen').waitFor();
+    test.expect(Date.now() - heldAt).toBeGreaterThanOrEqual(600);
+  });
+
+  test('settings: Scoring speed and Reduce motion persist and drive the presentation', async ({ page }) => {
+    await openWithSave(page, freshRound());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-settings').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    await test.expect(page.getByTestId('score-speed-select')).toHaveValue('1');
+    await test.expect(page.getByTestId('reduced-motion-select')).toHaveValue('system');
+    await page.getByTestId('score-speed-select').selectOption('2');
+    await page.getByTestId('reduced-motion-select').selectOption('on');
+    await test.expect(page.getByTestId('reduced-motion-select')).toHaveAttribute('data-effective', 'reduced');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('starpact:settings:v1') ?? '{}'));
+    test.expect(stored.scoreSpeed).toBe(2);
+    test.expect(stored.reducedMotion).toBe('on');
+    test.expect(stored.muted ?? false).toBe(false);
+    await page.reload();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-settings').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    await test.expect(page.getByTestId('score-speed-select')).toHaveValue('2');
+    await test.expect(page.getByTestId('reduced-motion-select')).toHaveValue('on');
+    await expectTapTargets(page, 'settings motion');
+  });
+});
+
+test.describe('v05-ux-core · scoring and outcome presentation (English)', () => {
+  test.use({ locale: 'en-US' });
+
+  test('English hold copy and settings labels', async ({ page }, testInfo) => {
+    await enterRound(page, { ...freshRound(), roundScore: 299 });
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await waitStage(page, 'outcome');
+    await test.expect(page.getByTestId('outcome-banner')).toContainText('Blind cleared!');
+    await test.expect(page.getByTestId('outcome-summary')).toContainText('339 / target 300');
+    await test.expect(page.getByTestId('outcome-continue')).toHaveText('Continue');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-outcome-en-${testInfo.project.name}.png` });
+    await expectReadableText(page, 'outcome en');
+    await expectTapTargets(page, 'outcome en');
+    await page.getByTestId('cashout-screen').waitFor();
+
+    await enterRound(page, nearlyDefeated());
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await waitStage(page, 'outcome');
+    await test.expect(page.getByTestId('outcome-banner')).toContainText('No hands left');
+    await page.getByTestId('outcome-continue').click();
+    await page.getByTestId('run-end').waitFor();
+
+    await page.goto('/');
+    await page.getByTestId('settings-open').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    await test.expect(page.locator('label[for="score-speed-select"]')).toHaveText('Scoring speed');
+    await test.expect(page.locator('label[for="reduced-motion-select"]')).toHaveText('Reduce motion');
+    await test.expect(page.getByTestId('score-speed-select').locator('option')).toHaveText(['1× (standard)', '2× (fast)', '4× (fastest)']);
+  });
+});

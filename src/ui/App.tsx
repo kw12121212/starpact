@@ -8,11 +8,14 @@ import { ShopScreen } from './screens/Shop';
 import { RunEndScreen } from './screens/RunEnd';
 import { MuteToggle } from './components/MuteToggle';
 import { isInRun, RunMenu, RunMenuButton, useRunMenu } from './components/RunMenu';
+import { presentationHoldsRound } from '../state/presentation';
 
 function Game() {
   const { state, actions } = useApp();
   const run = state.run;
   if (state.screen === 'game' && run) {
+    // 出牌演出快照挂在阶段路由之上：过关 / 失败的最后一手先在对局页演完并停留
+    if (presentationHoldsRound(state.presentation, run)) return <RoundScreen state={state} actions={actions} />;
     switch (run.phase) {
       case 'blind-select':
         return <BlindSelectScreen state={state} actions={actions} />;

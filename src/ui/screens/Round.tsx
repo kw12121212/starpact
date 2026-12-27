@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Card, OwnedJoker } from '../../engine/types';
-import { activeBossId, isCardDebuffed } from '../../engine/bosses';
+import { activeBossId, isCardDebuffed, targetScore } from '../../engine/bosses';
 import { evaluateHand } from '../../engine/handEvaluator';
 import { baseValues } from '../../engine/scoring';
 import { jokerScoreFlags } from '../../engine/jokers';
@@ -14,12 +14,15 @@ import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
 import { DeckViewButton } from '../components/DeckView';
+import { PlayingCard } from '../components/Card';
 import { sortHandForDisplay } from '../handTools';
 import { useHandSort } from '../useHandSort';
+import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
 import { useAudio, useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
-const STEP_MS = 40;
+/** 过关 / 失败最后一手的停留时长（600–900ms）；点按 / 空格可提前继续 */
+const OUTCOME_MS = 700;
 
 export function RoundScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
@@ -54,21 +57,71 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     setSelected((sel) => sel.filter((uid) => run.hand.some((c) => c.uid === uid)));
   }, [run.hand]);
 
-  // 计分演示：贡献逐条出现，期间禁止出售/调序
+  // —— 出牌演出：快照（打出的牌 + 旧总分）由 store 挂在阶段路由之上，这里逐条贡献推进 ——
   const total = last && !last.rejected ? last.contributions.length : 0;
+  const pres = state.presentation;
+  const speed = useScoreSpeed();
+  const reduced = useReducedMotion();
+  // 每步 220ms（1×），2× / 4× 更快；整手 ≤3s；减少动态时不分步
+  const stepMs = total > 0 ? Math.min(220 / speed, 3000 / total) : 220;
+  const [stage, setStage] = useState<'idle' | 'animating' | 'outcome'>('idle');
+  const skip = useCallback(() => setStep(total), [total]);
+
   useEffect(() => {
-    setStep(0);
-    if (!last || total === 0) {
-      actions.setBusy(false);
+    if (!pres) {
+      setStage('idle');
       return;
     }
+    setStage('animating');
+    if (total === 0 || reduced) {
+      // 没有可演示的贡献，或减少动态：直接到最终（过关 / 失败仍停留）
+      setStep(total);
+      return;
+    }
+    setStep(0);
     actions.setBusy(true);
-    const id = window.setInterval(() => setStep((s) => Math.min(total, s + 1)), STEP_MS);
+    const id = window.setInterval(() => setStep((s) => Math.min(total, s + 1)), stepMs);
     return () => {
       window.clearInterval(id);
       actions.setBusy(false);
     };
-  }, [last, total, actions]);
+  }, [pres, total, stepMs, reduced, actions]);
+
+  // 演出完成：有过关 / 失败则停留后再交给下一阶段，否则直接结束（明细仍由 lastHand 展示）
+  useEffect(() => {
+    if (!pres) return;
+    const finished = stage === 'animating' && (reduced || total === 0 || step >= total);
+    if (!finished) return;
+    actions.setBusy(false);
+    if (pres.outcome) {
+      setStage('outcome');
+      return;
+    }
+    actions.finishPresentation();
+  }, [pres, stage, step, total, reduced, actions]);
+
+  // 过关 / 失败停留：OUTCOME_MS 后自动交给下一阶段（点击「继续」/ 空格可提前）
+  useEffect(() => {
+    if (stage !== 'outcome' || !pres) return;
+    const id = window.setTimeout(() => actions.finishPresentation(), OUTCOME_MS);
+    return () => window.clearTimeout(id);
+  }, [stage, pres, actions]);
+
+  // 空格 / 回车：演出中跳到最终，停留中立即继续（焦点在按钮 / 输入框上时不抢）
+  useEffect(() => {
+    if (!pres) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      const target = e.target as HTMLElement | null;
+      if (target && ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (stage === 'outcome') actions.finishPresentation();
+      else skip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pres, stage, skip, actions]);
   useEffect(() => {
     if (last && step >= total) actions.setBusy(false);
   }, [step, total, last, actions]);
@@ -100,18 +153,28 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const shown = preview;
   const shownType = shown?.handType ?? last?.handType ?? null;
   const shownLevel = shownType ? run.handLevels[shownType] : null;
-  const live = last && !last.rejected && step > 0 ? last.contributions[step - 1] : null;
+  const live = last && !last.rejected && step > 0 ? last.contributions[Math.min(step, total) - 1] : null;
   const level = shown ? run.handLevels[shown.handType] : 1;
   const chips = shown ? baseValues(shown.handType, level, boss).chips : live ? live.chipsAfter : 0;
   const mult = shown ? baseValues(shown.handType, level, boss).mult : live ? live.multAfter : 0;
-  const animating = !!last && !last.rejected && step < total;
+  const animating = !!pres && !reduced && step < total;
+  // 演出中显示到当前步为止的明细与滚增的总分；结束后（无快照）显示全部
+  const shownSteps = pres ? step : total;
+  const displayScore = pres && animating ? pres.prevScore + Math.round(((run.roundScore - pres.prevScore) * step) / total) : run.roundScore;
   const debuffed = (uid: number) => {
     const card = run.hand.find((c) => c.uid === uid);
     return card ? isCardDebuffed(card, boss, run.playedThisAnte, run.shadowFrondActive) : false;
   };
 
   return (
-    <div className="round" data-testid="round-screen">
+    <div
+      className="round"
+      data-testid="round-screen"
+      data-stage={stage}
+      onClick={() => {
+        if (pres && stage === 'animating') skip();
+      }}
+    >
       <aside className="round-left">
         <BlindInfo run={run} compact />
         <section className="panel panel-jokers">
@@ -121,7 +184,13 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               {run.jokers.length} / {run.jokerLimit}
             </span>
           </div>
-          <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust={!state.busy && !locked} onOpen={setOpenUid} />
+          <JokerRow
+            jokers={run.jokers}
+            limit={run.jokerLimit}
+            canAdjust={!state.busy && !locked}
+            onOpen={setOpenUid}
+            highlightId={live?.source?.kind === 'joker' ? live.source.jokerId : null}
+          />
         </section>
         <section className="panel panel-instruments" data-testid="instruments-panel">
           <div className="row-between">
@@ -135,7 +204,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
       </aside>
 
       <main className="round-main">
-        <ScorePanel run={run} />
+        <ScorePanel run={run} displayScore={displayScore} />
         <section className="panel hand-eval" data-testid="hand-eval">
           <div className="hand-eval-row">
             <div>
@@ -158,7 +227,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                 {mult}
               </span>
             </div>
-            <div style={{ textAlign: 'right' }}>
+            <div style={{ textAlign: 'right' }} aria-live="polite">
               <div className="small muted">{t('lastScore')}</div>
               <div className="hand-score num" data-testid="last-score">
                 {last && (last.rejected || !animating) ? last.score : ''}
@@ -169,7 +238,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {last?.rejected && <span className="contrib debuffed">{t('rejected')}</span>}
             {last &&
               !last.rejected &&
-              last.contributions.slice(0, step).map((c, i) => (
+              last.contributions.slice(0, shownSteps).map((c, i) => (
                 <span key={i} className={`contrib ${c.kind}${isDebuffedContribution(c) ? ' debuffed' : ''}`}>
                   {contributionLabel(locale, c)} {c.kind === 'xmult' ? `×${c.value}` : `+${c.value}`}
                 </span>
@@ -189,8 +258,50 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             <HandLevelsButton run={run} />
           </span>
         </div>
-        <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
+        {pres ? (
+          <div className="hand-row stacked played-row" data-testid="played-row" role="group" aria-label={t('playedCards')}>
+            {pres.played.map((c) => {
+              const src = live?.source;
+              const hit = !!src && (src.kind === 'hand' || (src.kind === 'card' && src.rank === c.rank && src.suit === c.suit));
+              return (
+                <PlayingCard
+                  key={c.uid}
+                  card={c}
+                  selected={false}
+                  forced={false}
+                  debuffed={false}
+                  onClick={() => undefined}
+                  inert
+                  extraClass={hit ? 'scoring' : 'played'}
+                  testIdPrefix="played-card"
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
+        )}
       <section className="round-bottom">
+        {stage === 'outcome' && pres?.outcome ? (
+          <div className={`outcome-banner ${pres.outcome}`} role="status" data-testid="outcome-banner" data-outcome={pres.outcome}>
+            <div className="outcome-text">
+              <strong>{pres.outcome === 'cashout' ? t('outcomeClear') : t('outcomeDefeat')}</strong>
+              <span className="num" data-testid="outcome-summary">
+                {pres.outcome === 'cashout'
+                  ? t('outcomeSummaryClear', { score: last?.score ?? 0, total: run.roundScore, target: targetScore(run) })
+                  : t('outcomeSummaryDefeat', {
+                      score: last?.score ?? 0,
+                      total: run.roundScore,
+                      target: targetScore(run),
+                      diff: Math.max(0, targetScore(run) - run.roundScore),
+                    })}
+              </span>
+            </div>
+            <button type="button" className="btn btn-primary" onClick={() => actions.finishPresentation()} data-testid="outcome-continue">
+              {t('continue')}
+            </button>
+          </div>
+        ) : (
         <div className="actions">
           <button
             type="button"
@@ -221,6 +332,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {sortText}
           </button>
         </div>
+        )}
         {localError && (
           <div className="notice" role="alert" data-testid="local-error">
             <span>{localError}</span>

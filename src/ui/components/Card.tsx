@@ -11,6 +11,12 @@ export interface CardProps {
   debuffed: boolean;
   forced: boolean;
   onClick: () => void;
+  /** 额外类名（演出高亮） */
+  extraClass?: string;
+  /** testid 前缀（默认 card）；演出快照牌用 played-card，避免被手牌选择器数进去 */
+  testIdPrefix?: string;
+  /** 不可点（演出快照牌）：不进 Tab 顺序、点击无效 */
+  inert?: boolean;
 }
 
 /**
@@ -18,7 +24,7 @@ export interface CardProps {
  * 大花色在桌面右上角；禁用 / 强制标签是底部条（两者同时存在时只画一个，另一个仍写进可访问名称）。
  * 角标短标识（手机与叠放手牌）来自显式映射，不再取名称首字。
  */
-export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardProps) {
+export function PlayingCard({ card, selected, debuffed, forced, onClick, extraClass, testIdPrefix = 'card', inert = false }: CardProps) {
   const t = useT();
   const ct = useContent();
   const { locale } = useI18n();
@@ -31,14 +37,16 @@ export function PlayingCard({ card, selected, debuffed, forced, onClick }: CardP
   return (
     <button
       type="button"
-      className={`pcard suit-${card.suit}${selected ? ' selected' : ''}${debuffed ? ' debuffed' : ''}${forced ? ' forced' : ''}`}
-      data-testid={`card-${card.uid}`}
+      className={`pcard suit-${card.suit}${selected ? ' selected' : ''}${debuffed ? ' debuffed' : ''}${forced ? ' forced' : ''}${extraClass ? ` ${extraClass}` : ''}`}
+      data-testid={`${testIdPrefix}-${card.uid}`}
       data-face={cardFace(card.rank, card.suit)}
       data-enh={card.enh ?? undefined}
       data-ed={card.ed ?? undefined}
-      aria-pressed={selected}
+      aria-pressed={inert ? undefined : selected}
+      aria-disabled={inert ? true : undefined}
       aria-label={aria}
-      onClick={onClick}
+      tabIndex={inert ? -1 : undefined}
+      onClick={inert ? undefined : onClick}
       style={{ backgroundImage: `url(${ART.cardFace})` }}
     >
       <span className="rank-row">

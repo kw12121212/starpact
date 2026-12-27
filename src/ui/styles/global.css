@@ -1286,6 +1286,86 @@ html[lang='en'] .title .en {
   color: var(--danger);
 }
 
+/* —— 出牌演出：打出的牌留在手牌区逐张点亮；正在计分的契符脉冲 —— */
+.played-row {
+  padding: 12px 0 10px;
+}
+
+.pcard.played {
+  opacity: 0.82;
+}
+
+.pcard.scoring {
+  transform: translateY(-8px);
+  box-shadow:
+    0 0 0 2px var(--brass-2),
+    0 0 18px rgba(240, 207, 122, 0.45);
+  opacity: 1;
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+}
+
+.jcard.scoring {
+  box-shadow:
+    0 0 0 2px var(--brass-2),
+    0 0 16px rgba(240, 207, 122, 0.45);
+  animation: joker-pulse 260ms ease-in-out infinite alternate;
+}
+
+@keyframes joker-pulse {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-4px) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jcard.scoring {
+    animation: none;
+  }
+
+  .pcard.scoring {
+    transform: none;
+    transition: none;
+  }
+}
+
+/* 过关 / 失败停留：替换操作栏的位置（左：标题 + 累计，右：继续），高度与操作栏相当 */
+.outcome-banner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--brass);
+  background: var(--ink-2);
+}
+
+.outcome-banner.defeat {
+  border-color: var(--danger);
+}
+
+.outcome-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.outcome-text strong {
+  font-size: 16px;
+}
+
+.outcome-text .num {
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
 .rarity {
   font-size: 12px;
   padding: 0 6px;

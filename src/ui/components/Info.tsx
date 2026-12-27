@@ -85,7 +85,7 @@ export function BlindInfo({ run, compact = false }: BlindInfoProps) {
   );
 }
 
-export function ScorePanel({ run }: { run: RunState }) {
+export function ScorePanel({ run, displayScore }: { run: RunState; displayScore?: number }) {
   const t = useT();
   return (
     <section className="panel score-panel" data-testid="score-panel">
@@ -93,7 +93,7 @@ export function ScorePanel({ run }: { run: RunState }) {
         <div>
           <div className="small muted">{t('score')}</div>
           <div className="score-big num" data-testid="score-total">
-            {run.roundScore}
+            {displayScore ?? run.roundScore}
           </div>
           <div className="score-target num" data-testid="score-target">
             {t('target')} {targetScore(run)}

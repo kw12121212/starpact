@@ -23,6 +23,7 @@ import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
 import { generateSeed, normalizeSeed } from '../platform/seed';
 import type { Store } from './store';
+import { deriveHandPresentation } from './presentation';
 import type { SfxName } from '../audio/synth';
 import { contentRef, msg } from '../i18n/messageCore';
 
@@ -50,6 +51,8 @@ export interface Actions {
   /** 跳过当前小盲注/大盲注：结算星签并直接进入下一盲注 */
   skipBlind(): void;
   playCards(cardUids: readonly number[]): void;
+  /** 演出结束：清掉出牌快照，界面按引擎当前阶段继续 */
+  finishPresentation(): void;
   discardCards(cardUids: readonly number[]): void;
   sellJoker(uid: number): void;
   reorderJoker(uid: number, dir: -1 | 1): void;
@@ -204,7 +207,13 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
     },
 
     playCards(cardUids) {
-      run((current) => playCards(current, cardUids), 'play');
+      const before = getState().run;
+      const result = run((current) => playCards(current, cardUids), 'play');
+      if (result?.ok && before) setState({ presentation: deriveHandPresentation(before, result.state, cardUids) });
+    },
+
+    finishPresentation() {
+      if (getState().presentation !== null) setState({ presentation: null, busy: false });
     },
 
     discardCards(cardUids) {
