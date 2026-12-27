@@ -69,7 +69,7 @@ sections:
       text: |-
         实现帮助与首局引导（v05-ux-polish-help-and-onboarding）：标题页与局内菜单新增双语「玩法说明 / 术语速查」弹层（核心循环与计分公式、8 个核心术语、12 种牌型示例、6 附魔+3 星印效果表、利息/经济、快捷键（1–9/0、Enter、D、S、H=玩法说明/术语速查、L=牌型等级、Esc）；可滚动、焦点管理合规、不改对局状态）；首局 3–5 步可跳过轻量引导（Next/Back/Skip，每步/全局可跳过；仅「无活动存档且 onboardingSeen 未标记」首次新局出现；有活动存档/老玩家不弹；完成或跳过写设置增量 onboardingSeen，不写对局存档/不改 RNG/结算）；全双语离线无外部请求；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     redesign-toast-and-feedback:
       text: |-
