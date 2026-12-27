@@ -72,7 +72,7 @@ sections:
       text: |-
         推送实施提交后验证 GitHub Actions：按最后一次命中 `.github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests` 的提交 SHA 定位 headBranch=change/v05-ux-core 的 run（不按 HEAD，标记提交只改 .strict-spec-driven 不触发）；`gh run watch` 到结束并核对三个 job 全部 success：`Windows updater integration (unsigned)`、`Windows x64 (unsigned)`、`macOS x64 + arm64 (unsigned)`；记录 run URL/id、SHA、各 job 结论；失败立即停报失败步骤/日志，不改产品/流水线/断言；分支 run 不作发布依据。
         基线实跑（2026-12-27，4d94a02）：TRIGGER_SHA=4d94a02e6d44cc744a24b987d699a357191a903e；NO_BRANCH_RUN_FOR_SHA=4d94a02e6d44cc744a24b987d699a357191a903e，退出码 1（预期；push 后必须退出码 0）。
-      status: pending
+      status: complete
       command: SHA=$(git log -n 1 --format=%H -- .github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests); echo "TRIGGER_SHA=$SHA"; test -n "$SHA" || exit 1; RUN=$(gh run list --repo kw12121212/starpact --commit "$SHA" --limit 20 --json databaseId,headBranch --jq '.[] | select(.headBranch=="change/v05-ux-core") | .databaseId' | head -1); test -n "$RUN" || { echo "NO_BRANCH_RUN_FOR_SHA=$SHA"; exit 1; }; echo "RUN_ID=$RUN"; gh run watch "$RUN" --repo kw12121212/starpact --exit-status && gh run view "$RUN" --repo kw12121212/starpact --json jobs,conclusion --jq '(.conclusion=="success") and (all(.jobs[]; .conclusion=="success")) and any(.jobs[]; (.name|test("Windows updater")) and .conclusion=="success")' | grep -q true
   Verification:
     v05-ux-core-originality-scan:
