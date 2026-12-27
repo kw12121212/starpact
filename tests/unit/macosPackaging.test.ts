@@ -64,15 +64,15 @@ const jobKeys = (jobs?.body ?? [])
   .map((l) => stripComment(l).trim().replace(/:$/, ''));
 const job = (key: string): Block | null => findBlock(jobs?.body ?? [], new RegExp(`^${key}:$`));
 const jobName = (key: string): string | undefined =>
-  findBlock(job(key)?.body ?? [], /^name:/)?.head.replace(/^name:\s*/, '');
+  findBlock(job(key)?.body ?? [], /^name:/)?.head.replace(/^name:/, '').trim();
 /** job 里所有 `run:` 命令：`- run: …` 行首形式，以及 `- name: …` 步骤下的 `run:` 子键。 */
 const runCommands = (jobBlock: Block | null): string[] =>
   listItems(jobBlock?.body ?? []).flatMap((s) => {
-    const inline = s.head.startsWith('- run:') ? [s.head.replace(/^- run:\s*/, '').trim()] : [];
+    const inline = s.head.startsWith('- run:') ? [s.head.replace(/^- run:/, '').trim()] : [];
     const child = s.body
       .map((l) => stripComment(l).trim())
       .find((l) => l.startsWith('run:'))
-      ?.replace(/^run:\s*/, '')
+      ?.replace(/^run:/, '')
       .trim();
     return child === undefined ? inline : [...inline, child];
   });
@@ -81,8 +81,8 @@ const step = (jobBlock: Block | null, head: string): Block | undefined =>
 
 const eb = builder.split('\n');
 const macTargets = listItems(findBlock(findBlock(eb, /^mac:$/)?.body ?? [], /^target:/)?.body ?? []).map((item) => ({
-  target: /^- target:\s*(\S+)$/.exec(item.head)?.[1] ?? item.head,
-  arch: (item.body.join(' ').match(/arch:\s*\[([^\]]*)\]/)?.[1] ?? '').split(',').map((s) => s.trim()),
+  target: /^- target: (\S+)$/.exec(item.head)?.[1] ?? item.head,
+  arch: (item.body.join(' ').match(/arch: \[([^\]]*)\]/)?.[1] ?? '').split(',').map((s) => s.trim()),
 }));
 
 describe('macOS is packaged as arm64 only (v05-macos-arm64)', () => {
