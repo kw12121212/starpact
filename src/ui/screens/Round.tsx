@@ -13,6 +13,9 @@ import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
+import { DeckViewButton } from '../components/DeckView';
+import { sortHandForDisplay } from '../handTools';
+import { useHandSort } from '../useHandSort';
 import { useAudio, useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
@@ -29,6 +32,10 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const t = useT();
   const ct = useContent();
   const { locale } = useI18n();
+  // 手牌显示顺序（纯界面偏好）：不改 run.hand、选中与计分顺序
+  const sort = useHandSort();
+  const shownHand = sortHandForDisplay(run.hand, sort.mode);
+  const sortText = sort.mode === 'rank' ? t('handSortByRank') : t('handSortBySuit');
   const last = run.lastHand;
   const boss = activeBossId(run);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
@@ -171,12 +178,18 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           </div>
         </section>
         <div className="row-between hand-levels-row">
-          <span className="small muted" data-testid="hand-count">
-            {t('handCount', { n: run.hand.length, max: run.handSize })}
+          <span className="small muted hand-meta">
+            <span data-testid="hand-count">{t('handCount', { n: run.hand.length, max: run.handSize })}</span>
+            <span className="num" data-testid="deck-count">
+              {t('deckCount', { left: run.drawPile.length, total: run.deck.length })}
+            </span>
           </span>
-          <HandLevelsButton run={run} />
+          <span className="row hand-tools">
+            <DeckViewButton run={run} />
+            <HandLevelsButton run={run} />
+          </span>
         </div>
-        <Hand cards={run.hand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
+        <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
       <section className="round-bottom">
         <div className="actions">
           <button
@@ -197,7 +210,17 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           >
             {run.discardsLeft <= 0 ? t('discardsExhausted') : t('discard')}
           </button>
-       </div>
+          <button
+            type="button"
+            className="btn hand-sort"
+            onClick={sort.toggle}
+            data-testid="hand-sort"
+            data-mode={sort.mode}
+            aria-label={t('handSortAria', { mode: sortText })}
+          >
+            {sortText}
+          </button>
+        </div>
         {localError && (
           <div className="notice" role="alert" data-testid="local-error">
             <span>{localError}</span>

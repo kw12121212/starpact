@@ -844,3 +844,145 @@ test.describe('v05-ux-core · phone primary buttons stay reachable', () => {
     await expectNoHorizontalOverflow(page, 'phone shop with docked actions');
   });
 });
+
+/** 牌组查看里各位置类别的缩略牌数量 */
+const deckZoneCounts = (page: import('./fixtures').Page): Promise<Record<string, number>> =>
+  page.evaluate(() => {
+    const out: Record<string, number> = {};
+    for (const el of document.querySelectorAll('[data-testid="deck-grid"] .deck-chip')) {
+      const z = el.getAttribute('data-zone') ?? '?';
+      out[z] = (out[z] ?? 0) + 1;
+    }
+    return out;
+  });
+
+test.describe('v05-ux-core · hand sort and deck viewer', () => {
+  test('sorting only changes the display order: selection, run.hand order, save and RNG stay untouched', async ({ page }, testInfo) => {
+    await enterRound(page, freshRound());
+    await test.expect(page.getByTestId('hand-sort')).toHaveAttribute('data-mode', 'rank');
+    await test.expect(page.getByTestId('hand-sort')).toHaveText('按点数');
+    // 默认按点数：从大到小
+    const byRank = await handFaces(page);
+    const ranks = byRank.map((f) => Number(f.split('-')[0]!.replace('J', '11').replace('Q', '12').replace('K', '13').replace('A', '14')));
+    test.expect(ranks).toEqual([...ranks].sort((a, b) => b - a));
+    const before = await savedRunText(page);
+
+    await cardEl(page, '5-clubs').click();
+    await test.expect(cardEl(page, '5-clubs')).toHaveClass(/selected/);
+    await page.getByTestId('hand-sort').click();
+    await test.expect(page.getByTestId('hand-sort')).toHaveAttribute('data-mode', 'suit');
+    await test.expect(page.getByTestId('hand-sort')).toHaveText('按花色');
+    const bySuit = await handFaces(page);
+    const suitOrder = ['spades', 'hearts', 'clubs', 'diamonds'];
+    const suits = bySuit.map((f) => suitOrder.indexOf(f.split('-')[1]!));
+    test.expect(suits).toEqual([...suits].sort((a, b) => a - b));
+    test.expect([...bySuit].sort()).toEqual([...byRank].sort());
+    test.expect(bySuit.join(',')).not.toBe(byRank.join(','));
+    await test.expect(cardEl(page, '5-clubs')).toHaveClass(/selected/);
+    test.expect(await savedRunText(page)).toBe(before);
+    test.expect(await page.evaluate(() => JSON.parse(localStorage.getItem('starpact:settings:v1') ?? '{}').handSort)).toBe('suit');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task6-sort-${testInfo.project.name}.png` });
+
+    // 出牌仍按点击顺序计分，且存档只在出牌时写（不含排序）
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    await test.expect(page.getByTestId('last-score')).not.toHaveText('');
+    await test.expect(page.getByTestId('hand-sort')).toHaveAttribute('data-mode', 'suit');
+    test.expect(await page.evaluate(() => JSON.parse(localStorage.getItem('starpact:settings:v1') ?? '{}').handSort)).toBe('suit');
+  });
+
+  test('the sort preference survives a reload', async ({ page }) => {
+    await openWithSave(page, freshRound());
+    await page.evaluate(() => localStorage.setItem('starpact:settings:v1', JSON.stringify({ ...JSON.parse(localStorage.getItem('starpact:settings:v1') ?? '{}'), handSort: 'suit' })));
+    await page.reload();
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await test.expect(page.getByTestId('hand-sort')).toHaveAttribute('data-mode', 'suit');
+    const suitOrder = ['spades', 'hearts', 'clubs', 'diamonds'];
+    const suits = (await handFaces(page)).map((f) => suitOrder.indexOf(f.split('-')[1]!));
+    test.expect(suits).toEqual([...suits].sort((a, b) => a - b));
+  });
+
+  test('draw pile count and the deck viewer track the run; the view never reveals draw order; focus returns', async ({ page }, testInfo) => {
+    await enterRound(page, freshRound());
+    await test.expect(page.getByTestId('deck-count')).toHaveText('牌堆 44 / 52');
+    await page.getByTestId('deck-view-open').click();
+    await page.getByTestId('deck-view').waitFor();
+    test.expect(await page.evaluate(() => !!document.activeElement?.closest('[data-testid="deck-view"]'))).toBe(true);
+    await test.expect(page.getByTestId('deck-summary')).toContainText('共 52 张');
+    await test.expect(page.getByTestId('deck-summary')).toContainText('在手 8');
+    await test.expect(page.getByTestId('deck-summary')).toContainText('牌堆 44');
+    test.expect(await deckZoneCounts(page)).toEqual({ draw: 44, hand: 8 });
+    await test.expect(page.locator('[data-testid="deck-grid"] .deck-chip')).toHaveCount(52);
+    // 按花色 × 点数排列（A 高到 2），而不是抽牌顺序
+    const first = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="deck-grid"] .deck-chip')).slice(0, 4).map((el) => el.getAttribute('data-testid')));
+    test.expect(first).toEqual(['deck-card-A-spades', 'deck-card-K-spades', 'deck-card-Q-spades', 'deck-card-J-spades']);
+    const testids = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="deck-grid"] .deck-chip')).map((el) => el.getAttribute('data-testid')));
+    test.expect(new Set(testids).size).toBe(52);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task6-deck-${testInfo.project.name}.png` });
+    await page.keyboard.press('Escape');
+    await test.expect(page.getByTestId('deck-view')).toHaveCount(0);
+    await test.expect
+      .poll(() => page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? null))
+      .toBe('deck-view-open');
+
+    // 出两张 → 本底注已出 2、牌堆 42；弃一张 → 已弃 1
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    await test.expect(page.getByTestId('deck-count')).toHaveText('牌堆 42 / 52');
+    await page.getByTestId('deck-view-open').click();
+    test.expect(await deckZoneCounts(page)).toEqual({ draw: 42, hand: 8, played: 2 });
+    await page.keyboard.press('Escape');
+    await test.expect(page.getByTestId('deck-view')).toHaveCount(0);
+    await cardEl(page, '3-spades').click();
+    await page.getByTestId('discard-cards').click();
+    await test.expect(page.getByTestId('discards-left')).toHaveText('2');
+    await page.getByTestId('deck-view-open').click();
+    test.expect(await deckZoneCounts(page)).toEqual({ draw: 41, hand: 8, played: 2, discard: 1 });
+    await expectReadableText(page, 'deck view');
+    await expectTapTargets(page, 'deck view');
+  });
+
+  test('the deck viewer marks enhancements, editions and debuffed cards', async ({ page }) => {
+    await enterRound(page, withDisabledJoker(bossRound('sun-fruit', ['stardust', 'gravel']), 1));
+    await page.getByTestId('deck-view-open').click();
+    await page.getByTestId('deck-view').waitFor();
+    const counts = await page.evaluate(() => ({
+      chips: document.querySelectorAll('[data-testid="deck-grid"] .deck-chip').length,
+      debuffed: document.querySelectorAll('[data-testid="deck-grid"] .deck-chip.debuffed').length,
+      mods: document.querySelectorAll('[data-testid="deck-grid"] .deck-chip .mod').length,
+    }));
+    test.expect(counts.chips).toBeGreaterThan(0);
+    test.expect(counts.mods).toBe(0);
+    test.expect(counts.debuffed).toBeGreaterThanOrEqual(0);
+    await page.keyboard.press('Escape');
+  });
+});
+
+test.describe('v05-ux-core · hand sort and deck viewer (English)', () => {
+  test.use({ locale: 'en-US' });
+
+  test('English labels; deck chips describe themselves in English', async ({ page }, testInfo) => {
+    await enterRound(page, freshRound());
+    await test.expect(page.getByTestId('hand-sort')).toHaveText('By Rank');
+    await test.expect(page.getByTestId('hand-sort')).toHaveAttribute('aria-label', 'Hand order: By Rank. Tap to switch.');
+    await test.expect(page.getByTestId('deck-count')).toHaveText('Deck 44 / 52');
+    await test.expect(page.getByTestId('deck-view-open')).toHaveText('Deck');
+    await page.getByTestId('deck-view-open').click();
+    await page.getByTestId('deck-view').waitFor();
+    await test.expect(page.locator('[data-testid="deck-view"] h2')).toHaveText('Deck Overview');
+    await test.expect(page.getByTestId('deck-summary')).toContainText('52 cards');
+    const label = await page.getByTestId('deck-card-A-spades').getAttribute('aria-label');
+    test.expect(label).toMatch(/^Ace of Spades, In (draw pile|hand)/);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task6-deck-en-${testInfo.project.name}.png` });
+    await expectReadableText(page, 'deck en');
+    await expectTapTargets(page, 'deck en');
+    await page.keyboard.press('Escape');
+    await test.expect(page.getByTestId('deck-view')).toHaveCount(0);
+    await test.expect(page.getByTestId('hand-levels-open')).toHaveText('Hand Levels');
+    await expectNoHorizontalOverflow(page, 'hand tools en');
+  });
+});

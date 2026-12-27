@@ -1109,6 +1109,183 @@ html[lang='en'] .title .en {
   gap: 8px;
 }
 
+/* —— 手牌工具行：手牌 / 牌堆计数 + 牌组 / 牌型等级 —— */
+.hand-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  min-width: 0;
+}
+
+.hand-tools {
+  display: inline-flex;
+  flex: 0 0 auto;
+  gap: 8px;
+}
+
+.hand-tools .btn,
+.actions .hand-sort {
+  white-space: nowrap;
+}
+
+/* —— 牌组查看：按花色 × 点数的缩略牌，位置类别用边框 / 亮度区分 —— */
+.deck-summary {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.deck-legend {
+  list-style: none;
+  margin: 8px 0 12px;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+
+.deck-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--line);
+  background: var(--ink-3);
+}
+
+.deck-legend li.zone-hand .deck-swatch {
+  border-color: var(--brass);
+  background: var(--ink-2);
+}
+
+.deck-legend li.zone-discard .deck-swatch {
+  opacity: 0.6;
+}
+
+.deck-legend li.zone-played .deck-swatch {
+  opacity: 0.4;
+}
+
+.deck-legend li.debuffed .deck-swatch {
+  border-color: var(--danger);
+}
+
+.deck-grid {
+  display: grid;
+  gap: 12px;
+}
+
+.deck-suit h3 {
+  margin: 0 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.deck-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.deck-chip {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 56px;
+  padding: 2px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--ink-2);
+  font-weight: 700;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.deck-chip.suit-hearts {
+  color: var(--heart);
+}
+
+.deck-chip.suit-diamonds {
+  color: var(--diamond);
+}
+
+.deck-chip.suit-clubs {
+  color: var(--club);
+}
+
+.deck-chip.suit-spades {
+  color: var(--spade);
+}
+
+.deck-chip.zone-hand {
+  border-color: var(--brass);
+  background: var(--ink-3);
+}
+
+.deck-chip.zone-discard {
+  opacity: 0.6;
+}
+
+.deck-chip.zone-played {
+  opacity: 0.4;
+}
+
+.deck-chip.debuffed {
+  border-color: var(--danger);
+}
+
+.deck-chip .suit-xs,
+.deck-suit h3 .suit-xs {
+  width: 12px;
+  height: 12px;
+  flex: 0 0 auto;
+}
+
+.deck-suit h3 .suit-xs {
+  width: 16px;
+  height: 16px;
+}
+
+.deck-suit h3.suit-hearts {
+  color: var(--heart);
+}
+
+.deck-suit h3.suit-diamonds {
+  color: var(--diamond);
+}
+
+.deck-suit h3.suit-clubs {
+  color: var(--club);
+}
+
+.deck-suit h3.suit-spades {
+  color: var(--spade);
+}
+
+.deck-chip .mod {
+  font-size: 12px;
+  line-height: 1.1;
+  font-weight: 700;
+  color: var(--star);
+}
+
+.deck-chip .mod.ed {
+  color: var(--brass-2);
+}
+
+.deck-chip .mod.debuff {
+  color: var(--danger);
+}
+
 .rarity {
   font-size: 12px;
   padding: 0 6px;

@@ -2,9 +2,13 @@
 // v0.4 起写入改为增量合并：读取现有对象后只更新本次给出的字段，保留 muted 与其它（含未来/未知）字段。
 // 读取逐字段校验：损坏或非法值回退默认，永不抛错阻断游戏。
 // v0.4 起增加 locale（界面语言）：null 表示用户尚未选择，界面按系统语言决定（见 i18n）。
+// v0.5 起增加 handSort（手牌显示顺序）：只影响界面渲染顺序，不进对局存档。
 import { isLocale, type Locale } from '../i18n/types';
 
 export const SETTINGS_KEY = 'starpact:settings:v1';
+
+/** 手牌显示顺序：按点数（默认）/ 按花色 */
+export type HandSortMode = 'rank' | 'suit';
 
 export interface GameSettings {
   muted: boolean;
@@ -14,6 +18,8 @@ export interface GameSettings {
   lastUpdateCheckAt: number | null;
   /** 界面语言；null 表示未保存过选择，按系统语言决定 */
   locale: Locale | null;
+  /** 手牌显示顺序（纯界面偏好） */
+  handSort: HandSortMode;
 }
 
 /** 可写入的字段（与 GameSettings 相同；未知字段不会被写入，但读取时保留） */
@@ -29,7 +35,12 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = Object.freeze({
   autoUpdateCheck: true,
   lastUpdateCheckAt: null,
   locale: null,
+  handSort: 'rank',
 });
+
+export function isHandSortMode(value: unknown): value is HandSortMode {
+  return value === 'rank' || value === 'suit';
+}
 
 function defaultBackend(): SettingsBackend | null {
   return (globalThis as { localStorage?: SettingsBackend }).localStorage ?? null;
@@ -44,7 +55,8 @@ export function parseSettings(raw: unknown): GameSettings {
   const lastUpdateCheckAt = typeof t === 'number' && Number.isFinite(t) && t >= 0 ? Math.floor(t) : null;
   // 语言：只接受支持的两种；缺失、损坏或未知值一律视为「未选择」（null → 按系统语言），不影响其它字段
   const locale = isLocale(src.locale) ? src.locale : null;
-  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale };
+  const handSort = isHandSortMode(src.handSort) ? src.handSort : DEFAULT_SETTINGS.handSort;
+  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale, handSort };
 }
 
 /** 读出一份已存储的设置对象；不是 JSON 对象（或读不到）时返回空对象 */
