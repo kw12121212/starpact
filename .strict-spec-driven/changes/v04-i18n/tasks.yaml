@@ -61,7 +61,7 @@ sections:
       text: |
         在最终提交前实跑公开仓库原创/合规扫描，须退出码 0，输出 README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、BRANCH_OK、SCAN_RC=0；覆盖禁止名称（含英文大小写）、本机绝对路径、被跟踪构建产物与签名证书文件、密钥/token 模式、README 原有必需关键词、v04-auto-update 关键词（自动更新/latest.yml/STARPACT_ANDROID_KEYSTORE）以及 English/I18N_GLOSSARY 文档检查与 docs/I18N_GLOSSARY.md 文件存在且非空。再自查：英文术语无对标原版/其它商业游戏专名、无中英混杂残留、无缺键/空译文、无新密钥/本机路径/构建产物入库、无 v0.3.0 资产改动。合并回 dev 后须在 dev 用同一命令复跑并确认 BRANCH_OK。命中时不得提交，停报。
         基线命令实跑（2026-12-26，dcb2773，change/v04-i18n；尚未合并 v04-auto-update）：退出码 1，输出 README_OK、UPDATE_DOCS_MISSING、I18N_DOCS_MISSING、BRANCH_OK、SCAN_RC=1（README 尚无更新与多语言文档，属预期；实现后须退出码 0）。日志 /tmp/v04i18n/rev/scan-baseline.log。
-      status: pending
+      status: complete
       command: |-
         set +e; hit=0
         git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
