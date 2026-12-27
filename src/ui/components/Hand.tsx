@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Card } from '../../engine/types';
+import { cardMarkEffect } from '../../i18n/cardMarkEffects';
 import { PlayingCard } from './Card';
-import { useT } from '../hooks';
+import { Peek } from './Peek';
+import { useContent, useI18n, useT } from '../hooks';
 
 export interface HandProps {
   cards: readonly Card[];
@@ -37,16 +39,45 @@ export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle 
         if (e.target === e.currentTarget) setSettling(false);
       }}
     >
-      {cards.map((c) => (
-        <PlayingCard
-          key={c.uid}
-          card={c}
-          selected={selectedUids.has(c.uid) || c.uid === forcedCardUid}
-          forced={c.uid === forcedCardUid}
-          debuffed={isDebuffed(c.uid)}
-          onClick={() => onToggle(c.uid)}
-        />
-      ))}
+      {cards.map((c) => {
+        const card = (
+          <PlayingCard
+            key={c.uid}
+            card={c}
+            selected={selectedUids.has(c.uid) || c.uid === forcedCardUid}
+            forced={c.uid === forcedCardUid}
+            debuffed={isDebuffed(c.uid)}
+            onClick={() => onToggle(c.uid)}
+          />
+        );
+        // 带附魔 / 星印的牌：长按（触屏）/ 悬停或聚焦（桌面）可看效果说明，不阻挡选牌
+        if (!c.enh && !c.ed) return card;
+        return (
+          <Peek key={c.uid} testId={`peek-card-${c.uid}`} content={<CardPeekContent card={c} />}>
+            {card}
+          </Peek>
+        );
+      })}
     </div>
+  );
+}
+
+/** 快览内容：附魔 / 星印的名称与效果（当前语言） */
+function CardPeekContent({ card }: { card: Card }) {
+  const ct = useContent();
+  const { locale } = useI18n();
+  return (
+    <>
+      {card.enh && (
+        <div className="peek-desc" data-testid="peek-enh">
+          <span className="peek-title">{ct.label('enhancement', card.enh)}</span>: {cardMarkEffect(locale, card.enh)}
+        </div>
+      )}
+      {card.ed && (
+        <div className="peek-desc" data-testid="peek-ed">
+          <span className="peek-title">{ct.label('edition', card.ed)}</span>: {cardMarkEffect(locale, card.ed)}
+        </div>
+      )}
+    </>
   );
 }

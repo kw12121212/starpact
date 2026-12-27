@@ -2854,3 +2854,38 @@ html[lang='en'] .title .en {
 .icon-btn .speaker-icon {
   display: block;
 }
+
+/* —— v05-ux-polish：牌面标识的视觉身份 ——
+ * 9 类标识 = 内联图标 + 专属颜色 + 边框样式 / 底纹；颜色与边框样式由组件内联给出，这里补底纹与排版 */
+.pcard {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.pcard .mod,
+.pcard .mod.ed {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  border-color: currentColor;
+}
+
+.pcard .mod .mark-glyph {
+  flex: 0 0 auto;
+}
+
+.pcard .mod.texture-stripes {
+  background-image: repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 5px);
+}
+
+.pcard .mod.texture-dots {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1.6px);
+  background-size: 5px 5px;
+}
+
+.pcard .mod.texture-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
+  background-size: 4px 4px;
+}

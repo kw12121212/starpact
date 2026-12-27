@@ -13,6 +13,7 @@ import {
   useSyncExternalStore,
   type FocusEvent,
   type MouseEvent,
+  type PointerEvent as ReactPointerEvent,
   type ReactElement,
   type ReactNode,
 } from 'react';
@@ -55,6 +56,10 @@ const PROTECTED = [
 ];
 
 const SHOW_DELAY_MS = 120;
+/** 触屏长按多久出快览 */
+const LONG_PRESS_MS = 400;
+/** 触屏松手后快览再停留多久 */
+const TOUCH_LINGER_MS = 1500;
 const GAP = 8;
 const EDGE = 8;
 
@@ -73,6 +78,11 @@ export interface PeekTriggerProps {
   onMouseLeave?: (e: MouseEvent<HTMLElement>) => void;
   onFocus?: (e: FocusEvent<HTMLElement>) => void;
   onBlur?: (e: FocusEvent<HTMLElement>) => void;
+  onPointerDown?: (e: ReactPointerEvent<HTMLElement>) => void;
+  onPointerUp?: (e: ReactPointerEvent<HTMLElement>) => void;
+  onPointerCancel?: (e: ReactPointerEvent<HTMLElement>) => void;
+  onContextMenu?: (e: MouseEvent<HTMLElement>) => void;
+  onClick?: (e: MouseEvent<HTMLElement>) => void;
 }
 
 export interface PeekProps {
@@ -93,14 +103,24 @@ export function Peek({ children, content, testId = 'peek', anchor = 'button' }: 
   const [version, setVersion] = useState(0);
   const pop = useRef<HTMLDivElement>(null);
   const timer = useRef<number | null>(null);
+  const touchTimer = useRef<number | null>(null);
+  /** 长按出快览后的那次松手点击不当作选牌 / 打开 */
+  const swallowClick = useRef(false);
   const clearTimer = (): void => {
     if (timer.current !== null) {
       window.clearTimeout(timer.current);
       timer.current = null;
     }
   };
+  const clearTouchTimer = (): void => {
+    if (touchTimer.current !== null) {
+      window.clearTimeout(touchTimer.current);
+      touchTimer.current = null;
+    }
+  };
   const hide = (): void => {
     clearTimer();
+    clearTouchTimer();
     setTrigger(null);
     setBox(null);
   };
@@ -178,6 +198,44 @@ export function Peek({ children, content, testId = 'peek', anchor = 'button' }: 
     onBlur: (e) => {
       element.props.onBlur?.(e);
       hide();
+    },
+    // 触屏长按出快览；短按仍是普通点击（选牌不受影响）
+    onPointerDown: (e) => {
+      element.props.onPointerDown?.(e);
+      if (e.pointerType !== 'touch') return;
+      const el = anchorOf(e);
+      if (!el) return;
+      clearTouchTimer();
+      touchTimer.current = window.setTimeout(() => {
+        touchTimer.current = null;
+        swallowClick.current = true;
+        setTrigger(el);
+      }, LONG_PRESS_MS);
+    },
+    onPointerUp: (e) => {
+      element.props.onPointerUp?.(e);
+      if (touchTimer.current !== null) {
+        clearTouchTimer();
+        return;
+      }
+      if (trigger) window.setTimeout(() => setTrigger((cur) => (cur === trigger ? null : cur)), TOUCH_LINGER_MS);
+    },
+    onPointerCancel: (e) => {
+      element.props.onPointerCancel?.(e);
+      clearTouchTimer();
+    },
+    onContextMenu: (e) => {
+      element.props.onContextMenu?.(e);
+      // 长按不弹系统的文字选择 / 菜单
+      e.preventDefault();
+    },
+    onClick: (e) => {
+      if (swallowClick.current) {
+        swallowClick.current = false;
+        e.preventDefault();
+        return;
+      }
+      element.props.onClick?.(e);
     },
   };
   const triggerElement = isValidElement<PeekTriggerProps>(children) ? cloneElement(children, injected) : children;
