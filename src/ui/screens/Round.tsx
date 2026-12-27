@@ -177,8 +177,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <HandLevelsButton run={run} />
         </div>
         <Hand cards={run.hand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
-      </main>
-
       <section className="round-bottom">
         <div className="actions">
           <button
@@ -209,6 +207,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           </div>
         )}
       </section>
+      </main>
 
       {open && (
         <JokerDetail

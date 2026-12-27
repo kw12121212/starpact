@@ -198,7 +198,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
   }
 
   return (
-    <div className="center-page" data-testid="shop-screen">
+    <div className="center-page shop-screen" data-testid="shop-screen">
       <div className="row-between">
         <h1>{t('shop')}</h1>
         <span className="num" data-testid="money">
@@ -266,7 +266,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           );
         })}
       </div>
-      <h2 className="small muted">{t('caskets')}</h2>
+      <h2 className="small muted caskets-title">{t('caskets')}</h2>
       <div className="shop-grid" data-testid="shop-caskets">
         {shop.caskets.map((casket, slot) => {
           const cost = casket.sold ? CASKET_PRICE[casket.size] : casketPriceFor(run, casket.size);
@@ -311,33 +311,36 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           );
         })}
       </div>
-      <div className="row wrap">
-        <button type="button" className="btn" disabled={run.money < price} onClick={() => actions.rerollShop()} data-testid="reroll-shop">
-          {t('reroll')} ${price}
-        </button>
-        <button type="button" className="btn btn-primary" onClick={() => actions.leaveShop()} data-testid="leave-shop">
-          {t('leaveShop')}
-        </button>
-        <HandLevelsButton run={run} />
-      </div>
-      <section className="panel" data-testid="owned-jokers">
-        <div className="row-between">
-          <span className="small muted">{t('owned')}</span>
-          <span className="small muted" data-testid="joker-slots">
-            {run.jokers.length} / {run.jokerLimit}
-          </span>
+      {/* 右栏（桌面）：持有契符 → 星仪 → 重摇 / 离店；手机按 DOM 顺序单列，操作吸底 */}
+      <aside className="shop-owned">
+        <section className="panel" data-testid="owned-jokers">
+          <div className="row-between">
+            <span className="small muted">{t('owned')}</span>
+            <span className="small muted" data-testid="joker-slots">
+              {run.jokers.length} / {run.jokerLimit}
+            </span>
+          </div>
+          <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust onOpen={setOpenUid} />
+        </section>
+        <section className="panel panel-instruments" data-testid="instruments-panel">
+          <div className="row-between">
+            <span className="small muted">{t('instruments')}</span>
+            <span className="small muted" data-testid="instrument-slots">
+              {run.instruments.length} / {run.instrumentLimit}
+            </span>
+          </div>
+          <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
+        </section>
+        <div className="row wrap shop-actions">
+          <button type="button" className="btn" disabled={run.money < price} onClick={() => actions.rerollShop()} data-testid="reroll-shop">
+            {t('reroll')} ${price}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => actions.leaveShop()} data-testid="leave-shop">
+            {t('leaveShop')}
+          </button>
+          <HandLevelsButton run={run} />
         </div>
-        <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust onOpen={setOpenUid} />
-      </section>
-      <section className="panel panel-instruments" data-testid="instruments-panel">
-        <div className="row-between">
-          <span className="small muted">{t('instruments')}</span>
-          <span className="small muted" data-testid="instrument-slots">
-            {run.instruments.length} / {run.instrumentLimit}
-          </span>
-        </div>
-        <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
-      </section>
+      </aside>
       {open && (
         <JokerDetail
           joker={open}
@@ -356,12 +359,12 @@ export function ShopScreen({ state, actions }: ScreenProps) {
       {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
         <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} />
       )}
-      <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {t('shopHint')}
+      <div className="small muted shop-footer">
+        <span>{t('shopHint')}</span>
+        <span className="num" data-testid="seed">
+          {t('seed')} {run.seed}
+        </span>
       </div>
-      <span className="small muted num" data-testid="seed">
-        {t('seed')} {run.seed}
-      </span>
     </div>
   );
 }

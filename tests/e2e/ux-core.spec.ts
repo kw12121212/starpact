@@ -235,17 +235,27 @@ test.describe('v05-ux-core · layout order, notice and copy defects', () => {
     await check('run end');
   });
 
-  test('blind select reads blind info → eclipse → omen → preview → start; shop instruments follow owned sigils', async ({ page }) => {
+  test('blind select reads blind info → eclipse → omen → preview → start; shop instruments follow owned sigils', async ({ page, isMobile }) => {
     await openWithSave(page, newRun(SEED));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('blind-select-screen').waitFor();
-    test.expect(await verticalOrder(page, ['blind-info', 'boss-panel', 'skip-tag-panel', 'round-preview', 'blind-start'])).toEqual([
-      'blind-info',
-      'boss-panel',
-      'skip-tag-panel',
-      'round-preview',
-      'blind-start',
-    ]);
+    if (isMobile) {
+      // 手机单列：盲注信息 → 星蚀 → 星签 / 预览 → 开始对局
+      test.expect(await verticalOrder(page, ['blind-info', 'boss-panel', 'skip-tag-panel', 'round-preview', 'blind-start'])).toEqual([
+        'blind-info',
+        'boss-panel',
+        'skip-tag-panel',
+        'round-preview',
+        'blind-start',
+      ]);
+    } else {
+      // 桌面双栏：左列 盲注信息 → 星蚀 → 预览 → 开始；星签在右列
+      const g = await pageGeometry(page, ['blind-info', 'boss-panel', 'skip-tag-panel', 'round-preview', 'blind-start']);
+      test.expect(g.boxes['boss-panel']!.top).toBeGreaterThanOrEqual(g.boxes['blind-info']!.bottom);
+      test.expect(g.boxes['round-preview']!.top).toBeGreaterThanOrEqual(g.boxes['boss-panel']!.bottom);
+      test.expect(g.boxes['blind-start']!.top).toBeGreaterThanOrEqual(g.boxes['round-preview']!.bottom);
+      test.expect(g.boxes['skip-tag-panel']!.left).toBeGreaterThanOrEqual(g.boxes['blind-info']!.right);
+    }
     await page.waitForTimeout(100);
     test.expect(await blankVisibleImages(page)).toEqual([]);
     await expectNoHorizontalOverflow(page, 'blind select');
@@ -659,5 +669,178 @@ test.describe('v05-ux-core · mobile round fits one screen (English)', () => {
     await test.expect(page.getByTestId('hand-count')).toHaveText('Hand 8 / 8');
     await expectTapTargets(page, 'mobile round en');
     await expectReadableText(page, 'mobile round en');
+  });
+});
+
+/** 页面高度与若干 testid 的几何（桌面一屏断言用） */
+async function pageGeometry(page: import('./fixtures').Page, ids: string[]): Promise<{ scrollHeight: number; innerHeight: number; innerWidth: number; scrollWidth: number; boxes: Record<string, { top: number; bottom: number; left: number; right: number } | null> }> {
+  return page.evaluate((list) => {
+    const boxes: Record<string, { top: number; bottom: number; left: number; right: number } | null> = {};
+    for (const id of list) {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      if (!el) {
+        boxes[id] = null;
+        continue;
+      }
+      const b = el.getBoundingClientRect();
+      boxes[id] = { top: b.top, bottom: b.bottom, left: b.left, right: b.right };
+    }
+    return { scrollHeight: document.documentElement.scrollHeight, innerHeight, innerWidth, scrollWidth: document.documentElement.scrollWidth, boxes };
+  }, ids);
+}
+
+/** 某个条（契符 / 星仪）里的卡是否都在同一行 */
+async function rowsOf(page: import('./fixtures').Page, selector: string): Promise<number> {
+  return page.evaluate((sel) => new Set(Array.from(document.querySelectorAll(`${sel} > *`)).map((el) => Math.round(el.getBoundingClientRect().top))).size, selector);
+}
+
+test.describe('v05-ux-core · desktop layouts fit one screen', () => {
+  test.skip(({ isMobile }) => isMobile, '桌面口径只在桌面项目运行');
+
+  test('blind select: standard state fits 800px in two columns; Start sits on the first screen', async ({ page }, testInfo) => {
+    await openWithSave(page, newRun(SEED));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-blind-${testInfo.project.name}.png` });
+    const g = await pageGeometry(page, ['blind-info', 'boss-panel', 'skip-tag-panel', 'round-preview', 'blind-start', 'skip-blind', 'instruments-panel']);
+    test.expect(g.scrollHeight, '选盲页常规态应一屏').toBeLessThanOrEqual(800);
+    test.expect(g.scrollWidth).toBeLessThanOrEqual(g.innerWidth);
+    test.expect(g.boxes['blind-start']!.bottom).toBeLessThanOrEqual(800);
+    test.expect(g.boxes['skip-blind']!.bottom).toBeLessThanOrEqual(800);
+    test.expect(g.boxes['instruments-panel']!.bottom).toBeLessThanOrEqual(800);
+    // 双栏：星签在盲注信息右侧；星蚀仍在盲注信息下方
+    test.expect(g.boxes['skip-tag-panel']!.left).toBeGreaterThanOrEqual(g.boxes['blind-info']!.right);
+    test.expect(g.boxes['boss-panel']!.top).toBeGreaterThanOrEqual(g.boxes['blind-info']!.bottom);
+    test.expect(g.boxes['round-preview']!.top).toBeGreaterThanOrEqual(g.boxes['boss-panel']!.bottom);
+    test.expect(await rowsOf(page, '.blind-select .panel-jokers .joker-row')).toBe(1);
+    await expectTapTargets(page, 'desktop blind select');
+    await expectReadableText(page, 'desktop blind select');
+  });
+
+  test('round: hand sits within 24px of the action bar, sigils stay on one row, the target shows once', async ({ page }, testInfo) => {
+    await enterRound(page, withJokers(freshRound(), [...FULL_JOKERS]));
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-round-${testInfo.project.name}.png` });
+    const g = await pageGeometry(page, ['hand', 'play-hand', 'blind-info', 'score-panel', 'hand-eval']);
+    test.expect(g.scrollHeight, '对局页应一屏').toBeLessThanOrEqual(800);
+    test.expect(g.boxes['play-hand']!.top - g.boxes['hand']!.bottom, '手牌与操作栏间距').toBeLessThanOrEqual(24);
+    test.expect(g.boxes['play-hand']!.top - g.boxes['hand']!.bottom).toBeGreaterThanOrEqual(0);
+    test.expect(await rowsOf(page, '.round .panel-jokers .joker-row')).toBe(1);
+    test.expect(await rowsOf(page, '.blind-select .panel-jokers .joker-row').catch(() => 0)).toBe(0);
+    const text = await page.getByTestId('round-screen').innerText();
+    test.expect(text.split('目标').length - 1, '目标分数只显示一处').toBe(1);
+    await test.expect(page.getByTestId('score-target')).toBeVisible();
+    await test.expect(page.getByTestId('blind-target-row')).toBeHidden();
+  });
+
+  test('shop: standard state (2 offers + 2 caskets + 1 voucher + owned sigils) fits 800px in two columns', async ({ page }, testInfo) => {
+    await openWithSave(page, shopState(30, ['stardust', 'gravel']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-shop-${testInfo.project.name}.png` });
+    const g = await pageGeometry(page, ['voucher-panel', 'shop-offers', 'shop-caskets', 'owned-jokers', 'instruments-panel', 'reroll-shop', 'leave-shop', 'seed']);
+    test.expect(g.scrollHeight, '常规商店标准态应一屏').toBeLessThanOrEqual(800);
+    test.expect(g.scrollWidth).toBeLessThanOrEqual(g.innerWidth);
+    for (const id of ['voucher-panel', 'shop-offers', 'shop-caskets', 'owned-jokers', 'instruments-panel', 'reroll-shop', 'leave-shop', 'seed']) {
+      test.expect(g.boxes[id], `${id} 应存在`).not.toBeNull();
+      test.expect(g.boxes[id]!.bottom, `${id} 底部应在首屏内`).toBeLessThanOrEqual(800);
+    }
+    test.expect(g.boxes['owned-jokers']!.left, '持有契符在右栏').toBeGreaterThanOrEqual(g.boxes['voucher-panel']!.right);
+    test.expect(g.boxes['instruments-panel']!.top).toBeGreaterThanOrEqual(g.boxes['owned-jokers']!.bottom);
+    test.expect(await rowsOf(page, '.shop-screen [data-testid="owned-jokers"] .joker-row')).toBe(1);
+    await test.expect(page.getByTestId('shop-price-0')).toBeVisible();
+    await test.expect(page.getByTestId('casket-price-0')).toBeVisible();
+    await test.expect(page.getByTestId('voucher-price')).toBeVisible();
+    test.expect((await visiblePrimaryButtons(page)).length).toBeLessThanOrEqual(1);
+    await expectTapTargets(page, 'desktop shop');
+    await expectReadableText(page, 'desktop shop');
+  });
+
+  test('shop with a notice and three owned vouchers may scroll gently, but Reroll and Leave stay on the first screen', async ({ page }, testInfo) => {
+    const base = shopState(30, ['stardust', 'gravel']);
+    await openWithSave(page, { ...base, vouchers: ['lingering-interest', 'light-shake', 'merchant-pact'] });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-shop-stacked-${testInfo.project.name}.png` });
+    const g = await pageGeometry(page, ['reroll-shop', 'leave-shop', 'notice']);
+    test.expect(g.boxes['reroll-shop']!.bottom).toBeLessThanOrEqual(800);
+    test.expect(g.boxes['leave-shop']!.bottom).toBeLessThanOrEqual(800);
+    test.expect(await hitAtCenter(page, 'leave-shop')).toBe('leave-shop');
+    test.expect(await hitAtCenter(page, 'reroll-shop')).toBe('reroll-shop');
+    test.expect(g.scrollHeight).toBeLessThanOrEqual(900);
+    await test.expect(page.locator('[data-testid="owned-vouchers"] .voucher-chip')).toHaveCount(3);
+  });
+
+  test('blind select with a notice: Start stays on the first screen', async ({ page }) => {
+    await openWithSave(page, newRun(SEED));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await page.getByTestId('skip-blind').click();
+    await page.getByTestId('notice').waitFor();
+    const g = await pageGeometry(page, ['blind-start', 'notice', 'mute-toggle']);
+    test.expect(g.boxes['blind-start']!.bottom).toBeLessThanOrEqual(800);
+    test.expect(await hitAtCenter(page, 'blind-start')).toBe('blind-start');
+    test.expect(await overlapOf(page, 'notice', 'mute-toggle')).toBe(0);
+  });
+});
+
+test.describe('v05-ux-core · desktop layouts fit one screen (English)', () => {
+  test.use({ locale: 'en-US' });
+  test.skip(({ isMobile }) => isMobile, '桌面口径只在桌面项目运行');
+
+  test('English blind select, round and shop stay within 800px', async ({ page }, testInfo) => {
+    await openWithSave(page, newRun(SEED));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    let g = await pageGeometry(page, ['blind-start']);
+    test.expect(g.scrollHeight, 'English 选盲应一屏').toBeLessThanOrEqual(800);
+    test.expect(g.boxes['blind-start']!.bottom).toBeLessThanOrEqual(800);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-blind-en-${testInfo.project.name}.png` });
+
+    await enterRound(page, withInstruments(withJokers(freshRound(), [...FULL_JOKERS]), ['lone-star', 'twin-birth']));
+    g = await pageGeometry(page, ['hand', 'play-hand']);
+    test.expect(g.scrollHeight, 'English 对局应一屏').toBeLessThanOrEqual(800);
+    test.expect(g.boxes['play-hand']!.top - g.boxes['hand']!.bottom).toBeLessThanOrEqual(24);
+    test.expect(await rowsOf(page, '.round .panel-jokers .joker-row')).toBe(1);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-round-en-${testInfo.project.name}.png` });
+
+    await openWithSave(page, shopState(30, ['stardust', 'gravel']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    g = await pageGeometry(page, ['leave-shop', 'reroll-shop', 'voucher-panel', 'shop-caskets']);
+    test.expect(g.scrollHeight, 'English 商店应一屏').toBeLessThanOrEqual(800);
+    test.expect(g.boxes['leave-shop']!.bottom).toBeLessThanOrEqual(800);
+    test.expect(g.scrollWidth).toBeLessThanOrEqual(g.innerWidth);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-shop-en-${testInfo.project.name}.png` });
+    await expectReadableText(page, 'desktop en');
+    await expectTapTargets(page, 'desktop en');
+  });
+});
+
+test.describe('v05-ux-core · phone primary buttons stay reachable', () => {
+  test.skip(({ isMobile }) => !isMobile, '吸底口径只针对手机');
+
+  test('Start (blind select) and Reroll / Leave (shop) stay visible and hittable without scrolling, notice or not', async ({ page }, testInfo) => {
+    await openWithSave(page, newRun(SEED));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    const startBox = await page.getByTestId('blind-start').boundingBox();
+    test.expect(startBox!.y + startBox!.height).toBeLessThanOrEqual(844);
+    test.expect(await hitAtCenter(page, 'blind-start')).toBe('blind-start');
+    await page.getByTestId('skip-blind').click();
+    await page.getByTestId('notice').waitFor();
+    test.expect(await hitAtCenter(page, 'blind-start')).toBe('blind-start');
+    test.expect(await hitAtCenter(page, 'notice-dismiss')).toBe('notice-dismiss');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-blind-${testInfo.project.name}.png` });
+
+    await openWithSave(page, shopState(30, ['stardust', 'gravel']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-shop-${testInfo.project.name}.png` });
+    test.expect(await hitAtCenter(page, 'leave-shop')).toBe('leave-shop');
+    test.expect(await hitAtCenter(page, 'reroll-shop')).toBe('reroll-shop');
+    test.expect(await overlapOf(page, 'leave-shop', 'mute-toggle')).toBe(0);
+    // 吸底栏不挡住货架价格
+    test.expect(await overlapOf(page, 'leave-shop', 'shop-price-0')).toBe(0);
+    await expectNoHorizontalOverflow(page, 'phone shop with docked actions');
   });
 });
