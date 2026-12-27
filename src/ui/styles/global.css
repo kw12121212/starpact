@@ -71,12 +71,22 @@ h3 {
 }
 
 .app {
+  --top-bar-h: 52px;
   min-height: 100vh;
   min-height: 100dvh;
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
   padding: 12px;
+}
+
+/* —— 顶栏：各主屏常显的静音开关（及局内菜单入口）在文档流里，不悬浮压住提示条的「×」 —— */
+.top-bar {
+  min-height: var(--top-bar-h);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 /* —— 通用控件 —— */
@@ -123,9 +133,13 @@ h3 {
 }
 
 .btn:disabled {
-  opacity: 0.45;
+  /* 禁用态与禁用原因文字都要读得清：不用透明度，改成明确的低强调配色（对比度 ≥ 4.5:1） */
+  opacity: 1;
   cursor: not-allowed;
   transform: none;
+  background: var(--ink);
+  border-color: var(--line);
+  color: var(--muted);
 }
 
 .btn-small {
@@ -232,8 +246,8 @@ h3 {
 
 /* —— 标题页 —— */
 .title {
-  min-height: calc(100vh - 24px);
-  min-height: calc(100dvh - 24px);
+  min-height: calc(100vh - 24px - var(--top-bar-h));
+  min-height: calc(100dvh - 24px - var(--top-bar-h));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -336,6 +350,8 @@ html[lang='en'] .title .en {
   width: 480px;
   max-width: 100%;
   width: min(480px, 100%);
+  /* 标题页是居中排版：弹层正文一律左对齐，不继承页面的 text-align */
+  text-align: left;
   /* 旧 Android WebView（Chromium < 108）不认识 dvh，会丢弃整条声明：先给 vh 回退，再由后置的 dvh 覆盖 */
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
@@ -727,8 +743,8 @@ html[lang='en'] .title .en {
   grid-template-columns: 320px minmax(0, 1fr);
   grid-template-rows: auto 1fr auto;
   gap: 12px;
-  min-height: calc(100vh - 24px);
-  min-height: calc(100dvh - 24px);
+  min-height: calc(100vh - 24px - var(--top-bar-h));
+  min-height: calc(100dvh - 24px - var(--top-bar-h));
 }
 
 .round-left {
@@ -805,8 +821,6 @@ html[lang='en'] .title .en {
   grid-template-columns: 1fr auto auto;
   gap: 12px;
   align-items: center;
-  /* 桌面端计分面板贴着页面右上角：右侧让出固定静音开关的位置 */
-  padding-right: 40px;
 }
 
 .score-big {
@@ -928,8 +942,8 @@ html[lang='en'] .title .en {
 
 /* —— 选盲 / 结算 / 商店 / 终局 —— */
 .center-page {
-  min-height: calc(100vh - 24px);
-  min-height: calc(100dvh - 24px);
+  min-height: calc(100vh - 24px - var(--top-bar-h));
+  min-height: calc(100dvh - 24px - var(--top-bar-h));
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1049,6 +1063,7 @@ html[lang='en'] .title .en {
 /* —— 手机竖屏 —— */
 @media (max-width: 900px) {
   .app {
+    --top-bar-h: 48px;
     padding: 8px;
   }
 
@@ -1075,7 +1090,9 @@ html[lang='en'] .title .en {
     z-index: 5;
   }
 
-  .blind-info {
+  /* 以下 order 只作用于对局页（.round 的直接内容）：选盲页与商店页按 DOM 顺序排列，
+   * 手机选盲因此是 盲注信息 → 星蚀 → 星签 / 预览 → 开始对局，商店星仪紧跟持有契符 */
+  .round .blind-info {
     order: 1;
     padding: 8px 10px;
   }
@@ -1098,7 +1115,7 @@ html[lang='en'] .title .en {
     font-size: 14px;
   }
 
-  .score-panel {
+  .round .score-panel {
     order: 2;
     padding: 8px 10px;
   }
@@ -1122,7 +1139,7 @@ html[lang='en'] .title .en {
     font-size: 18px;
   }
 
-  .boss-panel {
+  .round .boss-panel {
     order: 3;
     padding: 8px 10px;
   }
@@ -1136,7 +1153,7 @@ html[lang='en'] .title .en {
     height: 36px;
   }
 
-  .panel-jokers {
+  .round .panel-jokers {
     order: 4;
     padding: 8px 10px;
   }
@@ -1145,16 +1162,16 @@ html[lang='en'] .title .en {
     font-size: 16px;
   }
 
-  .hand-eval {
+  .round .hand-eval {
     order: 5;
     padding: 8px 10px;
   }
 
-  .hand-row {
+  .round .hand-row {
     order: 6;
   }
 
-  .round-bottom {
+  .round .round-bottom {
     order: 7;
   }
 
@@ -1345,10 +1362,7 @@ html[lang='en'] .title .en {
 }
 
 .mute-toggle {
-  position: fixed;
-  top: 12px;
-  right: 12px;
-  z-index: 50;
+  flex: 0 0 auto;
   font-size: 20px;
   line-height: 1;
 }
@@ -1380,23 +1394,13 @@ html[lang='en'] .title .en {
 }
 
 @media (max-width: 900px) {
-  .panel-instruments {
+  .round .panel-instruments {
     order: 4;
     padding: 8px 10px;
   }
 
-  .mute-toggle {
-    top: 8px;
-    right: 8px;
-  }
-
-  /* 手机单列：商店与开匣界面顶栏右侧的星币让出静音开关的位置（开关占 right 8px + 44px） */
-  .center-page > .row-between {
-    padding-right: 56px;
-  }
-
   /* 手机单列：等级入口排在计分区之后 */
-  .hand-levels-row {
+  .round .hand-levels-row {
     order: 5;
     padding: 0 10px;
   }

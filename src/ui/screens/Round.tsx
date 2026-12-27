@@ -171,7 +171,9 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           </div>
         </section>
         <div className="row-between hand-levels-row">
-          <span className="small muted">{t('breakdown')}</span>
+          <span className="small muted" data-testid="hand-count">
+            {t('handCount', { n: run.hand.length, max: run.handSize })}
+          </span>
           <HandLevelsButton run={run} />
         </div>
         <Hand cards={run.hand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
@@ -195,7 +197,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             onClick={() => actions.discardCards(selection)}
             data-testid="discard-cards"
           >
-            {t('discard')}
+            {run.discardsLeft <= 0 ? t('discardsExhausted') : t('discard')}
           </button>
           <span className="small muted num" data-testid="target-inline">
             {t('target')} {targetScore(run)}

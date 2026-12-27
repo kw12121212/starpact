@@ -26,7 +26,7 @@ function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['a
           const name = c.name('skipTag', tag.id);
           return (
             <li className="tag-row" key={tag.blindIndex} data-testid={`skip-tag-${tag.blindIndex}`} data-status={tag.status} data-current={current ? 'true' : 'false'}>
-              <img className="tag-art" src={ART.tag(tag.id)} alt="" loading="lazy" data-testid={`tag-art-${tag.blindIndex}`} />
+              <img className="tag-art" src={ART.tag(tag.id)} alt="" data-testid={`tag-art-${tag.blindIndex}`} />
               <div className="info">
                 <strong>
                   <span className="small muted">{tag.blindIndex === 0 ? t('tagSmall') : t('tagBig')} · </span>
@@ -42,7 +42,7 @@ function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['a
               {skippable && (
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn"
                   onClick={() => actions.skipBlind()}
                   data-testid="skip-blind"
                   aria-label={t('skipBlindAria', { action: t('skipBlind'), tag: name })}

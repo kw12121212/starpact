@@ -87,6 +87,8 @@ export const UI_EN: Record<UiKey, string> = {
   handType: 'Hand',
   lastScore: 'Last hand',
   breakdown: 'Breakdown',
+  handCount: 'Hand {n} / {max}',
+  discardsExhausted: 'No discards left',
   selectCards: 'Tap cards in your hand, then play or discard',
   maxSelected: 'You can select at most 5 cards',
   rejected: 'Mind Read rejected the hand: fewer than 5 cards, 0 chips',

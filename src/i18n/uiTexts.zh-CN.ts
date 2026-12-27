@@ -82,6 +82,8 @@ export const UI_ZH = {
   handType: '牌型',
   lastScore: '本次得分',
   breakdown: '贡献明细',
+  handCount: '手牌 {n} / {max}',
+  discardsExhausted: '弃牌已用完',
   selectCards: '点击手牌选择，再出牌或弃牌',
   maxSelected: '最多只能选 5 张牌',
   rejected: '读心拒绝：少于 5 张，得 0 分',

@@ -40,7 +40,7 @@ export function InstrumentRow({ instruments, limit = CONSUMABLE_SLOTS, onOpen, d
             disabled={disabled}
             aria-label={label}
           >
-            <img className="jart" src={ART.consumable(def.id)} alt="" data-testid={`instrument-art-${inst.uid}`} loading="lazy" />
+            <img className="jart" src={ART.consumable(def.id)} alt="" data-testid={`instrument-art-${inst.uid}`} />
             <span className="jlabel">
               <span className="jname">{name}</span>
               <span className="jprice">$ {price}</span>

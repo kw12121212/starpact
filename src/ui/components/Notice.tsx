@@ -10,7 +10,7 @@ export function Notice({ message, onDismiss }: { message: Message | null; onDism
   return (
     <div className={`notice${ok ? ' ok' : ''}`} role="status" data-testid="notice" data-key={message.key}>
       <span>{m(message)}</span>
-      <button type="button" className="icon-btn" onClick={onDismiss} aria-label={t('closeNotice')}>
+      <button type="button" className="icon-btn" onClick={onDismiss} aria-label={t('closeNotice')} data-testid="notice-dismiss">
         ×
       </button>
     </div>

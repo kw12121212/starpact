@@ -152,7 +152,7 @@ export async function jokerCardIssues(page: Page): Promise<string[]> {
 
 /** 页面上可见的元素矩形（按 testid） */
 export async function boxOf(page: Page, testId: string): Promise<Box | null> {
-  return page.evaluate((id) => {
+  return page.evaluate((id): Box | null => {
     const el = document.querySelector(`[data-testid="${id}"]`);
     if (!el) return null;
     const r = el.getBoundingClientRect();
@@ -178,6 +178,84 @@ export async function hitAtCenter(page: Page, testId: string): Promise<string | 
     const owner = hit.closest('[data-testid]');
     return owner?.getAttribute('data-testid') ?? null;
   }, testId);
+}
+
+/** 某个 testid 元素的文字与自身背景的对比度（背景透明时向上找最近的不透明背景） */
+export async function contrastOf(page: Page, testId: string): Promise<number | null> {
+  return page.evaluate((id) => {
+    const el = document.querySelector(`[data-testid="${id}"]`);
+    if (!el) return null;
+    const parse = (c: string): [number, number, number, number] | null => {
+      const m = c.match(/rgba?\(([^)]+)\)/);
+      if (!m) return null;
+      const [r, g, b, a = 1] = m[1]!.split(',').map((x) => parseFloat(x));
+      return [r!, g!, b!, a!];
+    };
+    const bgOf = (node: Element | null): [number, number, number] => {
+      for (let cur: Element | null = node; cur; cur = cur.parentElement) {
+        const c = parse(getComputedStyle(cur).backgroundColor);
+        if (c && c[3] >= 0.99) return [c[0], c[1], c[2]];
+      }
+      return [18, 18, 58];
+    };
+    const lum = ([r, g, b]: [number, number, number]) => {
+      const f = (v: number) => {
+        const s = v / 255;
+        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+      };
+      return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+    };
+    const fg = parse(getComputedStyle(el).color);
+    if (!fg) return null;
+    const l1 = lum([fg[0], fg[1], fg[2]]);
+    const l2 = lum(bgOf(el));
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  }, testId);
+}
+
+/** 当前可见的 金色主按钮（.btn-primary）文字；弹层打开时只数弹层里的 */
+export async function visiblePrimaryButtons(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const overlay = document.querySelector('.overlay');
+    const scope: ParentNode = overlay ?? document;
+    const underOverlay = (el: Element) => !!overlay && !overlay.contains(el) && !el.closest('.overlay');
+    return Array.from(scope.querySelectorAll<HTMLElement>('.btn-primary'))
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return false;
+        return !underOverlay(el);
+      })
+      .map((el) => (el.textContent ?? '').trim());
+  });
+}
+
+/** 若干 testid 元素按在页面上的上下位置排序后的顺序（top 相同按 left） */
+export async function verticalOrder(page: Page, ids: string[]): Promise<string[]> {
+  const boxes = await Promise.all(
+    ids.map(async (id) => {
+      const b = await boxOf(page, id);
+      return { id, b };
+    }),
+  );
+  const missing = boxes.filter((x) => !x.b).map((x) => x.id);
+  if (missing.length) throw new Error(`页面上找不到：${missing.join(', ')}`);
+  return boxes
+    .map((x) => ({ id: x.id, top: x.b!.top, left: x.b!.left }))
+    .sort((a, b) => a.top - b.top || a.left - b.left)
+    .map((x) => x.id);
+}
+
+/** 页面上所有可见图片是否都已解码出尺寸（首帧空框检查） */
+export async function blankVisibleImages(page: Page): Promise<string[]> {
+  return page.evaluate(() =>
+    Array.from(document.querySelectorAll('img'))
+      .filter((img) => {
+        const r = img.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+      })
+      .filter((img) => !(img.complete && img.naturalWidth > 0))
+      .map((img) => img.getAttribute('src') ?? img.outerHTML.slice(0, 40)),
+  );
 }
 
 export { expect, area };

@@ -62,7 +62,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       <div className="row wrap">
         <button
           type="button"
-          className="btn btn-primary"
+          className="btn"
           onClick={() => void controller.checkManually()}
           disabled={checking}
           data-testid="update-check"

@@ -38,12 +38,18 @@ export function App() {
   );
 }
 
+/**
+ * 外壳：顶栏（各主屏常显的静音开关）→ 提示条 → 当前屏。
+ * 顶栏与提示条都在文档流里：静音开关不再悬浮压住提示条的「×」，二者互不重叠。
+ */
 function Shell() {
   const { state, actions } = useApp();
   return (
     <div className="app">
+      <header className="top-bar" data-testid="top-bar">
+        <MuteToggle />
+      </header>
       <Notice message={state.notice} onDismiss={() => actions.dismissNotice()} />
-      <MuteToggle />
       <Game />
     </div>
   );

@@ -49,7 +49,7 @@ export function JokerCardView({ joker, onClick, interactive = true }: JokerCardV
       onClick={onClick}
       disabled={!interactive}
     >
-      <img className="jart" src={ART.joker(def.id)} alt="" data-testid={`joker-art-${joker.uid}`} loading="lazy" />
+      <img className="jart" src={ART.joker(def.id)} alt="" data-testid={`joker-art-${joker.uid}`} />
       <span className="jlabel">
         <span className="jname">{name}</span>
       </span>
