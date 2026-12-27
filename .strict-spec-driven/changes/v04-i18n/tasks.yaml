@@ -77,5 +77,5 @@ sections:
       text: |
         对照 proposal、design 与 delta specs 汇总最终证据：zh-CN 与 English 全量范围（UI、内容 38/20/32/8/6/5/12/6/3 等、存档与更新错误码/提示、现有引导、ARIA、禁用词自查）、默认跟随系统语言、设置增量合并与切换持久化、不影响存档/对局/RNG、当前已显示提示/错误/贡献明细切语言立即重绘、中英文桌面 1280×800 与手机 390×844 无溢出/≥44px、更新面板双语、术语表 docs/I18N_GLOSSARY.md 与副脑审校、Android release APK 构建/verify:android 与专用 AVD 冒烟、所有测试与扫描证据、提交/分支/HEAD/工作树状态；确认未改玩法/内容/存档/美术/更新逻辑/主规格手改、未改 v0.3.0 资产、未入库密钥/构建产物/本机路径。确认副脑方案预审（含英文术语）与实现评审均已通过（由架构师记录）。完成后停报，等待架构师最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
         基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：`npm ci && npm run verify` 退出码 0（24 文件 375 用例、行覆盖 94.06%、E2E 103 passed + 1 skipped、Electron PASS；日志 /tmp/v04i18n/base/verify.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
