@@ -9,7 +9,7 @@ sections:
       text: |-
         实施前置：确认 `v05-macos-arm64` 已归档合入 dev 后，`git fetch origin` 并将最新 `origin/dev` 合入 `change/v05-ux-polish`（保留 v05-ux-core 与 v05-macos-arm64 双方改动，尤其 README 与 .github/workflows/desktop-packages.yml；若有冲突不得覆盖任一方，无法安全合并立即停报架构师）；合并后核对 `origin/dev` 为 HEAD 祖先、workflow 含 `macOS arm64 (unsigned)`、README 含 `Apple Silicon`/`不再提供`/`6 个产品资产` 与核心文档关键词，并跑 `npm run typecheck && npm run test:unit` RC=0。命令以 `git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '6 个产品资产' README.md && npm run typecheck && npm run test:unit` 为准。
         基线实跑（2026-12-27，93f11b4/64d598a，change/v05-ux-polish 方案树）：退出码 1（当前 dev 尚未合入 v05-macos-arm64，workflow 尚无 `macOS arm64 (unsigned)`，属预期；合并后必须退出码 0；日志 /tmp/v05polish/baseline-merge-dev.log）。
-      status: pending
+      status: complete
       command: git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '6 个产品资产' README.md && ! grep -q '7 个产品资产' README.md && npm run typecheck && npm run test:unit
     add-mistap-confirmations:
       text: |-
