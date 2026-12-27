@@ -137,7 +137,7 @@ export const UI_EN: Record<UiKey, string> = {
   reducedMotionOff: 'Off',
   reducedMotionHint: 'Skips the step-by-step and pulse animation; the full result is still shown.',
   // —— Mind Read warning / confirmation ——
-  mindReadWarning: 'Mind Read: under 5 cards scores 0 and uses a hand',
+  mindReadWarning: 'Mind Read: under 5 cards scores 0',
   playScoresZero: 'Play for 0',
   previewBasic: 'base',
   previewBasicAria: 'Preview shows base values; under Mind Read fewer than 5 cards score nothing',

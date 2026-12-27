@@ -1387,9 +1387,11 @@ html[lang='en'] .title .en {
   overflow-wrap: anywhere;
 }
 
-/* 读心预警：出牌按钮正上方的一行醒目提示。桌面在操作栏内占一行；
- * 手机浮在吸底操作栏上方（见手机媒体查询），不占高度、不拦截点牌 */
+/* 读心预警：操作栏（.actions）里的一个 flex 项。桌面独占一行（出牌按钮正上方）；
+ * 手机占用排序按钮的位置（见手机媒体查询）：同一行、不占高度，不依赖手牌与操作栏之间的剩余空间 */
 .mind-read-warning {
+  flex: 0 0 100%;
+  order: -1;
   padding: 4px 10px;
   border-radius: 10px;
   border: 1px solid rgba(240, 207, 122, 0.55);
@@ -2088,9 +2090,23 @@ html[lang='en'] .title .en {
     font-size: 20px;
   }
 
+  /* 计分明细：手机上单行横滑——出牌后贡献标签再多也不多占高度（页面仍一屏），标签高度与提示行相同 */
   .round .hand-eval-breakdown {
     margin-top: 4px;
-    max-height: 44px;
+    flex-wrap: nowrap;
+    max-height: none;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .round .hand-eval-breakdown::-webkit-scrollbar {
+    display: none;
+  }
+
+  .round .hand-eval-breakdown .contrib {
+    padding: 0 6px;
   }
 
   .round .hand-levels-row {
@@ -2173,6 +2189,16 @@ html[lang='en'] .title .en {
 
   .round .hand-eval-row .hand-level {
     margin-top: 0;
+    line-height: 14px;
+  }
+
+  /* 「本次得分」列：标签与数值同一行——出牌后计分区不再多出一行（手牌与操作栏之间没有余量时也不出首屏） */
+  .round .hand-last-score {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 6px;
+    white-space: nowrap;
   }
 
   /* 操作栏三个按钮的文字不折行（「出牌（0 分）」等加长文案也保持一行） */
@@ -2180,17 +2206,28 @@ html[lang='en'] .title .en {
     white-space: nowrap;
   }
 
-  /* 读心预警浮在吸底操作栏正上方：不占高度、不拦截点击，手牌照常可点 */
-  .round-bottom .mind-read-warning {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: calc(100% + 2px);
-    z-index: 6;
-    padding: 3px 8px;
+  /* 读心预警：手机上占用操作栏里排序按钮的位置——同一行、44px 不变、不压牌、无跳动。
+   * 读心且选了 1–4 张时排序暂不显示（清空选择或选满 5 张即恢复）；出牌 / 弃牌按内容宽 */
+  .round .actions .mind-read-warning {
+    flex: 1 1 0;
+    order: 0;
+    min-width: 0;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
+    padding: 2px 8px;
     font-size: 12px;
-    pointer-events: none;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    line-height: 16px;
+    max-height: 44px;
+    overflow: hidden;
+  }
+
+  .round[data-mind-read='few'] .actions .btn {
+    flex: 0 0 auto;
+  }
+
+  .round[data-mind-read='few'] .actions .hand-sort {
+    display: none;
   }
 
   /* 确认条比一排按钮高：读心状态下各块间距收 1px、操作栏少留上内边距——页面仍不出一屏 */

@@ -280,7 +280,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                 {mult}
               </span>
             </div>
-            <div style={{ textAlign: 'right' }} aria-live="polite">
+            <div className="hand-last-score" style={{ textAlign: 'right' }} aria-live="polite">
               <div className="small muted">{t('lastScore')}</div>
               <div className="hand-score num" data-testid="last-score">
                 {last && (last.rejected || !animating) ? last.score : ''}
@@ -335,12 +335,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
         )}
       <section className="round-bottom">
-        {/* 读心预警：出牌按钮正上方的一行醒目提示 */}
-        {mindReadFew && !mindReadConfirm && (
-          <div className="mind-read-warning" role="alert" data-testid="mind-read-warning">
-            <span>{t('mindReadWarning')}</span>
-          </div>
-        )}
         {mindReadConfirm ? (
           <div className="mind-read-confirm" role="alert" data-testid="mind-read-confirm">
             <p className="mind-read-confirm-text">{t('mindReadConfirmText')}</p>
@@ -374,6 +368,12 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           </div>
         ) : (
         <div className="actions">
+          {/* 读心预警：操作栏里的一个 flex 项——桌面独占一行（出牌按钮正上方），手机占用排序按钮的位置（同一行，不占高度） */}
+          {mindReadFew && !mindReadConfirm && (
+            <div className="mind-read-warning" role="alert" data-testid="mind-read-warning">
+              <span>{t('mindReadWarning')}</span>
+            </div>
+          )}
           <button
             type="button"
             className="btn btn-primary"
