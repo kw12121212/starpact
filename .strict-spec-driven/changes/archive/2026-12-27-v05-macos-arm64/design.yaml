@@ -1,0 +1,36 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: v05-macos-arm64
+approach:
+  - 按「同步最新 dev（含 v05-ux-core 归档）→ 收紧 macOS 构建目标 → 更新 README 与发布口径 → 新增 macOS 打包口径单元守卫 → 全量 verify → 分支 Actions 实测核对 mac 仅 arm64 产物 → 扫描 → 副脑实现评审 → 归档合 dev」推进。改动限定在 `electron-builder.yml`、`package.json`、`.github/workflows/desktop-packages.yml`、`README.md`、新增 `tests/unit/macosPackaging.test.ts` 与 `platform-and-save` delta spec；不改应用源码、版本号、更新策略或历史 Release。
+  - 验证以真实产物为准：本地跑 `npm ci && npm run verify` 证明 typecheck/单测/覆盖率/E2E/Electron 全回归且新增守卫通过；推送分支触发 `desktop-packages`，核对 run 中 `Windows x64 (unsigned)`、`macOS arm64 (unsigned)`、`Windows updater integration (unsigned)` 三 job success（无旧「macOS x64 + arm64 (unsigned)」job），下载 `macos-unsigned` artifact 确认只含 `Starpact-<版本>-macos-arm64.dmg/.zip` 两文件、非空、zip 可解压且主程序 Mach-O 架构为 arm64；v0.5.0 发布时只把这两项 macOS 产物加入 Release 与 SHA256SUMS（共 6 个产品资产），v0.4.0 及更早的 x64 资产不动。
+decisions:
+  no-delta-scene:
+    decision: 本变更只调整 macOS 桌面打包架构与发布资产口径（工具链、CI、文档与规格），不新增或改变玩家游戏内流程与角色步骤；用户可观察的变化仅是可下载的 macOS 产物架构与说明，由 `platform-and-save` 的 delta spec 场景覆盖，因此不新增 gameplay scene。
+    rationale: scene-first routing 面向玩家操作流；本变更属发布与打包配置调整，没有新的玩法步骤序列可记，也不虚构场景。
+  macos-arm64-only:
+    decision: '从 v0.5.0 起 macOS 桌面端只构建与分发 arm64（Apple Silicon）：`electron-builder.yml` 的 `mac.target` 改为 dmg 与 zip 两个目标对象且各带 `arch: [arm64]`；`package.json` 的 `electron:build:mac` 改为 `electron-builder --mac --arm64 --publish never`；`.github/workflows/desktop-packages.yml` 的 macos job 改名为 `macOS arm64 (unsigned)`，构建命令改为 `npx electron-builder --mac --arm64 --publish never`，`macos-unsigned` 上传路径只保留 `release/Starpact-*-macos-arm64.dmg` 与 `.zip`（删除 x64 两行）；Windows、更新集成 job、on.push 触发器、权限与 concurrency 不变。'
+    rationale: 老板 2026-12-27 明确 macOS 不需要 Intel 版；此前 mac 架构只由 CLI 标志决定，在 electron-builder 配置里同时把 mac.target 限定为 arm64 可避免在 Intel Mac 上裸跑 `electron-builder --mac` 又产出 x64，并让工作流上传范围与配置一致，保证 v0.5.0 Release 不混入 x64。
+  historical-macos-x64-preserved:
+    decision: v0.4.0 及更早的 tag、GitHub Release 与既有资产（含 macOS x64 dmg/zip）保持原样，不删除、不替换、不重传；README 明确从 v0.5.0 起仅提供 Apple Silicon（arm64），Intel 用户继续使用 v0.4.0 及更早版本。
+    rationale: 历史版本的下载与 SHA256SUMS 校验不能被破坏，且删除历史资产不属于本次授权；v0.5.0 起只挂 arm64 即满足新口径。
+  release-assets-and-spec-sync:
+    decision: '`platform-and-save` 的 `electron-desktop-delivery` 与 `update-release-metadata` 经 delta spec 更新为 macOS 仅 arm64、v0.5.0 及以后 Release 6 个产品资产（Android APK、Linux AppImage、Windows x64 setup/zip、macOS arm64 dmg/zip）、SHA256SUMS 覆盖 6 个；README 同步下载表、`Release 资产` 清单与历史说明；新增 `tests/unit/macosPackaging.test.ts` 守卫 package.json、workflow 与 electron-builder 配置不含 macOS x64 构建或上传，同时保留 Windows x64 与更新集成 job。'
+    rationale: 主规格与 README 仍写着 macOS x64 与 8 个产品资产；把新口径写进主规格并加单测守卫，可让后续改动无法悄悄把 x64 带回来，也让发布核对有唯一标准。
+alternatives:
+  - option: 保留 macOS x64 与 arm64 双架构构建
+    reason: 老板明确 macOS 不需要 Intel 版；继续构建与上传 x64 只会增加 CI 时间与存储、并让 Release 资产口径混乱。
+  - option: 只在 package.json 与 workflow 命令行传 --arm64，不改 electron-builder.yml 的 mac 目标
+    reason: 在 Intel Mac 上裸跑 `electron-builder --mac` 会回退到宿主架构并产出 x64；把 arm64 写进 mac.target 与 CLI 双重约束，才能保证任何入口都只做 arm64。
+  - option: 删除或替换 v0.4.0 Release 中的 macOS x64 资产
+    reason: 会破坏历史下载链接与旧版 SHA256SUMS 校验且超出本次授权；明确保留历史 x64 资产不动。
+  - option: 把 macOS 仅 arm64 合并进 v05-ux-polish 或 v05-ux-core
+    reason: 发布打包口径与 UX 改动正交，混在一条里会扩大评审面并让两套验收互相等待；独立小 change 可单独预审、验证与留档。
+risks:
+  - macos-latest 上 arm64-only 打包或上传若失败、产物命名/架构不符，不能当作完成；需以分支 Actions 实测与下载 artifact 核对为准，失败立即停报。
+  - v05-ux-core 合入 dev 后 README 同一区域可能与本变更冲突；合并最新 dev 时必须保留 core 的文档新增并只改 macOS 相关段落，无法安全合并就停报架构师。
+  - 工作流 job 名称从「macOS x64 + arm64 (unsigned)」改为「macOS arm64 (unsigned)」；后续发布核对与任务命令若沿用旧名会误判，必须同步更新并在 run 中确认旧名不存在。
+  - v0.4.0 及更早 Release 若被误改资产会破坏历史下载；发布阶段只用只读 API 核对 v0.4.0 仍保留 macOS x64 资产，不做任何修改。
+  - electron-builder 26.18.0 的 mac.target 对象支持 arch，但 CI 实际运行环境可能不同；以单测守卫加真实分支 Actions 双重验证，异常即停报，不退让为「只改文档」。

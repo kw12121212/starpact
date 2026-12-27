@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v05-macos-arm64
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only with the requester. A "problem" here means what someone does or suffers today — not a feature that is missing. If the answer names a button, a field, a page, or an endpoint, it is a solution, and the underlying problem is still unstated. What a sufficient answer contains: who is affected, what they do today instead, and how often. Worked example: "every Monday one person spends forty minutes copying order rows into a spreadsheet to send the weekly report". What it changes: this becomes the proposal''s why, and it decides whether the change is worth making.'
+    answer: v0.5.0 起 macOS 桌面端不需要 Intel（x64）版本：当前 electron-builder 配置、package.json 构建脚本与 GitHub Actions 仍会同时构建并上传 macOS x64 与 arm64 的 dmg/zip，多出一套无用的 x64 构建时间、上传产物与发布口径；规格和 README 也仍按 x64+arm64 描述。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: 从 v0.5.0 起 macOS 只产出并上传 arm64（Apple Silicon）的 dmg 与 zip：electron-builder 的 mac 目标、package.json 的 electron:build:mac 与 Actions 的 macos job 都不再请求 x64；Actions 的 macos-unsigned artifact 只含 Starpact-<版本>-macos-arm64.dmg 与 .zip 且非空可下载、主程序为 arm64；README、规格与 v0.5.0 Release 说明同步为 macOS 仅 arm64、v0.5.0 及以后 Release 为 6 个产品资产、SHA256SUMS 覆盖 6 个；v0.4.0 及更早 Release 的 x64 资产保留不动。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: 2026-12-27 老板明确「macOS 不需要 Intel 版，只出 arm64」，Chief 安排从 v0.5.0 起执行并保留旧版 x64 资产。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: 不改 Windows/Linux/Android 打包与产物（Windows x64 setup/zip、Linux x86_64 AppImage、Android release APK、latest.yml/latest-linux.yml/blockmap），不改更新策略（Windows 自动更新集成与 macOS 仅检测/打开发布页），不改应用功能/UI/存档/玩法/版本号（实现期仍 0.4.0/versionCode 4），不删除或改动 v0.4.0 及更早 Release 与资产，不新增签名/公证或新依赖，不触碰 v05-ux-core 与 v05-ux-polish 范围；v0.5.0 发布本身不在本 change 内执行。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: 把「macOS 不需要 Intel 版，只出 arm64」理解为：从 v0.5.0 起所有 macOS 产物均为 arm64-only——macOS dmg/zip 不再构建或上传 x64，本地脚本与 CI 也都不再请求或输出 x64；electron-builder 的 mac 目标显式限定 arm64。表述上以「v0.5.0 起仅 Apple Silicon（arm64），v0.4.0 及更早历史版本保留 x64 资产」为准；不改变 Windows 与更新集成 job，也不改存档/功能兼容性。
+    status: resolved
+    kind: requirement
+    answered_by: human

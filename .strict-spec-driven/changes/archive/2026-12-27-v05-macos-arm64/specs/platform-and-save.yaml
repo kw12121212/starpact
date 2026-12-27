@@ -1,0 +1,61 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+operations:
+  ADDED: {}
+  MODIFIED:
+    electron-desktop-delivery:
+      strength: MUST
+      statement: '仓库 MUST 能构建 Electron Linux 桌面产物（AppImage 与解包目录，npm run electron:build，构建命令以 --publish never 运行）并可离线启动完整游玩；应用窗口 MUST 启用上下文隔离与沙箱、关闭 Node 集成，且不得打开外部导航或加载远程内容（更新检查/下载只在主进程或原生层进行，由渲染层用户操作触发；打开发布页使用系统默认浏览器）；应用重启后 MUST 能继续同一本地存档；仓库 MUST 提供 GitHub Actions 工作流，在 windows-latest 与 macos-latest 上以 Node 24 与 npm ci 构建未签名 Windows x64 安装包（NSIS）与 zip，以及 macOS arm64（Apple Silicon）的 dmg 与 zip；从 v0.5.0 起 macOS 打包 MUST 仅面向 arm64（electron-builder 的 mac 目标 MUST 仅配置 arm64 的 dmg/zip，package.json 的 electron:build:mac 与工作流 macos job MUST 以 `--mac --arm64` 构建，MUST NOT 构建或上传 x64 dmg/zip）；4 个产物命名 MUST 分别为 Starpact-<版本>-windows-x64-setup.exe、Starpact-<版本>-windows-x64.zip、Starpact-<版本>-macos-arm64.dmg、Starpact-<版本>-macos-arm64.zip，MUST 上传为 windows-unsigned / macos-unsigned Actions artifact（if-no-files-found: error）且可下载、非空；macos-unsigned artifact MUST 仅包含 2 个 arm64 的 macOS 产物，windows-unsigned artifact MUST 额外包含 latest.yml 与生成的 blockmap，macOS MUST 不产更新元数据；工作流 MUST 在 windows-latest 运行未签名更新集成测试（旧版 NSIS 安装、更新下载校验、安装新版、版本改变）并以其通过作为 Windows 自动安装启用条件；macOS MUST 设置 CSC_IDENTITY_AUTO_DISCOVERY=false 并在 electron-builder 配置 identity: null、hardenedRuntime: false、gatekeeperAssess: false（不签名不公证），Windows MUST 不签名；工作流 MUST 在 on.push 显式声明 branches: [''**'']、tags: [''v*''] 与打包相关 paths（.github/workflows/desktop-packages.yml、electron-builder.yml、package.json、package-lock.json、build/**、electron/**、src/**、scripts/**、tests/**），tag push MUST 无条件触发（不受 paths 过滤），分支 path 命中 push MUST 触发，workflow_dispatch MUST 可手动触发，并 MUST 配置按 workflow+ref 的 concurrency（cancel-in-progress）；README 与 Release 说明 MUST 如实写明 Windows/macOS 包未签名、系统可能提示、未做代码签名/公证，并说明 Linux AppImage/Android APK 仍本地构建、Windows/macOS 由 GitHub Actions 构建及各平台限制，且说明从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）、不提供 Intel x64，历史版本（v0.4.0 及更早）保留 x64 资产。'
+      scenarios:
+        desktop-github-actions-unsigned:
+          - GIVEN: '仓库包含 desktop-packages 工作流与 electron-builder 的 win/mac 配置（on.push 显式含 branches: [''**''] 与 tags: [''v*''] 及打包路径过滤）'
+          - WHEN: 打包相关文件路径的 push、v* tag push 或 workflow_dispatch 触发工作流
+          - THEN: windows-latest 产出未签名 Windows x64 NSIS 安装包 Starpact-<版本>-windows-x64-setup.exe、zip、latest.yml 与生成的 blockmap；macos-latest 仅产出未签名 macOS arm64 的 Starpact-<版本>-macos-arm64.dmg 与 .zip（不产出也不上传 macos-x64）；4 个文件均可下载、非空且 zip 可解压，并上传为 windows-unsigned / macos-unsigned artifact（macos-unsigned 仅含 2 个 arm64 文件，windows-unsigned 含 latest.yml 与 blockmap）；无签名/公证步骤、无证书依赖
+        macos-arm64-only-targets:
+          - GIVEN: 仓库的 electron-builder.yml、package.json 与 desktop-packages 工作流
+          - WHEN: 检查 macOS 构建目标与命令（并由单元守卫读取）
+          - THEN: mac.target 仅 dmg 与 zip 且均限定 arm64；electron:build:mac 与 workflow macos job 仅传 --mac --arm64（不含 --x64）；macos job 名称与上传路径仅 arm64；Windows x64 与 Windows updater integration job 仍保留
+        desktop-unsigned-disclosure:
+          - GIVEN: README 与 GitHub Release 说明
+          - WHEN: 核对平台与下载说明
+          - THEN: 明确写明 Windows/macOS 包未签名、可能触发系统安全提示、未做代码签名/公证；写明 Linux AppImage 与 Android APK 本地构建、Windows/macOS 用 GitHub Actions 构建；写明从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）、不提供 Intel x64，v0.4.0 及更早历史版本的 x64 资产保留
+        electron-build-artifacts:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: 退出码 0，release 目录下存在 Linux AppImage 与解包目录产物；命令以 --publish never 运行，不自动上传或创建 Release
+        electron-launch-and-play:
+          - GIVEN: 已构建的 Electron 应用
+          - WHEN: 在 Linux 图形会话（无显示时用 xvfb）启动应用
+          - THEN: 窗口显示标题页，可新开局、选盲、出牌并正常退出
+        windows-updater-integration-job:
+          - GIVEN: 工作流包含 windows-latest 未签名更新集成测试
+          - WHEN: 分支 push 或 tag push 触发工作流
+          - THEN: 在临时目录构建旧版与新版未签名 NSIS，静默安装旧版并以本地回环更新源驱动 electron-updater 下载校验安装新版，再核对安装后版本变为新版；job 结论为 success，否则不得启用 Windows 自动安装
+    update-release-metadata:
+      strength: MUST
+      statement: 发布链路 MUST 生成并上传更新元数据且保持版本一致：Windows tag 触发的 Actions MUST 在 windows-unsigned artifact 中包含 latest.yml（版本与 URL 对应 Starpact-<版本>-windows-x64-setup.exe，含 SHA-512）及生成的 blockmap；Linux 本地构建 MUST 生成 latest-linux.yml，引用 Starpact-<版本>-linux-x86_64.AppImage；macOS MUST 不依赖更新元数据；从 v0.5.0 起 GitHub Release MUST 上传 6 个产品资产（Starpact-<版本>-android.apk、Starpact-<版本>-linux-x86_64.AppImage、Windows x64 setup.exe 与 zip、macOS arm64 的 dmg 与 zip）且 MUST NOT 上传 macOS x64 产物，v0.4.0 及更早 Release 的既有资产（含 macOS x64 dmg/zip）MUST 保留不动；Release MUST 同时上传更新元数据（latest.yml、latest-linux.yml 及生成的 blockmap）和 SHA256SUMS.txt；SHA256SUMS.txt MUST 覆盖 6 个产品资产并可通过 sha256 校验；发布前 MUST 校验 git tag、package.json、package-lock.json、Android versionName 一致且 Android versionCode 递增；README 与 Release 说明 MUST 如实写明 Windows/macOS 未签名与未公证及风险、Windows 自动安装失败回退、macOS 仅打开发布页、macOS 从 v0.5.0 起仅提供 arm64（Apple Silicon）且不提供 Intel x64、Android release 签名与 v0.3 debug 包需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0。
+      scenarios:
+        tag-actions-produces-latest-yml:
+          - GIVEN: 推送 v 标签触发 desktop-packages 工作流且版本号由 package.json 提供
+          - WHEN: windows-latest job 完成
+          - THEN: windows-unsigned artifact 包含 Windows 安装包/zip、latest.yml 与生成的 blockmap；macos-unsigned 仅含 arm64 dmg/zip 且无更新元数据；latest.yml 的 version 等于 package.json 版本，安装包 URL 等于实际上传的 setup 文件名；工作流不自动创建 Release
+        release-assets-sha256-and-metadata:
+          - GIVEN: v0.5.0 及以后发布时已汇总本地 AppImage、release 签名 APK 与 tag run 的 Windows/macOS 产物（v0.4.0 及更早 Release 的既有资产已保留）
+          - WHEN: 核对 GitHub Release 资产与 SHA256SUMS.txt
+          - THEN: 存在 6 个产品资产（Android APK、Linux AppImage、Windows setup.exe/zip、macOS arm64 dmg/zip）、latest.yml、latest-linux.yml（及生成的 blockmap）与 SHA256SUMS.txt；无 macOS x64 产物；SHA256SUMS.txt 含 6 个产品资产的哈希且 sha256sum -c 全部通过；更新元数据的版本与文件名匹配产品资产；v0.4.0 及更早 Release 的资产未改动
+        readme-and-release-disclosure:
+          - GIVEN: README 与 GitHub Release 说明
+          - WHEN: 核对平台与更新说明
+          - THEN: 明确写明 Windows/macOS 未签名未公证及 SmartScreen 等可能提示、Windows 自动更新集成测试结果与失败回退、macOS 仅打开下载页、macOS 从 v0.5.0 起仅提供 arm64（Apple Silicon）且不提供 Intel x64、Android 改用 release 签名且 v0.3 debug 用户需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0
+        linux-build-produces-latest-linux-yml-and-matching-appimage:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: release 目录生成 Starpact-<版本>-linux-x86_64.AppImage 与 latest-linux.yml；latest-linux.yml 的版本和引用文件名与 AppImage 一致并可被更新器读取
+        release-version-consistency:
+          - GIVEN: v0.4.0 发布标签与提交
+          - WHEN: 核对 git tag、package.json、package-lock.json、Android build.gradle
+          - THEN: tag 版本与 package/versionName 一致；versionCode 比 v0.3.0 递增；更新面板与最新元数据版本一致
+  REMOVED: {}

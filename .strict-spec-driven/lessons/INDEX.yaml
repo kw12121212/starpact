@@ -24,6 +24,11 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/store-89db46.yaml
+    lesson-59432f:
+      title: 仓库的本机路径扫描会命中测试源码里「键冒号后接反斜杠转义」的正则字面量
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/lesson-59432f.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收
