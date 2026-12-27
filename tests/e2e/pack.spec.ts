@@ -57,8 +57,11 @@ test.describe('商店与星匣', () => {
     for (let i = 0; i < 3; i++) await expect(page.getByTestId(`pack-art-${i}`)).toHaveJSProperty('naturalWidth', 256);
     expect(await moneyOf(page)).toBe(before - 4);
     await expect(page.getByTestId('pack-slots')).toContainText('星仪：0 / 2');
-    await expect(page.getByTestId('pack-reroll-blocked')).toBeDisabled();
-    await expect(page.getByTestId('pack-leave-blocked')).toBeDisabled();
+    // v05-ux-polish：开匣时不再渲染禁用的重摇 / 离店按钮，只有明确的阻断说明
+    await expect(page.getByTestId('pack-reroll-blocked')).toHaveCount(0);
+    await expect(page.getByTestId('pack-leave-blocked')).toHaveCount(0);
+    await expect(page.getByTestId('reroll-shop')).toHaveCount(0);
+    await expect(page.getByTestId('leave-shop')).toHaveCount(0);
     await expect(page.getByTestId('pack-blocked-reason')).toBeVisible();
     await expectLayoutOk(page);
     const pick = (await optionNames(page))[0]!;

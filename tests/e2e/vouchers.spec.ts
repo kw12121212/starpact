@@ -164,8 +164,9 @@ test.describe('standard casket', () => {
     await page.getByTestId('casket-buy-0').click();
     await page.getByTestId('pack-screen').waitFor();
     await expect(page.locator('[data-testid^="pack-option-"]')).toHaveCount(5);
-    await expect(page.getByTestId('pack-reroll-blocked')).toBeDisabled();
-    await expect(page.getByTestId('pack-leave-blocked')).toBeDisabled();
+    // v05-ux-polish：开匣时不再渲染禁用的重摇 / 离店按钮，只有明确的阻断说明
+    await expect(page.getByTestId('pack-reroll-blocked')).toHaveCount(0);
+    await expect(page.getByTestId('pack-leave-blocked')).toHaveCount(0);
     await expect(page.getByTestId('pack-blocked-reason')).toBeVisible();
     await expectLayoutOk(page, 'pack-skip');
     await page.getByTestId('pack-skip').click();

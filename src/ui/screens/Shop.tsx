@@ -212,13 +212,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           <button type="button" className="btn btn-primary" onClick={() => actions.skipPack()} data-testid="pack-skip">
             {t('skip')}
           </button>
-          {/* 开匣期间商店操作可见但被阻断 */}
-          <button type="button" className="btn" disabled aria-disabled="true" title={t('packBlocked')} data-testid="pack-reroll-blocked">
-            {t('reroll')}
-          </button>
-          <button type="button" className="btn" disabled aria-disabled="true" title={t('packBlocked')} data-testid="pack-leave-blocked">
-            {t('leaveShop')}
-          </button>
+          {/* v05-ux-polish：开匣期间不渲染禁用的「重摇」「离开商店」；阻断说明在下方，动作层仍拒绝这些操作 */}
         </div>
         <p className="small" style={{ color: 'var(--danger)' }} data-testid="pack-blocked-reason">
           {t('packBlocked')}
