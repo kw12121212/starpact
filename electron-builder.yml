@@ -42,10 +42,13 @@ win:
 nsis:
   artifactName: Starpact-${version}-windows-${arch}-setup.${ext}
 # macOS 不配置 publish：不产更新元数据，只检测并打开发布页
+# 从 v0.5.0 起 macOS 只面向 arm64（Apple Silicon），不再构建 Intel x64；v0.4.0 及更早的 x64 资产保留在历史 Release。
 mac:
   target:
-    - dmg
-    - zip
+    - target: dmg
+      arch: [arm64]
+    - target: zip
+      arch: [arm64]
   icon: build/icon.png
   artifactName: Starpact-${version}-macos-${arch}.${ext}
   # 不签名、不公证：不自动发现签名身份，关闭加固运行与 Gatekeeper 评估。

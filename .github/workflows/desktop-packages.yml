@@ -84,7 +84,7 @@ jobs:
           if-no-files-found: ignore
 
   macos:
-    name: macOS x64 + arm64 (unsigned)
+    name: macOS arm64 (unsigned)
     runs-on: macos-latest
     timeout-minutes: 40
     steps:
@@ -95,7 +95,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      - run: npx electron-builder --mac --x64 --arm64 --publish never
+      - run: npx electron-builder --mac --arm64 --publish never
         env:
           # 关闭签名身份自动发现：不签名、不公证。
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
@@ -103,9 +103,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: macos-unsigned
+          # 从 v0.5.0 起只上传 Apple Silicon（arm64）的 dmg 与 zip，不再有 x64 产物
           path: |
-            release/Starpact-*-macos-x64.dmg
-            release/Starpact-*-macos-x64.zip
             release/Starpact-*-macos-arm64.dmg
             release/Starpact-*-macos-arm64.zip
           if-no-files-found: error
