@@ -54,7 +54,7 @@ sections:
       text: |-
         最终树执行 `npm ci && npm run verify` 必须退出码 0；覆盖 typecheck、单测+覆盖率≥80%、E2E（桌面 1280×800 + 手机 390×844、zh-CN + English）与 Electron 冒烟。新增/修改断言：缺陷（.rank/花色与 .mod/.tag 交集为0、名字条不遮中央、状态标签/选中✓不裁、Debuffed 不溢出、6附魔+3星印短标识唯一、商店/开匣无双价叠印、提示×命中自身且不静音、首屏图无空框、弹窗左对齐、贡献明细/开匣文案不重复、禁用对比度≥4.5、每屏至多一个主按钮、手机选盲/商店顺序、弃牌用完文案）；布局（手机首屏含总分/目标/次数/契符星仪条/8张手牌/底部操作且手牌宽≥44、9–11张以容器内横滑或双行展示且每张≥44、无横向溢出；桌面常规选盲/常规商店标准态 scrollHeight≤800且主按钮首屏内、叠加提示条或多张星券时主按钮仍首屏可见；对局手牌与操作栏≤24px；English 同样成立）；交互/演出（5阶段菜单、菜单入口与 mute-toggle 共存且不遮挡提示条×、切语言即重绘不改状态、回标题后继续复原、放弃确认；排序不改 run.hand/RNG/存档且偏好保持；牌组查看准确不泄露顺序；读心预警/确认/取消/非读心；计分逐牌/契符高亮、总分最后变化、快照在 phase 切换后仍挂载、last-score 在演出完成时定格、点击/空格跳过、过关/失败≥600ms停留且默认全程≤3.9s、刷新恢复不重复结算；速度档与 prefers-reduced-motion/减少动态生效并持久化；键盘焦点/aria-live/双语无缺键）。
         基线命令实跑（2026-12-27，4d94a02，change/v05-ux-core 初始树）：`npm ci && npm run verify` 退出码 0；单测 36 文件 532 用例全过，行覆盖 94.60%（语句 91.18 / 分支 88.71 / 函数 93.33），E2E 137 passed + 1 skipped，Electron PASS；日志 /tmp/v05core/baseline.log。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
     v05-ux-core-android-release-build:
       text: |-
