@@ -54,7 +54,7 @@ sections:
         用上一任务构建的最终 release 签名 APK 在星契牌局专用 AVD Starpact_Game（独立端口 5580、serial emulator-5580；所有 adb 命令必须用 adb -s emulator-5580，禁止 adb -e，不碰物理设备 427076ea 与其他模拟器；开始前可启动专用 AVD，跑完关闭留档）做 Android 冒烟（硬门槛，不以 Playwright 替代）：
         - 前置命令 `adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'` 必须退出码 0。安装本树 release APK 并核对设备上 sha256 与本地一致；启动应用：验证默认语言/首开跟随系统、设置中切换 English 后标题/选盲/对局/商店/设置与更新面板英文完整且无溢出、重启后保持 English、切回简体中文正常、存档与对局不受影响；截图（中英对比）存仓库外 QA 目录不入库。如失败或环境不可用，立即停报。
         基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动专用 AVD 后必须退出码 0 并完成冒烟）。
-      status: pending
+      status: complete
       command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
   Verification:
     v04-i18n-originality-scan:
