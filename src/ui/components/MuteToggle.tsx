@@ -1,4 +1,5 @@
 import { useAudio, useT } from '../hooks';
+import { SpeakerIcon } from './SpeakerIcon';
 
 /** 静音总开关：所有主要屏幕常显；带可访问名称与 aria 状态，至少 44×44 */
 export function MuteToggle() {
@@ -19,7 +20,7 @@ export function MuteToggle() {
         if (!toggleMute()) sfx('select');
       }}
     >
-      <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
+      <SpeakerIcon muted={muted} />
     </button>
   );
 }

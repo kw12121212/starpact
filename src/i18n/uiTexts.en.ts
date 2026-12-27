@@ -279,6 +279,16 @@ export const UI_EN: Record<UiKey, string> = {
   itemPosition: '{i} / {n}',
   // —— v05-ux-polish: title hierarchy ——
   customSeed: 'Custom seed',
+  // —— v05-ux-polish: audio settings ——
+  audioSection: 'Sound',
+  bgm: 'Music',
+  sfxLabel: 'Sound effects',
+  bgmVolume: 'Music volume',
+  sfxVolume: 'Sound effect volume',
+  audioOn: 'On',
+  audioOff: 'Off',
+  muteAll: 'Mute all',
+  audioHint: 'Music and sound effects can be switched and adjusted separately; the top-bar mute still silences everything.',
 
   // —— v05-ux-polish: how to play / glossary / shortcuts ——
   helpTitle: 'How to Play',

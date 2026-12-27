@@ -5,6 +5,7 @@ import { createStore, type AppState, type Store } from '../state/store';
 import { createStorage } from '../platform/storage';
 import { createAudio, type AudioController } from '../audio';
 import type { SfxName } from '../audio/synth';
+import type { AudioMix } from '../audio/engine';
 import { createPlatformTransport, runtimePlatform, type RuntimePlatform } from '../platform/desktopBridge';
 import { createDesktopUpdater, type DesktopUpdater, type DesktopUpdaterView } from '../platform/desktopUpdater';
 import { createUpdateController, type UpdateController, type UpdateState } from '../platform/updateController';
@@ -151,6 +152,17 @@ export function useAudio(): { muted: boolean; sfx: (name: SfxName) => void; togg
   const { audio } = useApp();
   const muted = useSyncExternalStore(audio.subscribe, audio.getSnapshot, audio.getSnapshot);
   return { muted, sfx: audio.sfx, toggleMute: audio.toggleMute };
+}
+
+/** 音乐 / 音效设置（随设置持久化变化而重渲染）与增量写入器 */
+export function useAudioMix(): { mix: AudioMix; setMix: (patch: Partial<AudioMix>) => void } {
+  const { audio } = useApp();
+  const mix = useSyncExternalStore(
+    audio.subscribe,
+    () => audio.mixSnapshot,
+    () => audio.mixSnapshot,
+  );
+  return { mix, setMix: audio.setMix };
 }
 
 /** 更新状态（随检查进度与结果重渲染）、更新控制器与当前运行平台 */

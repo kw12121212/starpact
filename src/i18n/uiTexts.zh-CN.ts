@@ -275,6 +275,16 @@ export const UI_ZH = {
   itemPosition: '{i} / {n}',
   // —— v05-ux-polish：标题页层级 ——
   customSeed: '自定义种子',
+  // —— v05-ux-polish：音频设置 ——
+  audioSection: '声音',
+  bgm: '背景音乐',
+  sfxLabel: '音效',
+  bgmVolume: '背景音乐音量',
+  sfxVolume: '音效音量',
+  audioOn: '开',
+  audioOff: '关',
+  muteAll: '全部静音',
+  audioHint: '背景音乐与音效可分别开关、调音量；顶栏的总静音仍让全部声音静默。',
 
   // —— v05-ux-polish：玩法说明 / 术语速查 / 快捷键 ——
   helpTitle: '玩法说明',

@@ -12,12 +12,22 @@ export interface TimerHost {
   clearInterval(id: unknown): void;
 }
 
+/** 音乐 / 音效分项：开关 + 音量（0–1）；总静音仍在主增益上优先 */
+export interface AudioMix {
+  bgmOn: boolean;
+  bgmVolume: number;
+  sfxOn: boolean;
+  sfxVolume: number;
+}
+
 export interface AudioEngine {
   /** 是否有可用的 AudioContext */
   readonly available: boolean;
   readonly muted: boolean;
   /** 立即静音/恢复：主增益置 0 或恢复，静音期间不调度音乐 */
   setMuted(muted: boolean): void;
+  /** 分别调整背景音乐与音效：在下一次播放时生效（音乐总线增益即时更新） */
+  setMix(mix: AudioMix): void;
   play(name: SfxName): void;
   /** 开始循环播放 BGM（应在首次用户手势后调用）；重复调用无副作用 */
   startMusic(): void;
@@ -25,8 +35,9 @@ export interface AudioEngine {
   dispose(): void;
 }
 
-export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: TimerHost = globalThis as TimerHost): AudioEngine {
+export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: TimerHost = globalThis as TimerHost, initialMix: AudioMix = { bgmOn: true, bgmVolume: 1, sfxOn: true, sfxVolume: 1 }): AudioEngine {
   let mutedState = muted;
+  let mixState = initialMix;
   let musicWanted = false;
   let timer: unknown = null;
   let nextBarAt: number | null = null;
@@ -34,7 +45,7 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
   let disposed = false;
 
   let master: GainNode | null = null;
-  let sfxBus: AudioNode | null = null;
+  let sfxBus: GainNode | null = null;
   let musicBus: GainNode | null = null;
   if (ctx) {
     master = ctx.createGain();
@@ -43,8 +54,15 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
     sfxBus = ctx.createGain();
     sfxBus.connect(master);
     musicBus = ctx.createGain();
-    musicBus.gain.value = MUSIC_GAIN;
     musicBus.connect(master);
+    sfxBus.connect(master);
+    applyMix();
+  }
+
+  /** 总线增益：关掉的通道为 0；音量按比例缩放（音乐另乘固定音乐增益） */
+  function applyMix(): void {
+    if (musicBus) musicBus.gain.value = mixState.bgmOn ? MUSIC_GAIN * mixState.bgmVolume : 0;
+    if (sfxBus) (sfxBus as GainNode).gain.value = mixState.sfxOn ? mixState.sfxVolume : 0;
   }
 
   /** 把未来一小段时间内的音符排进 AudioContext 的时间线 */
@@ -61,7 +79,7 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
 
   function updateMusic(): void {
     if (disposed || !ctx) return;
-    if (musicWanted && !mutedState) {
+    if (musicWanted && !mutedState && mixState.bgmOn) {
       if (timer === null) {
         timer = timers.setInterval(schedule, TICK_MS);
         schedule();
@@ -84,8 +102,13 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
       if (master) master.gain.value = m ? 0 : MASTER_GAIN;
       updateMusic();
     },
+    setMix(mix) {
+      mixState = mix;
+      applyMix();
+      updateMusic();
+    },
     play(name) {
-      if (!ctx || !sfxBus || mutedState) return;
+      if (!ctx || !sfxBus || mutedState || !mixState.sfxOn) return;
       renderSfx(ctx, sfxBus, name);
     },
     startMusic() {

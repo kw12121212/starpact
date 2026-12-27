@@ -31,6 +31,11 @@ export interface GameSettings {
   scoreSpeed: ScoreSpeed;
   /** 减少动态效果（纯界面偏好） */
   reducedMotion: ReducedMotion;
+  /** v0.5 起：背景音乐与音效分开关 / 音量（0–1）；总静音 muted 仍优先让全部声音静默 */
+  bgmOn: boolean;
+  bgmVolume: number;
+  sfxOn: boolean;
+  sfxVolume: number;
 }
 
 /** 可写入的字段（与 GameSettings 相同；未知字段不会被写入，但读取时保留） */
@@ -49,6 +54,10 @@ export const DEFAULT_SETTINGS: Readonly<GameSettings> = Object.freeze({
   handSort: 'rank',
   scoreSpeed: 1,
   reducedMotion: 'system',
+  bgmOn: true,
+  bgmVolume: 0.6,
+  sfxOn: true,
+  sfxVolume: 0.8,
 });
 
 export function isHandSortMode(value: unknown): value is HandSortMode {
@@ -57,6 +66,10 @@ export function isHandSortMode(value: unknown): value is HandSortMode {
 
 export function isScoreSpeed(value: unknown): value is ScoreSpeed {
   return value === 1 || value === 2 || value === 4;
+}
+
+export function isVolume(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
 }
 
 export function isReducedMotion(value: unknown): value is ReducedMotion {
@@ -79,7 +92,11 @@ export function parseSettings(raw: unknown): GameSettings {
   const handSort = isHandSortMode(src.handSort) ? src.handSort : DEFAULT_SETTINGS.handSort;
   const scoreSpeed = isScoreSpeed(src.scoreSpeed) ? src.scoreSpeed : DEFAULT_SETTINGS.scoreSpeed;
   const reducedMotion = isReducedMotion(src.reducedMotion) ? src.reducedMotion : DEFAULT_SETTINGS.reducedMotion;
-  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale, handSort, scoreSpeed, reducedMotion };
+  const bgmOn = typeof src.bgmOn === 'boolean' ? src.bgmOn : DEFAULT_SETTINGS.bgmOn;
+  const bgmVolume = isVolume(src.bgmVolume) ? src.bgmVolume : DEFAULT_SETTINGS.bgmVolume;
+  const sfxOn = typeof src.sfxOn === 'boolean' ? src.sfxOn : DEFAULT_SETTINGS.sfxOn;
+  const sfxVolume = isVolume(src.sfxVolume) ? src.sfxVolume : DEFAULT_SETTINGS.sfxVolume;
+  return { muted, autoUpdateCheck, lastUpdateCheckAt, locale, handSort, scoreSpeed, reducedMotion, bgmOn, bgmVolume, sfxOn, sfxVolume };
 }
 
 /** 读出一份已存储的设置对象；不是 JSON 对象（或读不到）时返回空对象 */

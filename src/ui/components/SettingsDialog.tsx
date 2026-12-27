@@ -2,6 +2,8 @@ import { useState, useSyncExternalStore } from 'react';
 import { DesktopUpdateActions } from './DesktopUpdateActions';
 import { AndroidUpdateActions } from './AndroidUpdateActions';
 import { Modal, useModalClose } from './Modal';
+import { SpeakerIcon } from './SpeakerIcon';
+import { useAudio, useAudioMix } from '../hooks';
 import { useI18n, useT, useUpdates } from '../hooks';
 import { getMotionPrefs, setMotionPrefs, subscribeMotionPrefs } from '../../platform/motionPrefs';
 import type { ReducedMotion, ScoreSpeed } from '../../platform/settings';
@@ -13,6 +15,8 @@ import { LOCALES, LOCALE_LABEL } from '../../i18n/types';
 
 /** 设置与更新面板：语言、当前版本、自动检查开关、手动检查、更新日志与平台动作；所有控件 ≥44×44 */
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
+  const { mix, setMix } = useAudioMix();
+  const { muted, toggleMute } = useAudio();
   const { state, controller, platform } = useUpdates();
   const t = useT();
   const { i18n } = useI18n();
@@ -80,6 +84,47 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </select>
       </div>
       <p className="small muted">{t('reducedMotionHint')}</p>
+      <section className="audio-settings" data-testid="audio-settings">
+        <h3>{t('audioSection')}</h3>
+        {/* 总静音：弹层打开时顶栏开关被遮罩盖住，这里必须也能静音 */}
+        <div className="row-between audio-row" data-testid="audio-mute-row">
+          <span id="mute-all-label" className="audio-label">
+            <SpeakerIcon muted={muted} />
+            {t('muteAll')}
+          </span>
+          <button
+            type="button"
+            className="btn btn-small"
+            aria-pressed={muted}
+            aria-labelledby="mute-all-label"
+            onClick={toggleMute}
+            data-testid="mute-all-toggle"
+          >
+            {muted ? t('audioOn') : t('audioOff')}
+          </button>
+        </div>
+        <AudioRow
+          id="bgm"
+          label={t('bgm')}
+          volumeLabel={t('bgmVolume')}
+          on={mix.bgmOn}
+          volume={mix.bgmVolume}
+          testId="bgm"
+          onToggle={() => setMix({ bgmOn: !mix.bgmOn })}
+          onVolume={(v) => setMix({ bgmVolume: v })}
+        />
+        <AudioRow
+          id="sfx"
+          label={t('sfxLabel')}
+          volumeLabel={t('sfxVolume')}
+          on={mix.sfxOn}
+          volume={mix.sfxVolume}
+          testId="sfx"
+          onToggle={() => setMix({ sfxOn: !mix.sfxOn })}
+          onVolume={(v) => setMix({ sfxVolume: v })}
+        />
+        <p className="small muted">{t('audioHint')}</p>
+      </section>
       <div className="row-between">
         <span>{t('currentVersion')}</span>
         <strong className="num" data-testid="settings-version">
@@ -151,6 +196,53 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
 
       <SettingsCloseRow onClose={onClose} />
     </Modal>
+  );
+}
+
+/** 音频行：图标 + 单行标签 | 开关按钮 + 音量滑杆（滑杆不沿用 .input 全宽） */
+function AudioRow(props: {
+  id: string;
+  label: string;
+  volumeLabel: string;
+  on: boolean;
+  volume: number;
+  testId: string;
+  onToggle: () => void;
+  onVolume: (v: number) => void;
+}) {
+  const t = useT();
+  const labelId = `${props.id}-label`;
+  return (
+    <div className="row-between audio-row" data-testid={`audio-${props.testId}-row`}>
+      <span id={labelId} className="audio-label">
+        <SpeakerIcon muted={!props.on} />
+        {props.label}
+      </span>
+      <div className="audio-controls">
+        <button
+          type="button"
+          className="btn btn-small"
+          aria-pressed={props.on}
+          aria-labelledby={labelId}
+          onClick={props.onToggle}
+          data-testid={`${props.testId}-toggle`}
+        >
+          {props.on ? t('audioOn') : t('audioOff')}
+        </button>
+        <input
+          type="range"
+          className="audio-range"
+          min={0}
+          max={1}
+          step={0.1}
+          value={props.volume}
+          disabled={!props.on}
+          aria-label={props.volumeLabel}
+          onChange={(e) => props.onVolume(Number(e.target.value))}
+          data-testid={`${props.testId}-volume`}
+        />
+      </div>
+    </div>
   );
 }
 
