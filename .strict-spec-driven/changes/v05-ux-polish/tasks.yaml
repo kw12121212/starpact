@@ -87,7 +87,7 @@ sections:
       text: |-
         补 v05-ux-polish 文案、术语与文档：全部新增/修改 UI/ARIA/确认/错误/帮助/引导/复盘文案入 src/i18n zh-CN/en 字典（键集合与插值一致、无禁用词/对标原名）；先把 docs/I18N_GLOSSARY.md 的「读心拒绝」从 `0 chips` 改为 `0 score`，并先更新/录入帮助、引导、音频、复盘、两段确认等新术语与译名，再改字典并保持 i18n.test 通过；README 写清 1–9/0、Enter、D、S、H（玩法说明/术语速查）、L（牌型等级）、Esc 快捷键；README（及必要的 AGENTS）补充：玩法说明/术语速查、首局引导、快捷键、BGM/音效设置、动画/速度档/减少动态、两段确认与撤销规则、Toast、结算/终局复盘，确保 README 出现「玩法说明」「术语速查」「快捷键」「音效」「首局引导」，同时保留既有「局内菜单」「排序」「牌组」「计分速度」「Apple Silicon」「不再提供」「6 个产品资产」等 v05-ux-core/macos 文档关键词；不改主规格、不改 v0.4.0 资产。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
   Testing:
     v05-ux-polish-unit-e2e:
