@@ -67,7 +67,20 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 读心预警 | Mind Read: under 5 cards scores 0 | 读心下已选 1–4 张时出牌按钮旁的预警（桌面在按钮上方一行，手机与按钮同行）；按钮「出牌（0 分）」= `Play for 0`；「消耗 1 次出牌」由确认条 `Under 5 cards: scores 0, uses a hand.` 说明 |
 | 基础 | base | 读心下筹码 × 倍率预览的标记；无障碍说明 `Preview shows base values; under Mind Read fewer than 5 cards score nothing` |
 | 读心确认 | Under 5 cards: scores 0, uses a hand. | 确认条文案；按钮「取消 / 确认出牌」= `Cancel / Play anyway` |
-| 读心拒绝 | Mind Read rejected the hand: fewer than 5 cards, 0 chips | 不足 5 张出牌后的贡献明细文案 |
+| 读心拒绝 | Mind Read rejected the hand: fewer than 5 cards, 0 score | 不足 5 张出牌后的贡献明细文案 |
+| 两段确认 | Confirm Sale / Confirm Skip | 出售契符、出售星仪、跳过盲注首次点击只进入待确认，2.5 秒内再次点击才执行；「取消」或失焦 / Esc 复位，复位不改星币与对局 |
+| 导入覆盖确认 | Replace and import | 有活动存档时导入有效存档码先在弹窗内对比「当前存档 / Current save」与「待导入 / Incoming save」的底注、阶段、星币，取消不改任何东西 |
+| 快览 | quick peek | 桌面悬停 / 键盘聚焦已持有的契符、星仪或待售星券时出现的名称 + 类别 + 效果 + 价格说明（`role=tooltip`）；带附魔 / 星印的手牌悬停、聚焦或手机长按可看效果 |
+| 相邻项 | Previous / Next | 详情弹层底部的「上一项 / 下一项」与位置「x / n」 |
+| 玩法说明 | How to Play | 标题页、局内菜单入口与 H 键打开的双语帮助：核心循环与计分公式、12 种牌型示例、6 附魔 + 3 星印效果表、利息 / 经济规则、快捷键、术语速查 |
+| 术语速查 | Glossary | 帮助弹层里的 10 个核心术语（底注、盲注、星蚀、星签、筹码、倍率、契符、星仪、星券、星匣） |
+| 首局引导 | first-run guide | 首次玩家（无活动存档）开始新局时在选盲页出现的 4 步引导：「上一步 / 下一步 / 跳过引导 / 开始吧」；状态写在设置 `onboardingSeen`，不进对局存档 |
+| 声音 | Sound | 设置面板的音频区：「全部静音 / Mute all」「背景音乐 / Music」「音效 / Sound effects」，各带开关（开 / 关）与音量 |
+| 结算副注 | interest note | 结算页利息行的计算说明：「每满 $5 +$1，上限 $5」或「……上限 $7（余息券）」 |
+| 复盘 | recap | 终局页的差额、最终契符、最佳单次得分与本底注星蚀，以及「复制种子 / Copy seed」「同种子重开 / Restart with this seed」 |
+| Toast | toast | 顶部浮层提示：普通提示约 3 秒自动消失（`role=status`），错误保留到关闭或操作成功（`role=alert`） |
+| 已选 | selected | 手牌工具行的「x/5」与一键「取消选中 / Clear selection」 |
+| 本底注进度 | This ante | 选盲页的三盲进度条（小盲注 → 大盲注 → 星蚀），星签挂在对应盲注上 |
 | 禁用 / 强制（短标识） | Debuff / Forced | 手机牌面上的短标签；完整名称仍是 Debuffed / Forced |
 | 本盲注生效中 / 查看星蚀说明 | Active in this blind / View Eclipse details: {name} | 星蚀入口的状态与无障碍标签 |
 
