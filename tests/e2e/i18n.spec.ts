@@ -80,11 +80,12 @@ test.describe('i18n · English (system language en-US)', () => {
     await page.getByTestId('import-save').click();
     await page.getByTestId('import-code-text').fill('not-a-save-code');
     await page.getByTestId('do-import').click();
-    await expect(page.getByTestId('notice')).toContainText('Import failed: The save code has the wrong prefix');
-    await expect(page.getByTestId('save-code-dialog')).toContainText('This save code is invalid. Check it and try again.');
+    // v05-ux-polish：无效存档码只在弹窗内提示一次，不再同时弹 Toast
+    await expect(page.getByTestId('save-code-dialog').locator('[role="alert"]')).toContainText('This save code is invalid. Check it and try again.');
+    await expect(page.getByTestId('notice')).toHaveCount(0);
     await page.getByTestId('modal-close').click();
     await expect(page.getByTestId('save-code-dialog')).toHaveCount(0);
-    await expect(page.getByTestId('notice')).toContainText('Import failed: The save code has the wrong prefix');
+    await expect(page.getByTestId('notice')).toHaveCount(0);
 
     // 切到简体中文：弹层、提示、标题页按钮、lang 与标题全部立即变为中文
     await page.getByTestId('settings-open').click();
@@ -93,13 +94,21 @@ test.describe('i18n · English (system language en-US)', () => {
     expect(await page.getByTestId('language-select').getAttribute('data-following-system'), '跟随系统').toBe('true');
     await page.getByTestId('language-select').selectOption('zh-CN');
     await expect(page.locator('[data-testid="settings-dialog"] h2')).toHaveText('设置与更新');
-    await expect(page.getByTestId('notice')).toContainText('导入失败：存档码前缀不正确');
+    await expect(page.getByTestId('notice')).toHaveCount(0);
     await page.getByTestId('settings-close').click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('星契牌局');
     await expect(page.getByTestId('new-run')).toHaveText('新游戏');
     expect(await page.evaluate(() => document.documentElement.lang)).toBe('zh-CN');
     expect(await page.title()).toBe('星契牌局 Starpact');
     expect(await page.getByTestId('language-select').count(), '关闭设置后不应残留语言选择').toBe(0);
+    // v05-ux-polish：无效存档码只在弹窗内提示（按当前语言），不再同时弹 Toast
+    await page.getByTestId('import-save').click();
+    await page.getByTestId('import-code-text').fill('not-a-save-code');
+    await page.getByTestId('do-import').click();
+    await expect(page.getByTestId('save-code-dialog').locator('[role="alert"]')).toContainText('存档码无效');
+    await expect(page.getByTestId('notice')).toHaveCount(0);
+    await page.getByTestId('modal-close').click();
+    await expect(page.getByTestId('save-code-dialog')).toHaveCount(0);
 
     // 持久化：只写 locale，保留其它设置字段；刷新后仍是中文；没有写任何存档
     const settings = await readSettings(page);

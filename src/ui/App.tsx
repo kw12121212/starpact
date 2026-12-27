@@ -74,7 +74,7 @@ function Shell() {
         {inRun && <RunMenuButton open={menu.view !== null} onOpen={menu.openMenu} buttonRef={menu.buttonRef} />}
         <MuteToggle />
       </header>
-      <Notice message={state.notice} onDismiss={() => actions.dismissNotice()} />
+      <Notice message={state.notice} run={state.run} onDismiss={() => actions.dismissNotice()} />
       {inRun && menu.view !== null && (
         <RunMenu actions={actions} view={menu.view} onNavigate={menu.setView} onClose={menu.closeMenu} />
       )}

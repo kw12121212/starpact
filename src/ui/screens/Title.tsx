@@ -152,6 +152,8 @@ export function TitleScreen({ state, actions }: ScreenProps) {
           code={exportCode}
           onClose={() => setSaveDialog(null)}
           onImport={(text) => {
+            // 无效存档码只在弹窗内提示一次（不再同时弹 Toast）
+            if (!actions.previewSaveCode(text).ok) return { ok: false };
             // 有活动存档且待导入码有效：先在弹层内二次确认（展示两边底注 / 阶段 / 星币）；
             // 没有活动存档或码无效时沿用原导入路径（无效码仍由动作层报错）
             const current = actions.peekActiveSave();

@@ -245,12 +245,23 @@ h3 {
 
 /* —— 提示条 —— */
 .notice {
+  /* v05-ux-polish：Toast 浮层——不占文档流，避开顶栏与底部操作栏 */
+  position: fixed;
+  /* 顶栏里的静音按钮比顶栏略高几像素：再往下让一让，不与它重叠 */
+  top: calc(var(--top-bar-h) + 20px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 44;
+  width: max-content;
+  max-width: min(560px, calc(100vw - 24px));
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
   border-radius: 12px;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+  animation: fade-in var(--motion-ms-s) ease-out both;
   background: rgba(255, 138, 138, 0.12);
   border: 1px solid rgba(255, 138, 138, 0.5);
   color: var(--star);
