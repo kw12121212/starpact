@@ -63,7 +63,7 @@ sections:
       text: |-
         实现结算/终局复盘（v05-ux-polish-settlement-recap）：结算利息旁注（每满 $5 +$1、上限 $5，余息券 $7）与逐行亮起（可点击/空格快进，不改金额，确认后才入账一次）；失败页显示得分/目标/差额；胜利/失败页展示最终契符缩略条、到达底注、最佳单次得分（run.stats.bestHandScore，不新增引擎或存档字段）、本底注星蚀，胜负在标题/配色/动效上明显区分；终局提供一键复制种子（成功/失败反馈、剪贴板不可用回退）与「同种子重开」（现有新局路径+同种子，确定性起手，不改 RNG/规则/存档）；复盘数据全部由当前 run 与规则派生；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     add-help-glossary-and-onboarding:
       text: |-
