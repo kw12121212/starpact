@@ -386,7 +386,8 @@ try {
   await page.getByTestId('title-screen').waitFor({ timeout: 30_000 });
   await expectLocale(page, 'en', 'Starpact');
   if ((await page.getByTestId('settings-open').innerText()).trim() !== 'Settings') fail('重启后标题页按钮应为英文');
-  if ((await page.getByTestId('continue-run').innerText()).trim() !== 'Continue') fail('重启后英文标题页应有「Continue」');
+  // v05-ux-polish：继续按钮带进度副行（底注 · 阶段 · 星币），只要求主行是英文 Continue
+  if (!(await page.getByTestId('continue-run').innerText()).trim().startsWith('Continue')) fail('重启后英文标题页应有「Continue」');
   await page.getByTestId('continue-run').click();
   await page.getByTestId('round-screen').waitFor();
   if ((await page.getByTestId('play-hand').innerText()).trim() !== 'Play Hand') fail('重启后对局页应为英文');
