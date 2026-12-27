@@ -41,7 +41,7 @@ sections:
       text: |-
         最终提交前实跑原创/合规/密钥/路径/产物与 macOS 口径扫描（command），须退出码 0，输出 README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、MAC_DOCS_OK、MAC_CI_OK、BRANCH_OK、SCAN_RC=0；并自查无新密钥/keystore/本机绝对路径/构建产物/截图入库、无禁用词与对标原名、无 Game-Anything、无 v0.4.0 资产改动、无主规格手改；合 dev 后用同一命令复跑并确认 BRANCH_OK；命中时不得提交，停报。
         基线实跑（2026-12-27，4d94a02）：README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、MAC_DOCS_MISSING、MAC_CI_LEFTOVER、BRANCH_OK、SCAN_RC=1（README/workflow/package 尚未修改，属预期；实现后须退出码 0；日志 /tmp/v05mac/baseline-scan.log）。
-      status: pending
+      status: complete
       command: |-
         set +e; hit=0
         git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
