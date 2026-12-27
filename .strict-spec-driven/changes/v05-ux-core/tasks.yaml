@@ -66,7 +66,7 @@ sections:
       text: |-
         用上一任务 release APK 在专用 AVD Starpact_Game（port 5580、serial emulator-5580；所有 adb 用 `adb -s emulator-5580`；禁止 adb -e、物理设备 427076ea、其他模拟器；跑完关闭留档）做 Android 冒烟（硬门槛）：前置命令 command 必须退出码 0；安装最终 release APK、设备 sha256 与本地一致；启动应用验证专用 AVD 视口（约 412×915，含系统栏）对局一屏（总分/目标、次数、契符/星仪条、8 张手牌与出牌/弃牌/排序首屏可见、可点宽≥44；390×844 一屏由 Playwright 验收）、局内菜单（切语言/回标题/放弃确认）与静音开关共存、排序与牌组查看、读心预警/确认、计分与过关/失败停留演出（可点跳过）、提示条×命中与静音、WebView 91 不回归；截图/录屏/日志存仓库外；测完清理并关闭 AVD。如超时/失败/环境限制立即停报，不绕过。
         基线实跑（2026-12-27，4d94a02，change/v05-ux-core 初始树）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动后必须退出码 0 并完成上述校验）。
-      status: pending
+      status: complete
       command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
     v05-ux-core-actions-run:
       text: |-
