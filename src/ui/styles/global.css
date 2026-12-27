@@ -2672,3 +2672,44 @@ html[lang='en'] .title .en {
 .app[data-reduce-motion="true"] .overlay {
   animation-duration: var(--motion-ms-s);
 }
+
+/* —— v05-ux-polish：快览提示卡与详情相邻导航 ——
+ * 提示卡 fixed 定位、不可点、不挡操作，层级低于弹层遮罩 */
+
+.peek {
+  position: fixed;
+  z-index: 40;
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border: 1px solid var(--brass);
+  border-radius: 12px;
+  background: var(--ink-2);
+  color: var(--star);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  font-size: 14px;
+  line-height: 1.45;
+  animation: fade-in var(--motion-ms-s) ease-out both;
+}
+
+.peek-title {
+  font-weight: 700;
+}
+
+.peek-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.peek-desc {
+  margin: 4px 0;
+}
+
+.detail-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 12px;
+}

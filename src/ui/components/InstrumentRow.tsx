@@ -1,6 +1,7 @@
 import type { OwnedConsumable } from '../../engine/types';
 import { CONSUMABLE_SLOTS, consumableDef, consumableSellPrice } from '../../content/consumables';
 import { ART } from '../art/images';
+import { Peek } from './Peek';
 import { useContent, useT } from '../hooks';
 
 export interface InstrumentRowProps {
@@ -30,11 +31,10 @@ export function InstrumentRow({ instruments, limit = CONSUMABLE_SLOTS, onOpen, d
           sell: t('sell'),
           price: t('price', { n: price }),
         });
-        return (
+        const card = (
           <button
             type="button"
             className="jcard instrument"
-            key={inst.uid}
             data-testid={`instrument-${inst.uid}`}
             onClick={() => onOpen(inst.uid)}
             disabled={disabled}
@@ -46,6 +46,24 @@ export function InstrumentRow({ instruments, limit = CONSUMABLE_SLOTS, onOpen, d
               <span className="jprice">$ {price}</span>
             </span>
           </button>
+        );
+        if (disabled) return card;
+        // 快览（可打开详情的星仪）：悬停 / 聚焦时显示名称、类别、效果与售价
+        return (
+          <Peek
+            key={inst.uid}
+            testId={`peek-instrument-${inst.uid}`}
+            content={
+              <>
+                <div className="peek-title">{name}</div>
+                <div className="peek-meta">{ct.label('consumableKind', def.kind)}</div>
+                <div className="peek-desc">{ct.desc('consumable', inst.id)}</div>
+                <div className="peek-meta">{t('withReason', { text: t('sell'), reason: t('price', { n: price }) })}</div>
+              </>
+            }
+          >
+            {card}
+          </Peek>
         );
       })}
       {Array.from({ length: empties }, (_, i) => (

@@ -273,4 +273,8 @@ export const UI_EN: Record<UiKey, string> = {
   stage: 'Stage',
   phaseRound: 'In a round',
   phasePack: 'Opening a casket',
+  // —— v05-ux-polish: quick peek and adjacent items in details ——
+  prevItem: 'Previous',
+  nextItem: 'Next',
+  itemPosition: '{i} / {n}',
 };

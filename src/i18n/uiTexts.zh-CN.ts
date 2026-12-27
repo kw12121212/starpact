@@ -269,6 +269,10 @@ export const UI_ZH = {
   stage: '阶段',
   phaseRound: '对局中',
   phasePack: '开匣中',
+  // —— v05-ux-polish：快览与详情相邻导航 ——
+  prevItem: '上一项',
+  nextItem: '下一项',
+  itemPosition: '{i} / {n}',
 } as const;
 
 export type UiKey = keyof typeof UI_ZH;

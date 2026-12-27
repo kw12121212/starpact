@@ -1,6 +1,7 @@
 import type { JokerId, OwnedJoker } from '../../engine/types';
-import { jokerDef } from '../../content/jokers';
+import { jokerDef, sellPrice } from '../../content/jokers';
 import { ART } from '../art/images';
+import { Peek, type PeekTriggerProps } from './Peek';
 import { useContent, useT } from '../hooks';
 
 export interface JokerCardViewProps {
@@ -10,6 +11,11 @@ export interface JokerCardViewProps {
   interactive?: boolean;
   /** 正在计分（演出脉冲） */
   scoring?: boolean;
+  /** 快览注入的悬停 / 焦点处理（Peek 用 cloneElement 注入，这里原样转发到按钮） */
+  onMouseEnter?: PeekTriggerProps['onMouseEnter'];
+  onMouseLeave?: PeekTriggerProps['onMouseLeave'];
+  onFocus?: PeekTriggerProps['onFocus'];
+  onBlur?: PeekTriggerProps['onBlur'];
 }
 
 /**
@@ -17,7 +23,7 @@ export interface JokerCardViewProps {
  * 卡面不标价：货架缩略图只显示货架自己的一个买价，已持有契符的卖价在详情里标注；
  * 只有曜果翻面期间仍标「$ ?」（售价不可知）。
  */
-export function JokerCardView({ joker, onClick, interactive = true, scoring = false }: JokerCardViewProps) {
+export function JokerCardView({ joker, onClick, interactive = true, scoring = false, onMouseEnter, onMouseLeave, onFocus, onBlur }: JokerCardViewProps) {
   const t = useT();
   const ct = useContent();
   const def = jokerDef(joker.id);
@@ -29,6 +35,10 @@ export function JokerCardView({ joker, onClick, interactive = true, scoring = fa
         data-testid={`joker-${joker.uid}`}
         aria-label={t('faceDownJoker')}
         onClick={onClick}
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        onFocus={onFocus}
+        onBlur={onBlur}
         disabled={!interactive}
       >
         <img className="jart" src={ART.cardBack} alt="" />
@@ -49,6 +59,10 @@ export function JokerCardView({ joker, onClick, interactive = true, scoring = fa
       data-testid={`joker-${joker.uid}`}
       aria-label={t('withReason', { text: name, reason: ct.desc('joker', joker.id) })}
       onClick={onClick}
+      onMouseEnter={onMouseEnter}
+      onMouseLeave={onMouseLeave}
+      onFocus={onFocus}
+      onBlur={onBlur}
       disabled={!interactive}
     >
       <img className="jart" src={ART.joker(def.id)} alt="" data-testid={`joker-art-${joker.uid}`} />
@@ -72,12 +86,35 @@ export interface JokerRowProps {
 
 export function JokerRow({ jokers, limit, canAdjust, onOpen, highlightId = null }: JokerRowProps) {
   const t = useT();
+  const ct = useContent();
   const empties = Math.max(0, limit - jokers.length);
   return (
     <div className="joker-row" role="group" aria-label={t('jokers')} data-testid="joker-row">
-      {jokers.map((j) => (
-        <JokerCardView key={j.uid} joker={j} onClick={() => onOpen(j.uid)} interactive={canAdjust && !j.faceDown} scoring={j.id === highlightId} />
-      ))}
+      {jokers.map((j) => {
+        const card = <JokerCardView key={j.uid} joker={j} onClick={() => onOpen(j.uid)} interactive={canAdjust && !j.faceDown} scoring={j.id === highlightId} />;
+        // 快览（可打开详情的契符）：悬停 / 聚焦时显示名称、稀有度、效果与售价
+        if (!canAdjust || j.faceDown) return card;
+        const def = jokerDef(j.id);
+        return (
+          <Peek
+            key={j.uid}
+            testId={`peek-joker-${j.uid}`}
+            content={
+              <>
+                <div className="peek-title">{ct.name('joker', j.id)}</div>
+                <div className="peek-meta">
+                  <span className={`rarity ${def.rarity}`}>{ct.label('rarity', def.rarity)}</span>
+                  {j.disabled && <span> · {t('disabled')}</span>}
+                </div>
+                <div className="peek-desc">{ct.desc('joker', j.id)}</div>
+                <div className="peek-meta">{t('withReason', { text: t('sell'), reason: t('price', { n: sellPrice(def) }) })}</div>
+              </>
+            }
+          >
+            {card}
+          </Peek>
+        );
+      })}
       {Array.from({ length: empties }, (_, i) => (
         <div key={`empty-${i}`} className="jslot" aria-label={t('jokerEmpty')}>
           {t('jokerEmpty')}

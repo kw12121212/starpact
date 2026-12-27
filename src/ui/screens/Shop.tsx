@@ -5,8 +5,10 @@ import { JokerCardView, JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
+import { instrumentDetailNav, jokerDetailNav } from '../detailNav';
 import { HandLevelsButton } from '../components/HandLevels';
 import { Coin } from '../components/Coin';
+import { Peek } from '../components/Peek';
 import { ART } from '../art/images';
 import { SuitGlyph } from '../art/Suits';
 import { jokerDef } from '../../content/jokers';
@@ -75,23 +77,36 @@ function VoucherPanel({ run, actions }: { run: ScreenProps['state']['run'] & obj
       {offer !== null ? (
         <div className="shop-card voucher-offer" data-testid="voucher-offer" data-voucher={offer}>
           <img className="pack-art" src={ART.voucher(offer)} alt="" data-testid="voucher-art" />
-          <div className="info">
-            <strong data-testid="voucher-name">{ct.name('voucher', offer)}</strong>
-            <span className="desc">{ct.desc('voucher', offer)}</span>
-            <span className="small num" data-testid="voucher-price">
-              ${VOUCHER_PRICE}
-            </span>
-            <button
-              type="button"
-              className="btn btn-small"
-              disabled={broke}
-              onClick={() => actions.buyVoucher()}
-              data-testid="voucher-buy"
-              aria-label={t('buyAria', { name: ct.name('voucher', offer), price: `$${VOUCHER_PRICE}`, reason: reasonSuffix })}
-            >
-              {broke ? t('notEnoughMoney') : t('buyFor', { price: `$${VOUCHER_PRICE}` })}
-            </button>
-          </div>
+          <Peek
+            testId="peek-voucher"
+            anchor="self"
+            content={
+              <>
+                <div className="peek-title">{ct.name('voucher', offer)}</div>
+                <div className="peek-meta">{t('vouchers')}</div>
+                <div className="peek-desc">{ct.desc('voucher', offer)}</div>
+                <div className="peek-meta">{t('withReason', { text: t('buy'), reason: `$${VOUCHER_PRICE}` })}</div>
+              </>
+            }
+          >
+            <div className="info">
+              <strong data-testid="voucher-name">{ct.name('voucher', offer)}</strong>
+              <span className="desc">{ct.desc('voucher', offer)}</span>
+              <span className="small num" data-testid="voucher-price">
+                ${VOUCHER_PRICE}
+              </span>
+              <button
+                type="button"
+                className="btn btn-small"
+                disabled={broke}
+                onClick={() => actions.buyVoucher()}
+                data-testid="voucher-buy"
+                aria-label={t('buyAria', { name: ct.name('voucher', offer), price: `$${VOUCHER_PRICE}`, reason: reasonSuffix })}
+              >
+                {broke ? t('notEnoughMoney') : t('buyFor', { price: `$${VOUCHER_PRICE}` })}
+              </button>
+            </div>
+          </Peek>
         </div>
       ) : (
         <div className="small muted" data-testid="voucher-none">
@@ -370,10 +385,11 @@ export function ShopScreen({ state, actions }: ScreenProps) {
             setOpenUid(null);
           }}
           onClose={() => setOpenUid(null)}
+          nav={jokerDetailNav(run, openUid, setOpenUid)}
         />
       )}
       {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
-        <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} />
+        <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} nav={instrumentDetailNav(run, openInst, setOpenInst)} />
       )}
       <div className="small muted shop-footer">
         <span>{t('shopHint')}</span>

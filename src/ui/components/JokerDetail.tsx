@@ -1,10 +1,11 @@
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import type { OwnedJoker } from '../../engine/types';
 import { jokerDef, sellPrice } from '../../content/jokers';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { useContent, useT } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
+import type { DetailNav } from '../detailNav';
 
 export interface JokerDetailProps {
   joker: OwnedJoker;
@@ -15,13 +16,17 @@ export interface JokerDetailProps {
   onMove: (dir: -1 | 1) => void;
   onSell: () => void;
   onClose: () => void;
+  /** 相邻项导航（v05-ux-polish）：有多个契符时可切到上一个 / 下一个并显示位置 */
+  nav: DetailNav | undefined;
 }
 
-export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReason, onMove, onSell, onClose }: JokerDetailProps) {
+export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReason, onMove, onSell, onClose, nav }: JokerDetailProps) {
   const t = useT();
   const ct = useContent();
   const sale = useTwoStepConfirm();
   const hintId = useId();
+  // 切到相邻项：待确认态不跨项保留
+  useEffect(() => sale.reset(), [joker.uid, sale.reset]);
   const def = jokerDef(joker.id);
   const name = ct.name('joker', joker.id);
   const sellText = t('withReason', { text: t('sell'), reason: t('price', { n: sellPrice(def) }) });
@@ -81,6 +86,25 @@ export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReaso
           {adjustBlockedReason ?? t('adjustBlockedPhase')}
         </p>
       )}
+      {nav && <DetailNavRow nav={nav} />}
     </Modal>
+  );
+}
+
+/** 详情弹层底部的「上一项 / 下一项」与当前位置 */
+export function DetailNavRow({ nav }: { nav: DetailNav }) {
+  const t = useT();
+  return (
+    <div className="detail-nav" data-testid="detail-nav">
+      <button type="button" className="btn" onClick={nav.onPrev} disabled={nav.index <= 0} data-testid="detail-prev">
+        {t('prevItem')}
+      </button>
+      <span className="small muted" data-testid="detail-position">
+        {t('itemPosition', { i: nav.index + 1, n: nav.count })}
+      </span>
+      <button type="button" className="btn" onClick={nav.onNext} disabled={nav.index >= nav.count - 1} data-testid="detail-next">
+        {t('nextItem')}
+      </button>
+    </div>
   );
 }

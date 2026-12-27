@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { RunState } from '../../engine/types';
 import { consumableDef, consumableSellPrice } from '../../content/consumables';
 import { consumableUsableInPhase, targetError } from '../../engine/consumables';
@@ -8,6 +8,8 @@ import { Modal } from './Modal';
 import { PlayingCard } from './Card';
 import { useContent, useMessage, useT, type Actions } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
+import type { DetailNav } from '../detailNav';
+import { DetailNavRow } from './JokerDetail';
 
 export interface InstrumentDetailProps {
   run: RunState;
@@ -16,15 +18,23 @@ export interface InstrumentDetailProps {
   blockedReason: string | null;
   actions: Actions;
   onClose: () => void;
+  /** 相邻项导航（v05-ux-polish）：有多个星仪时可切到上一个 / 下一个并显示位置 */
+  nav: DetailNav | undefined;
 }
 
 /** 星仪详情：图、类别、效果、售价；可使用（需要手牌目标时先进入目标选择）或出售 */
-export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: InstrumentDetailProps) {
+export function InstrumentDetail({ run, uid, blockedReason, actions, onClose, nav }: InstrumentDetailProps) {
   const inst = run.instruments.find((i) => i.uid === uid);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
   const sale = useTwoStepConfirm();
   const hintId = useId();
+  // 切到相邻项：目标选择与待确认态不跨项保留
+  useEffect(() => {
+    setPicking(false);
+    setPicked([]);
+    sale.reset();
+  }, [uid, sale.reset]);
   const t = useT();
   const ct = useContent();
   const m = useMessage();
@@ -143,6 +153,7 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
           </div>
         </div>
       )}
+      {nav && <DetailNavRow nav={nav} />}
     </Modal>
   );
 }

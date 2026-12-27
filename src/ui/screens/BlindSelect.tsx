@@ -7,6 +7,7 @@ import { JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
+import { instrumentDetailNav, jokerDetailNav } from '../detailNav';
 import { HandLevelsButton } from '../components/HandLevels';
 import { useContent, useT } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
@@ -142,10 +143,11 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
             setOpenUid(null);
           }}
           onClose={() => setOpenUid(null)}
+          nav={jokerDetailNav(run, openUid, setOpenUid)}
         />
       )}
       {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
-        <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} />
+        <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} nav={instrumentDetailNav(run, openInst, setOpenInst)} />
       )}
     </div>
   );

@@ -12,6 +12,7 @@ import { JokerRow } from '../components/JokerRow';
 import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
+import { instrumentDetailNav, jokerDetailNav } from '../detailNav';
 import { HandLevelsButton } from '../components/HandLevels';
 import { DeckViewButton } from '../components/DeckView';
 import { PlayingCard } from '../components/Card';
@@ -431,6 +432,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             setOpenUid(null);
           }}
           onClose={() => setOpenUid(null)}
+          nav={jokerDetailNav(run, openUid, setOpenUid)}
         />
       )}
       {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
@@ -439,8 +441,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           uid={openInst}
           blockedReason={state.busy ? t('busyUseInstrument') : null}
           actions={actions}
-          onClose={() => setOpenInst(null)}
-        />
+          onClose={() => setOpenInst(null)} nav={instrumentDetailNav(run, openInst, setOpenInst)} />
       )}
     </div>
   );
