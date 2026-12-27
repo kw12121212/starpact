@@ -22,6 +22,18 @@ operations:
           - GIVEN: README 与 GitHub Release 说明
           - WHEN: 核对平台与下载说明
           - THEN: 明确写明 Windows/macOS 包未签名、可能触发系统安全提示、未做代码签名/公证；写明 Linux AppImage 与 Android APK 本地构建、Windows/macOS 用 GitHub Actions 构建；写明从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）、不提供 Intel x64，v0.4.0 及更早历史版本的 x64 资产保留
+        electron-build-artifacts:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: 退出码 0，release 目录下存在 Linux AppImage 与解包目录产物；命令以 --publish never 运行，不自动上传或创建 Release
+        electron-launch-and-play:
+          - GIVEN: 已构建的 Electron 应用
+          - WHEN: 在 Linux 图形会话（无显示时用 xvfb）启动应用
+          - THEN: 窗口显示标题页，可新开局、选盲、出牌并正常退出
+        windows-updater-integration-job:
+          - GIVEN: 工作流包含 windows-latest 未签名更新集成测试
+          - WHEN: 分支 push 或 tag push 触发工作流
+          - THEN: 在临时目录构建旧版与新版未签名 NSIS，静默安装旧版并以本地回环更新源驱动 electron-updater 下载校验安装新版，再核对安装后版本变为新版；job 结论为 success，否则不得启用 Windows 自动安装
     update-release-metadata:
       strength: MUST
       statement: 发布链路 MUST 生成并上传更新元数据且保持版本一致：Windows tag 触发的 Actions MUST 在 windows-unsigned artifact 中包含 latest.yml（版本与 URL 对应 Starpact-<版本>-windows-x64-setup.exe，含 SHA-512）及生成的 blockmap；Linux 本地构建 MUST 生成 latest-linux.yml，引用 Starpact-<版本>-linux-x86_64.AppImage；macOS MUST 不依赖更新元数据；从 v0.5.0 起 GitHub Release MUST 上传 7 个产品资产（Starpact-<版本>-android.apk、Starpact-<版本>-linux-x86_64.AppImage、Windows x64 setup.exe 与 zip、macOS arm64 的 dmg 与 zip）且 MUST NOT 上传 macOS x64 产物，v0.4.0 及更早 Release 的既有资产（含 macOS x64 dmg/zip）MUST 保留不动；Release MUST 同时上传更新元数据（latest.yml、latest-linux.yml 及生成的 blockmap）和 SHA256SUMS.txt；SHA256SUMS.txt MUST 覆盖 7 个产品资产并可通过 sha256 校验；发布前 MUST 校验 git tag、package.json、package-lock.json、Android versionName 一致且 Android versionCode 递增；README 与 Release 说明 MUST 如实写明 Windows/macOS 未签名与未公证及风险、Windows 自动安装失败回退、macOS 仅打开发布页、macOS 从 v0.5.0 起仅提供 arm64（Apple Silicon）且不提供 Intel x64、Android release 签名与 v0.3 debug 包需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0。
@@ -38,4 +50,12 @@ operations:
           - GIVEN: README 与 GitHub Release 说明
           - WHEN: 核对平台与更新说明
           - THEN: 明确写明 Windows/macOS 未签名未公证及 SmartScreen 等可能提示、Windows 自动更新集成测试结果与失败回退、macOS 仅打开下载页、macOS 从 v0.5.0 起仅提供 arm64（Apple Silicon）且不提供 Intel x64、Android 改用 release 签名且 v0.3 debug 用户需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0
+        linux-build-produces-latest-linux-yml-and-matching-appimage:
+          - GIVEN: 已安装依赖的仓库
+          - WHEN: 运行 npm run electron:build
+          - THEN: release 目录生成 Starpact-<版本>-linux-x86_64.AppImage 与 latest-linux.yml；latest-linux.yml 的版本和引用文件名与 AppImage 一致并可被更新器读取
+        release-version-consistency:
+          - GIVEN: v0.4.0 发布标签与提交
+          - WHEN: 核对 git tag、package.json、package-lock.json、Android build.gradle
+          - THEN: tag 版本与 package/versionName 一致；versionCode 比 v0.3.0 递增；更新面板与最新元数据版本一致
   REMOVED: {}
