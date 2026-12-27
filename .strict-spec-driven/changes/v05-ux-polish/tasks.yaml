@@ -39,7 +39,7 @@ sections:
       text: |-
         重排标题页层级（v05-ux-polish-title-hierarchy）：Logo 透明柔边+黄铜星环（仅 CSS/SVG，不新增位图）；无存档时「新游戏」唯一金色主按钮且无「继续」，有存档时「继续」唯一金色主按钮并显示底注/盲注/星币进度；种子输入折叠进可展开的「自定义种子」高级区；设置/语言/静音/检查更新等辅助入口仍可达、不遮挡主按钮/弹窗；双视口 + 中英文无横向溢出/重叠、可点控件 ≥44px。同步适配既有 E2E：core-loop.spec / original.spec / ux-core.spec 的种子输入改为先展开「自定义种子」高级区再输入（断言强度不变）。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     add-keyboard-and-focus-accessibility:
       text: |-
