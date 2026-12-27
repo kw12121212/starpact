@@ -1,8 +1,10 @@
+import { useId } from 'react';
 import type { OwnedJoker } from '../../engine/types';
 import { jokerDef, sellPrice } from '../../content/jokers';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { useContent, useT } from '../hooks';
+import { useTwoStepConfirm } from '../useTwoStepConfirm';
 
 export interface JokerDetailProps {
   joker: OwnedJoker;
@@ -18,6 +20,8 @@ export interface JokerDetailProps {
 export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReason, onMove, onSell, onClose }: JokerDetailProps) {
   const t = useT();
   const ct = useContent();
+  const sale = useTwoStepConfirm();
+  const hintId = useId();
   const def = jokerDef(joker.id);
   const name = ct.name('joker', joker.id);
   const sellText = t('withReason', { text: t('sell'), reason: t('price', { n: sellPrice(def) }) });
@@ -47,10 +51,30 @@ export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReaso
               {t('moveRight')} →
             </button>
           </div>
-          <button type="button" className="btn btn-danger" onClick={onSell} data-testid={`joker-sell-${joker.uid}`}>
-            {t('sell')}
+          {/* 两段确认：首次点击只进入待确认态（不改星币 / 持有），2.5 秒内再次点击才出售 */}
+          <div className="confirm-group" data-testid="joker-sell-group" data-pending={sale.pending ? 'true' : 'false'}>
+            <button
+              type="button"
+              className={`btn btn-danger${sale.pending ? ' confirm-active' : ''}`}
+              onClick={() => {
+                if (sale.confirm()) onSell();
+              }}
+              onBlur={() => sale.reset()}
+              aria-describedby={sale.pending ? hintId : undefined}
+              data-testid={`joker-sell-${joker.uid}`}
+            >
+              {sale.pending ? t('confirmSell') : t('sell')}
             {t('paren', { text: t('price', { n: sellPrice(def) }) })}
           </button>
+            <span className="confirm-hint small" id={hintId} role="status" aria-live="polite">
+              {sale.pending ? t('confirmSellHint', { s: '2.5' }) : ''}
+            </span>
+            {sale.pending && (
+              <button type="button" className="btn" onClick={() => sale.reset()} data-testid={`joker-sell-cancel-${joker.uid}`}>
+                {t('cancel')}
+              </button>
+            )}
+          </div>
         </>
       ) : (
         <p className="small muted" data-testid="joker-adjust-blocked">

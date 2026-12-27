@@ -2,6 +2,7 @@
 import { text } from './messageText';
 import { expect, test, type Page } from './fixtures';
 import { cardEl, cashoutState, freshRound, openWithSave, shopState, shopWith, withInstruments, withMods } from './helpers';
+import { confirmTwoStep } from './ux-polish-helpers';
 import { leaveShop } from '../../src/engine/run';
 import { encodeSaveCode, decodeSaveCode } from '../../src/platform/saveCode';
 import { validateRunV1, type CardV1 } from '../../src/engine/saveLegacy';
@@ -152,7 +153,7 @@ test.describe('星仪与牌面改造', () => {
     expect(await moneyOf(page)).toBe(before - 3);
     // 双生占了 uid 1，买进的孤星是 uid 2
     await page.getByTestId('instrument-2').click();
-    await page.getByTestId('instrument-sell-2').click();
+    await confirmTwoStep(page, 'instrument-sell-2', 'instrument-sell-cancel-2');
     await expect(page.getByTestId('instrument-empty')).toHaveCount(2);
     expect(await moneyOf(page)).toBe(before - 3 + 1);
   });

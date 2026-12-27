@@ -2,6 +2,7 @@
 import { expect, test, type Page } from './fixtures';
 import { JOKERS, jokerDef } from '../../src/content/jokers';
 import { openWithSave, shopState } from './helpers';
+import { confirmTwoStep } from './ux-polish-helpers';
 
 const priceOf = async (page: Page, slot: number) =>
   Number((await page.getByTestId(`shop-price-${slot}`).innerText()).replace(/\D/g, ''));
@@ -33,7 +34,7 @@ test.describe('shop', () => {
     await page.getByTestId('joker-2').click();
     await page.getByTestId('joker-detail').waitFor();
     await expect(page.getByTestId('joker-desc')).toContainText('+50 筹码');
-    await page.getByTestId('joker-sell-2').click();
+    await confirmTwoStep(page, 'joker-sell-2', 'joker-sell-cancel-2');
     expect(await moneyOf(page)).toBe(before + 1);
     await expect(page.getByTestId('joker-slots')).toHaveText('2 / 5');
 

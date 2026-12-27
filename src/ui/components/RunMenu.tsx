@@ -111,7 +111,7 @@ export function RunMenu({ actions, view, onNavigate, onClose }: {
     return <SettingsDialog onClose={onClose} />;
   }
   if (view === 'export') {
-    return <SaveCodeDialog mode="export" code={exportCode} onClose={onClose} onImport={() => false} />;
+    return <SaveCodeDialog mode="export" code={exportCode} onClose={onClose} onImport={() => ({ ok: false })} />;
   }
   if (view === 'abandon') {
     return (

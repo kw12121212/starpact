@@ -9,12 +9,14 @@ import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
 import { useContent, useT } from '../hooks';
+import { useTwoStepConfirm } from '../useTwoStepConfirm';
 import type { ScreenProps } from './Title';
 
 /** 本底注的两张星签：小/大盲注各一，显示图像、名称、效果与状态；当前盲注的待领取星签带跳过按钮，Boss 不显示跳过 */
 function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['actions'] }) {
   const t = useT();
   const c = useContent();
+  const skip = useTwoStepConfirm();
   const statusText = { pending: t('tagPending'), claimed: t('tagClaimed'), forfeited: t('tagForfeited') } as const;
   return (
     <section className="panel tag-panel" data-testid="skip-tag-panel">
@@ -40,15 +42,36 @@ function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['a
                 </span>
               </div>
               {skippable && (
-                <button
-                  type="button"
-                  className="btn"
-                  onClick={() => actions.skipBlind()}
-                  data-testid="skip-blind"
-                  aria-label={t('skipBlindAria', { action: t('skipBlind'), tag: name })}
-                >
-                  {t('skipBlind')}
-                </button>
+                // 两段确认：首次点击只进入待确认态（不跳过、不改星币 / 星签），2.5 秒内再次点击才跳过
+                <div className="confirm-group" data-testid="skip-group" data-pending={skip.pending ? 'true' : 'false'}>
+                  <button
+                    type="button"
+                    className={`btn${skip.pending ? ' btn-danger confirm-active' : ''}`}
+                    onClick={() => {
+                      if (skip.confirm()) actions.skipBlind();
+                    }}
+                    onBlur={() => skip.reset()}
+                    data-testid="skip-blind"
+                    aria-describedby={skip.pending ? 'skip-confirm-hint' : undefined}
+                    aria-label={
+                      skip.pending
+                        ? t('skipBlindAria', { action: t('confirmSkip'), tag: name })
+                        : t('skipBlindAria', { action: t('skipBlind'), tag: name })
+                    }
+                  >
+                    {skip.pending ? t('confirmSkip') : t('skipBlind')}
+                  </button>
+                  {skip.pending && (
+                    <>
+                      <span className="confirm-hint small" id="skip-confirm-hint" role="status" aria-live="polite">
+                        {t('confirmSkipHint', { s: '2.5' })}
+                      </span>
+                      <button type="button" className="btn" onClick={() => skip.reset()} data-testid="skip-cancel">
+                        {t('cancel')}
+                      </button>
+                    </>
+                  )}
+                </div>
               )}
             </li>
           );

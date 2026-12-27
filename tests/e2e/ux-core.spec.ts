@@ -38,6 +38,7 @@ import {
 } from './ux-core-helpers';
 import { freshRound, SEED } from './helpers';
 import { withInstruments } from './helpers';
+import { confirmTwoStep } from './ux-polish-helpers';
 
 test.describe('v05-ux-core · card and sigil visuals', () => {
   test('rank, suit, marks, tags and ✓ never intersect on any card', async ({ page }, testInfo) => {
@@ -138,7 +139,7 @@ test.describe('v05-ux-core · layout order, notice and copy defects', () => {
     await openWithSave(page, newRun(SEED));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('blind-select-screen').waitFor();
-    await page.getByTestId('skip-blind').click();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
     await page.getByTestId('notice').waitFor();
     test.expect(await hitAtCenter(page, 'notice-dismiss')).toBe('notice-dismiss');
     test.expect(await overlapOf(page, 'mute-toggle', 'notice-dismiss')).toBe(0);
@@ -282,7 +283,7 @@ test.describe('v05-ux-core · layout order, notice and copy defects (English)', 
     await openWithSave(page, newRun(SEED));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('blind-select-screen').waitFor();
-    await page.getByTestId('skip-blind').click();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
     await page.getByTestId('notice').waitFor();
     test.expect(await hitAtCenter(page, 'notice-dismiss')).toBe('notice-dismiss');
     await page.getByTestId('notice-dismiss').click();
@@ -492,7 +493,7 @@ test.describe('v05-ux-core · in-run menu (English)', () => {
     await openWithSave(page, newRun(SEED));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('blind-select-screen').waitFor();
-    await page.getByTestId('skip-blind').click();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
     await page.getByTestId('notice').waitFor();
     await expectMenuEntry(page);
     test.expect(await hitAtCenter(page, 'run-menu-open')).toBe('run-menu-open');
@@ -835,7 +836,7 @@ test.describe('v05-ux-core · desktop layouts fit one screen', () => {
     await openWithSave(page, newRun(SEED));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('blind-select-screen').waitFor();
-    await page.getByTestId('skip-blind').click();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
     await page.getByTestId('notice').waitFor();
     const g = await pageGeometry(page, ['blind-start', 'notice', 'mute-toggle']);
     test.expect(g.boxes['blind-start']!.bottom).toBeLessThanOrEqual(800);
@@ -887,7 +888,7 @@ test.describe('v05-ux-core · phone primary buttons stay reachable', () => {
     const startBox = await page.getByTestId('blind-start').boundingBox();
     test.expect(startBox!.y + startBox!.height).toBeLessThanOrEqual(844);
     test.expect(await hitAtCenter(page, 'blind-start')).toBe('blind-start');
-    await page.getByTestId('skip-blind').click();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
     await page.getByTestId('notice').waitFor();
     test.expect(await hitAtCenter(page, 'blind-start')).toBe('blind-start');
     test.expect(await hitAtCenter(page, 'notice-dismiss')).toBe('notice-dismiss');

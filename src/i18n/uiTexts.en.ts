@@ -261,4 +261,16 @@ export const UI_EN: Record<UiKey, string> = {
   lastChecked: 'Last checked: {time}',
   neverChecked: 'Not checked yet',
   saveDamaged: 'Save damaged',
+  // —— v05-ux-polish: two-step confirmations / import overwrite ——
+  confirmSell: 'Confirm Sale',
+  confirmSellHint: 'Tap again to confirm the sale; it cancels after {s} s if you do not.',
+  confirmSkip: 'Confirm Skip',
+  confirmSkipHint: 'Tap again to confirm the skip; it cancels after {s} s if you do not.',
+  importOverwriteBody: 'Importing replaces the active save on this device. Check both progress summaries before you confirm; cancelling keeps the current save.',
+  importCurrent: 'Current save',
+  importIncoming: 'Incoming save',
+  importOverwriteConfirm: 'Replace and import',
+  stage: 'Stage',
+  phaseRound: 'In a round',
+  phasePack: 'Opening a casket',
 };

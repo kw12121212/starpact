@@ -2437,3 +2437,36 @@ html[lang='en'] .title .en {
     align-items: flex-start;
   }
 }
+
+/* —— v05-ux-polish：两段确认（出售 / 跳过）与导入覆盖确认 ——
+ * 待确认态按钮留在原位（同一个元素，焦点不丢），提示与取消并排；提示行留最小高度，弹层内容不跳动。 */
+.confirm-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.confirm-hint {
+  min-height: 1.4em;
+  color: var(--muted);
+}
+
+.confirm-active {
+  outline: 2px solid var(--danger);
+  outline-offset: 2px;
+}
+
+/* 导入覆盖确认：两份进度并排（窄屏自动上下排） */
+.import-compare {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.import-summary {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}

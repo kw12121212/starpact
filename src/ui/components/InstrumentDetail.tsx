@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import type { RunState } from '../../engine/types';
 import { consumableDef, consumableSellPrice } from '../../content/consumables';
 import { consumableUsableInPhase, targetError } from '../../engine/consumables';
@@ -7,6 +7,7 @@ import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { PlayingCard } from './Card';
 import { useContent, useMessage, useT, type Actions } from '../hooks';
+import { useTwoStepConfirm } from '../useTwoStepConfirm';
 
 export interface InstrumentDetailProps {
   run: RunState;
@@ -22,6 +23,8 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
   const inst = run.instruments.find((i) => i.uid === uid);
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
+  const sale = useTwoStepConfirm();
+  const hintId = useId();
   const t = useT();
   const ct = useContent();
   const m = useMessage();
@@ -114,10 +117,30 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose }: 
           <button type="button" className="btn btn-primary" onClick={use} disabled={useBlocked !== null} data-testid="instrument-use">
             {t('use')}
           </button>
-          <button type="button" className="btn btn-danger" onClick={() => actions.sellInstrument(uid)} data-testid={`instrument-sell-${uid}`}>
-            {t('sell')}
-            {t('paren', { text: t('price', { n: price }) })}
-          </button>
+          {/* 两段确认：首次点击只进入待确认态，2.5 秒内再次点击才出售 */}
+          <div className="confirm-group" data-testid="instrument-sell-group" data-pending={sale.pending ? 'true' : 'false'}>
+            <button
+              type="button"
+              className={`btn btn-danger${sale.pending ? ' confirm-active' : ''}`}
+              onClick={() => {
+                if (sale.confirm()) actions.sellInstrument(uid);
+              }}
+              onBlur={() => sale.reset()}
+              aria-describedby={sale.pending ? hintId : undefined}
+              data-testid={`instrument-sell-${uid}`}
+            >
+              {sale.pending ? t('confirmSell') : t('sell')}
+              {t('paren', { text: t('price', { n: price }) })}
+            </button>
+            <span className="confirm-hint small" id={hintId} role="status" aria-live="polite">
+              {sale.pending ? t('confirmSellHint', { s: '2.5' }) : ''}
+            </span>
+            {sale.pending && (
+              <button type="button" className="btn" onClick={() => sale.reset()} data-testid={`instrument-sell-cancel-${uid}`}>
+                {t('cancel')}
+              </button>
+            )}
+          </div>
         </div>
       )}
     </Modal>

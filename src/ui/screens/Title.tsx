@@ -104,7 +104,17 @@ export function TitleScreen({ state, actions }: ScreenProps) {
           mode={saveDialog}
           code={exportCode}
           onClose={() => setSaveDialog(null)}
-          onImport={(text) => actions.importSaveCode(text)}
+          onImport={(text) => {
+            // 有活动存档且待导入码有效：先在弹层内二次确认（展示两边底注 / 阶段 / 星币）；
+            // 没有活动存档或码无效时沿用原导入路径（无效码仍由动作层报错）
+            const current = actions.peekActiveSave();
+            if (current) {
+              const preview = actions.previewSaveCode(text);
+              if (preview.ok) return { ok: true, pending: { current, incoming: preview.run } };
+            }
+            return actions.importSaveCode(text) ? { ok: true, pending: null } : { ok: false };
+          }}
+          onConfirmImport={(text) => actions.importSaveCode(text)}
         />
       )}
     </div>

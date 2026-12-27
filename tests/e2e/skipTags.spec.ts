@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 import type { RunState } from '../../src/engine/types';
 import { newRun } from '../../src/engine/run';
 import { openWithSave } from './helpers';
+import { confirmTwoStep } from './ux-polish-helpers';
 
 const withTags = (over: Partial<RunState>): RunState => ({
   ...newRun('TAGS'),
@@ -36,7 +37,7 @@ test.describe('blind skip and tags', () => {
   test('skip small → big blind select with a success notice and +$4; skip big → boss blind select; boss has no skip button', async ({ page }) => {
     await openWithSave(page, withTags({ money: 4 }));
     await continueRun(page);
-    await page.getByTestId('skip-blind').click();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
     await expect(page.getByTestId('blind-name')).toHaveText('大盲注');
     await expect(page.getByTestId('notice')).toContainText('跳过成功');
     await expect(page.getByTestId('notice')).toContainText('拾遗签');
@@ -48,7 +49,7 @@ test.describe('blind skip and tags', () => {
     // 仍然没有进入对局/结算/商店
     await expect(page.getByTestId('round-screen')).toHaveCount(0);
     await expect(page.getByTestId('shop-screen')).toHaveCount(0);
-    await page.getByTestId('skip-blind').click();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
     await expect(page.getByTestId('blind-name')).toContainText('星蚀');
     await expect(page.getByTestId('skip-blind')).toHaveCount(0);
     await expect(page.getByTestId('skip-tag-1')).toHaveAttribute('data-status', 'claimed');

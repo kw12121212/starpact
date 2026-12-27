@@ -257,6 +257,18 @@ export const UI_ZH = {
   lastChecked: '上次检查：{time}',
   neverChecked: '尚未检查更新',
   saveDamaged: '存档损坏',
+  // —— v05-ux-polish：两段确认 / 导入覆盖确认 ——
+  confirmSell: '确认出售',
+  confirmSellHint: '再次点击确认出售；{s} 秒内未确认自动取消。',
+  confirmSkip: '确认跳过',
+  confirmSkipHint: '再次点击确认跳过盲注；{s} 秒内未确认自动取消。',
+  importOverwriteBody: '导入会覆盖本机的活动存档。核对两边的进度后再确认；取消不会改动当前存档。',
+  importCurrent: '当前存档',
+  importIncoming: '待导入',
+  importOverwriteConfirm: '覆盖并导入',
+  stage: '阶段',
+  phaseRound: '对局中',
+  phasePack: '开匣中',
 } as const;
 
 export type UiKey = keyof typeof UI_ZH;

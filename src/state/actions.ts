@@ -21,6 +21,7 @@ import { sellConsumable, useConsumable } from '../engine/consumables';
 import { buyVoucher } from '../engine/vouchers';
 import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
+import { decodeSaveCode } from '../platform/saveCode';
 import { generateSeed, normalizeSeed } from '../platform/seed';
 import type { Store } from './store';
 import { deriveHandPresentation } from './presentation';
@@ -69,6 +70,11 @@ export interface Actions {
   leaveShop(): void;
   claimCashout(): void;
   exportSaveCode(): string | null;
+  /** 只读：当前活动存档（内存对局或本地存档）；没有或已结束返回 null，不改变任何状态 */
+  peekActiveSave(): RunState | null;
+  /** 只读：解码并校验存档码，返回其代表的对局（不写入、不切换界面）；无效返回 ok:false */
+  previewSaveCode(text: string): { ok: true; run: RunState } | { ok: false };
+  /** 导入存档码（覆盖当前存档）；界面层负责在覆盖前做二次确认 */
   importSaveCode(text: string): boolean;
   /** 页面隐藏/关闭前尝试保存 */
   saveNow(): void;
@@ -294,6 +300,19 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
         return null;
       }
       return storage.exportCode(current);
+    },
+
+    peekActiveSave() {
+      const current = getState().run;
+      if (current && !isRunOver(current)) return current;
+      if (!getState().hasSave) return null;
+      const stored = storage.load().run;
+      return stored && !isRunOver(stored) ? stored : null;
+    },
+
+    previewSaveCode(text) {
+      const decoded = decodeSaveCode(text);
+      return decoded.ok ? { ok: true, run: decoded.envelope.run } : { ok: false };
     },
 
     importSaveCode(text) {
