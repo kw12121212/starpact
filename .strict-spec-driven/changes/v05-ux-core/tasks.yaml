@@ -96,5 +96,5 @@ sections:
       text: |-
         对照 proposal、design、delta specs 汇总最终证据：缺陷逐项几何/命中/图像证据；手机 390×844 与桌面 1280×800 布局断言与中英文截图（含 9–11 张横滑/双行、桌面标准态/叠加态）；局内菜单（各阶段/切语言/回标题/放弃/Web 后退/与静音开关共存）；排序不改 run/RNG/存档与牌组查看；读心预警/确认；计分分步与过关/失败停留（含快照挂载、last-score 时序、刷新恢复不重复结算）；速度档/减少动态/prefers-reduced-motion；a11y 键盘/焦点/aria-live 与双语文案；选盲/商店顺序与弃牌用完文案；单测/E2E/Electron 数字、Android release APK + verify:android、AVD 冒烟、Actions run、原创扫描；确认未改玩法/内容/存档/更新/语言范围与主规格、未改 v0.4.0 资产、无密钥/本机路径/产物入库；确认副脑方案预审与实现评审均通过（由架构师记录）。完成后停报等待最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理。
         基线命令实跑（2026-12-27，4d94a02）：`npm ci && npm run verify` 退出码 0（36 文件 532 用例、行覆盖 94.60%、E2E 137 passed + 1 skipped、Electron PASS；日志 /tmp/v05core/baseline.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
