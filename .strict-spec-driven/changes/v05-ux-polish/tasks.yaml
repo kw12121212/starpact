@@ -45,7 +45,7 @@ sections:
       text: |-
         实现键盘快捷键与焦点/a11y 增强（v05-ux-polish-keyboard-and-focus）：桌面无弹层且焦点不在 input/textarea/select/contenteditable 时，对局页 1–9/0 选择/取消手牌、Enter 出牌（仅对局页且焦点不在 button/a/[role=button]、非计分/过关演出、非读心确认态；演出中 Enter/空格沿用 v05-ux-core 快进/继续，读心确认由确认控件处理）、D 弃牌、S 切换排序；无弹层且焦点不在输入控件/可编辑区/可交互按钮或链接时，H 打开「玩法说明/术语速查」、L 打开牌型等级、Esc 关闭最上层弹层/菜单/提示；非对局页不响应 1–9/0/Enter/D/S；弹层打开时除 Esc/弹层控件外不触发游戏快捷键。所有可交互控件有高对比金色 :focus-visible（与背景对比度 ≥4.5:1）；所有弹层焦点移入并 Tab/Shift+Tab 锁定、关闭归还触发控件；结算与终局总分/结果经 aria-live=polite 播报；快捷键清单在帮助与 README 列出；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     add-audio-settings:
       text: |-
