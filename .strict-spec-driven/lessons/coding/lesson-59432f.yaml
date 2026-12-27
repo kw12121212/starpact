@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-59432f
+  title: 仓库的本机路径扫描会命中测试源码里「键冒号后接反斜杠转义」的正则字面量
+category: coding
+status: active
+created_at: '2026-12-27T15:53:18.423Z'
+updated_at: '2026-12-27T15:53:18.423Z'
+context: v05-macos-arm64 任务 2 与任务 6：新增的守卫单测读取 YAML 风格的配置文件，用正则匹配键后面的空白；任务 6 的原创扫描随即报 ABSOLUTE_PATH_HIT。
+observation: 扫描把「字母、冒号、反斜杠」三个相邻字符当成 Windows 盘符路径（模式 [A-Za-z]:[反斜杠][反斜杠]）。测试里凡是写成「某个键、冒号、反斜杠 s 星号」这类正则的地方都会命中，和真实的本机路径无关；扫描命令是验收口径，不能放宽，只能改测试写法。
+takeaway: 在入库的测试与脚本里写正则时，避免「字母或数字后紧跟冒号再紧跟反斜杠」的连续字面序列：键后的空白用字面空格或字符类（空格与制表符）匹配，或者改用字符串方法；提交前先跑一遍仓库自己的原创 / 路径扫描。
+applies_when: 在仓库内新增或修改含正则字面量的测试、脚本，而仓库又有盘符路径形式的本机路径扫描时。
+occurrences:
+  - origin: v05-macos-arm64
+    date: '2026-12-27'
+    evidence: 修正提交 ffc586b；game-desk/qa/starpact-v05-macos-arm64/task6-command.log（修正前 SCAN_RC=1）与 task6-command-fix.log（修正后 SCAN_RC=0）。
