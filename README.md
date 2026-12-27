@@ -64,7 +64,7 @@ npm run preview  # 本地预览构建产物
 ```bash
 npm run electron:build       # Linux：npm run build + electron-builder --linux AppImage dir → release/
 npm run electron:build:win   # Windows（需在 Windows 上运行）：NSIS 安装包 + zip，未签名
-npm run electron:build:mac   # macOS（需在 macOS 上运行）：x64 / arm64 的 dmg + zip，未签名
+npm run electron:build:mac   # macOS（需在 macOS 上运行）：仅 arm64（Apple Silicon）的 dmg + zip，未签名
 npm run test:electron        # 构建解包应用并做冒烟：标题可见 → 开新局 → 选盲 → 出牌 → 退出重启 → 「继续」恢复同一存档
 npm run test:updater:win      # 仅 Windows：更新集成测试（静默安装当前版本 → 应用内更新到临时新版；见「自动更新」）
 ```
@@ -75,11 +75,11 @@ npm run test:updater:win      # 仅 Windows：更新集成测试（静默安装�
 |---|---|---|
 | Linux x86_64 | 本地 `npm run electron:build` | `release/Starpact-<版本>-linux-x86_64.AppImage`、更新元数据 `release/latest-linux.yml` 与解包目录 `release/linux-unpacked/` |
 | Windows x64 | GitHub Actions（未签名） | `Starpact-<版本>-windows-x64-setup.exe`（NSIS 安装包）、`Starpact-<版本>-windows-x64.zip`，以及更新元数据 `latest.yml` 与生成的 `.blockmap` |
-| macOS x64（Intel）/ arm64（Apple Silicon） | GitHub Actions（未签名） | `Starpact-<版本>-macos-x64.dmg` / `Starpact-<版本>-macos-x64.zip`、`Starpact-<版本>-macos-arm64.dmg` / `Starpact-<版本>-macos-arm64.zip` |
+| macOS arm64（Apple Silicon） | GitHub Actions（未签名） | `Starpact-<版本>-macos-arm64.dmg` / `Starpact-<版本>-macos-arm64.zip` |
 
 Linux 运行需要 Electron 45 的常规系统库；无显示环境（如 WSL 无 DISPLAY）用 `xvfb-run -a ./release/linux-unpacked/starpact` 启动，冒烟脚本会自动套 xvfb。
 
-**Windows / macOS 包未签名**：这两个平台由 GitHub Actions 工作流 `desktop-packages`（`.github/workflows/desktop-packages.yml`）在 windows-latest 与 macos-latest 上构建，没有做代码签名，macOS 也没有公证；首次打开时 Windows SmartScreen / macOS Gatekeeper 可能提示「未知发布者」或「无法验证」，需自行确认后才能运行，本项目不承诺消除这些提示。Apple Silicon 的 Mac 用 arm64 包，Intel 的 Mac 用 x64 包。
+**Windows / macOS 包未签名**：这两个平台由 GitHub Actions 工作流 `desktop-packages`（`.github/workflows/desktop-packages.yml`）在 windows-latest 与 macos-latest 上构建，没有做代码签名，macOS 也没有公证；首次打开时 Windows SmartScreen / macOS Gatekeeper 可能提示「未知发布者」或「无法验证」，需自行确认后才能运行，本项目不承诺消除这些提示。从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）版本，不再提供 Intel（x64）版本；Intel 的 Mac 请继续使用 v0.4.0 及更早版本（历史 Release 的 x64 资产保留不动）。
 
 工作流触发方式：① 任意分支推送且改动打包或更新相关文件（工作流本身、`electron-builder.yml`、`package.json`、`package-lock.json`、`build/`、`electron/`、`src/`、`scripts/`、`tests/`）；② 推送 `v*` 标签（不受路径过滤，发布用）；③ 在 Actions 页面手动触发（workflow_dispatch，需工作流已在默认分支）。产物以 `windows-unsigned`（安装包、zip、`latest.yml` 与 blockmap）/ `macos-unsigned` 两个 artifact 上传；Linux AppImage 与 Android APK 仍是本地构建，不由该工作流产出。工作流里还有一个 **Windows updater integration (unsigned)** job，每次分支 push 与标签 run 都执行，是 Windows 应用内自动安装的准入门槛（见下文「自动更新」）。
 
@@ -112,7 +112,7 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
   - **Web**：点「刷新页面」重新加载新版本。
   - **Windows**：「下载更新」→ 进度 → SHA-512 校验 →「重启并安装」。安装包未签名，所以更新时**关闭了发布者签名（Authenticode）校验，只校验文件完整性**：这能发现下载损坏或被替换的安装包，但不能证明安装包出自作者，风险与手动安装未签名包相同。任何一步失败都显示原因并可「打开发布页」手动下载。应用内自动安装是否可用，以工作流 `desktop-packages` 里的 **Windows updater integration (unsigned)** 测试为准：它在 windows-latest 上静默安装当前版本，再经本机回环更新源走完「检查 → 下载并校验 → 重启安装 → 以新版重新运行」，并确认安装包内容与 SHA-512 不符时拒绝安装；该测试不通过时 Windows 不启用应用内自动安装，只保留检测与打开发布页。
   - **Linux**：只有以真实、可写的 AppImage 运行时才能应用内安装；以解包目录运行、文件不可写或更新失败时只打开发布页。本机只以解包目录运行验证，真实 AppImage 的自替换安装未实际运行验证。
-  - **macOS**：只检测并打开发布页，不尝试自动安装。
+  - **macOS**：只检测并打开发布页，不尝试自动安装（v0.5.0 起只有 arm64 包）。
   - **Android**（v0.4.0 起为 release 签名包）：「下载并安装」时先由原生层经 HTTPS 取 Release 的 `SHA256SUMS.txt`，找到该版本安装包的 SHA-256，再由原生层下载安装包并边下边校验（只连 GitHub 域名，重定向上限 5 跳）；WebView 里的页面脚本不直接请求 Release 资产。校验通过后交给系统安装器，由你在系统弹窗里确认安装。系统要求先允许「安装未知应用」时会先打开授权页，回来后点「继续安装」。校验不符（文件即被删除）、下载失败或 Release 没有提供安装包与清单时，显示原因并可打开发布页。
 - **从旧版升级**：v0.3.0 没有更新器，需要手动安装一次 v0.4.0；v0.4.0 起是自动更新的基线。Android 从 v0.3.0 的 debug 签名包升级需先卸载旧版（见上文「Android」一节）。
 - **网络边界**：更新相关请求只发往 HTTPS 的 GitHub 域名（`api.github.com` 查询最新版；`github.com` 及其对象存储域下载安装包与清单），除此之外游戏运行时不请求任何外部域名。Electron 下这些请求只由主进程发起，渲染层仍不能访问外网。
@@ -121,7 +121,7 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
 ### 发布前核对
 
 - **版本一致**：`git tag`、`package.json`、`package-lock.json` 与 Android 的 `versionName`（`android/app/build.gradle`）是同一个版本号；Android `versionCode` 比上一版递增。
-- **Release 资产**：8 个产品资产——`Starpact-<版本>-android.apk`、`Starpact-<版本>-linux-x86_64.AppImage`、`Starpact-<版本>-windows-x64-setup.exe`、`Starpact-<版本>-windows-x64.zip`、`Starpact-<版本>-macos-x64.dmg`、`Starpact-<版本>-macos-x64.zip`、`Starpact-<版本>-macos-arm64.dmg`、`Starpact-<版本>-macos-arm64.zip`；外加更新元数据 `latest.yml`（Windows）、`latest-linux.yml` 与生成的 `.blockmap`，以及覆盖全部 8 个产品资产的 `SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt` 全部通过；Android 的应用内更新就靠它校验安装包）。
+- **Release 资产**：自 v0.5.0 起 7 个产品资产——`Starpact-<版本>-android.apk`、`Starpact-<版本>-linux-x86_64.AppImage`、`Starpact-<版本>-windows-x64-setup.exe`、`Starpact-<版本>-windows-x64.zip`、`Starpact-<版本>-macos-arm64.dmg`、`Starpact-<版本>-macos-arm64.zip`；外加更新元数据 `latest.yml`（Windows）、`latest-linux.yml` 与生成的 `.blockmap`，以及覆盖全部 7 个产品资产的 `SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt` 全部通过；Android 的应用内更新就靠它校验安装包）。macOS 只上传 arm64（Apple Silicon）的 dmg 与 zip，不再上传 Intel（x64）产物；v0.4.0 及更早 Release 的既有资产（含 macOS x64 的 dmg / zip）保留不动。
 - **元数据与资产对应**：`latest.yml` 的 `version`、`path`、`files[0].url` 指向同版本的 `setup.exe`；`latest-linux.yml` 的 `version` 与引用的文件名指向同版本的 AppImage。
 - **来源一致**：Linux AppImage 与 Android APK 本地构建，Windows / macOS 产物取自同一提交的标签 run；所有 electron-builder 命令都带 `--publish never`，工作流不会自动创建 Release。
 - **Release 说明双语**：自 v0.4.0 起（游戏内支持简体中文 / English 后），GitHub Release 说明采用中英双语（先中文、后 English，两段内容一致），更新面板里的更新日志摘要原样展示。
