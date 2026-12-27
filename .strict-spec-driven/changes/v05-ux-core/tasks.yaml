@@ -47,7 +47,7 @@ sections:
       text: |-
         补 v05-ux-core 文案、术语与文档：新增 UI/ARIA/错误/确认文案全部入 src/i18n zh-CN/en 字典（键集合与插值一致）；新术语先改 docs/I18N_GLOSSARY.md（无禁用词/对标原名）再改字典，保持 i18n.test.ts 通过；README 更新局内菜单、手牌排序与牌组查看、计分速度 1×/2×/4× 与减少动态效果、读心预警/确认、Android 返回键限制与验证边界，确保出现「局内菜单」「排序」「牌组」「计分速度」等扫描关键词；README 同步记录：选盲/商店移动端顺序、弃牌用完文案、主屏静音开关与局内菜单共存、9–11 张手牌横滑/双行与桌面标准态/叠加态口径；不改主规格、不改 v0.4.0 Release 资产。
         基线实跑（2026-12-27，4d94a02，change/v05-ux-core 初始树）：`npm run typecheck && npm run test:unit` 退出码 0；typecheck 0 错；单测 36 文件 532 用例全过（日志 /tmp/v05core/baseline-unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
   Testing:
     v05-ux-core-unit-e2e:
