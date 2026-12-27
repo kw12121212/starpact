@@ -116,6 +116,7 @@ export const UI_EN: Record<UiKey, string> = {
   deckZoneDraw: 'In draw pile',
   deckZoneDiscard: 'Discarded',
   deckZonePlayed: 'Played this ante',
+  deckPlayedShort: 'Played',
   deckSummary: '{total} cards · in hand {hand} · draw pile {draw} · discards {discard} · played this ante {played}',
   deckNoOrderHint: 'Shows where each card is, never the draw order.',
   deckLegend: 'Legend',

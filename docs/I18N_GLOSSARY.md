@@ -57,7 +57,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 导出存档码 | Export Save Code | 菜单项，复用标题页的导出对话框 |
 | 手牌排序：按点数 / 按花色 | Hand order: By Rank / By Suit | 只改显示顺序；无障碍标签 `Hand order: {mode}. Tap to switch.` |
 | 手牌 x / y、牌堆 x / y | Hand {n} / {max}、Deck {left} / {total} | 对局页常显的手牌数与抽牌堆剩余 / 总数 |
-| 牌组 / 牌组一览 | Deck / Deck Overview | 牌组查看弹层；位置类别：在手 In hand、在牌堆 In draw pile、已弃 Discarded、本底注已出 Played this ante |
+| 牌组 / 牌组一览 | Deck / Deck Overview | 牌组查看弹层；位置类别按物理位置：在手 In hand、在牌堆 In draw pile、已弃 Discarded、本底注已出 Played this ante（弃牌堆里本底注打出的牌）；同一底注洗回牌堆 / 在手的已出牌另加「出过 Played」标记（`data-played-this-ante`） |
 | 本次得分 | Last hand | 整手演出结束时才定格 |
 | 达标！/ 出牌次数用尽 | Blind cleared! / No hands left | 过关 / 失败停留标题；摘要 `This hand +{score} · {total} / target {target}`，失败另加 `({diff} short)` |
 | 打出的牌 | Played cards | 演出区的无障碍名称 |

@@ -1286,6 +1286,11 @@ html[lang='en'] .title .en {
   color: var(--danger);
 }
 
+/* 「出过」：本底注打出过、现已洗回牌堆或重新发到手里（位置类别之外的正交标记） */
+.deck-chip .mod.ante {
+  color: var(--muted);
+}
+
 /* —— 出牌演出：打出的牌留在手牌区逐张点亮；正在计分的契符脉冲 —— */
 .played-row {
   padding: 12px 0 10px;

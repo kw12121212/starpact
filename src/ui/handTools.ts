@@ -15,17 +15,23 @@ export function sortHandForDisplay<T extends Pick<Card, 'rank' | 'suit'>>(cards:
 }
 
 /**
- * 一张牌当前所在的位置（只给类别，不暴露牌堆内顺序）。
- * 打出的牌既在弃牌堆也在「本底注已出」里：按更有信息量的「本底注已出」归类。
+ * 一张牌当前所在的位置（只给类别，不暴露牌堆内顺序）。物理位置优先：在手 → 在抽牌堆 → 弃牌堆；
+ * 弃牌堆里本底注打出过的牌按更有信息量的「本底注已出」归类。
+ * 同一底注进入下一道盲注时，上一道打出的牌会洗回抽牌堆或重新发到手里：它们按物理位置归类，
+ * 「本底注出过」另由 playedThisAnte 标记给出（旧伤等星蚀按它禁牌），这样 summary.draw 恒等于 drawPile.length。
  */
 export type CardZone = 'hand' | 'draw' | 'discard' | 'played';
 
 export function zoneOfCard(run: Pick<RunState, 'hand' | 'drawPile' | 'discardPile' | 'playedThisAnte'>, uid: number): CardZone | null {
   if (run.hand.some((c) => c.uid === uid)) return 'hand';
-  if (run.playedThisAnte.includes(uid)) return 'played';
-  if (run.discardPile.some((c) => c.uid === uid)) return 'discard';
   if (run.drawPile.some((c) => c.uid === uid)) return 'draw';
+  if (run.discardPile.some((c) => c.uid === uid)) return run.playedThisAnte.includes(uid) ? 'played' : 'discard';
   return null;
+}
+
+/** 本底注是否打出过这张牌（与所在位置正交：洗回牌堆或重新发到手里后仍为 true；跨底注才清零） */
+export function wasPlayedThisAnte(run: Pick<RunState, 'playedThisAnte'>, uid: number): boolean {
+  return run.playedThisAnte.includes(uid);
 }
 
 export interface DeckSummary {
@@ -50,11 +56,13 @@ export function summarizeDeck(run: Pick<RunState, 'deck' | 'hand' | 'drawPile' |
 export interface DeckEntry {
   card: Card;
   zone: CardZone;
+  /** 本底注打出过（位置之外的正交标记，见 wasPlayedThisAnte） */
+  playedThisAnte: boolean;
 }
 
 export function deckEntries(run: Pick<RunState, 'deck' | 'hand' | 'drawPile' | 'discardPile' | 'playedThisAnte'>): DeckEntry[] {
   return run.deck
-    .map((card) => ({ card, zone: zoneOfCard(run, card.uid) }))
+    .map((card) => ({ card, zone: zoneOfCard(run, card.uid), playedThisAnte: wasPlayedThisAnte(run, card.uid) }))
     .filter((e): e is DeckEntry => e.zone !== null)
     .sort((a, b) => SUIT_ORDER[a.card.suit] - SUIT_ORDER[b.card.suit] || b.card.rank - a.card.rank);
 }

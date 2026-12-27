@@ -111,6 +111,7 @@ export const UI_ZH = {
   deckZoneDraw: '在牌堆',
   deckZoneDiscard: '已弃',
   deckZonePlayed: '本底注已出',
+  deckPlayedShort: '出过',
   deckSummary: '共 {total} 张 · 在手 {hand} · 牌堆 {draw} · 已弃 {discard} · 本底注已出 {played}',
   deckNoOrderHint: '只标每张牌的位置类别，不显示抽牌顺序。',
   deckLegend: '图例',

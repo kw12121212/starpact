@@ -64,18 +64,21 @@ export function DeckViewButton({ run }: { run: RunState }) {
                     <span className="muted num"> {cards.length}</span>
                   </h3>
                   <div className="deck-row">
-                    {cards.map(({ card, zone }) => {
+                    {cards.map(({ card, zone, playedThisAnte }) => {
                       const debuffed = isCardDebuffed(card, boss, run.playedThisAnte, run.shadowFrondActive);
                       const mods = [card.enh ? ct.label('enhancement', card.enh) : null, card.ed ? ct.label('edition', card.ed) : null].filter(
                         (m): m is string => m !== null,
                       );
-                      const parts = [ct.card(card), zoneText[zone], ...mods, ...(debuffed ? [t('debuffed')] : [])];
+                      // 「本底注出过」与位置正交：在手 / 在牌堆的牌也可能出过（同一底注洗回）；弃牌堆里的已由位置类别表达
+                      const playedMark = playedThisAnte && zone !== 'played';
+                      const parts = [ct.card(card), zoneText[zone], ...(playedMark ? [t('deckZonePlayed')] : []), ...mods, ...(debuffed ? [t('debuffed')] : [])];
                       return (
                         <span
                           key={card.uid}
-                          className={`deck-chip suit-${suit} zone-${zone}${debuffed ? ' debuffed' : ''}`}
+                          className={`deck-chip suit-${suit} zone-${zone}${playedMark ? ' played-this-ante' : ''}${debuffed ? ' debuffed' : ''}`}
                           data-testid={`deck-card-${rankLabel(card.rank)}-${suit}`}
                           data-zone={zone}
+                          data-played-this-ante={playedThisAnte ? 'true' : 'false'}
                           data-debuffed={debuffed ? 'true' : 'false'}
                           data-enh={card.enh ?? ''}
                           data-ed={card.ed ?? ''}
@@ -85,6 +88,11 @@ export function DeckViewButton({ run }: { run: RunState }) {
                             {rankLabel(card.rank)}
                           </span>
                           <SuitGlyph suit={suit} className="suit-xs" />
+                          {playedMark && (
+                            <span className="mod ante" aria-hidden="true">
+                              {t('deckPlayedShort')}
+                            </span>
+                          )}
                           {card.enh && (
                             <span className="mod enh" aria-hidden="true">
                               {cardMarkShort(locale, card.enh)}

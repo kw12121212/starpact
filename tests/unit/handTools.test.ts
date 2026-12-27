@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { fullDeck, cardFace } from '../../src/engine/cards';
 import type { Card, RunState } from '../../src/engine/types';
 import { newRun } from '../../src/engine/run';
-import { deckEntries, sortHandForDisplay, summarizeDeck, zoneOfCard } from '../../src/ui/handTools';
+import { claimCashout, discardCards, leaveShop, playCards, selectBlind } from '../../src/engine/run';
+import { deckEntries, sortHandForDisplay, summarizeDeck, wasPlayedThisAnte, zoneOfCard } from '../../src/ui/handTools';
 import { parseSettings, patchSettings, DEFAULT_SETTINGS } from '../../src/platform/settings';
+import { ids } from './helpers';
+import { HAND, must, startRound, winBlind, withHand } from './runHelpers';
 
 const face = (c: Card) => cardFace(c.rank, c.suit);
 const byFace = (cards: Card[], faces: string[]) => faces.map((f) => cards.find((c) => face(c) === f)!);
@@ -58,6 +61,45 @@ describe('deck zones and summary', () => {
       expect(sa).toBeLessThanOrEqual(sb);
       if (sa === sb) expect(a.rank).toBeGreaterThan(b.rank);
     }
+  });
+
+  it('within one ante, cards played in the small blind come back to the draw pile / hand in the big blind: the zone follows the physical pile', () => {
+    // 小盲注打出一对 → 过关 → 领取 → 离开商店 → 同底注大盲注
+    let s = withHand(startRound('ANTE1'), HAND);
+    const played = ids('5c 5d');
+    s = must(playCards(s, played));
+    expect(s.playedThisAnte).toEqual(played);
+    expect(s.discardPile.map(face)).toEqual(expect.arrayContaining(['5-clubs', '5-diamonds']));
+    // 弃牌堆里本底注打出的牌：归「本底注已出」
+    for (const uid of played) expect(zoneOfCard(s, uid)).toBe('played');
+    const winHand = ids('5c 5d 3s 2h 9c');
+    s = must(claimCashout(winBlind(s)));
+    s = must(leaveShop(s));
+    s = must(selectBlind(s));
+    expect(s.ante).toBe(1);
+    expect(s.blindIndex).toBe(1);
+    // 引擎只在跨底注时清「本底注已出」：两道盲注里打出的牌（这一对 + 过关那一手）都还在表里，但已洗回牌堆 / 发到手里
+    expect(s.playedThisAnte).toEqual([...played, ...winHand]);
+    expect(s.discardPile).toHaveLength(0);
+    const summary = summarizeDeck(s);
+    expect(summary.draw, 'summary.draw 恒等于 drawPile.length').toBe(s.drawPile.length);
+    expect(summary.hand).toBe(s.hand.length);
+    expect(summary.discard).toBe(0);
+    expect(summary.played).toBe(0);
+    for (const uid of played) {
+      expect(['hand', 'draw'], `uid ${uid} 按物理位置归类`).toContain(zoneOfCard(s, uid));
+      expect(wasPlayedThisAnte(s, uid)).toBe(true);
+      expect(deckEntries(s).find((e) => e.card.uid === uid)!.playedThisAnte).toBe(true);
+    }
+    // 大盲注里：弃掉其中一张 → 「本底注已出」；弃掉一张本底注没出过的（A♥）→ 「已弃」
+    s = withHand(s, '5c 2h 3s 9c Jd 2c 3h Ah');
+    const five = s.hand.find((c) => face(c) === '5-clubs')!;
+    const ace = s.hand.find((c) => face(c) === 'A-hearts')!;
+    s = must(discardCards(s, [five.uid, ace.uid]));
+    expect(zoneOfCard(s, five.uid)).toBe('played');
+    expect(zoneOfCard(s, ace.uid)).toBe('discard');
+    expect(summarizeDeck(s)).toMatchObject({ draw: s.drawPile.length, hand: s.hand.length, discard: 1, played: 1 });
+    expect(wasPlayedThisAnte(s, ace.uid)).toBe(false);
   });
 });
 
