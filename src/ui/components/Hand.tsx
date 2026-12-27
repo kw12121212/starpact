@@ -13,8 +13,10 @@ export interface HandProps {
 
 export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle }: HandProps) {
   const t = useT();
+  // 8 张及以下叠放（每张露出的可点条 ≥44px，全部同屏可见）；9–11 张换成双行平铺
+  const stacked = cards.length <= 8;
   return (
-    <div className="hand-row" data-testid="hand" role="group" aria-label={t('handCards')}>
+    <div className={`hand-row${stacked ? ' stacked' : ''}`} data-testid="hand" role="group" aria-label={t('handCards')} data-count={cards.length}>
       {cards.map((c) => (
         <PlayingCard
           key={c.uid}

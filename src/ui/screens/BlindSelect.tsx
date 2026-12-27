@@ -26,7 +26,7 @@ function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['a
           const name = c.name('skipTag', tag.id);
           return (
             <li className="tag-row" key={tag.blindIndex} data-testid={`skip-tag-${tag.blindIndex}`} data-status={tag.status} data-current={current ? 'true' : 'false'}>
-              <img className="tag-art" src={ART.tag(tag.id)} alt="" loading="lazy" data-testid={`tag-art-${tag.blindIndex}`} />
+              <img className="tag-art" src={ART.tag(tag.id)} alt="" data-testid={`tag-art-${tag.blindIndex}`} />
               <div className="info">
                 <strong>
                   <span className="small muted">{tag.blindIndex === 0 ? t('tagSmall') : t('tagBig')} · </span>
@@ -42,7 +42,7 @@ function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['a
               {skippable && (
                 <button
                   type="button"
-                  className="btn btn-primary"
+                  className="btn"
                   onClick={() => actions.skipBlind()}
                   data-testid="skip-blind"
                   aria-label={t('skipBlindAria', { action: t('skipBlind'), tag: name })}
@@ -67,7 +67,7 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
   const locked = run.jokers.some((j) => j.faceDown);
   return (
-    <div className="center-page" data-testid="blind-select-screen">
+    <div className="center-page blind-select" data-testid="blind-select-screen">
       <h1>{t('chooseBlind')}</h1>
       <BlindInfo run={run} />
       <SkipTagPanel run={run} actions={actions} />
@@ -100,12 +100,12 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
         </div>
         <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
       </section>
-      <div className="row wrap">
+      <div className="row wrap blind-actions">
         <HandLevelsButton run={run} />
+        <button type="button" className="btn btn-primary" onClick={() => actions.selectBlind()} data-testid="blind-start">
+          {t('startBlind')}
+        </button>
       </div>
-      <button type="button" className="btn btn-primary" onClick={() => actions.selectBlind()} data-testid="blind-start">
-        {t('startBlind')}
-      </button>
       {open && (
         <JokerDetail
           joker={open}

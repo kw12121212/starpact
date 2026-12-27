@@ -1,0 +1,24 @@
+schema: strict-spec-driven/delta-tech/v1
+schema_version: 1
+artifact_type: delta_tech
+schema_file: templates/strict-spec-driven/schemas/delta-tech.yaml
+target_standard: form-row-layout
+standard:
+  title: 表单行与标签布局
+  category: coding
+operations:
+  ADDED:
+    form-row-label-single-line:
+      strength: MUST
+      statement: '设置与表单行（标签与下拉 / 输入控件同处一行）MUST 让标签单行显示、不换行、不收缩，控件按内容定宽（width: auto 并给 min-width），不得让同行控件沿用块级 .input 的全宽；并且 MUST 有覆盖每种界面语言 × 每个支持视口的几何 E2E 断言：标签单行、控件不窄于最小宽、标签与控件不重叠、行不出容器。'
+      rationale: '.input 的 width: 100% 与标签同行时会把 CJK 标签压成单字竖排：v04-i18n 修过「语言」一项，v05-ux-core 新增「计分速度」「减少动态效果」两项下拉时同一问题复发两次（初版、实现评审阻塞项）；只在单一语言或视口下目视验收拦不住。'
+      enforcement:
+        method: test
+        detail: 断言示例：tests/e2e/ux-core-helpers.ts 的 settingsSelectRowIssues（zh-CN / English × 桌面 1280×800 / 手机 390×844）。
+      examples:
+        good:
+          - '.row-between.settings-row > label { white-space: nowrap; flex-shrink: 0; }  .settings-select { width: auto; min-width: 160px; }'
+        bad:
+          - '<div class="row-between"><label>语言</label><select class="input">…</select></div>  /* .input 的 width: 100% 把标签挤成竖排 */'
+  MODIFIED: {}
+  REMOVED: {}

@@ -19,6 +19,11 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/icu-hour12-false-0-24-92f0c3.yaml
+    store-89db46:
+      title: store 的瞬态表现状态要在所有离局 / 重入转移中清理，动作层在演出期间防重入
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/store-89db46.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收
@@ -45,3 +50,8 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/ci-electron-lang-b3aca4.yaml
+    avd-2570f9:
+      title: 手机一屏布局与浮层要在 AVD 真机字体下复验，且不依赖剩余窄缝
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/avd-2570f9.yaml

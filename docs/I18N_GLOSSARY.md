@@ -46,6 +46,31 @@
 
 Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coins（星币，数值仍写作 `$`）、Chips（筹码）、Mult（倍率；说明句可用 Multiplier）、Hands / Discards（出牌 / 弃牌次数）、Reroll（重摇）、Hand size（手牌上限）、Common / Uncommon / Rare（稀有度）。
 
+## 界面与对局工具（v0.5 新增文案）
+
+按钮与标题用短写，无障碍标签写完整句；下表译名先于字典确定，对应键见 `src/i18n/uiTexts.*.ts`。
+
+| 中文 | English | 说明 |
+| --- | --- | --- |
+| 菜单 / 局内菜单 | Menu / In-run Menu | 五个局内阶段共用的菜单入口与标题 |
+| 保存并返回标题 / 放弃本局 | Save and Return to Title / Abandon Run | 确认标题 `Abandon this run?`，确认按钮 `Abandon` |
+| 导出存档码 | Export Save Code | 菜单项，复用标题页的导出对话框 |
+| 手牌排序：按点数 / 按花色 | Hand order: By Rank / By Suit | 只改显示顺序；无障碍标签 `Hand order: {mode}. Tap to switch.` |
+| 手牌 x / y、牌堆 x / y | Hand {n} / {max}、Deck {left} / {total} | 对局页常显的手牌数与抽牌堆剩余 / 总数 |
+| 牌组 / 牌组一览 | Deck / Deck Overview | 牌组查看弹层；位置类别按物理位置：在手 In hand、在牌堆 In draw pile、已弃 Discarded、本底注已出 Played this ante（弃牌堆里本底注打出的牌）；同一底注洗回牌堆 / 在手的已出牌另加「出过 Played」标记（`data-played-this-ante`） |
+| 本次得分 | Last hand | 整手演出结束时才定格 |
+| 达标！/ 出牌次数用尽 | Blind cleared! / No hands left | 过关 / 失败停留标题；摘要 `This hand +{score} · {total} / target {target}`，失败另加 `({diff} short)` |
+| 打出的牌 | Played cards | 演出区的无障碍名称 |
+| 计分速度 | Scoring speed | 1×（标准）`1× (standard)`、2×（快）`2× (fast)`、4×（最快）`4× (fastest)` |
+| 减少动态效果 | Reduce motion | 跟随系统 Follow system、开 On、关 Off |
+| 弃牌已用完 | No discards left | 弃牌次数为 0 时的按钮文案 |
+| 读心预警 | Mind Read: under 5 cards scores 0 | 读心下已选 1–4 张时出牌按钮旁的预警（桌面在按钮上方一行，手机与按钮同行）；按钮「出牌（0 分）」= `Play for 0`；「消耗 1 次出牌」由确认条 `Under 5 cards: scores 0, uses a hand.` 说明 |
+| 基础 | base | 读心下筹码 × 倍率预览的标记；无障碍说明 `Preview shows base values; under Mind Read fewer than 5 cards score nothing` |
+| 读心确认 | Under 5 cards: scores 0, uses a hand. | 确认条文案；按钮「取消 / 确认出牌」= `Cancel / Play anyway` |
+| 读心拒绝 | Mind Read rejected the hand: fewer than 5 cards, 0 chips | 不足 5 张出牌后的贡献明细文案 |
+| 禁用 / 强制（短标识） | Debuff / Forced | 手机牌面上的短标签；完整名称仍是 Debuffed / Forced |
+| 本盲注生效中 / 查看星蚀说明 | Active in this blind / View Eclipse details: {name} | 星蚀入口的状态与无障碍标签 |
+
 ## 牌型（12 个，直白扑克名）
 
 High Card、Pair、Two Pair、Three of a Kind、Straight、Flush、Full House、Four of a Kind、Straight Flush、Five of a Kind、Flush Full House（同花葫芦）、Flush Five of a Kind（同花五条）。
@@ -71,3 +96,4 @@ Joker、Tarot、Planet、Spectral、Voucher、Booster Pack、Glass、Polychrome�
 
 - `tests/unit/i18n.test.ts`：字典完整性、占位符一致、英文无中文残留与禁用词、内容 38/32/20/8/6 全覆盖、结构化消息渲染、切换语言不改存档。
 - `tests/e2e/i18n.spec.ts`：English 下主要界面与更新面板、切换 / 重载持久化、桌面与手机布局无横向溢出。
+- `tests/e2e/ux-core.spec.ts`：v0.5 界面与体验（牌面与契符几何、布局顺序与提示条、局内菜单、手机一屏与桌面首屏、排序与牌组、计分演出、读心预警 / 确认）在桌面与手机、简体中文与 English 下的断言。

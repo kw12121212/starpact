@@ -1,6 +1,7 @@
 // 极简可订阅状态容器（零 React 依赖，React 层用 useSyncExternalStore 接入）。
 import type { RunState } from '../engine/types';
 import type { Message } from '../i18n/messageCore';
+import type { HandPresentation } from './presentation';
 
 export interface AppState {
   /** 当前内存中的对局；标题页且未载入时为 null */
@@ -16,6 +17,8 @@ export interface AppState {
   pendingNewGame: { seed: string } | null;
   /** 计分演示进行中：禁止出售/调序契符 */
   busy: boolean;
+  /** 出牌演出快照（不落盘的表现层瞬态）：存在时对局页继续展示并逐牌演示 */
+  presentation: HandPresentation | null;
 }
 
 export type Listener = () => void;
@@ -35,6 +38,7 @@ export function createStore(initial: Partial<AppState> = {}): Store {
     notice: null,
     pendingNewGame: null,
     busy: false,
+    presentation: null,
     ...initial,
   };
   const listeners = new Set<Listener>();

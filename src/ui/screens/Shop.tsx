@@ -13,31 +13,50 @@ import { consumableDef } from '../../content/consumables';
 import { VOUCHER_PRICE } from '../../content/vouchers';
 import { rankLabel } from '../../engine/cards';
 import { casketLabel, casketTitle } from '../../i18n/content';
+import { cardMarkShort } from '../../i18n/cardMarks';
 import { useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
 const jokerRarity = (id: JokerId): string => jokerDef(id).rarity;
 const consumableKind = (id: ConsumableId): string => consumableDef(id).kind;
 
-/** 牌面匣选项的牌面：复用扑克牌样式（只展示，不可点） */
+/** 牌面匣选项的牌面：与 PlayingCard 同一结构（rank-row + 完整名称 / 短标识互斥显示），只展示、不可点 */
 function CardOptionView({ option, index }: { option: CardOption; index: number }) {
   const ct = useContent();
+  const t = useT();
+  const { locale } = useI18n();
   const enhName = option.enh ? ct.label('enhancement', option.enh) : null;
   const edName = option.ed ? ct.label('edition', option.ed) : null;
   const label = ct.card(option);
+  const aria = `${label}${enhName ? t('paren', { text: enhName }) : ''}${edName ? t('paren', { text: edName }) : ''}`;
   return (
     <div
       className={`pcard suit-${option.suit} pack-card-option`}
       data-testid={`pack-card-${index}`}
       data-face={`${rankLabel(option.rank)}-${option.suit}`}
+      data-enh={option.enh ?? undefined}
+      data-ed={option.ed ?? undefined}
       style={{ backgroundImage: `url(${ART.cardFace})` }}
-      aria-label={label}
+      aria-label={aria}
     >
-      <span className="rank">{rankLabel(option.rank)}</span>
+      <span className="rank-row">
+        <span className="rank">{rankLabel(option.rank)}</span>
+      </span>
       <SuitGlyph suit={option.suit} className="suit-sm" />
       <SuitGlyph suit={option.suit} className="suit-big" />
-      {enhName && <span className="mod enh">{enhName}</span>}
-      {edName && <span className="mod ed">{edName}</span>}
+      {/* 与 PlayingCard 一致：完整名称（桌面）与短标识（手机）互斥显示，带附魔 + 星印的选项牌面不折行 */}
+      {enhName && option.enh && (
+        <span className={`mod enh enh-${option.enh}`}>
+          <span className="mod-full">{enhName}</span>
+          <span className="mod-short">{cardMarkShort(locale, option.enh)}</span>
+        </span>
+      )}
+      {edName && option.ed && (
+        <span className={`mod ed ed-${option.ed}`}>
+          <span className="mod-full">{edName}</span>
+          <span className="mod-short">{cardMarkShort(locale, option.ed)}</span>
+        </span>
+      )}
     </div>
   );
 }
@@ -54,7 +73,7 @@ function VoucherPanel({ run, actions }: { run: ScreenProps['state']['run'] & obj
       <div className="small muted">{t('vouchers')}</div>
       {offer !== null ? (
         <div className="shop-card voucher-offer" data-testid="voucher-offer" data-voucher={offer}>
-          <img className="pack-art" src={ART.voucher(offer)} alt="" loading="lazy" data-testid="voucher-art" />
+          <img className="pack-art" src={ART.voucher(offer)} alt="" data-testid="voucher-art" />
           <div className="info">
             <strong data-testid="voucher-name">{ct.name('voucher', offer)}</strong>
             <span className="desc">{ct.desc('voucher', offer)}</span>
@@ -63,7 +82,7 @@ function VoucherPanel({ run, actions }: { run: ScreenProps['state']['run'] & obj
             </span>
             <button
               type="button"
-              className="btn btn-small btn-primary"
+              className="btn btn-small"
               disabled={broke}
               onClick={() => actions.buyVoucher()}
               data-testid="voucher-buy"
@@ -84,7 +103,7 @@ function VoucherPanel({ run, actions }: { run: ScreenProps['state']['run'] & obj
         ) : (
           run.vouchers.map((id: VoucherId) => (
             <span className="voucher-chip" key={id} data-testid={`owned-voucher-${id}`} title={ct.desc('voucher', id)}>
-              <img src={ART.voucher(id)} alt="" loading="lazy" />
+              <img src={ART.voucher(id)} alt="" />
               <span>{ct.name('voucher', id)}</span>
             </span>
           ))
@@ -118,9 +137,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
             {t('money')} ${run.money}
           </span>
         </div>
-        <p className="small muted" data-testid="pack-hint">
-          {t('packBlockedHint')}
-        </p>
+        {/* 开匣阻断说明只出现一次（底部 pack-blocked-reason）；这里不再重复 */}
         <div className="row wrap small muted" data-testid="pack-slots">
           <span>{t('withReason', { text: t('jokers'), reason: `${run.jokers.length} / ${run.jokerLimit}` })}</span>
           <span>{t('withReason', { text: t('instruments'), reason: `${run.instruments.length} / ${run.instrumentLimit}` })}</span>
@@ -137,7 +154,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                     {' · '}
                     {option.ed ? ct.label('edition', option.ed) : t('noEdition')}
                   </span>
-                  <button type="button" className="btn btn-small btn-primary" onClick={() => actions.pickPackOption(i)}>
+                  <button type="button" className="btn btn-small" onClick={() => actions.pickPackOption(i)}>
                     {t('select')}
                   </button>
                 </div>
@@ -153,14 +170,14 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                     </span>
                   </strong>
                   <span className="desc">{ct.desc('joker', option.jokerId)}</span>
-                  <button type="button" className="btn btn-small btn-primary" onClick={() => actions.pickPackOption(i)}>
+                  <button type="button" className="btn btn-small" onClick={() => actions.pickPackOption(i)}>
                     {t('select')}
                   </button>
                 </div>
               </div>
             ) : (
               <div className="shop-card" key={i} data-testid={`pack-option-${i}`} data-option-kind="consumable">
-                <img className="pack-art" src={ART.consumable(option.consumableId)} alt="" loading="lazy" data-testid={`pack-art-${i}`} />
+                <img className="pack-art" src={ART.consumable(option.consumableId)} alt="" data-testid={`pack-art-${i}`} />
                 <div className="info">
                   <strong>
                     {ct.name('consumable', option.consumableId)}
@@ -169,7 +186,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                     </span>
                   </strong>
                   <span className="desc">{ct.desc('consumable', option.consumableId)}</span>
-                  <button type="button" className="btn btn-small btn-primary" onClick={() => actions.pickPackOption(i)}>
+                  <button type="button" className="btn btn-small" onClick={() => actions.pickPackOption(i)}>
                     {t('select')}
                   </button>
                 </div>
@@ -200,7 +217,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
   }
 
   return (
-    <div className="center-page" data-testid="shop-screen">
+    <div className="center-page shop-screen" data-testid="shop-screen">
       <div className="row-between">
         <h1>{t('shop')}</h1>
         <span className="num" data-testid="money">
@@ -234,7 +251,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
               {isJoker ? (
                 <JokerCardView joker={{ uid: -1 - slot, id: item.jokerId!, disabled: false, faceDown: false }} interactive={false} />
               ) : (
-                <img className="pack-art" src={ART.consumable(item.consumableId!)} alt="" loading="lazy" />
+                <img className="pack-art" src={ART.consumable(item.consumableId!)} alt="" />
               )}
               <div className="info">
                 <strong>
@@ -255,7 +272,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                 </span>
                 <button
                   type="button"
-                  className="btn btn-small btn-primary"
+                  className="btn btn-small"
                   disabled={blocked !== null}
                   onClick={() => actions.buyShopItem(slot)}
                   data-testid={`shop-buy-${slot}`}
@@ -268,7 +285,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           );
         })}
       </div>
-      <h2 className="small muted">{t('caskets')}</h2>
+      <h2 className="small muted caskets-title">{t('caskets')}</h2>
       <div className="shop-grid" data-testid="shop-caskets">
         {shop.caskets.map((casket, slot) => {
           const cost = casket.sold ? CASKET_PRICE[casket.size] : casketPriceFor(run, casket.size);
@@ -287,7 +304,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           const label = casketLabel(locale, casket.type, casket.size);
           return (
             <div className="shop-card" key={slot} data-testid={`casket-slot-${slot}`} data-sold={casket.sold ? 'true' : 'false'}>
-              <img className="pack-art" src={ART.casket(casket.type)} alt="" loading="lazy" data-testid={`casket-art-${slot}`} data-casket-type={casket.type} />
+              <img className="pack-art" src={ART.casket(casket.type)} alt="" data-testid={`casket-art-${slot}`} data-casket-type={casket.type} />
               {casket.sold && <span className="sold-tag">{t('sold')}</span>}
               <div className="info">
                 <strong>{label}</strong>
@@ -300,7 +317,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                 </span>
                 <button
                   type="button"
-                  className="btn btn-small btn-primary"
+                  className="btn btn-small"
                   disabled={blocked !== null}
                   onClick={() => actions.buyCasket(slot)}
                   data-testid={`casket-buy-${slot}`}
@@ -313,33 +330,36 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           );
         })}
       </div>
-      <div className="row wrap">
-        <button type="button" className="btn" disabled={run.money < price} onClick={() => actions.rerollShop()} data-testid="reroll-shop">
-          {t('reroll')} ${price}
-        </button>
-        <button type="button" className="btn btn-primary" onClick={() => actions.leaveShop()} data-testid="leave-shop">
-          {t('leaveShop')}
-        </button>
-        <HandLevelsButton run={run} />
-      </div>
-      <section className="panel">
-        <div className="row-between">
-          <span className="small muted">{t('owned')}</span>
-          <span className="small muted" data-testid="joker-slots">
-            {run.jokers.length} / {run.jokerLimit}
-          </span>
+      {/* 右栏（桌面）：持有契符 → 星仪 → 重摇 / 离店；手机按 DOM 顺序单列，操作吸底 */}
+      <aside className="shop-owned">
+        <section className="panel" data-testid="owned-jokers">
+          <div className="row-between">
+            <span className="small muted">{t('owned')}</span>
+            <span className="small muted" data-testid="joker-slots">
+              {run.jokers.length} / {run.jokerLimit}
+            </span>
+          </div>
+          <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust onOpen={setOpenUid} />
+        </section>
+        <section className="panel panel-instruments" data-testid="instruments-panel">
+          <div className="row-between">
+            <span className="small muted">{t('instruments')}</span>
+            <span className="small muted" data-testid="instrument-slots">
+              {run.instruments.length} / {run.instrumentLimit}
+            </span>
+          </div>
+          <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
+        </section>
+        <div className="row wrap shop-actions">
+          <button type="button" className="btn" disabled={run.money < price} onClick={() => actions.rerollShop()} data-testid="reroll-shop">
+            {t('reroll')} ${price}
+          </button>
+          <button type="button" className="btn btn-primary" onClick={() => actions.leaveShop()} data-testid="leave-shop">
+            {t('leaveShop')}
+          </button>
+          <HandLevelsButton run={run} />
         </div>
-        <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust onOpen={setOpenUid} />
-      </section>
-      <section className="panel panel-instruments" data-testid="instruments-panel">
-        <div className="row-between">
-          <span className="small muted">{t('instruments')}</span>
-          <span className="small muted" data-testid="instrument-slots">
-            {run.instruments.length} / {run.instrumentLimit}
-          </span>
-        </div>
-        <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
-      </section>
+      </aside>
       {open && (
         <JokerDetail
           joker={open}
@@ -358,12 +378,12 @@ export function ShopScreen({ state, actions }: ScreenProps) {
       {openInst !== null && run.instruments.some((i) => i.uid === openInst) && (
         <InstrumentDetail run={run} uid={openInst} blockedReason={null} actions={actions} onClose={() => setOpenInst(null)} />
       )}
-      <div className="small muted" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-        {t('shopHint')}
+      <div className="small muted shop-footer">
+        <span>{t('shopHint')}</span>
+        <span className="num" data-testid="seed">
+          {t('seed')} {run.seed}
+        </span>
       </div>
-      <span className="small muted num" data-testid="seed">
-        {t('seed')} {run.seed}
-      </span>
     </div>
   );
 }

@@ -23,6 +23,7 @@ import { runSummary } from '../engine/stats';
 import type { SaveStorage } from '../platform/storage';
 import { generateSeed, normalizeSeed } from '../platform/seed';
 import type { Store } from './store';
+import { deriveHandPresentation } from './presentation';
 import type { SfxName } from '../audio/synth';
 import { contentRef, msg } from '../i18n/messageCore';
 
@@ -42,12 +43,16 @@ export interface Actions {
   cancelNewGame(): void;
   continueGame(): void;
   backToTitle(): void;
+  /** 放弃本局：清理活动存档并回到标题（标题页不再提供「继续」） */
+  abandonRun(): void;
   dismissNotice(): void;
   setBusy(busy: boolean): void;
   selectBlind(): void;
   /** 跳过当前小盲注/大盲注：结算星签并直接进入下一盲注 */
   skipBlind(): void;
   playCards(cardUids: readonly number[]): void;
+  /** 演出结束：清掉出牌快照，界面按引擎当前阶段继续 */
+  finishPresentation(): void;
   discardCards(cardUids: readonly number[]): void;
   sellJoker(uid: number): void;
   reorderJoker(uid: number, dir: -1 | 1): void;
@@ -112,7 +117,8 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
   function startFresh(seed: string): void {
     const fresh = newRun(seed);
-    setState({ screen: 'game', loadMessage: null, notice: null, pendingNewGame: null });
+    // 新局从干净的表现层开始：不带上上一局残留的出牌快照
+    setState({ screen: 'game', loadMessage: null, notice: null, pendingNewGame: null, presentation: null, busy: false });
     persist(fresh);
     sfx.play('select');
   }
@@ -127,6 +133,9 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
     return loaded;
   }
 
+  /** 离开 / 重入对局时表现层瞬态一并归零：出牌快照只属于当时那一手，不能跟着旧局进入新局或续局 */
+  const CLEAN_PRESENTATION = { presentation: null, busy: false } as const;
+
   const actions: Actions = {
     init() {
       const loaded = loadActive();
@@ -135,6 +144,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
         loadMessage: loaded.message,
         run: null,
         screen: 'title',
+        ...CLEAN_PRESENTATION,
       });
     },
 
@@ -161,19 +171,25 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
     continueGame() {
       const loaded = loadActive();
       if (!loaded.run) {
-        setState({ hasSave: false, loadMessage: loaded.message, screen: 'title' });
+        setState({ hasSave: false, loadMessage: loaded.message, screen: 'title', ...CLEAN_PRESENTATION });
         return;
       }
-      setState({ run: loaded.run, screen: 'game', hasSave: true, loadMessage: loaded.message, notice: null });
+      setState({ run: loaded.run, screen: 'game', hasSave: true, loadMessage: loaded.message, notice: null, ...CLEAN_PRESENTATION });
     },
 
     backToTitle() {
       const current = getState().run;
       if (current && isRunOver(current)) {
-        setState({ screen: 'title', run: null, hasSave: false, notice: null });
+        setState({ screen: 'title', run: null, hasSave: false, notice: null, ...CLEAN_PRESENTATION });
         return;
       }
-      setState({ screen: 'title', notice: null });
+      setState({ screen: 'title', notice: null, ...CLEAN_PRESENTATION });
+    },
+
+    abandonRun() {
+      // 只清理活动存档与内存对局；设置（静音 / 语言 / 更新开关）不受影响
+      storage.clear();
+      setState({ screen: 'title', run: null, hasSave: false, notice: null, pendingNewGame: null, loadMessage: null, ...CLEAN_PRESENTATION });
     },
 
     dismissNotice() {
@@ -196,10 +212,19 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
     },
 
     playCards(cardUids) {
-      run((current) => playCards(current, cardUids), 'play');
+      // 演出中（快照未清）不再结算：青铃等星蚀会在出牌后立刻强制选中新手牌，按钮层之外动作层也要挡住重入
+      if (getState().presentation) return;
+      const before = getState().run;
+      const result = run((current) => playCards(current, cardUids), 'play');
+      if (result?.ok && before) setState({ presentation: deriveHandPresentation(before, result.state, cardUids) });
+    },
+
+    finishPresentation() {
+      if (getState().presentation !== null) setState({ presentation: null, busy: false });
     },
 
     discardCards(cardUids) {
+      if (getState().presentation) return;
       run((current) => discardCards(current, cardUids), 'discard');
     },
 
@@ -289,6 +314,7 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
         hasSave: !over,
         notice: msg(result.migrated ? 'save.import-ok-migrated' : 'save.import-ok'),
         pendingNewGame: null,
+        ...CLEAN_PRESENTATION,
       });
       return true;
     },

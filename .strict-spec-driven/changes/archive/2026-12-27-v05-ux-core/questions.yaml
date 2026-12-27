@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v05-ux-core
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only with the requester. A "problem" here means what someone does or suffers today — not a feature that is missing. If the answer names a button, a field, a page, or an endpoint, it is a solution, and the underlying problem is still unstated. What a sufficient answer contains: who is affected, what they do today instead, and how often. Worked example: "every Monday one person spends forty minutes copying order rows into a spreadsheet to send the weekly report". What it changes: this becomes the proposal''s why, and it decides whether the change is worth making.'
+    answer: 老板/Chief 已决定 v0.5 范围：v0.4.0 玩家走查暴露缺陷与体验阻塞——计分无过程、过关瞬间切页、手机对局首屏放不下、无局内菜单/排序/牌组、桌面布局空区与首屏外按钮、英文牌面点数被角标遮死等；铁匠与副脑两份独立走查均确认，性能不是瓶颈。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: 完成标准：缺陷全部清零；手机390×844对局一屏完成（总分/目标、次数、8张手牌与操作栏首屏可见，牌宽≥44px），桌面1280×800选盲/商店一屏且对局无286px空区；局内统一菜单在全部阶段可用并能切语言/导出/回标题；排序不改RNG/存档且牌堆计数/牌组查看准确；读心不足5张预警并需确认；计分分步演出与过关/失败最后一手停留≥600–900ms（可跳过），速度档1×/2×/4×与减少动态效果持久化；双视口/双语/基础a11y与Android release APK+verify:android+专用AVD+分支Actions+原创扫描全过；副脑方案预审与实现评审通过后归档合dev，随v0.5.0发布。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: 2026-12-27 铁匠与副脑分别完成 v0.4.0 桌面1280×800与手机390×844全流程玩家走查（两份独立清单均指出计分无过程、过关瞬切、手机一屏放不下、无局内菜单等P0）；老板/Chief当日拍板v0.5范围并要求按strict流程先做缺陷与P0；今天14:00停开发、18:10恢复，需先建好change送副脑预审。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: 不做 v05-ux-polish 的 P1/P2 范围（不可逆操作确认/撤销、全站扩展动效与音效、快览、标题页层级、全局键盘快捷键/金色焦点框/焦点陷阱、BGM/SFX分离音量、牌面图标化可读性、结算/终局复盘、帮助/术语与首局引导、提示浮层Toast、三盲预览/已选计数/进度条/预加载）；不改玩法/内容数值/牌组/星蚀规则、存档v3/存档码/RNG、更新逻辑/网络边界/语言范围；不新增外部依赖/位图美术/远程资源；不动v0.4.0资产、不做性能专项；不保证真机触感/实际听感/Electron窗口缩放/底注5–8长局。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: 按老板/Chief已定口径，把v0.5拆为 v05-ux-core 与 v05-ux-polish 两条按序实施：v05-ux-core 只做全部缺陷、手机一屏、桌面布局、局内菜单、排序/牌组、读心预警、计分与过关/失败演出、速度档/减少动态与基础a11y；计分与结果演出只做表现层延迟，引擎结算/自动保存时机不变；手机8张手牌叠放且守44px；排序为纯显示；帮助/引导与扩展动效等归v05-ux-polish。
+    status: resolved
+    kind: requirement
+    answered_by: human

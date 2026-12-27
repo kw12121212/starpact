@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Card, OwnedJoker } from '../../engine/types';
 import { activeBossId, isCardDebuffed, targetScore } from '../../engine/bosses';
 import { evaluateHand } from '../../engine/handEvaluator';
@@ -13,10 +13,16 @@ import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
+import { DeckViewButton } from '../components/DeckView';
+import { PlayingCard } from '../components/Card';
+import { sortHandForDisplay } from '../handTools';
+import { useHandSort } from '../useHandSort';
+import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
 import { useAudio, useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
-const STEP_MS = 40;
+/** 过关 / 失败最后一手的停留时长（600–900ms）；点按 / 空格可提前继续 */
+const OUTCOME_MS = 700;
 
 export function RoundScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
@@ -24,11 +30,21 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const [openUid, setOpenUid] = useState<number | null>(null);
   const [openInst, setOpenInst] = useState<number | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  // 读心确认态（纯界面瞬态）：不足 5 张时第一次点「出牌」只进入确认，不结算
+  const [mindReadConfirm, setMindReadConfirm] = useState(false);
+  const playButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mindReadCancelRef = useRef<HTMLButtonElement | null>(null);
+  // 取消确认后把焦点还给「出牌」：要等操作栏重新挂载，所以记到下一次提交再移
+  const focusPlayWhenClosed = useRef(false);
   const [step, setStep] = useState(0);
   const { sfx } = useAudio();
   const t = useT();
   const ct = useContent();
   const { locale } = useI18n();
+  // 手牌显示顺序（纯界面偏好）：不改 run.hand、选中与计分顺序
+  const sort = useHandSort();
+  const shownHand = sortHandForDisplay(run.hand, sort.mode);
+  const sortText = sort.mode === 'rank' ? t('handSortByRank') : t('handSortBySuit');
   const last = run.lastHand;
   const boss = activeBossId(run);
   const open = run.jokers.find((j) => j.uid === openUid) as OwnedJoker | undefined;
@@ -47,21 +63,71 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     setSelected((sel) => sel.filter((uid) => run.hand.some((c) => c.uid === uid)));
   }, [run.hand]);
 
-  // 计分演示：贡献逐条出现，期间禁止出售/调序
+  // —— 出牌演出：快照（打出的牌 + 旧总分）由 store 挂在阶段路由之上，这里逐条贡献推进 ——
   const total = last && !last.rejected ? last.contributions.length : 0;
+  const pres = state.presentation;
+  const speed = useScoreSpeed();
+  const reduced = useReducedMotion();
+  // 每步 220ms（1×），2× / 4× 更快；整手 ≤3s；减少动态时不分步
+  const stepMs = total > 0 ? Math.min(220 / speed, 3000 / total) : 220;
+  const [stage, setStage] = useState<'idle' | 'animating' | 'outcome'>('idle');
+  const skip = useCallback(() => setStep(total), [total]);
+
   useEffect(() => {
-    setStep(0);
-    if (!last || total === 0) {
-      actions.setBusy(false);
+    if (!pres) {
+      setStage('idle');
       return;
     }
+    setStage('animating');
+    if (total === 0 || reduced) {
+      // 没有可演示的贡献，或减少动态：直接到最终（过关 / 失败仍停留）
+      setStep(total);
+      return;
+    }
+    setStep(0);
     actions.setBusy(true);
-    const id = window.setInterval(() => setStep((s) => Math.min(total, s + 1)), STEP_MS);
+    const id = window.setInterval(() => setStep((s) => Math.min(total, s + 1)), stepMs);
     return () => {
       window.clearInterval(id);
       actions.setBusy(false);
     };
-  }, [last, total, actions]);
+  }, [pres, total, stepMs, reduced, actions]);
+
+  // 演出完成：有过关 / 失败则停留后再交给下一阶段，否则直接结束（明细仍由 lastHand 展示）
+  useEffect(() => {
+    if (!pres) return;
+    const finished = stage === 'animating' && (reduced || total === 0 || step >= total);
+    if (!finished) return;
+    actions.setBusy(false);
+    if (pres.outcome) {
+      setStage('outcome');
+      return;
+    }
+    actions.finishPresentation();
+  }, [pres, stage, step, total, reduced, actions]);
+
+  // 过关 / 失败停留：OUTCOME_MS 后自动交给下一阶段（点击「继续」/ 空格可提前）
+  useEffect(() => {
+    if (stage !== 'outcome' || !pres) return;
+    const id = window.setTimeout(() => actions.finishPresentation(), OUTCOME_MS);
+    return () => window.clearTimeout(id);
+  }, [stage, pres, actions]);
+
+  // 空格 / 回车：演出中跳到最终，停留中立即继续（焦点在按钮 / 输入框上时不抢）
+  useEffect(() => {
+    if (!pres) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      const target = e.target as HTMLElement | null;
+      if (target && ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (stage === 'outcome') actions.finishPresentation();
+      else skip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [pres, stage, skip, actions]);
   useEffect(() => {
     if (last && step >= total) actions.setBusy(false);
   }, [step, total, last, actions]);
@@ -85,6 +151,48 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   };
 
   const selection = forced && !selected.includes(forced) ? [forced, ...selected] : selected;
+  // 读心（Boss 盲注生效中）且所选 1–4 张：操作栏里预警，第一次点「出牌」只进入确认、不结算。
+  // 纯界面瞬态：确认后仍走 actions.playCards，引擎照原规则判 0 分并扣次数
+  const mindReadActive = activeBossId(run) === 'mind-read';
+  const mindReadFew = mindReadActive && selection.length > 0 && selection.length < 5;
+  const closeMindReadConfirm = (backToPlay: boolean) => {
+    focusPlayWhenClosed.current = backToPlay;
+    setMindReadConfirm(false);
+  };
+  // 选满 5 张或清空选择后，确认态随之失效
+  useEffect(() => {
+    if (!mindReadFew) setMindReadConfirm(false);
+  }, [mindReadFew]);
+  // 确认条替换了操作栏：出现时焦点移到「取消」，取消后回到「出牌」
+  useEffect(() => {
+    if (mindReadConfirm) {
+      mindReadCancelRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (focusPlayWhenClosed.current) {
+      focusPlayWhenClosed.current = false;
+      playButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [mindReadConfirm]);
+  useEffect(() => {
+    if (!mindReadConfirm) return;
+    const onKey = (e: KeyboardEvent) => {
+      // 有弹层打开时，Escape 归弹层
+      if (e.key === 'Escape' && !document.querySelector('.overlay')) closeMindReadConfirm(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mindReadConfirm]);
+  const requestPlay = () => {
+    // 演出中不接单：快照未清时这一手还没演完（动作层同样会挡，这里是按钮层）
+    if (pres) return;
+    if (mindReadFew && !mindReadConfirm) {
+      setMindReadConfirm(true);
+      return;
+    }
+    closeMindReadConfirm(false);
+    actions.playCards(selection);
+  };
   // 出牌后状态先更新、选择稍后才清空：这里只取仍在手里的牌，不抛错
   const selectedCards = selection
     .map((uid) => run.hand.find((c) => c.uid === uid))
@@ -93,20 +201,31 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const shown = preview;
   const shownType = shown?.handType ?? last?.handType ?? null;
   const shownLevel = shownType ? run.handLevels[shownType] : null;
-  const live = last && !last.rejected && step > 0 ? last.contributions[step - 1] : null;
+  const live = last && !last.rejected && step > 0 ? last.contributions[Math.min(step, total) - 1] : null;
   const level = shown ? run.handLevels[shown.handType] : 1;
   const chips = shown ? baseValues(shown.handType, level, boss).chips : live ? live.chipsAfter : 0;
   const mult = shown ? baseValues(shown.handType, level, boss).mult : live ? live.multAfter : 0;
-  const animating = !!last && !last.rejected && step < total;
+  const animating = !!pres && !reduced && step < total;
+  // 演出中显示到当前步为止的明细与滚增的总分；结束后（无快照）显示全部
+  const shownSteps = pres ? step : total;
+  const displayScore = pres && animating ? pres.prevScore + Math.round(((run.roundScore - pres.prevScore) * step) / total) : run.roundScore;
   const debuffed = (uid: number) => {
     const card = run.hand.find((c) => c.uid === uid);
     return card ? isCardDebuffed(card, boss, run.playedThisAnte, run.shadowFrondActive) : false;
   };
 
   return (
-    <div className="round" data-testid="round-screen">
+    <div
+      className="round"
+      data-testid="round-screen"
+      data-stage={stage}
+      data-mind-read={mindReadFew ? 'few' : undefined}
+      onClick={() => {
+        if (pres && stage === 'animating') skip();
+      }}
+    >
       <aside className="round-left">
-        <BlindInfo run={run} />
+        <BlindInfo run={run} compact />
         <section className="panel panel-jokers">
           <div className="row-between">
             <span className="small muted">{t('jokers')}</span>
@@ -114,7 +233,13 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               {run.jokers.length} / {run.jokerLimit}
             </span>
           </div>
-          <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust={!state.busy && !locked} onOpen={setOpenUid} />
+          <JokerRow
+            jokers={run.jokers}
+            limit={run.jokerLimit}
+            canAdjust={!state.busy && !locked}
+            onOpen={setOpenUid}
+            highlightId={live?.source?.kind === 'joker' ? live.source.jokerId : null}
+          />
         </section>
         <section className="panel panel-instruments" data-testid="instruments-panel">
           <div className="row-between">
@@ -128,7 +253,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
       </aside>
 
       <main className="round-main">
-        <ScorePanel run={run} />
+        <ScorePanel run={run} displayScore={displayScore} />
         <section className="panel hand-eval" data-testid="hand-eval">
           <div className="hand-eval-row">
             <div>
@@ -143,6 +268,12 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               )}
             </div>
             <div className="chips-mult num">
+              {mindReadFew && (
+                <span className="preview-basic" data-testid="preview-basic">
+                  <span aria-hidden="true">{t('previewBasic')}</span>
+                  <span className="sr-only">{t('previewBasicAria')}</span>
+                </span>
+              )}
               <span className="chips" data-testid="chips">
                 {chips}
               </span>
@@ -151,18 +282,18 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                 {mult}
               </span>
             </div>
-            <div style={{ textAlign: 'right' }}>
+            <div className="hand-last-score" style={{ textAlign: 'right' }} aria-live="polite">
               <div className="small muted">{t('lastScore')}</div>
               <div className="hand-score num" data-testid="last-score">
                 {last && (last.rejected || !animating) ? last.score : ''}
               </div>
             </div>
           </div>
-          <div className="breakdown" data-testid="breakdown" style={{ marginTop: 8 }}>
+          <div className="breakdown hand-eval-breakdown" data-testid="breakdown">
             {last?.rejected && <span className="contrib debuffed">{t('rejected')}</span>}
             {last &&
               !last.rejected &&
-              last.contributions.slice(0, step).map((c, i) => (
+              last.contributions.slice(0, shownSteps).map((c, i) => (
                 <span key={i} className={`contrib ${c.kind}${isDebuffedContribution(c) ? ' debuffed' : ''}`}>
                   {contributionLabel(locale, c)} {c.kind === 'xmult' ? `×${c.value}` : `+${c.value}`}
                 </span>
@@ -171,36 +302,111 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           </div>
         </section>
         <div className="row-between hand-levels-row">
-          <span className="small muted">{t('breakdown')}</span>
-          <HandLevelsButton run={run} />
+          <span className="small muted hand-meta">
+            <span data-testid="hand-count">{t('handCount', { n: run.hand.length, max: run.handSize })}</span>
+            <span className="num" data-testid="deck-count">
+              {t('deckCount', { left: run.drawPile.length, total: run.deck.length })}
+            </span>
+          </span>
+          <span className="row hand-tools">
+            <DeckViewButton run={run} />
+            <HandLevelsButton run={run} />
+          </span>
         </div>
-        <Hand cards={run.hand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
-      </main>
-
+        {pres ? (
+          <div className="hand-row stacked played-row" data-testid="played-row" role="group" aria-label={t('playedCards')}>
+            {pres.played.map((c) => {
+              const src = live?.source;
+              const hit = !!src && (src.kind === 'hand' || (src.kind === 'card' && src.rank === c.rank && src.suit === c.suit));
+              return (
+                <PlayingCard
+                  key={c.uid}
+                  card={c}
+                  selected={false}
+                  forced={false}
+                  debuffed={false}
+                  onClick={() => undefined}
+                  inert
+                  extraClass={hit ? 'scoring' : 'played'}
+                  testIdPrefix="played-card"
+                />
+              );
+            })}
+          </div>
+        ) : (
+          <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
+        )}
       <section className="round-bottom">
+        {mindReadConfirm ? (
+          <div className="mind-read-confirm" role="alert" data-testid="mind-read-confirm">
+            <p className="mind-read-confirm-text">{t('mindReadConfirmText')}</p>
+            <div className="row wrap mind-read-confirm-actions">
+              <button type="button" className="btn" ref={mindReadCancelRef} onClick={() => closeMindReadConfirm(true)} data-testid="mind-read-cancel">
+                {t('cancel')}
+              </button>
+              <button type="button" className="btn btn-danger" onClick={requestPlay} data-testid="mind-read-ok">
+                {t('mindReadOk')}
+              </button>
+            </div>
+          </div>
+        ) : stage === 'outcome' && pres?.outcome ? (
+          <div className={`outcome-banner ${pres.outcome}`} role="status" data-testid="outcome-banner" data-outcome={pres.outcome}>
+            <div className="outcome-text">
+              <strong>{pres.outcome === 'cashout' ? t('outcomeClear') : t('outcomeDefeat')}</strong>
+              <span className="num" data-testid="outcome-summary">
+                {pres.outcome === 'cashout'
+                  ? t('outcomeSummaryClear', { score: last?.score ?? 0, total: run.roundScore, target: targetScore(run) })
+                  : t('outcomeSummaryDefeat', {
+                      score: last?.score ?? 0,
+                      total: run.roundScore,
+                      target: targetScore(run),
+                      diff: Math.max(0, targetScore(run) - run.roundScore),
+                    })}
+              </span>
+            </div>
+            <button type="button" className="btn btn-primary" onClick={() => actions.finishPresentation()} data-testid="outcome-continue">
+              {t('continue')}
+            </button>
+          </div>
+        ) : (
         <div className="actions">
+          {/* 读心预警：操作栏里的一个 flex 项——桌面独占一行（出牌按钮正上方），手机占用排序按钮的位置（同一行，不占高度） */}
+          {mindReadFew && !mindReadConfirm && (
+            <div className="mind-read-warning" role="alert" data-testid="mind-read-warning">
+              <span>{t('mindReadWarning')}</span>
+            </div>
+          )}
           <button
             type="button"
             className="btn btn-primary"
-            disabled={selection.length === 0}
-            onClick={() => actions.playCards(selection)}
+            ref={playButtonRef}
+            disabled={!!pres || selection.length === 0}
+            onClick={requestPlay}
             data-testid="play-hand"
           >
-            {t('playHand')}
+            {mindReadFew ? t('playScoresZero') : t('playHand')}
           </button>
           <button
             type="button"
             className="btn"
-            disabled={selection.length === 0 || run.discardsLeft <= 0}
+            disabled={!!pres || selection.length === 0 || run.discardsLeft <= 0}
             onClick={() => actions.discardCards(selection)}
             data-testid="discard-cards"
           >
-            {t('discard')}
+            {run.discardsLeft <= 0 ? t('discardsExhausted') : t('discard')}
           </button>
-          <span className="small muted num" data-testid="target-inline">
-            {t('target')} {targetScore(run)}
-          </span>
+          <button
+            type="button"
+            className="btn hand-sort"
+            onClick={sort.toggle}
+            data-testid="hand-sort"
+            data-mode={sort.mode}
+            aria-label={t('handSortAria', { mode: sortText })}
+          >
+            {sortText}
+          </button>
         </div>
+        )}
         {localError && (
           <div className="notice" role="alert" data-testid="local-error">
             <span>{localError}</span>
@@ -210,6 +416,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           </div>
         )}
       </section>
+      </main>
 
       {open && (
         <JokerDetail

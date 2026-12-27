@@ -48,6 +48,8 @@ describe('命令接线与自动保存', () => {
     expect(store.getState().notice).toBeNull();
     const saved = parseSave(mem.map.get(SAVE_KEY) ?? '');
     expect(saved.ok && saved.value.run).toEqual(run(store));
+    // 演出结束后（界面在演出完调用）才能弃牌
+    actions.finishPresentation();
     actions.discardCards(ids('2c'));
     expect(store.getState().run?.discardsLeft).toBe(2);
     expect(parseSave(mem.map.get(SAVE_KEY) ?? '').ok ? true : false).toBe(true);
@@ -255,6 +257,7 @@ describe('音效钩子与星仪使用返回值', () => {
     actions.selectBlind();
     store.setState({ run: withHand(run(store), HAND) });
     actions.playCards(ids('5c 5d'));
+    actions.finishPresentation();
     actions.playCards([999999]);
     expect(actions.useInstrument(42)).toBe(false);
     store.setState({ run: withInstruments(run(store), ['lone-star']) });
