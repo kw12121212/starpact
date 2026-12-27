@@ -5,7 +5,8 @@ import type { Locale } from './types';
 export function formatTimeMs(ms: number | null, locale: Locale): string {
   if (ms === null || !Number.isFinite(ms)) return '';
   try {
-    return new Date(ms).toLocaleString(locale, { hour12: false });
+    // 显式 h23：hour12:false 在旧 ICU（Android WebView 91）的 en 下会把 0 点显示成「24:xx」
+    return new Date(ms).toLocaleString(locale, { hourCycle: 'h23' });
   } catch {
     return new Date(ms).toISOString();
   }

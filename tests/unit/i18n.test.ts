@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createI18n, detectSystemLanguage, formatText, placeholdersOf, resolveLocale, UPDATE_ERROR_TEXTS, UI_TEXTS } from '../../src/i18n';
+import { formatTimeMs } from '../../src/i18n/format';
 import type { ContentKind, Locale, UiKey } from '../../src/i18n';
 import { LOCALE_LABEL, LOCALES, isLocale } from '../../src/i18n/types';
 import { UI_ZH } from '../../src/i18n/uiTexts.zh-CN';
@@ -224,6 +225,17 @@ describe('createI18n：默认语言、切换与持久化', () => {
     expect(i18n.t('downloading', { percent: 42 })).toBe('Downloading 42%');
     expect(i18n.error('TIMEOUT')).toMatch(/timed out/);
     expect(i18n.formatTime(Date.UTC(2026, 0, 2, 3, 4, 5))).toMatch(/2026/);
+  });
+
+  it('formatTime 用 0–23 小时制：0 点在两种语言下都显示 00:xx，不出现「24:xx」（旧 ICU 的 hour12:false 怪癖）', () => {
+    const midnight = new Date(2026, 0, 2, 0, 19, 49).getTime();
+    for (const locale of LOCALES) {
+      const text = formatTimeMs(midnight, locale);
+      expect(text, locale).toMatch(/(^|[\s,])00:19:49/);
+      expect(text, locale).not.toContain('24:');
+    }
+    expect(formatTimeMs(new Date(2026, 0, 2, 15, 19, 49).getTime(), 'en')).toMatch(/(^|[\s,])15:19:49/);
+    expect(formatTimeMs(new Date(2026, 0, 2, 15, 19, 49).getTime(), 'zh-CN')).toMatch(/15:19:49/);
   });
 
   it('默认 zh-CN 下既有关键文案与原界面逐字一致', () => {
