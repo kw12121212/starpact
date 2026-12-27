@@ -26,6 +26,8 @@ test.describe('original presentation', () => {
     await page.goto('/');
     await page.getByTestId('title-screen').waitFor();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('星契牌局');
+    // v05-ux-polish：自定义种子默认收起，先展开
+    await page.getByTestId('seed-toggle').click();
     await page.getByTestId('seed-input').fill('ORIGINAL');
     await page.getByTestId('new-run').click();
     await page.getByTestId('blind-select-screen').waitFor();

@@ -277,4 +277,6 @@ export const UI_EN: Record<UiKey, string> = {
   prevItem: 'Previous',
   nextItem: 'Next',
   itemPosition: '{i} / {n}',
+  // —— v05-ux-polish: title hierarchy ——
+  customSeed: 'Custom seed',
 };

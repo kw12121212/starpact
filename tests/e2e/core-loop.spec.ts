@@ -5,6 +5,8 @@ import { freshRound, openWithSave, cardEl } from './helpers';
 test.describe('core loop', () => {
   test('new game, blind select, play and discard through the UI', async ({ page }) => {
     await page.goto('/');
+    // v05-ux-polish：自定义种子默认收起，先展开
+    await page.getByTestId('seed-toggle').click();
     await page.getByTestId('seed-input').fill('STAR42');
     await page.getByTestId('new-run').click();
     await page.getByTestId('blind-select-screen').waitFor();

@@ -1367,6 +1367,8 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     await page.getByTestId('abandon-confirm-button').click();
     await page.getByTestId('title-screen').waitFor();
     // 新游戏 → 选盲 → 对局页：没有旧手的牌、旧总分或明细
+    // v05-ux-polish：自定义种子默认收起，先展开
+    await page.getByTestId('seed-toggle').click();
     await page.getByTestId('seed-input').fill('FRESH1');
     await page.getByTestId('new-run').click();
     await page.getByTestId('blind-select-screen').waitFor();

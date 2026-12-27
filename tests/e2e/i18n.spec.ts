@@ -132,11 +132,12 @@ test.describe('i18n · English (system language en-US)', () => {
     // 对局页没有设置入口：刷新回到标题页（存档保留），切换语言，再继续
     await page.reload();
     await page.getByTestId('title-screen').waitFor();
-    await expect(page.getByTestId('continue-run')).toHaveText('Continue');
+    // v05-ux-polish：继续按钮带进度副行（底注 · 阶段 · 星币）
+    await expect(page.getByTestId('continue-run')).toContainText('Continue');
     await page.getByTestId('settings-open').click();
     await page.getByTestId('language-select').selectOption('zh-CN');
     await page.getByTestId('settings-close').click();
-    await expect(page.getByTestId('continue-run')).toHaveText('继续');
+    await expect(page.getByTestId('continue-run')).toContainText('继续');
     expect(await page.evaluate(() => localStorage.getItem('starpact:save:v3'))).toBe(saveBefore);
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
