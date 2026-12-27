@@ -33,7 +33,7 @@ sections:
       text: |-
         商店与开匣清理（v05-ux-polish-shop-and-pack-cleaning）：确认 v05-ux-core 的 1280×800 常规商店标准态双栏（货架 + 持有契符/星仪/星币同屏、价格清晰、每屏至多一个金色主按钮）不回归；开匣阶段移除无意义的禁用「重摇」「离开商店」按钮，只保留选择牌面、跳过与明确阻断说明；仍阻断重摇/离店/再购/使用出售，刷新后保持同一开匣状态；Toast/提示不遮挡选项或跳过；同步修订 star-casket-open-screen 履约与既有 E2E（pack.spec / vouchers.spec 不再断言禁用重摇/离开按钮，改为断言无该按钮、有明确阻断说明且非法操作被阻止/状态不变）。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     add-title-hierarchy:
       text: |-
