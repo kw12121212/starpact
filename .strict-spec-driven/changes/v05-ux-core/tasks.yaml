@@ -31,7 +31,7 @@ sections:
       text: |-
         实现手牌排序与牌堆/牌组查看（v05-hand-sort-and-deck-tools）：按点数/按花色一键切换，只改 UI 显示顺序、保留选中、不改 run.hand/计分顺序/RNG/存档，偏好增量存入 starpact:settings:v1 且重载保持；对局常显牌堆剩余/总数；牌组查看弹层按花色×点数展示剩余/已用、附魔/星印、禁用/本底注已出，不泄露抽牌顺序，抽/弃/删/加牌后实时同步；弹层键盘可达、焦点移入/关闭回原位；新文案入 zh-CN/en 字典。
         基线实跑（2026-12-27，4d94a02，change/v05-ux-core 初始树）：`npm run typecheck && npm run test:unit` 退出码 0；typecheck 0 错；单测 36 文件 532 用例全过（日志 /tmp/v05core/baseline-unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     add-scoring-and-outcome-presentation:
       text: |-
