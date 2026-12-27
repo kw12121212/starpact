@@ -121,7 +121,7 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
 ### 发布前核对
 
 - **版本一致**：`git tag`、`package.json`、`package-lock.json` 与 Android 的 `versionName`（`android/app/build.gradle`）是同一个版本号；Android `versionCode` 比上一版递增。
-- **Release 资产**：自 v0.5.0 起 7 个产品资产——`Starpact-<版本>-android.apk`、`Starpact-<版本>-linux-x86_64.AppImage`、`Starpact-<版本>-windows-x64-setup.exe`、`Starpact-<版本>-windows-x64.zip`、`Starpact-<版本>-macos-arm64.dmg`、`Starpact-<版本>-macos-arm64.zip`；外加更新元数据 `latest.yml`（Windows）、`latest-linux.yml` 与生成的 `.blockmap`，以及覆盖全部 7 个产品资产的 `SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt` 全部通过；Android 的应用内更新就靠它校验安装包）。macOS 只上传 arm64（Apple Silicon）的 dmg 与 zip，不再上传 Intel（x64）产物；v0.4.0 及更早 Release 的既有资产（含 macOS x64 的 dmg / zip）保留不动。
+- **Release 资产**：自 v0.5.0 起 6 个产品资产——`Starpact-<版本>-android.apk`、`Starpact-<版本>-linux-x86_64.AppImage`、`Starpact-<版本>-windows-x64-setup.exe`、`Starpact-<版本>-windows-x64.zip`、`Starpact-<版本>-macos-arm64.dmg`、`Starpact-<版本>-macos-arm64.zip`；外加更新元数据 `latest.yml`（Windows）、`latest-linux.yml` 与生成的 `.blockmap`，以及覆盖全部 6 个产品资产的 `SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt` 全部通过；Android 的应用内更新就靠它校验安装包）。macOS 只上传 arm64（Apple Silicon）的 dmg 与 zip，不再上传 Intel（x64）产物；v0.4.0 及更早 Release 的既有资产（含 macOS x64 的 dmg / zip）保留不动。
 - **元数据与资产对应**：`latest.yml` 的 `version`、`path`、`files[0].url` 指向同版本的 `setup.exe`；`latest-linux.yml` 的 `version` 与引用的文件名指向同版本的 AppImage。
 - **来源一致**：Linux AppImage 与 Android APK 本地构建，Windows / macOS 产物取自同一提交的标签 run；所有 electron-builder 命令都带 `--publish never`，工作流不会自动创建 Release。
 - **Release 说明双语**：自 v0.4.0 起（游戏内支持简体中文 / English 后），GitHub Release 说明采用中英双语（先中文、后 English，两段内容一致），更新面板里的更新日志摘要原样展示。
