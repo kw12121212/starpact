@@ -16,10 +16,12 @@ import {
   shopState,
   shopWith,
   watchExternalRequests,
+  withJokers,
 } from './helpers';
 import {
   blankVisibleImages,
   boxOf,
+  card,
   cardLayoutIssues,
   contrastOf,
   enterRound,
@@ -30,6 +32,7 @@ import {
   verticalOrder,
   visiblePrimaryButtons,
   withDisabledJoker,
+  withHand,
 } from './ux-core-helpers';
 import { freshRound, SEED } from './helpers';
 import { withInstruments } from './helpers';
@@ -494,5 +497,167 @@ test.describe('v05-ux-core · in-run menu (English)', () => {
     await expectReadableText(page, 'menu en');
     test.expect((await visiblePrimaryButtons(page)).length).toBe(0);
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task3-menu-en-${testInfo.project.name}.png` });
+  });
+});
+
+/** 手机对局首屏几何：文档高度、各面板与手牌的位置 */
+async function roundFirstScreen(page: import('./fixtures').Page): Promise<{
+  scrollHeight: number;
+  scrollWidth: number;
+  innerWidth: number;
+  innerHeight: number;
+  items: Record<string, { top: number; bottom: number; left: number; right: number } | null>;
+  cards: { testid: string; top: number; bottom: number; left: number; right: number }[];
+}> {
+  return page.evaluate(() => {
+    const ids = ['top-bar', 'blind-info', 'score-panel', 'boss-panel', 'panel-jokers', 'instruments-panel', 'hand-eval', 'hand', 'play-hand', 'discard-cards', 'mute-toggle', 'run-menu-open'];
+    const rect = (id: string) => {
+      const el = document.querySelector(`[data-testid="${id}"]`) ?? document.querySelector(`.${id}`);
+      if (!el) return null;
+      const b = el.getBoundingClientRect();
+      return { top: b.top, bottom: b.bottom, left: b.left, right: b.right };
+    };
+    const items: Record<string, { top: number; bottom: number; left: number; right: number } | null> = {};
+    for (const id of ids) items[id] = rect(id);
+    const cards = Array.from(document.querySelectorAll('.hand-row > .pcard')).map((el) => {
+      const b = el.getBoundingClientRect();
+      return { testid: el.getAttribute('data-testid') ?? '', top: b.top, bottom: b.bottom, left: b.left, right: b.right };
+    });
+    return { scrollHeight: document.documentElement.scrollHeight, scrollWidth: document.documentElement.scrollWidth, innerWidth, innerHeight, items, cards };
+  });
+}
+
+/** 叠放 / 平铺的手牌：每张露出的可点宽度与该区域中心真正命中的 testid */
+async function handExposure(page: import('./fixtures').Page): Promise<{ testid: string; exposed: number; hit: string | null; row: number }[]> {
+  return page.evaluate(() => {
+    const cards = Array.from(document.querySelectorAll('.hand-row > .pcard'));
+    const rows = Array.from(new Set(cards.map((c) => Math.round(c.getBoundingClientRect().top)))).sort((a, b) => a - b);
+    const geoms = cards.map((el) => ({ el, b: el.getBoundingClientRect() }));
+    return geoms
+      .map(({ el, b }) => ({ el, b, row: rows.indexOf(Math.round(b.top)) }))
+      .sort((a, b) => a.row - b.row || a.b.left - b.b.left)
+      .map(({ el, b, row }, i, all) => {
+        const next = all[i + 1];
+        const sameRowNext = next && next.row === row ? next : null;
+        const exposed = sameRowNext ? sameRowNext.b.left - b.left : b.width;
+        const hitEl = document.elementFromPoint(b.left + exposed / 2, b.top + b.height / 2);
+        return { testid: el.getAttribute('data-testid') ?? '', exposed, hit: hitEl?.closest('.pcard')?.getAttribute('data-testid') ?? null, row };
+      });
+  });
+}
+
+const FULL_JOKERS = ['stardust', 'gravel', 'twin-star', 'tri-glow', 'prism'] as const;
+
+test.describe('v05-ux-core · mobile round fits one screen', () => {
+  test('8 cards: everything needed is on the first screen, every card exposes ≥44px and is hittable', async ({ page, isMobile }, testInfo) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    await enterRound(page, freshRound());
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task4-round-${testInfo.project.name}.png` });
+    const s = await roundFirstScreen(page);
+    test.expect(s.scrollHeight, '页面不应纵向滚动').toBeLessThanOrEqual(s.innerHeight);
+    test.expect(s.scrollWidth, '页面不应横向滚动').toBeLessThanOrEqual(s.innerWidth);
+    for (const id of ['top-bar', 'blind-info', 'score-panel', 'boss-panel', 'panel-jokers', 'instruments-panel', 'hand-eval', 'hand', 'play-hand', 'discard-cards']) {
+      test.expect(s.items[id], `${id} 应存在`).not.toBeNull();
+      test.expect(s.items[id]!.top, `${id} 顶部应在首屏内`).toBeGreaterThanOrEqual(0);
+      test.expect(s.items[id]!.bottom, `${id} 底部应在首屏内`).toBeLessThanOrEqual(s.innerHeight);
+    }
+    test.expect(await verticalOrder(page, ['blind-info', 'score-panel', 'boss-panel', 'instruments-panel', 'hand-eval', 'play-hand'])).toEqual([
+      'blind-info',
+      'score-panel',
+      'boss-panel',
+      'instruments-panel',
+      'hand-eval',
+      'play-hand',
+    ]);
+    test.expect(await handExposure(page).then((h) => h.length)).toBe(8);
+    for (const c of await handExposure(page)) {
+      test.expect(c.exposed, `${c.testid} 露出宽度`).toBeGreaterThanOrEqual(44);
+      test.expect(c.hit, `${c.testid} 露出区域中心应命中自己`).toBe(c.testid);
+    }
+    await expectTapTargets(page, 'mobile round');
+    await expectReadableText(page, 'mobile round');
+  });
+
+  test('worst case 5 sigils + 2 instruments stays on one screen; the sigil rows do not wrap', async ({ page, isMobile }, testInfo) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    await enterRound(page, withInstruments(withJokers(freshRound(), [...FULL_JOKERS]), ['lone-star', 'twin-birth']));
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task4-round-full-${testInfo.project.name}.png` });
+    const s = await roundFirstScreen(page);
+    test.expect(s.scrollHeight, '最坏情况也不应纵向滚动').toBeLessThanOrEqual(s.innerHeight);
+    for (const id of ['instruments-panel', 'hand-eval', 'hand', 'play-hand', 'discard-cards']) {
+      test.expect(s.items[id]!.bottom, `${id} 底部应在首屏内`).toBeLessThanOrEqual(s.innerHeight);
+    }
+    const rows = await page.evaluate(() =>
+      ['.panel-jokers .joker-row', '.panel-instruments .joker-row'].map((sel) => {
+        const tops = Array.from(document.querySelectorAll(`${sel} > *`)).map((el) => Math.round(el.getBoundingClientRect().top));
+        return { sel, distinct: new Set(tops).size, width: (document.querySelector(sel) as HTMLElement).scrollWidth, client: (document.querySelector(sel) as HTMLElement).clientWidth };
+      }),
+    );
+    for (const r of rows) {
+      test.expect(r.distinct, `${r.sel} 应只有一行`).toBe(1);
+      test.expect(r.width, `${r.sel} 不应横向溢出`).toBeLessThanOrEqual(r.client + 1);
+    }
+    for (const c of await handExposure(page)) {
+      test.expect(c.exposed).toBeGreaterThanOrEqual(44);
+      test.expect(c.hit).toBe(c.testid);
+    }
+  });
+
+  test('9–11 cards switch to two rows, each card ≥44px wide, no horizontal overflow', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    const eleven = ['A-spades', 'K-hearts', 'Q-diamonds', 'J-clubs', '10-spades', '9-hearts', '8-diamonds', '7-clubs', '6-spades', '5-hearts', '4-diamonds'];
+    await enterRound(page, withHand({ ...freshRound(), handSize: 11 }, eleven.map((f) => card(f))));
+    const s = await roundFirstScreen(page);
+    test.expect(s.scrollWidth, '页面不应横向滚动').toBeLessThanOrEqual(s.innerWidth);
+    const exposure = await handExposure(page);
+    test.expect(exposure.length).toBe(11);
+    test.expect(new Set(exposure.map((c) => c.row)).size, '应为两行').toBe(2);
+    for (const c of exposure) {
+      test.expect(c.exposed, `${c.testid} 宽度`).toBeGreaterThanOrEqual(44);
+      test.expect(c.hit).toBe(c.testid);
+    }
+    test.expect(await page.evaluate(() => Math.round((document.querySelector('.hand-row') as HTMLElement).scrollWidth))).toBeLessThanOrEqual(
+      await page.evaluate(() => Math.round((document.querySelector('.hand-row') as HTMLElement).clientWidth) + 1),
+    );
+    await expectTapTargets(page, 'eleven cards');
+  });
+
+  test('tapping the exposed strip of a stacked card toggles it', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '触屏用例只在手机项目运行');
+    await enterRound(page, freshRound());
+    await cardEl(page, '3-spades').click();
+    await test.expect(cardEl(page, '3-spades')).toHaveClass(/selected/);
+    await test.expect(page.getByTestId('play-hand')).toBeEnabled();
+    await cardEl(page, '3-spades').click();
+    await test.expect(cardEl(page, '3-spades')).not.toHaveClass(/selected/);
+    await test.expect(page.getByTestId('play-hand')).toBeDisabled();
+  });
+
+  test('the eclipse entry opens its full description', async ({ page, isMobile }) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    await enterRound(page, freshRound());
+    await test.expect(page.getByTestId('boss-panel')).toBeVisible();
+    await test.expect(page.getByTestId('boss-desc')).toBeHidden();
+    await page.getByTestId('boss-panel').click();
+    await page.getByTestId('boss-detail').waitFor();
+    await test.expect(page.getByTestId('boss-detail-desc')).not.toHaveText('');
+    await page.keyboard.press('Escape');
+    await test.expect(page.getByTestId('boss-detail')).toHaveCount(0);
+  });
+});
+
+test.describe('v05-ux-core · mobile round fits one screen (English)', () => {
+  test.use({ locale: 'en-US' });
+
+  test('English labels stay on one screen with 5 sigils and 2 instruments', async ({ page, isMobile }, testInfo) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    await enterRound(page, withInstruments(withJokers(freshRound(), [...FULL_JOKERS]), ['lone-star', 'twin-birth']));
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task4-round-en-${testInfo.project.name}.png` });
+    const s = await roundFirstScreen(page);
+    test.expect(s.scrollHeight, 'English 也不应纵向滚动').toBeLessThanOrEqual(s.innerHeight);
+    test.expect(s.scrollWidth).toBeLessThanOrEqual(s.innerWidth);
+    await test.expect(page.getByTestId('hand-count')).toHaveText('Hand 8 / 8');
+    await expectTapTargets(page, 'mobile round en');
+    await expectReadableText(page, 'mobile round en');
   });
 });

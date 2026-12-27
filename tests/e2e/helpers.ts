@@ -40,7 +40,8 @@ function withHand(s: RunState, hand: string): RunState {
   };
 }
 
-function withJokers(s: RunState, jokers: readonly JokerId[]): RunState {
+/** 持有的契符（uid 从 1 起） */
+export function withJokers(s: RunState, jokers: readonly JokerId[]): RunState {
   return {
     ...s,
     jokers: jokers.map((id, i) => ({ uid: i + 1, id, disabled: false, faceDown: false })),

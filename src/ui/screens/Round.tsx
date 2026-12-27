@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Card, OwnedJoker } from '../../engine/types';
-import { activeBossId, isCardDebuffed, targetScore } from '../../engine/bosses';
+import { activeBossId, isCardDebuffed } from '../../engine/bosses';
 import { evaluateHand } from '../../engine/handEvaluator';
 import { baseValues } from '../../engine/scoring';
 import { jokerScoreFlags } from '../../engine/jokers';
@@ -106,7 +106,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   return (
     <div className="round" data-testid="round-screen">
       <aside className="round-left">
-        <BlindInfo run={run} />
+        <BlindInfo run={run} compact />
         <section className="panel panel-jokers">
           <div className="row-between">
             <span className="small muted">{t('jokers')}</span>
@@ -158,7 +158,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               </div>
             </div>
           </div>
-          <div className="breakdown" data-testid="breakdown" style={{ marginTop: 8 }}>
+          <div className="breakdown hand-eval-breakdown" data-testid="breakdown">
             {last?.rejected && <span className="contrib debuffed">{t('rejected')}</span>}
             {last &&
               !last.rejected &&
@@ -199,10 +199,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           >
             {run.discardsLeft <= 0 ? t('discardsExhausted') : t('discard')}
           </button>
-          <span className="small muted num" data-testid="target-inline">
-            {t('target')} {targetScore(run)}
-          </span>
-        </div>
+       </div>
         {localError && (
           <div className="notice" role="alert" data-testid="local-error">
             <span>{localError}</span>

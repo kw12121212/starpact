@@ -71,6 +71,8 @@ export const UI_ZH = {
   skipBlind: '跳过盲注',
   skipBlindAria: '{action}：获得{tag}',
   bossLabel: '本底注星蚀',
+  bossDetailAria: '查看星蚀说明：{name}',
+  bossActiveNow: '本盲注生效中',
   noBossYet: '小盲注与大盲注没有星蚀效果',
   bossOnlyHint: '（仅 Boss 盲注生效）',
   skipTag: '本底注星签',

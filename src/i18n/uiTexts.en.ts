@@ -76,6 +76,8 @@ export const UI_EN: Record<UiKey, string> = {
   skipBlind: 'Skip Blind',
   skipBlindAria: '{action}: gain {tag}',
   bossLabel: 'This Ante\u2019s Eclipse',
+  bossDetailAria: 'View Eclipse details: {name}',
+  bossActiveNow: 'Active in this blind',
   noBossYet: 'The Small and Big Blinds have no Eclipse effect',
   bossOnlyHint: ' (Eclipse effect only)',
   skipTag: 'This Ante\u2019s Omen',

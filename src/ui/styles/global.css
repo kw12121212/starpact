@@ -830,14 +830,48 @@ html[lang='en'] .title .en {
   font-size: 16px;
 }
 
+/* dl 里包着一组 dt/dd 的分组：不参与网格，内部 dt/dd 直接落在网格上 */
+.kv-target {
+  display: contents;
+}
+
 .boss-panel {
   border-color: rgba(255, 138, 138, 0.5);
+}
+
+/* 星蚀块是整块可点的入口（原生 button，≥44×44）：去掉按钮默认外观，沿用 .panel */
+.boss-panel {
+  display: block;
+  width: 100%;
+  min-height: var(--tap);
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
 .boss-head {
   display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.boss-head-text {
+  display: block;
+}
+
+@media (max-width: 900px) {
+  /* 手机：小标签在上、名称在下，占同一行高度 */
+  .boss-head-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.15;
+  }
+}
+
+.boss-desc-row {
+  display: block;
+  margin: 6px 0 0;
 }
 
 .boss-art {
@@ -854,6 +888,10 @@ html[lang='en'] .title .en {
   grid-template-columns: 1fr auto auto;
   gap: 12px;
   align-items: center;
+}
+
+.score-meta {
+  margin-top: 8px;
 }
 
 .score-big {
@@ -933,6 +971,10 @@ html[lang='en'] .title .en {
   gap: 6px;
   max-height: 120px;
   overflow-y: auto;
+}
+
+.hand-eval-breakdown {
+  margin-top: 8px;
 }
 
 .contrib {
@@ -1557,4 +1599,222 @@ html[lang='en'] .title .en {
   flex: 0 0 auto;
   cursor: default;
   pointer-events: none;
+}
+
+/* —— 手机 390×844 对局一屏（v05-ux-core）——
+ * 自上而下：盲注信息 → 分数 / 次数 / 星币 → 星蚀入口（一行）→ 契符条 → 星仪条 → 计分区 → 手牌 → 底部操作。
+ * 每块各自压成紧凑单行；手牌 ≤8 张叠放（每张露出 ≥44px 可点、全部同屏可见），9–11 张双行平铺。 */
+@media (max-width: 900px) {
+  .round {
+    gap: 6px;
+    min-height: calc(100vh - 16px - var(--top-bar-h));
+    min-height: calc(100dvh - 16px - var(--top-bar-h));
+  }
+
+  .round .round-bottom {
+    order: 9;
+    margin-top: auto;
+    padding: 6px 0;
+    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 对局里的目标分数只留在计分面板 */
+  .round .blind-info {
+    order: 1;
+    padding: 6px 10px;
+  }
+
+  .round .blind-info h2 {
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+
+  .round .blind-info .kv-target {
+    display: none;
+  }
+
+  .round .score-panel {
+    order: 2;
+    padding: 6px 10px;
+  }
+
+  .round .score-panel-grid {
+    gap: 8px;
+    padding-right: 0;
+  }
+
+  .round .score-big {
+    font-size: 24px;
+  }
+
+  .round .score-target {
+    font-size: 12px;
+  }
+
+  .round .counter {
+    min-width: 52px;
+    padding: 2px 6px;
+  }
+
+  .round .counter .n {
+    font-size: 18px;
+  }
+
+  .round .score-meta {
+    margin-top: 4px;
+  }
+
+  /* 星蚀入口：一行（图 + 名称），描述点开看 */
+  .round .boss-panel {
+    order: 3;
+    padding: 4px 10px;
+  }
+
+  .round .boss-panel .boss-art {
+    width: 28px;
+    height: 28px;
+  }
+
+  .round .boss-panel.compact .boss-desc-row {
+    display: none;
+  }
+
+  /* 契符 / 星仪：单行横排不折行，卡 56×72 */
+  .round .panel-jokers {
+    order: 4;
+    padding: 4px 8px;
+  }
+
+  .round .panel-instruments {
+    order: 5;
+    padding: 4px 8px;
+  }
+
+  .round .panel-jokers > .row-between,
+  .round .panel-jokers > .small,
+  .round .panel-instruments > .row-between {
+    min-height: 18px;
+  }
+
+  .round .joker-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 6px;
+    padding: 2px 0;
+  }
+
+  .round .jcard,
+  .round .jslot {
+    width: 64px;
+    height: 72px;
+    border-radius: 8px;
+  }
+
+  .round .jcard.facedown {
+    width: 64px;
+  }
+
+  .round .jcard .jlabel {
+    padding: 5px 1px 2px;
+  }
+
+  .round .jcard .jname {
+    font-size: 12px;
+  }
+
+  .round .jcard .jprice {
+    display: none;
+  }
+
+  .round .jslot {
+    padding: 2px;
+    font-size: 12px;
+    text-align: center;
+  }
+
+  /* 计分区 */
+  .round .hand-eval {
+    order: 6;
+    padding: 6px 10px;
+  }
+
+  .round .hand-eval-row {
+    gap: 8px;
+  }
+
+  .round .hand-eval-row .name {
+    font-size: 16px;
+  }
+
+  .round .chips-mult,
+  .round .hand-score {
+    font-size: 20px;
+  }
+
+  .round .hand-eval-breakdown {
+    margin-top: 4px;
+    max-height: 44px;
+  }
+
+  .round .hand-levels-row {
+    order: 7;
+    padding: 0;
+  }
+
+  /* 手牌：≤8 张叠放（每张露出 44px），9–11 张双行 */
+  .round .hand-row {
+    order: 8;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 12px 0 4px;
+    overflow: visible;
+  }
+
+  .round .hand-row.stacked {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: none;
+  }
+
+  .round .hand-row.stacked::-webkit-scrollbar {
+    display: none;
+  }
+
+  .round .hand-row.stacked .pcard + .pcard {
+    margin-left: -12px;
+  }
+
+  .pcard.selected {
+    z-index: 2;
+  }
+
+  /* 底部操作：出牌 / 弃牌 并排常驻；本地提示浮在操作栏上方，不占高度 */
+  .round .actions {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+
+  .round .actions .btn {
+    flex: 1 1 0;
+    padding: 8px 10px;
+  }
+
+  .round-bottom .notice {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(100% + 4px);
+    margin: 0;
+    z-index: 6;
+  }
+
+  /* 旧内核不支持 flex gap：叠放间距仍按露出 44px 处理 */
+  @supports not (inset: 0) {
+    .round .hand-row.stacked > .pcard + .pcard {
+      margin-left: -12px;
+    }
+  }
 }
