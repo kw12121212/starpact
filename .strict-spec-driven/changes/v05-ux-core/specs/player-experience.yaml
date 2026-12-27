@@ -1,0 +1,145 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: player-experience
+operations:
+  ADDED:
+    v05-ux-defect-fixes:
+      strength: MUST
+      statement: v0.4.0 走查发现的视觉与命中缺陷 MUST 清零：扑克牌点数与小花色 MUST 固定显示在牌面左上角，附魔/星印角标与强制/禁用标签 MUST NOT 与点数、小花色、大花色或彼此相交（中英文、1280×800 与 390×844 下 DOM 边界框交集面积为 0）；契符/星仪名字条 MUST NOT 横跨卡面中央遮挡主体；禁用/翻面状态标签与选中 ✓/上边框 MUST 完整可见不被裁切；手机英文牌面的 Debuffed 标签 MUST 不溢出牌宽；6 种附魔与 3 种星印在中英文下 MUST 各有唯一可区分的短标识/符号（不得同为 F 等重复字符）；商店与开匣的商品缩略图 MUST NOT 叠印卖价，未购买商品只显示一个明确买价、卖价仅在已持有卡上标注；顶部提示条的关闭按钮 MUST 不被静音开关或其它悬浮控件遮挡，桌面与手机点击其中心 MUST 关闭提示且不改变静音状态；首屏与弹层内本地图片 MUST 不因延迟加载出现空白框（首帧或 100ms 内完成绘制，或显示占位）；弹窗正文 MUST 左对齐；手牌上方 MUST 不误标为贡献明细；开匣阻断说明 MUST 只出现一次；禁用按钮及原因文字对比度 MUST ≥4.5:1；每个界面/操作区 MUST 最多只有一个金色主按钮，跳过与开始等易混操作不得同为主按钮。
+      scenarios:
+        card-rank-and-badges:
+          - GIVEN: 中/英文与桌面/手机视口下带有附魔、星印、强制或禁用状态的牌
+          - WHEN: 测量 .rank、小花色、.mod 与 .tag 边界
+          - THEN: 点数/小花色位于左上角、各标签完整可见、DOM 边界交集面积为 0
+        joker-name-and-selected-marker:
+          - GIVEN: 弃用/翻面状态的契符与选中牌/星仪目标选择
+          - WHEN: 查看卡面与横向滚动区
+          - THEN: 名字条不遮中央、状态标签与选中 ✓/上边框完整可见、手机英文 Debuffed 不溢出
+        shop-price-notice-and-images:
+          - GIVEN: 商店/开匣货位、非空提示条与首屏或弹层图片
+          - WHEN: 查看价格、点击提示 ×、观察首帧图片
+          - THEN: 未购商品仅一个买价且无卖价叠印、点击 × 关闭提示且静音不变、图片已绘制无空框
+        mobile-english-short-labels-and-buttons:
+          - GIVEN: English 手机手牌含 6 附魔与 3 星印组合及各屏
+          - WHEN: 查看短标识、禁用态与主按钮
+          - THEN: 9 类短标识两两不同、禁用原因对比度≥4.5、每屏至多一个金色主按钮
+    v05-scoring-and-outcome-presentation:
+      strength: MUST
+      statement: 出牌后的计分与过关/失败 MUST 有可观察的分步演出：按贡献来源逐牌/逐契符依次高亮或脉冲，筹码×倍率递增，总分 MUST 在本手最后一步完成后才变为最终值（或同步滚增至最终值）；默认单步 180–260ms、整手 ≤3s，点击或空格 MUST 能立即跳到最终结果，结束后 MUST 保留本手得分与贡献明细；过关或失败的最后一手 MUST 先停留在对局页，完整展示牌型、筹码×倍率、本手得分、累计/目标（或失败差额）至少 600ms，点击或空格后可立即进入结算或终局，否则在 600–900ms 后自动进入；演出中 MUST 阻止重复出牌且同一次出牌只结算一次；引擎结算与自动存档 MUST 仍在出牌时照常完成，演出中刷新或杀进程 MUST 从已保存的结算/终局阶段恢复且不重复发钱；设置 MUST 提供计分速度 1×/2×/4× 与减少动态效果（跟随系统/开/关，默认跟随系统 prefers-reduced-motion），两者 MUST 经增量合并持久化于 starpact:settings:v1（保留 muted/autoUpdateCheck/locale 与未知字段，损坏或非法值回退默认），不改存档；减少动态效果生效时 MUST 跳过非必要位移/缩放/闪烁并缩短或跳过计分步骤，但仍显示完整得分与过关/失败结果。
+      scenarios:
+        scoring-steps-and-final-total:
+          - GIVEN: 一次出牌包含多条贡献
+          - WHEN: 观察计分过程
+          - THEN: 逐牌/契符高亮与筹码×倍率递增可见，总分在本手最后一步才到最终值并滚增，结束后保留本手得分与明细；点击或空格立即到最终态
+        winning-losing-hand-linger:
+          - GIVEN: 过关手与失败手各一
+          - WHEN: 出牌
+          - THEN: 对局页分别至少停留 600ms 展示本手得分/总分/目标或失败差额（可点击/空格跳过），再进入结算或终局；期间重复出牌无效；刷新后处于对应新阶段且金额只结算一次
+        speed-and-reduced-motion:
+          - GIVEN: 计分速度 1×/2×/4× 与减少动态效果各档（含系统 prefers-reduced-motion）
+          - WHEN: 切换设置并出牌、重载应用
+          - THEN: 演出时长随档位变化或跳过非必要动作且结果完整可见；设置与其它设置共存，损坏回退默认，存档/对局/RNG 不变
+    v05-in-run-menu:
+      strength: MUST
+      statement: 选盲、对局、结算、商店与开匣阶段 MUST 都提供统一、≥44×44 的局内菜单入口；菜单 MUST 提供继续、设置（至少含语言切换与更新/设置入口）、导出存档码、保存并返回标题（提示进度已自动保存）、放弃本局（需二次确认）；打开/关闭菜单 MUST 不改变对局状态；在菜单中切换语言 MUST 立即重绘当前局内界面与菜单且不改变存档、手牌、分数、星币、随机数或对局状态；保存并返回标题后，标题页「继续」MUST 可用并恢复到完全相同的状态；放弃本局确认后 MUST 清理活动存档并回到标题且不显示「继续」；Web 浏览器后退 MUST 打开局内菜单而不是离开当前对局；菜单控件 MUST 可键盘操作、焦点可见、关闭后焦点回到触发控件；不新增 Capacitor 插件依赖，Android 系统返回键拦截不在本需求保证范围（AVD 记录实际行为并如实披露）。
+      scenarios:
+        menu-in-each-run-phase:
+          - GIVEN: 选盲/对局/结算/商店/开匣各阶段
+          - WHEN: 打开局内菜单
+          - THEN: 入口≥44×44，菜单含继续、设置（含语言/更新）、导出存档码、保存回标题、放弃本局；关闭后对局状态不变
+        switch-language-inside-menu:
+          - GIVEN: 对局或商店中打开菜单
+          - WHEN: 切到 English 或简体中文
+          - THEN: 当前局内界面与菜单立即重绘，存档/手牌/星币/随机数不变
+        return-title-and-continue:
+          - GIVEN: 进行中对局
+          - WHEN: 菜单保存并返回标题后点击继续
+          - THEN: 恢复后阶段、手牌、分数、契符、星币与返回前完全一致
+        abandon-run-confirm:
+          - GIVEN: 进行中对局
+          - WHEN: 点击放弃本局并取消，再点击并确认
+          - THEN: 取消不改状态；确认后活动存档被清理、返回标题不显示继续
+        web-back-opens-menu:
+          - GIVEN: 浏览器中处于局内任一阶段
+          - WHEN: 触发浏览器后退
+          - THEN: 打开或关闭局内菜单，对局状态保留且不离开游戏
+    v05-hand-sort-and-deck-tools:
+      strength: MUST
+      statement: 对局界面 MUST 提供按点数/按花色的手牌排序切换：排序 MUST 只改变显示顺序，MUST NOT 改变 run.hand 顺序、选中状态、计分顺序、随机数、存档或游戏结果；排序偏好 MUST 保存于 starpact:settings:v1 并在重载/重启后保持；对局界面 MUST 常显剩余抽牌堆计数（牌堆剩余/总数），并 MUST 提供牌组查看弹层：按花色×点数展示当前牌组，标明剩余/已用数量、附魔与星印、禁用/本底注已出状态，MUST NOT 泄露抽牌顺序；牌组查看 MUST 在抽牌、弃牌、删牌、加牌后与当前对局实时一致。
+      scenarios:
+        sort-is-display-only:
+          - GIVEN: 手牌含多种点数与花色且已选中若干张
+          - WHEN: 切换按点数/按花色排序
+          - THEN: 显示顺序改变、选中保持、run.hand 顺序/存档码/RNG 与后续抽牌结果不变；重载后排序偏好保持
+        deck-viewer-reflects-run:
+          - GIVEN: 经过抽牌、弃牌、删牌或加牌后的对局
+          - WHEN: 查看牌堆计数并打开牌组查看
+          - THEN: 剩余数与各花色×点数的已用/剩余、附魔/星印、禁用/已出标记与对局状态一致，且不显示下一张抽牌顺序
+    v05-mind-read-prewarning:
+      strength: MUST
+      statement: 当当前星蚀会使不足 5 张的出牌得 0 分并消耗出牌次数（读心）时，对局界面 MUST 在玩家首次点击出牌前、出牌按钮旁显示明确预警（说明需选满 5 张才计分）；首次点击出牌 MUST 只进入确认态而不结算，确认后才按现有规则执行（得 0 分并消耗一次出牌），取消 MUST 不改手牌、次数、分数或对局状态；已选满 5 张或当前非该星蚀时 MUST 不显示该预警且不要求确认；选牌预览的筹码×倍率 MUST 标明为基础值；本需求不改动读心星蚀或任何出牌规则。
+      scenarios:
+        mind-read-warns-before-play:
+          - GIVEN: 读心星蚀且已选 1–4 张牌
+          - WHEN: 查看出牌按钮附近
+          - THEN: 显示不足 5 张计 0 分/消耗次数的预警与基础值说明
+        mind-read-confirm-and-cancel:
+          - GIVEN: 读心星蚀且已选 1–4 张
+          - WHEN: 第一次点击出牌
+          - THEN: 不立即结算并出现确认；取消不改状态；再次确认后按现有规则得 0 分且出牌次数减 1
+        no-prewarning-when-not-needed:
+          - GIVEN: 非读心星蚀或已选 5 张牌
+          - WHEN: 点击出牌
+          - THEN: 无该预警/确认，按原规则直接结算
+    v05-ux-accessibility:
+      strength: MUST
+      statement: 本变更新增或修改的控件（局内菜单、手牌排序、牌组查看、读心预警与确认、设置项）MUST 至少 44×44 CSS 像素、可通过键盘 Tab 聚焦并操作、具有可见焦点样式（与背景对比度 ≥4.5:1）和对应中英文可访问名称/角色；弹层打开 MUST 将焦点移入弹层，关闭后 MUST 回到触发控件；本手得分/总分变化 MUST 通过 aria-live="polite" 区域播报；全部新增文案 MUST 同时提供简体中文与 English，键集合与插值一致，不得出现未翻译 key、原始 key 或禁用词/对标原名，且随应用离线提供；操作新控件时除既有更新接口外 MUST 不产生任何外部网络请求。
+      scenarios:
+        keyboard-focus-new-controls:
+          - GIVEN: 对局/选盲/商店/开匣界面
+          - WHEN: 用键盘打开菜单、牌组查看、排序与读心确认并关闭
+          - THEN: 控件 ≥44×44、可达、焦点可见、弹层焦点移入且关闭回触发控件、ARIA 名称符合当前语言
+        aria-live-and-localized-new-text:
+          - GIVEN: 简体中文或 English 界面
+          - WHEN: 出牌完成计分并操作新控件
+          - THEN: 得分结果通过 aria-live 区域播报；新文案在两种语言均非空、无原始 key/禁用词
+        no-extra-network-for-new-controls:
+          - GIVEN: 自动检查关闭且离线
+          - WHEN: 操作菜单、排序、牌组查看与读心确认
+          - THEN: 不发起任何外部请求，全部资源本地
+  MODIFIED:
+    responsive-and-touch:
+      strength: MUST
+      statement: 界面 MUST 在 1280×800 桌面视口与 390×844 手机竖屏视口下完整可玩；两个视口 MUST 均无页面横向滚动；手机 390×844 对局 MUST 在不滚动页面时首屏同时可见总分/目标、剩余出牌/弃牌、契符与星仪条、全部 8 张标准手牌（可叠放/紧凑排列，每张可点宽 ≥44px）与底部出牌/弃牌/排序操作；9–11 张手牌 MUST 有计数/轻滑或压缩提示且全部可访问、命中宽 ≥44px；桌面 1280×800 选盲与商店 MUST 一屏显示核心信息与主操作（scrollHeight ≤800），对局手牌与操作栏间距 MUST ≤24px、契符横向排布、目标分数只显示一处；所有可点击控件 MUST 至少 44×44 CSS 像素；核心操作与新增操作 MUST 可通过触屏点按完成（新游戏、选盲、选牌、出牌、弃牌、购买、出售、重摇、离开商店、导出与导入存档码、菜单、排序、牌组查看）；文字不得重叠、截断或溢出到不可读；功能不得依赖鼠标悬停；以上在简体中文与 English 两种语言下均须成立。
+      scenarios:
+        mobile-viewport-flow:
+          - GIVEN: 390×844 触屏视口
+          - WHEN: 完成新游戏、选盲、选牌与出牌
+          - THEN: 全程无横向滚动、无控件重叠或被截断，出牌成功
+        desktop-layout:
+          - GIVEN: 1280×800 视口
+          - WHEN: 打开选盲、对局与商店界面
+          - THEN: 布局完整可读且无横向滚动
+        touch-targets:
+          - GIVEN: 两个视口下的所有可点击控件
+          - WHEN: 测量控件尺寸
+          - THEN: 每个可点击控件均至少 44×44 CSS 像素
+        mobile-round-first-fold:
+          - GIVEN: 390×844 触屏视口且对局有 8 张手牌与契符/星仪
+          - WHEN: 进入对局且不滚动页面
+          - THEN: 总分/目标、剩余出牌/弃牌、契符与星仪条、8 张手牌与底部出牌/弃牌/排序操作均在首屏可见，每张手牌可点宽 ≥44px，无横向滚动
+        mobile-hand-overflow:
+          - GIVEN: 390×844 对局有 9–11 张手牌
+          - WHEN: 查看手牌
+          - THEN: 显示总数与轻滑/压缩提示，全部手牌可访问且命中宽 ≥44px，无页面横向滚动
+        desktop-first-fold-no-dead-zone:
+          - GIVEN: 1280×800 桌面视口
+          - WHEN: 打开选盲、对局与商店
+          - THEN: 选盲与商店核心信息与主操作首屏可见（scrollHeight ≤800）；对局手牌与操作栏间距 ≤24px、契符横排、目标只一处
+        english-first-fold-layout:
+          - GIVEN: English 界面在 1280×800 与 390×844
+          - WHEN: 重复以上选盲/对局/商店/开匣/结算/终局检查
+          - THEN: 同样无横向滚动、核心元素首屏可见、控件 ≥44×44、文字不截断
+  REMOVED: {}
