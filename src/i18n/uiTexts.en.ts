@@ -288,6 +288,17 @@ export const UI_EN: Record<UiKey, string> = {
   audioOn: 'On',
   audioOff: 'Off',
   muteAll: 'Mute all',
+  // —— v05-ux-polish: cash-out and run-end recap ——
+  interestNote: '+$1 per full ${per}, up to ${cap}',
+  interestNoteCharter: '+$1 per full ${per}, up to ${cap} (Charter)',
+  cashoutSkip: 'Skip',
+  defeatGap: 'Round score ${score} of ${target}, ${gap} short',
+  finalSigils: 'Final Sigils',
+  noSigils: '(no Sigils this run)',
+  copySeed: 'Copy seed',
+  copySeedOk: 'Seed copied',
+  copySeedFail: 'Copy failed, copy it by hand: {seed}',
+  restartSeed: 'Restart with this seed',
   audioHint: 'Music and sound effects can be switched and adjusted separately; the top-bar mute still silences everything.',
 
   // —— v05-ux-polish: how to play / glossary / shortcuts ——

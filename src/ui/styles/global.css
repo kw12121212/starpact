@@ -2889,3 +2889,25 @@ html[lang='en'] .title .en {
     linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px);
   background-size: 4px 4px;
 }
+
+/* —— v05-ux-polish：结算逐行出现与终局复盘 —— */
+.cashout-list > li:last-child {
+  animation: fade-in var(--motion-ms-s) ease-out both;
+}
+
+.cashout-note {
+  display: block;
+}
+
+.run-end-extra {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: flex-start;
+  max-width: 480px;
+  text-align: left;
+}
+
+.run-end-jokers {
+  padding: 0;
+}

@@ -284,6 +284,17 @@ export const UI_ZH = {
   audioOn: '开',
   audioOff: '关',
   muteAll: '全部静音',
+  // —— v05-ux-polish：结算 / 终局复盘 ——
+  interestNote: '每满 ${per} +$1，上限 ${cap}',
+  interestNoteCharter: '每满 ${per} +$1，上限 ${cap}（余息券）',
+  cashoutSkip: '快进',
+  defeatGap: '本局得分 ${score} / 目标 ${target}，差 ${gap}',
+  finalSigils: '最终契符',
+  noSigils: '（本局没有契符）',
+  copySeed: '复制种子',
+  copySeedOk: '种子已复制',
+  copySeedFail: '复制失败，请手动复制：{seed}',
+  restartSeed: '同种子重开',
   audioHint: '背景音乐与音效可分别开关、调音量；顶栏的总静音仍让全部声音静默。',
 
   // —— v05-ux-polish：玩法说明 / 术语速查 / 快捷键 ——

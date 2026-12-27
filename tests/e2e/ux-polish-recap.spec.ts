@@ -1,0 +1,104 @@
+// v05-ux-polish · 结算 / 终局复盘：利息副注、逐行出现与快进、确认前星币不变、失败差额、最终契符 / 星蚀 / 最佳得分、
+// 复制种子与同种子重开（确定性起手）。
+import { expect, test } from './fixtures';
+import { newRun, selectBlind } from '../../src/engine/run';
+import { cardFace } from '../../src/engine/cards';
+import { cashoutState, cardEl, nearlyDefeated, nearlyVictorious, openWithSave, openWithSettings, withJokers } from './helpers';
+
+const savedMoney = (page: import('@playwright/test').Page) =>
+  page.evaluate(() => (JSON.parse(localStorage.getItem('starpact:save:v3') ?? '{"run":{"money":-1}}').run as { money: number }).money);
+const facesOf = (page: import('@playwright/test').Page) => page.getByTestId('hand').locator('.pcard').evaluateAll((els) => els.map((e) => e.getAttribute('data-face')));
+
+test.describe('v05-ux-polish · cash-out recap', () => {
+  test('income rows appear one by one, Space skips, and coins change only when confirmed', async ({ page }, testInfo) => {
+    await openWithSave(page, { ...cashoutState(['stardust']), money: 12 });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('cashout-screen').waitFor();
+    // 逐行：刚进入时还没全部出现，确认按钮先不可用
+    expect(Number(await page.getByTestId('cashout-screen').getAttribute('data-rows-shown'))).toBeLessThan(4);
+    await expect(page.getByTestId('cashout-confirm')).toBeDisabled();
+    await expect(page.getByTestId('cashout-interest-note')).toHaveText('每满 $5 +$1，上限 $5');
+    expect(await savedMoney(page)).toBe(12);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/t10-cashout-${testInfo.project.name}.png` });
+    await page.keyboard.press('Space');
+    await expect(page.getByTestId('cashout-gold')).toBeVisible();
+    await expect(page.getByTestId('cashout-interest')).toHaveText('+$2');
+    await expect(page.getByTestId('cashout-confirm')).toBeEnabled();
+    expect(await savedMoney(page)).toBe(12);
+    const total = Number((await page.getByTestId('cashout-total').innerText()).replace(/\D/g, ''));
+    await page.getByTestId('cashout-confirm').click();
+    await page.getByTestId('shop-screen').waitFor();
+    expect(await savedMoney(page)).toBe(12 + total);
+  });
+
+  test('the interest note shows the raised cap with the Charter', async ({ page }) => {
+    await openWithSave(page, { ...cashoutState([]), money: 40, vouchers: ['lingering-interest'] });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('cashout-screen').waitFor();
+    await expect(page.getByTestId('cashout-interest-note')).toHaveText('每满 $5 +$1，上限 $7（余息券）');
+    await expect(page.getByTestId('cashout-interest')).toHaveText('+$7');
+  });
+
+  test('reduced motion shows every row at once', async ({ page }) => {
+    await openWithSave(page, cashoutState([]));
+    await openWithSettings(page, { reducedMotion: 'on' });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('cashout-screen').waitFor();
+    await expect(page.getByTestId('cashout-gold')).toBeVisible();
+    await expect(page.getByTestId('cashout-confirm')).toBeEnabled();
+  });
+});
+
+test.describe('v05-ux-polish · run-end recap', () => {
+  test('defeat shows the gap, the final Sigils, the best score and the eclipse; seed copy and same-seed restart work', async ({ page }, testInfo) => {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+    await openWithSave(page, withJokers(nearlyDefeated(), ['stardust']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('run-end').waitFor();
+    await expect(page.getByTestId('run-end')).toHaveAttribute('data-outcome', 'defeat');
+    await expect(page.getByTestId('run-end-gap')).toContainText('差');
+    await expect(page.getByTestId('run-end-jokers')).toContainText('星屑');
+    await expect(page.getByTestId('run-end-eclipse')).toContainText('本底注星蚀');
+    await expect(page.getByTestId('run-end-best')).toHaveText(/^\d+$/);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/t10-defeat-${testInfo.project.name}.png` });
+    // 一键复制种子
+    await page.getByTestId('run-end-copy-seed').click();
+    await expect(page.getByTestId('run-end-copy-state')).toHaveAttribute('data-state', 'ok');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('E2ESEED');
+    // 同种子重开：同一随机种子的确定性起手
+    const first = selectBlind(newRun('E2ESEED'));
+    if (!first.ok) throw new Error('seed E2ESEED should start');
+    // 界面手牌默认按点数排序：比较前两边都排序
+    const expected = first.state.hand.map((c) => cardFace(c.rank, c.suit)).sort();
+    await page.getByTestId('run-end-restart-seed').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await expect(page.getByTestId('ante')).toHaveText('1 / 8');
+    await page.getByTestId('blind-start').click();
+    await page.getByTestId('round-screen').waitFor();
+    const faces = await facesOf(page);
+    expect([...faces].sort()).toEqual(expected);
+    expect(await savedMoney(page)).toBe(newRun('E2ESEED').money);
+  });
+
+  test('victory lists the final Sigils with names and icons', async ({ page }) => {
+    await openWithSave(page, withJokers(nearlyVictorious(), ['stardust', 'gravel']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('cashout-screen').waitFor();
+    await page.keyboard.press('Space');
+    await page.getByTestId('cashout-confirm').click();
+    await page.getByTestId('run-end').waitFor();
+    await expect(page.getByTestId('run-end')).toHaveAttribute('data-outcome', 'victory');
+    await expect(page.getByTestId('run-end-gap')).toHaveCount(0);
+    await expect(page.getByTestId('run-end-jokers')).toContainText('星屑');
+    await expect(page.getByTestId('run-end-jokers')).toContainText('砾石');
+    expect(await page.getByTestId('run-end-jokers').locator('img').count()).toBe(2);
+    await expect(page.getByTestId('run-end-eclipse')).toContainText('本底注星蚀');
+  });
+});

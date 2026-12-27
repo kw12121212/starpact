@@ -1,53 +1,127 @@
+import { Fragment, useEffect, useState, type ReactNode } from 'react';
 import { GOLD_CARD_INCOME } from '../../engine/economy';
 import { previewCashout } from '../../engine/run';
+import { interestCapFor } from '../../engine/vouchers';
+import { INTEREST_PER } from '../../content/constants';
+import { useReducedMotion } from '../useMotionPrefs';
 import { useContent, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
+/** 结算各项逐行出现的节奏 */
+const ROW_MS = 260;
+const ROW_MS_REDUCED = 60;
+
+/**
+ * 结算：各项收入逐行出现（点击 / 空格 / Enter 快进到全部显示），确认前星币不变，确认后由动作层只入账一次。
+ * 金额全部来自只读的 previewCashout；利息附计算副注（每满 $5 +$1，上限 $5；持有余息券时 $7）。
+ */
 export function CashOutScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
   const t = useT();
   const c = useContent();
+  const reduced = useReducedMotion();
   const cashout = previewCashout(run);
+  const interestCap = interestCapFor(run);
   const final = run.ante >= 8 && run.blindIndex === 2;
+  const rows: { key: string; node: ReactNode }[] = [
+    {
+      key: 'blind',
+      node: (
+        <li>
+          <span>{t('blindReward')}</span>
+          <span className="num" data-testid="cashout-blind">
+            +${cashout.blindReward}
+          </span>
+        </li>
+      ),
+    },
+    {
+      key: 'hands',
+      node: (
+        <li>
+          <span>
+            {t('unusedHands')} × {cashout.unusedHands}
+          </span>
+          <span className="num" data-testid="cashout-hands">
+            +${cashout.unusedHands}
+          </span>
+        </li>
+      ),
+    },
+    {
+      key: 'interest',
+      node: (
+        <li>
+          <span>
+            {t('interest')}
+            <span className="small muted cashout-note" data-testid="cashout-interest-note">
+              {interestCap > 5 ? t('interestNoteCharter', { per: INTEREST_PER, cap: interestCap }) : t('interestNote', { per: INTEREST_PER, cap: interestCap })}
+            </span>
+          </span>
+          <span className="num" data-testid="cashout-interest">
+            +${cashout.interest}
+          </span>
+        </li>
+      ),
+    },
+    ...(cashout.jokerIncome.length > 0
+      ? [
+          {
+            key: 'jokers',
+            node: (
+              <li>
+                <span>{t('jokerIncome')}</span>
+                <span className="num" data-testid="cashout-jokers">
+                  {cashout.jokerIncome.map((e) => `${c.name('joker', e.jokerId)} +$${e.amount}`).join(', ')}
+                </span>
+              </li>
+            ),
+          },
+        ]
+      : []),
+    {
+      key: 'gold',
+      node: (
+        <li data-testid="cashout-gold-row">
+          <span>{t('goldCardsTimes', { label: t('goldCardIncome'), count: cashout.goldCards, income: `$${GOLD_CARD_INCOME}` })}</span>
+          <span className="num" data-testid="cashout-gold">
+            +${cashout.goldCardIncome}
+          </span>
+        </li>
+      ),
+    },
+  ];
+  const [shown, setShown] = useState(() => (reduced ? rows.length : 0));
+  const done = shown >= rows.length;
+  useEffect(() => {
+    if (done) return;
+    const id = window.setTimeout(() => setShown((n) => n + 1), reduced ? ROW_MS_REDUCED : ROW_MS);
+    return () => window.clearTimeout(id);
+  }, [shown, done, reduced]);
+  const skip = (): void => setShown(rows.length);
   return (
-    <div className="center-page" data-testid="cashout-screen">
+    // 结算逐行出现：点页面 / 空格 / Enter 快进到全部显示（不改金额）
+    // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
+    <div
+      className="center-page"
+      data-testid="cashout-screen"
+      data-rows-shown={shown}
+      onClick={() => {
+        if (!done) skip();
+      }}
+      onKeyDown={(e) => {
+        if (!done && (e.key === ' ' || e.key === 'Enter')) {
+          e.preventDefault();
+          skip();
+        }
+      }}
+    >
       <h1>{t('cashout')}</h1>
       <section className="panel">
         <ul className="cashout-list" data-testid="cashout-list">
-          <li>
-            <span>{t('blindReward')}</span>
-            <span className="num" data-testid="cashout-blind">
-              +${cashout.blindReward}
-            </span>
-          </li>
-          <li>
-            <span>
-              {t('unusedHands')} × {cashout.unusedHands}
-            </span>
-            <span className="num" data-testid="cashout-hands">
-              +${cashout.unusedHands}
-            </span>
-          </li>
-          <li>
-            <span>{t('interest')}</span>
-            <span className="num" data-testid="cashout-interest">
-              +${cashout.interest}
-            </span>
-          </li>
-          {cashout.jokerIncome.length > 0 && (
-            <li>
-              <span>{t('jokerIncome')}</span>
-              <span className="num" data-testid="cashout-jokers">
-                {cashout.jokerIncome.map((e) => `${c.name('joker', e.jokerId)} +$${e.amount}`).join(', ')}
-              </span>
-            </li>
-          )}
-          <li data-testid="cashout-gold-row">
-            <span>{t('goldCardsTimes', { label: t('goldCardIncome'), count: cashout.goldCards, income: `$${GOLD_CARD_INCOME}` })}</span>
-            <span className="num" data-testid="cashout-gold">
-              +${cashout.goldCardIncome}
-            </span>
-          </li>
+          {rows.slice(0, shown).map((r) => (
+            <Fragment key={r.key}>{r.node}</Fragment>
+          ))}
         </ul>
         <div className="cashout-total" aria-live="polite">
           <span>{t('total')}</span>
@@ -59,8 +133,14 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
           {t('withReason', { text: t('money'), reason: `$${run.money} → $${run.money + cashout.total}` })}
         </p>
       </section>
-      <button type="button" className="btn btn-primary" onClick={() => actions.claimCashout()} data-testid="cashout-confirm">
-        {final ? t('cashoutConfirmFinal') : t('confirmCashout')}
+      <button
+        type="button"
+        className="btn btn-primary"
+        onClick={() => actions.claimCashout()}
+        disabled={!done}
+        data-testid="cashout-confirm"
+      >
+        {done ? (final ? t('cashoutConfirmFinal') : t('confirmCashout')) : t('cashoutSkip')}
       </button>
     </div>
   );
