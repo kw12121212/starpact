@@ -81,7 +81,7 @@ sections:
       text: |-
         P2 抛光（v05-ux-polish-p2-polish）：选盲页三盲进度预览（小盲/大盲/Boss 高亮当前，星签/星蚀预览挂对应位置）；选牌「已选 x/5」与一键取消并入现有手牌工具行（不增加页面高度），满 5 轻提示不占文档流、触屏滑动连选不误触出牌；空槽通过降低高度/样式紧凑显示但按上限保留 instrument-empty 与 jslot 节点及 data-testid（不删除槽位，保持既有计数断言）；分数/目标进度条以 4–6px 细条内嵌在现有计分面板高度内；契符稀有度/牌型等级可区分视觉；星币/分数变化数字轻弹/滚增；青铃 Boss 演出期间牌型区保持当前手/占位（如 pres ? null : preview），不提前显示下一张强制牌；英文文案 `0 chips`→`0 score`、消除 `Skipped: gained …, Gained $4` 重复拼接、无未翻译 key，术语表读心拒绝条同步 `0 score` 并收录新增术语；结算页只读调用纯函数 claimCashout(run) 派生下一家商店本地图 URL 做预载并加 CSS 占位底图（不写入商店状态/不推进 RNG/存档），慢网不逐张空白且无外域请求；均用现有数据/CSS/SVG/本地资产，不新增位图/依赖；并断言 390×844 满配 5 契符+2 星仪+8 张手牌+已选 5 张+出牌后仍一屏不滚；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     update-docs-and-i18n-polish:
       text: |-
