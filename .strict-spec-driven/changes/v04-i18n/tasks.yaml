@@ -41,7 +41,7 @@ sections:
       text: |
         在最终树执行 `npm ci && npm run verify`，必须退出码 0；覆盖 typecheck、单测+行覆盖率（≥80%）、E2E（桌面 1280×800 + 手机 390×844，含 zh-CN 回归与 English 场景、语言切换/持久化/不改存档、更新面板双语）与 Electron 冒烟。回报单测文件/用例数、行覆盖率、E2E passed/skipped、Electron 输出与退出码；确认既有玩法/存档/美术/原中文测试不回归，且测试不依赖真实外网。
         基线命令实跑（2026-12-26，dcb2773，change/v04-i18n）：`npm ci && npm run verify` 退出码 0；24 文件 375 用例，行覆盖 94.06%（语句 90.67 / 分支 88.35 / 函数 92.25）；E2E 103 passed + 1 skipped；Electron [electron-smoke] PASS；日志 /tmp/v04i18n/base/verify.log。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
     v04-i18n-android-release-build:
       text: |
