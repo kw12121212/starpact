@@ -432,8 +432,12 @@ html[lang='en'] .title .en {
   transition: width 0.2s ease;
 }
 
-/* —— 通用牌面 —— */
+/* —— 通用牌面 ——
+ * 左列按流式自上而下：选中 ✓ 与点数同一行 → 小花色 → 附魔角标 → 星印角标，彼此不相交；
+ * 大花色在右上角（与左列前两行水平错开）；禁用 / 强制是底部条。E2E 按边界框交集为 0 守卫。 */
 .pcard {
+  --pcard-pad: 3px;
+  --pcard-gap: 2px;
   flex: 0 0 auto;
   width: 78px;
   height: 108px;
@@ -446,15 +450,46 @@ html[lang='en'] .title .en {
   border: 2px solid transparent;
   cursor: pointer;
   transition: transform 0.12s ease, border-color 0.12s ease;
-  padding: 4px 6px;
+  padding: var(--pcard-pad);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pcard-gap);
+  overflow: hidden;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.pcard .rank-row {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 20px;
 }
 
 .pcard .rank {
   font-weight: 800;
   font-size: 20px;
-  line-height: 1;
+  line-height: 20px;
+}
+
+/* 选中 ✓ 在卡内左上、点数右移一格：不出卡，也不会被手牌滚动容器裁掉 */
+.pcard .check {
+  display: none;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--brass);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  align-items: center;
+  justify-content: center;
+}
+
+.pcard.selected .check {
+  display: flex;
 }
 
 .pcard .suit-sm {
@@ -465,10 +500,10 @@ html[lang='en'] .title .en {
 
 .pcard .suit-big {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: 30px;
-  height: 30px;
+  right: 3px;
+  top: 3px;
+  width: 22px;
+  height: 22px;
 }
 
 .pcard.selected {
@@ -477,50 +512,62 @@ html[lang='en'] .title .en {
   box-shadow: 0 0 0 2px var(--brass-2), 0 10px 20px rgba(0, 0, 0, 0.35);
 }
 
-.pcard .check {
-  position: absolute;
-  top: -8px;
-  right: -6px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--brass);
-  color: var(--ink);
-  font-size: 14px;
-  font-weight: 800;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
 .pcard.debuffed {
   filter: grayscale(1) brightness(0.72);
 }
 
+/* 禁用 / 强制：同一条底部条（两者并存时只画强制，另一个仍在可访问名称里），不出卡、不裁切 */
 .pcard .tag {
   position: absolute;
   left: 0;
   right: 0;
   bottom: 0;
-  border-radius: 0 0 8px 8px;
+  height: 14px;
+  line-height: 14px;
   background: var(--danger);
   color: var(--ink);
   font-size: 12px;
-  line-height: 14px;
   text-align: center;
   font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
 }
 
 .pcard .tag.forced {
-  top: 0;
-  bottom: auto;
-  border-radius: 8px 8px 0 0;
   background: var(--brass);
+}
+
+.pcard .tag .tag-short {
+  display: none;
 }
 
 .pcard.forced {
   outline: 2px dashed var(--brass);
   outline-offset: 1px;
+}
+
+/* 牌面角标（附魔 / 星印）：左列流式排列；桌面显示完整名称，手机显示短标识（见媒体查询） */
+.pcard .mod {
+  max-width: 100%;
+  padding: 0 2px;
+  border-radius: 4px;
+  font-size: 12px;
+  line-height: 13px;
+  background: rgba(18, 18, 58, 0.9);
+  border: 1px solid var(--brass);
+  color: var(--brass-2);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.pcard .mod.ed {
+  color: var(--star);
+  border-color: var(--star);
+}
+
+.pcard .mod .mod-short {
+  display: none;
 }
 
 .hand-row {
@@ -551,7 +598,8 @@ html[lang='en'] .title .en {
   color: var(--star);
   position: relative;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   justify-content: flex-end;
   padding: 0;
   overflow: hidden;
@@ -574,35 +622,46 @@ html[lang='en'] .title .en {
 
 .jcard .jlabel {
   position: relative;
+  flex: 0 0 auto;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 10px 4px 5px;
-  background: linear-gradient(to top, rgba(18, 18, 58, 0.97) 65%, rgba(18, 18, 58, 0));
+  /* 名字条收在卡内底边：只占底部窄条，不横在画面中央 */
+  padding: 7px 2px 3px;
+  background: linear-gradient(to top, rgba(18, 18, 58, 0.97) 70%, rgba(18, 18, 58, 0));
 }
 
 .jcard .jname {
-  font-size: 13px;
+  max-width: 100%;
   font-weight: 700;
+  font-size: 12px;
+  line-height: 1.15;
   color: var(--star);
+  text-align: center;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .jcard .jprice {
   font-size: 12px;
+  line-height: 1.15;
   color: var(--muted);
 }
 
+/* 状态标签（禁用 / 翻面）：卡内顶边通栏，不再探出卡外被裁 */
 .jcard .jtag {
   position: absolute;
-  top: -8px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0 6px;
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  padding: 0 2px;
   border-radius: 6px;
   font-size: 12px;
-  line-height: 16px;
-  white-space: nowrap;
+  line-height: 15px;
+  text-align: center;
   background: var(--danger);
   color: var(--ink);
   font-weight: 700;
@@ -1100,14 +1159,20 @@ html[lang='en'] .title .en {
   }
 
   .pcard {
-    width: 46px;
-    height: 66px;
-    padding: 2px 3px;
-    border-radius: 6px;
+    --pcard-pad: 2px;
+    --pcard-gap: 1px;
+    width: 56px;
+    height: 84px;
+    border-radius: 7px;
   }
 
   .pcard .rank {
+    line-height: 16px;
     font-size: 14px;
+  }
+
+  .pcard .rank-row {
+    min-height: 16px;
   }
 
   .pcard .suit-sm {
@@ -1116,27 +1181,46 @@ html[lang='en'] .title .en {
   }
 
   .pcard .suit-big {
-    width: 18px;
-    height: 18px;
-    right: 3px;
-    bottom: 3px;
+    display: none;
   }
 
   .pcard .check {
-    width: 18px;
-    height: 18px;
+    width: 14px;
+    height: 14px;
     font-size: 12px;
-    top: -6px;
-    right: -4px;
   }
 
   .pcard.selected {
-    transform: translateY(-8px);
+    transform: translateY(-6px);
   }
 
   .pcard .tag {
+    height: 13px;
     font-size: 12px;
     line-height: 13px;
+  }
+
+  .pcard .tag .tag-full {
+    display: none;
+  }
+
+  .pcard .tag .tag-short {
+    display: inline;
+  }
+
+  /* 手机：角标用显式短标识（6 附魔 + 3 星印两两不同），不取名称首字 */
+  .pcard .mod {
+    padding: 0 1px;
+    font-size: 12px;
+    line-height: 12px;
+  }
+
+  .pcard .mod .mod-full {
+    display: none;
+  }
+
+  .pcard .mod .mod-short {
+    display: inline;
   }
 
   .jcard,
@@ -1151,7 +1235,7 @@ html[lang='en'] .title .en {
   }
 
   .jcard .jlabel {
-    padding: 6px 3px 4px;
+    padding: 5px 2px 2px;
   }
 
   .jcard .jname {
@@ -1250,35 +1334,6 @@ html[lang='en'] .title .en {
   text-align: center;
 }
 
-/* 牌面标记：桌面显示名称，手机显示首字 */
-.pcard .mod {
-  position: absolute;
-  left: 3px;
-  padding: 0 4px;
-  border-radius: 4px;
-  font-size: 10px;
-  line-height: 13px;
-  background: rgba(18, 18, 58, 0.88);
-  border: 1px solid var(--brass);
-  color: var(--brass-2);
-  white-space: nowrap;
-  pointer-events: none;
-}
-
-.pcard .mod.enh {
-  top: 36px;
-}
-
-.pcard .mod.ed {
-  top: 51px;
-  color: var(--star);
-  border-color: var(--star);
-}
-
-.pcard .mod .mod-short {
-  display: none;
-}
-
 .hand-level {
   display: inline-block;
   margin-top: 2px;
@@ -1328,29 +1383,6 @@ html[lang='en'] .title .en {
   .panel-instruments {
     order: 4;
     padding: 8px 10px;
-  }
-
-  .pcard .mod {
-    left: 1px;
-    padding: 0 2px;
-    font-size: 9px;
-    line-height: 11px;
-  }
-
-  .pcard .mod.enh {
-    top: 22px;
-  }
-
-  .pcard .mod.ed {
-    top: 34px;
-  }
-
-  .pcard .mod .mod-full {
-    display: none;
-  }
-
-  .pcard .mod .mod-short {
-    display: inline;
   }
 
   .mute-toggle {

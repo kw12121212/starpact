@@ -110,6 +110,8 @@ export const UI_EN: Record<UiKey, string> = {
   disabled: 'Disabled',
   debuffed: 'Debuffed',
   forced: 'Forced',
+  debuffedShort: 'Debuff',
+  forcedShort: 'Forced',
   cardForced: 'Force-selected',
   disabledByScarlet: '{disabled}: Scarlet Core silences this Sigil for this hand',
   rarity: 'Rarity',

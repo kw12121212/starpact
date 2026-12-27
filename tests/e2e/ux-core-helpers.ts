@@ -1,0 +1,183 @@
+// v05-ux-core E2E 辅助：用真实浏览器几何做缺陷与布局断言（交集、出卡、首屏、命中）。不含用例。
+import { expect, type Page } from './fixtures';
+import type { Card, Edition, Enhancement, Rank, RunState, Suit } from '../../src/engine/types';
+import { cardFace, fullDeck } from '../../src/engine/cards';
+import { freshRound, openWithSave } from './helpers';
+
+const BASE_UID = new Map(fullDeck().map((c) => [cardFace(c.rank, c.suit), c.uid]));
+
+/** 标准牌组里某牌面的实例 uid */
+export function uidOf(face: string): number {
+  const uid = BASE_UID.get(face);
+  if (uid === undefined) throw new Error(`非法牌面：${face}`);
+  return uid;
+}
+
+export interface TestCard {
+  uid: number;
+  rank: Rank;
+  suit: Suit;
+  enh?: Enhancement | null;
+  ed?: Edition | null;
+}
+
+/** 一张手牌（按牌面），可带附魔 / 星印 */
+export function card(face: string, enh: Enhancement | null = null, ed: Edition | null = null): TestCard {
+  const [rank, suit] = face.split('-') as [string, string];
+  const r = rank === 'A' ? 14 : rank === 'K' ? 13 : rank === 'Q' ? 12 : rank === 'J' ? 11 : Number(rank);
+  const c: TestCard = { uid: uidOf(face), rank: r, suit: suit as Suit };
+  if (enh) c.enh = enh;
+  if (ed) c.ed = ed;
+  return c;
+}
+
+/** 把对局的手牌换成给定的一组牌（原手牌回到抽牌堆，牌组里的同一实例同步角标） */
+export function withHand(s: RunState, cards: readonly TestCard[]): RunState {
+  const wanted = new Set(cards.map((c) => c.uid));
+  const enriched = new Map(cards.map((c) => [c.uid, c]));
+  const mark = (c: Card): Card => {
+    const e = enriched.get(c.uid);
+    if (!e) return c;
+    return { ...c, ...(e.enh ? { enh: e.enh } : {}), ...(e.ed ? { ed: e.ed } : {}) };
+  };
+  return {
+    ...s,
+    hand: cards.map((c) => mark({ uid: c.uid, rank: c.rank, suit: c.suit })),
+    deck: s.deck.map(mark),
+    drawPile: [...s.hand.filter((c) => !wanted.has(c.uid)), ...s.drawPile.filter((c) => !wanted.has(c.uid))].map(mark),
+    discardPile: s.discardPile.filter((c) => !wanted.has(c.uid)).map(mark),
+  };
+}
+
+/** 9 张手牌：覆盖 6 种附魔、3 种星印与最宽的点数 10 */
+export function nineMarkedHand(): RunState {
+  return withHand(freshRound(), [
+    card('10-clubs', 'ember-core'),
+    card('9-diamonds', 'flow-tint'),
+    card('8-hearts', 'myriad'),
+    card('7-spades', 'iron-star'),
+    card('6-clubs', 'gold-year'),
+    card('5-diamonds', 'glass'),
+    card('4-hearts', null, 'frost-mark'),
+    card('3-spades', null, 'flame-mark'),
+    card('2-clubs', null, 'rainbow-mark'),
+  ]);
+}
+
+/** 把指定契符设为禁用（绯心效果的直接呈现，不依赖出牌顺序） */
+export function withDisabledJoker(s: RunState, index = 0): RunState {
+  return { ...s, jokers: s.jokers.map((j, i) => (i === index ? { ...j, disabled: true } : j)) };
+}
+
+export async function enterRound(page: Page, run: RunState): Promise<void> {
+  await openWithSave(page, run);
+  await page.getByTestId('continue-run').click();
+  await page.getByTestId('round-screen').waitFor();
+}
+
+type Box = { left: number; top: number; right: number; bottom: number; width: number; height: number };
+
+function area(a: Box, b: Box): number {
+  return Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+}
+
+/** 每张手牌内部各元素的两两交集、是否完整在卡内、文字是否截断、可点宽是否 ≥44 */
+export async function cardLayoutIssues(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const area = (a: DOMRect, b: DOMRect): number =>
+      Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    const label = (el: Element) => (el.getAttribute('class') || el.tagName).split(' ')[0];
+    for (const pcard of Array.from(document.querySelectorAll('.pcard'))) {
+      const id = pcard.getAttribute('data-testid') ?? '?';
+      const card = pcard.getBoundingClientRect();
+      const leaves: Element[] = [];
+      for (const el of Array.from(pcard.children)) {
+        if (el.classList.contains('rank-row')) leaves.push(...Array.from(el.children));
+        else leaves.push(el);
+      }
+      const visible: Element[] = [];
+      for (const el of leaves) {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) continue;
+        const name = `${id}.${label(el)}`;
+        if (r.left < card.left - 0.6 || r.right > card.right + 0.6 || r.top < card.top - 0.6 || r.bottom > card.bottom + 0.6) {
+          out.push(`${name} 出卡 [${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}] / 卡 [${Math.round(card.left)},${Math.round(card.top)},${Math.round(card.right)},${Math.round(card.bottom)}]`);
+        }
+        if (el.scrollWidth > el.clientWidth + 1) out.push(`${name} 文字截断 ${el.scrollWidth}>${el.clientWidth}`);
+        // 角标：短标识 / 全名互斥显示，只比可见的那个
+        if (el.classList.contains('mod')) {
+          for (const child of Array.from(el.children)) if (child.getBoundingClientRect().width > 0) visible.push(child);
+        } else visible.push(el);
+      }
+      for (let i = 0; i < visible.length; i++) {
+        for (let j = i + 1; j < visible.length; j++) {
+          const ov = area(visible[i]!.getBoundingClientRect(), visible[j]!.getBoundingClientRect());
+          if (ov > 0.25) out.push(`${id}: ${label(visible[i]!)} ∩ ${label(visible[j]!)} = ${ov.toFixed(1)}px²`);
+        }
+      }
+      if (card.width < 44) out.push(`${id} 可点宽 ${card.width.toFixed(1)} < 44`);
+    }
+    return out;
+  });
+}
+
+/** 契符 / 星仪卡：名字条只占卡内底边（顶边在卡高 55% 以下）、不出卡、不截成多行；状态标签在卡内且不与名字条相交 */
+export async function jokerCardIssues(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const out: string[] = [];
+    const area = (a: DOMRect, b: DOMRect): number =>
+      Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('.jcard'))) {
+      const id = el.getAttribute('data-testid') ?? '?';
+      const card = el.getBoundingClientRect();
+      const labelEl = el.querySelector<HTMLElement>('.jlabel');
+      const tagEl = el.querySelector<HTMLElement>('.jtag');
+      const jlabel = labelEl?.getBoundingClientRect();
+      const jtag = tagEl?.getBoundingClientRect();
+      if (jlabel && jlabel.height > 0) {
+        if (jlabel.top < card.top + card.height * 0.55) out.push(`${id}: 名字条顶边在卡高 ${(((jlabel.top - card.top) / card.height) * 100).toFixed(0)}%，遮住画面中央`);
+        if (jlabel.bottom > card.bottom + 0.6 || jlabel.left < card.left - 0.6 || jlabel.right > card.right + 0.6) out.push(`${id}: 名字条出卡`);
+      }
+      if (jtag && jtag.height > 0) {
+        if (jtag.top < card.top - 0.6 || jtag.bottom > card.bottom + 0.6 || jtag.left < card.left - 0.6 || jtag.right > card.right + 0.6) out.push(`${id}: 状态标签出卡（被裁）`);
+        if (tagEl && tagEl.scrollWidth > tagEl.clientWidth + 1) out.push(`${id}: 状态标签文字溢出`);
+        if (jlabel && area(jtag, jlabel) > 0.25) out.push(`${id}: 状态标签与名字条相交`);
+      }
+      if (card.width < 44 || card.height < 44) out.push(`${id}: ${Math.round(card.width)}×${Math.round(card.height)} < 44`);
+    }
+    return out;
+  });
+}
+
+/** 页面上可见的元素矩形（按 testid） */
+export async function boxOf(page: Page, testId: string): Promise<Box | null> {
+  return page.evaluate((id) => {
+    const el = document.querySelector(`[data-testid="${id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height };
+  }, testId);
+}
+
+/** 两个 testid 元素的矩形交集面积 */
+export async function overlapOf(page: Page, a: string, b: string): Promise<number> {
+  const [ra, rb] = [await boxOf(page, a), await boxOf(page, b)];
+  if (!ra || !rb) return 0;
+  return area(ra, rb);
+}
+
+/** 点击一个元素的中心，返回真正命中的 testid（判断是否被别的控件盖住） */
+export async function hitAtCenter(page: Page, testId: string): Promise<string | null> {
+  return page.evaluate((id) => {
+    const el = document.querySelector(`[data-testid="${id}"]`);
+    if (!el) return null;
+    const r = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!hit) return null;
+    const owner = hit.closest('[data-testid]');
+    return owner?.getAttribute('data-testid') ?? null;
+  }, testId);
+}
+
+export { expect, area };

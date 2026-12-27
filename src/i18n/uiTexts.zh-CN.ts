@@ -105,6 +105,9 @@ export const UI_ZH = {
   disabled: '禁用',
   debuffed: '禁用',
   forced: '强制',
+  // 手机牌面底部条的短形（英文 Debuffed 在 56px 宽的牌上会溢出）
+  debuffedShort: '禁用',
+  forcedShort: '强制',
   cardForced: '强制选中',
   disabledByScarlet: '{disabled}：绯心使这张契符本手不生效',
   rarity: '稀有度',

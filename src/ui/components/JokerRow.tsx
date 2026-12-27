@@ -1,18 +1,21 @@
 import type { OwnedJoker } from '../../engine/types';
-import { jokerDef, sellPrice } from '../../content/jokers';
+import { jokerDef } from '../../content/jokers';
 import { ART } from '../art/images';
 import { useContent, useT } from '../hooks';
 
-export interface JokerRowProps {
-  jokers: readonly OwnedJoker[];
-  limit: number;
-  /** 是否可打开详情（调序/出售） */
-  canAdjust: boolean;
-  onOpen: (uid: number) => void;
+export interface JokerCardViewProps {
+  joker: OwnedJoker;
+  onClick?: () => void;
+  /** 可点开详情；商店与开匣的展示卡为 false */
+  interactive?: boolean;
 }
 
-/** 一张契符卡：生成图为主体，底部叠名称与售价；翻面显示牌背 */
-export function JokerCardView({ joker, onClick, interactive = true }: { joker: OwnedJoker; onClick?: () => void; interactive?: boolean }) {
+/**
+ * 一张契符卡：生成图为主体；名字收在卡内底边窄条，状态标签在卡内顶边（都不出卡、不裁切）。
+ * 卡面不标价：货架缩略图只显示货架自己的一个买价，已持有契符的卖价在详情里标注；
+ * 只有曜果翻面期间仍标「$ ?」（售价不可知）。
+ */
+export function JokerCardView({ joker, onClick, interactive = true }: JokerCardViewProps) {
   const t = useT();
   const ct = useContent();
   const def = jokerDef(joker.id);
@@ -28,7 +31,6 @@ export function JokerCardView({ joker, onClick, interactive = true }: { joker: O
       >
         <img className="jart" src={ART.cardBack} alt="" />
         <span className="jtag facedown">{t('faceDown')}</span>
-        {/* 曜果翻面期间：售价不可知，显示 $?；仍不可查看详情、调序或出售 */}
         <span className="jlabel">
           <span className="jprice" data-testid={`joker-price-${joker.uid}`}>
             {t('unknownPrice')}
@@ -50,11 +52,18 @@ export function JokerCardView({ joker, onClick, interactive = true }: { joker: O
       <img className="jart" src={ART.joker(def.id)} alt="" data-testid={`joker-art-${joker.uid}`} loading="lazy" />
       <span className="jlabel">
         <span className="jname">{name}</span>
-        <span className="jprice">$ {sellPrice(def)}</span>
       </span>
       {joker.disabled && <span className="jtag">{t('disabled')}</span>}
     </button>
   );
+}
+
+export interface JokerRowProps {
+  jokers: readonly OwnedJoker[];
+  limit: number;
+  /** 是否可打开详情（调序/出售） */
+  canAdjust: boolean;
+  onOpen: (uid: number) => void;
 }
 
 export function JokerRow({ jokers, limit, canAdjust, onOpen }: JokerRowProps) {
