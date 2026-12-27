@@ -221,6 +221,8 @@ try {
   await page.getByTestId('settings-close').click();
 
   // 原有流程：开新局并出一张牌
+  // v05-ux-polish：自定义种子默认收起，先展开再填
+  await page.getByTestId('seed-toggle').click();
   await page.getByTestId('seed-input').fill(SEED);
   await page.getByTestId('new-run').click();
   await page.getByTestId('blind-select-screen').waitFor();
