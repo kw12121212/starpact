@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: avd-2570f9
+  title: 手机一屏布局与浮层要在 AVD 真机字体下复验，且不依赖剩余窄缝
+category: testing
+status: active
+created_at: '2026-12-27T14:51:13.124Z'
+updated_at: '2026-12-27T14:51:13.124Z'
+context: v05-ux-core 任务 12：桌面 Playwright 的 390×844 门禁全过之后，在专用 AVD（412×843、WebView 91、真机字体）上冒烟发现两处真实缺陷。
+observation: 真机字体比桌面包更宽：出过一手后贡献标签折成两行、「本次得分」多占一行，对局页 867px > 843px，出牌 / 弃牌 / 排序被切；读心预警做成「浮在吸底操作栏上方」的浮条，依赖手牌与操作栏之间只剩 2–9px 的空间，真机上压住牌底 19px。
+takeaway: 一屏口径内的元素不要依赖「碰巧剩下」的空间：提示 / 预警应成为操作栏的 flex 项（零额外高度），长标签单行横滑；桌面浏览器模拟视口的一屏通过不等于真机通过，交付前必须在专用 AVD 上复验关键屏并截图。
+applies_when: 新增或改动手机一屏内的元素、浮层、提示条；或只用桌面浏览器模拟视口验证手机布局时。
+occurrences:
+  - origin: v05-ux-core
+    date: '2026-12-27'
+    evidence: game-desk/qa/starpact-v05-ux-core/task12-avd/avd-smoke.log（attempt4 在 7b8c177 上发现，attempt5 起在 1dfed2f 上复验）；修复提交 1dfed2f。

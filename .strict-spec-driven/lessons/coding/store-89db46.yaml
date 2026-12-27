@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: store-89db46
+  title: store 的瞬态表现状态要在所有离局 / 重入转移中清理，动作层在演出期间防重入
+category: coding
+status: active
+created_at: '2026-12-27T14:51:13.312Z'
+updated_at: '2026-12-27T14:51:13.312Z'
+context: v05-ux-core 实现评审在计分演出快照 presentation 落地后发现两项阻塞。
+observation: presentation / busy 只在演出结束时清理：放弃 → 新局、回标题 → 继续、导入存档等 6 处转移不清，旧快照会劫持新局或继续的局；青铃 Boss 下引擎强制重选牌后，出牌 / 弃牌在演出中仍可触发，动作层没有拦截，可能二次结算。
+takeaway: 给 store 新增任何瞬态（演出、动画、中间快照）时，列出所有离开 / 重入 / 替换当前局的转移并统一经同一个清理常量；会改引擎状态的动作函数在动作层先判「瞬态存在即返回」，按钮 disabled 只是表现、不是防线；单测覆盖每个转移与每次重入。
+applies_when: 在 store 中加入随对局产生、必须随对局消失的瞬态字段，或改动放弃 / 继续 / 新局 / 导入存档等转移时。
+occurrences:
+  - origin: v05-ux-core
+    date: '2026-12-27'
+    evidence: 修复提交 5562ded；tests/unit/presentation.test.ts；E2E ux-core.spec「under Blue Chime …」「abandoning mid-presentation …」。
