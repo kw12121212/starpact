@@ -9,7 +9,7 @@ sections:
       text: |-
         收紧 macOS 打包为仅 arm64（v05-ux-core 合入 dev 后执行）：开工前先 `git fetch origin` 并把最新 `origin/dev`（含 v05-ux-core 归档）合入本分支，确认无冲突、保留双方改动后再动手。修改 `electron-builder.yml` 的 mac.target 为仅 arm64 的 dmg 与 zip（两个 target 对象各带 `arch: [arm64]`，并更新 macOS 注释写明 v0.5.0 起仅 arm64）；`package.json` 的 `electron:build:mac` 改为 `npm run build && electron-builder --mac --arm64 --publish never`；`.github/workflows/desktop-packages.yml` 的 macos job 改名为 `macOS arm64 (unsigned)`、构建命令改为 `npx electron-builder --mac --arm64 --publish never`、`macos-unsigned` 上传路径只保留 `release/Starpact-*-macos-arm64.dmg` 与 `.zip`（删除 x64 两行）；Windows job、Windows updater integration job、on.push 触发器、权限与 concurrency 一律不动。不得改应用源码（src/、electron/）、版本号、更新策略或历史 Release。
         基线实跑（2026-12-27，4d94a02，change/v05-macos-arm64 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05mac/baseline-build.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     add-macos-arm64-guard-test:
       text: |-
