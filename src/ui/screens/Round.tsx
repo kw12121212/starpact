@@ -30,6 +30,12 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const [openUid, setOpenUid] = useState<number | null>(null);
   const [openInst, setOpenInst] = useState<number | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  // 读心确认态（纯界面瞬态）：不足 5 张时第一次点「出牌」只进入确认，不结算
+  const [mindReadConfirm, setMindReadConfirm] = useState(false);
+  const playButtonRef = useRef<HTMLButtonElement | null>(null);
+  const mindReadCancelRef = useRef<HTMLButtonElement | null>(null);
+  // 取消确认后把焦点还给「出牌」：要等操作栏重新挂载，所以记到下一次提交再移
+  const focusPlayWhenClosed = useRef(false);
   const [step, setStep] = useState(0);
   const { sfx } = useAudio();
   const t = useT();
@@ -145,6 +151,46 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   };
 
   const selection = forced && !selected.includes(forced) ? [forced, ...selected] : selected;
+  // 读心（Boss 盲注生效中）且所选 1–4 张：操作栏里预警，第一次点「出牌」只进入确认、不结算。
+  // 纯界面瞬态：确认后仍走 actions.playCards，引擎照原规则判 0 分并扣次数
+  const mindReadActive = activeBossId(run) === 'mind-read';
+  const mindReadFew = mindReadActive && selection.length > 0 && selection.length < 5;
+  const closeMindReadConfirm = (backToPlay: boolean) => {
+    focusPlayWhenClosed.current = backToPlay;
+    setMindReadConfirm(false);
+  };
+  // 选满 5 张或清空选择后，确认态随之失效
+  useEffect(() => {
+    if (!mindReadFew) setMindReadConfirm(false);
+  }, [mindReadFew]);
+  // 确认条替换了操作栏：出现时焦点移到「取消」，取消后回到「出牌」
+  useEffect(() => {
+    if (mindReadConfirm) {
+      mindReadCancelRef.current?.focus({ preventScroll: true });
+      return;
+    }
+    if (focusPlayWhenClosed.current) {
+      focusPlayWhenClosed.current = false;
+      playButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [mindReadConfirm]);
+  useEffect(() => {
+    if (!mindReadConfirm) return;
+    const onKey = (e: KeyboardEvent) => {
+      // 有弹层打开时，Escape 归弹层
+      if (e.key === 'Escape' && !document.querySelector('.overlay')) closeMindReadConfirm(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mindReadConfirm]);
+  const requestPlay = () => {
+    if (mindReadFew && !mindReadConfirm) {
+      setMindReadConfirm(true);
+      return;
+    }
+    closeMindReadConfirm(false);
+    actions.playCards(selection);
+  };
   // 出牌后状态先更新、选择稍后才清空：这里只取仍在手里的牌，不抛错
   const selectedCards = selection
     .map((uid) => run.hand.find((c) => c.uid === uid))
@@ -171,6 +217,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
       className="round"
       data-testid="round-screen"
       data-stage={stage}
+      data-mind-read={mindReadFew ? 'few' : undefined}
       onClick={() => {
         if (pres && stage === 'animating') skip();
       }}
@@ -219,6 +266,12 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               )}
             </div>
             <div className="chips-mult num">
+              {mindReadFew && (
+                <span className="preview-basic" data-testid="preview-basic">
+                  <span aria-hidden="true">{t('previewBasic')}</span>
+                  <span className="sr-only">{t('previewBasicAria')}</span>
+                </span>
+              )}
               <span className="chips" data-testid="chips">
                 {chips}
               </span>
@@ -282,7 +335,25 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
         )}
       <section className="round-bottom">
-        {stage === 'outcome' && pres?.outcome ? (
+        {/* 读心预警：出牌按钮正上方的一行醒目提示 */}
+        {mindReadFew && !mindReadConfirm && (
+          <div className="mind-read-warning" role="alert" data-testid="mind-read-warning">
+            <span>{t('mindReadWarning')}</span>
+          </div>
+        )}
+        {mindReadConfirm ? (
+          <div className="mind-read-confirm" role="alert" data-testid="mind-read-confirm">
+            <p className="mind-read-confirm-text">{t('mindReadConfirmText')}</p>
+            <div className="row wrap mind-read-confirm-actions">
+              <button type="button" className="btn" ref={mindReadCancelRef} onClick={() => closeMindReadConfirm(true)} data-testid="mind-read-cancel">
+                {t('cancel')}
+              </button>
+              <button type="button" className="btn btn-danger" onClick={requestPlay} data-testid="mind-read-ok">
+                {t('mindReadOk')}
+              </button>
+            </div>
+          </div>
+        ) : stage === 'outcome' && pres?.outcome ? (
           <div className={`outcome-banner ${pres.outcome}`} role="status" data-testid="outcome-banner" data-outcome={pres.outcome}>
             <div className="outcome-text">
               <strong>{pres.outcome === 'cashout' ? t('outcomeClear') : t('outcomeDefeat')}</strong>
@@ -306,11 +377,12 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           <button
             type="button"
             className="btn btn-primary"
+            ref={playButtonRef}
             disabled={selection.length === 0}
-            onClick={() => actions.playCards(selection)}
+            onClick={requestPlay}
             data-testid="play-hand"
           >
-            {t('playHand')}
+            {mindReadFew ? t('playScoresZero') : t('playHand')}
           </button>
           <button
             type="button"

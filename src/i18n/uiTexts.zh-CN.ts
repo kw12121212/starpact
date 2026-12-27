@@ -131,6 +131,13 @@ export const UI_ZH = {
   reducedMotionOn: '开',
   reducedMotionOff: '关',
   reducedMotionHint: '开启后跳过分步与脉冲动画，仍显示完整结果。',
+  // —— 读心预警 / 确认 ——
+  mindReadWarning: '读心：满 5 张才计分，不足则得 0 分并消耗 1 次出牌',
+  playScoresZero: '出牌（0 分）',
+  previewBasic: '基础',
+  previewBasicAria: '预览显示的是基础值；读心下不足 5 张不计分',
+  mindReadConfirmText: '不足 5 张：这手得 0 分，并消耗 1 次出牌。',
+  mindReadOk: '确认出牌',
   level: '等级',
   handLevelsHint: '星轨可让对应牌型升 1 级；等级越高，基础筹码与倍率越高。',
   lockedBySunFruit: '曜果：契符翻面中，不能查看、调序或出售',

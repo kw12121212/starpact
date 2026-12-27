@@ -136,6 +136,13 @@ export const UI_EN: Record<UiKey, string> = {
   reducedMotionOn: 'On',
   reducedMotionOff: 'Off',
   reducedMotionHint: 'Skips the step-by-step and pulse animation; the full result is still shown.',
+  // —— Mind Read warning / confirmation ——
+  mindReadWarning: 'Mind Read: under 5 cards scores 0 and uses a hand',
+  playScoresZero: 'Play for 0',
+  previewBasic: 'base',
+  previewBasicAria: 'Preview shows base values; under Mind Read fewer than 5 cards score nothing',
+  mindReadConfirmText: 'Under 5 cards: scores 0, uses a hand.',
+  mindReadOk: 'Play anyway',
   level: 'Level',
   handLevelsHint: 'An Orbit raises its hand type by 1 level; higher levels give more base Chips and Mult.',
   lockedBySunFruit: 'Sun Fruit: Sigils are face down, so you cannot view, reorder or sell them',

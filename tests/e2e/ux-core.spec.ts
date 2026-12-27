@@ -643,6 +643,24 @@ test.describe('v05-ux-core · mobile round fits one screen', () => {
     await test.expect(page.getByTestId('play-hand')).toBeDisabled();
   });
 
+  test('selecting cards does not push the round past one screen', async ({ page, isMobile }, testInfo) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    await enterRound(page, withInstruments(withJokers(freshRound(), [...FULL_JOKERS]), ['lone-star', 'twin-birth']));
+    for (const f of ['5-clubs', '5-diamonds', '3-spades', '2-hearts', '9-clubs']) await cardEl(page, f).click();
+    // 选牌后计分区出现牌型与等级：同行显示，不多出一行
+    await test.expect(page.getByTestId('hand-type')).toHaveText('一对');
+    await test.expect(page.getByTestId('hand-level')).toHaveText('Lv.1');
+    const s = await roundFirstScreen(page);
+    test.expect(s.scrollHeight, '选牌后也不应纵向滚动').toBeLessThanOrEqual(s.innerHeight);
+    test.expect(await hitAtCenter(page, 'play-hand'), '出牌按钮应在首屏内可点').toBe('play-hand');
+    const handToBar = await page.evaluate(() => {
+      const hand = document.querySelector('.hand-row')!.getBoundingClientRect();
+      return document.querySelector('.round-bottom')!.getBoundingClientRect().top - hand.bottom;
+    });
+    test.expect(handToBar, '操作栏不应压住手牌').toBeGreaterThanOrEqual(0);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task4-round-selected-${testInfo.project.name}.png` });
+  });
+
   test('the eclipse entry opens its full description', async ({ page, isMobile }) => {
     test.skip(!isMobile, '一屏口径只针对手机 390×844');
     await enterRound(page, freshRound());
@@ -1236,5 +1254,273 @@ test.describe('v05-ux-core · scoring and outcome presentation (English)', () =>
     await test.expect(page.locator('label[for="score-speed-select"]')).toHaveText('Scoring speed');
     await test.expect(page.locator('label[for="reduced-motion-select"]')).toHaveText('Reduce motion');
     await test.expect(page.getByTestId('score-speed-select').locator('option')).toHaveText(['1× (standard)', '2× (fast)', '4× (fastest)']);
+  });
+});
+
+/** 当前焦点所在控件的 testid */
+const focusedTestId = (page: import('./fixtures').Page): Promise<string | null> =>
+  page.evaluate(() => document.activeElement?.closest('[data-testid]')?.getAttribute('data-testid') ?? null);
+
+type Rect = { top: number; bottom: number; left: number; right: number };
+
+const overlapArea = (a: Rect, b: Rect): number =>
+  Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top));
+
+/** 每张手牌露出区域（叠放时为左侧 44px）的上 / 中 / 下三点，真正命中的是否都是这张牌自己 */
+async function handPointsBlocked(page: import('./fixtures').Page, fractions: number[]): Promise<string[]> {
+  return page.evaluate((fys) => {
+    const out: string[] = [];
+    for (const el of Array.from(document.querySelectorAll<HTMLElement>('.hand-row > .pcard'))) {
+      const b = el.getBoundingClientRect();
+      for (const fy of fys) {
+        const hit = document.elementFromPoint(b.left + Math.min(44, b.width) / 2, b.top + b.height * fy);
+        const owner = hit?.closest('.pcard');
+        if (owner !== el) out.push(`${el.getAttribute('data-face')}@${fy}→${owner?.getAttribute('data-face') ?? 'none'}`);
+      }
+    }
+    return out;
+  }, fractions);
+}
+
+/**
+ * 读心预警 / 确认态（手机）：页面不滚动；条不盖住任何一张牌的点数与选中 ✓；每张牌宽 ≥44px，
+ * 露出区域上中下都可点。确认条在流内替换操作栏，还不得压到手牌；预警条浮在操作栏上方，出牌按钮仍可点。
+ */
+async function expectMindReadBarFits(page: import('./fixtures').Page, barTestId: string, floating: boolean): Promise<void> {
+  const s = await roundFirstScreen(page);
+  test.expect(s.scrollHeight, '读心预警 / 确认态不应纵向滚动').toBeLessThanOrEqual(s.innerHeight);
+  test.expect(s.scrollWidth, '不应横向滚动').toBeLessThanOrEqual(s.innerWidth);
+  const bar = await boxOf(page, barTestId);
+  test.expect(bar, `${barTestId} 应存在`).not.toBeNull();
+  for (const c of s.cards) {
+    test.expect(c.bottom, `${c.testid} 底部应在首屏内`).toBeLessThanOrEqual(s.innerHeight);
+    if (!floating) test.expect(overlapArea(bar!, c), `${c.testid} 不应被 ${barTestId} 遮挡`).toBe(0);
+  }
+  const overRank = await page.evaluate((id) => {
+    const bar = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+    return Array.from(document.querySelectorAll('.hand-row > .pcard'))
+      .filter((el) => {
+        const r = el.querySelector('.rank-row')!.getBoundingClientRect();
+        return bar.bottom > r.top && bar.top < r.bottom && bar.right > r.left && bar.left < r.right;
+      })
+      .map((el) => el.getAttribute('data-face'));
+  }, barTestId);
+  test.expect(overRank, `${barTestId} 不应盖住点数 / 选中标记`).toEqual([]);
+  for (const c of s.cards) test.expect(c.right - c.left, `${c.testid} 宽度`).toBeGreaterThanOrEqual(44);
+  test.expect(await handPointsBlocked(page, [0.5]), `${barTestId} 下每张牌露出区域中心应命中自己`).toEqual([]);
+  test.expect(await handPointsBlocked(page, [0.2, 0.8]), `${barTestId} 不应拦截点牌`).toEqual([]);
+  const button = floating ? 'play-hand' : 'mind-read-cancel';
+  test.expect(await hitAtCenter(page, button), `${button} 应可点`).toBe(button);
+  for (const id of ['blind-info', 'score-panel', 'boss-panel', 'hand-eval', 'hand']) {
+    test.expect(s.items[id]!.top, `${id} 顶部应在首屏内`).toBeGreaterThanOrEqual(0);
+  }
+}
+
+test.describe('v05-ux-core · mind read prewarning and confirmation', () => {
+  test('under Mind Read, 1–4 selected cards warn next to Play, mark the preview as base values and ask before scoring 0', async ({ page, isMobile }, testInfo) => {
+    await enterRound(page, bossRound('mind-read'));
+    // 没选牌：不预警，出牌照旧
+    await test.expect(page.getByTestId('mind-read-warning')).toHaveCount(0);
+    await test.expect(page.getByTestId('preview-basic')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌');
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    const warning = page.getByTestId('mind-read-warning');
+    await test.expect(warning).toBeVisible();
+    await test.expect(warning).toHaveAttribute('role', 'alert');
+    await test.expect(warning).toContainText('满 5 张才计分');
+    await test.expect(warning).toContainText('消耗 1 次出牌');
+    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌（0 分）');
+    await test.expect(page.getByTestId('preview-basic')).toContainText('基础');
+    // 预警紧挨出牌按钮：不压按钮、按钮可点，文字对比度 ≥4.5；桌面在操作栏内占一行，不压手牌
+    test.expect(await overlapOf(page, 'mind-read-warning', 'play-hand')).toBe(0);
+    test.expect(await overlapOf(page, 'mind-read-warning', 'discard-cards')).toBe(0);
+    test.expect(await hitAtCenter(page, 'play-hand')).toBe('play-hand');
+    test.expect(await contrastOf(page, 'mind-read-warning')).toBeGreaterThanOrEqual(4.5);
+    if (!isMobile) {
+      const strip = await boxOf(page, 'mind-read-warning');
+      const hand = await page.locator('.hand-row').boundingBox();
+      test.expect(hand).not.toBeNull();
+      test.expect(overlapArea(strip!, { top: hand!.y, bottom: hand!.y + hand!.height, left: hand!.x, right: hand!.x + hand!.width })).toBe(0);
+    }
+    const before = await savedRunText(page);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-warning-${testInfo.project.name}.png` });
+
+    // 第一次点出牌：只进入确认，不结算（存档、次数、分数都不动）
+    await page.getByTestId('play-hand').click();
+    const confirm = page.getByTestId('mind-read-confirm');
+    await test.expect(confirm).toBeVisible();
+    await test.expect(confirm).toHaveAttribute('role', 'alert');
+    await test.expect(confirm).toContainText('得 0 分');
+    await test.expect(page.getByTestId('mind-read-ok')).toHaveText('确认出牌');
+    await test.expect(page.getByTestId('hands-left')).toHaveText('4');
+    await test.expect(page.getByTestId('score-total')).toHaveText('0');
+    test.expect(await savedRunText(page)).toBe(before);
+    await test.expect(warning).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toHaveCount(0);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-confirm-${testInfo.project.name}.png` });
+
+    // 取消：手牌、次数、分数都不变，选中保持，预警回来
+    await page.getByTestId('mind-read-cancel').click();
+    await test.expect(confirm).toHaveCount(0);
+    await test.expect(cardEl(page, '5-clubs')).toHaveClass(/selected/);
+    await test.expect(cardEl(page, '5-diamonds')).toHaveClass(/selected/);
+    await test.expect(page.getByTestId('hands-left')).toHaveText('4');
+    test.expect(await savedRunText(page)).toBe(before);
+    await test.expect(warning).toBeVisible();
+    // Esc 同样取消
+    await page.getByTestId('play-hand').click();
+    await confirm.waitFor();
+    await page.keyboard.press('Escape');
+    await test.expect(confirm).toHaveCount(0);
+    await test.expect(page.getByTestId('hands-left')).toHaveText('4');
+
+    // 确认：按原规则 0 分、次数 -1；出牌后选择清空，预警与确认都收起
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('mind-read-ok').click();
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    await test.expect(page.getByTestId('last-score')).toHaveText('0');
+    await test.expect(page.getByTestId('score-total')).toHaveText('0');
+    await test.expect(page.locator('[data-testid="breakdown"] .contrib.debuffed')).toHaveCount(1);
+    await test.expect(page.getByTestId('round-screen')).toBeVisible();
+    await test.expect(confirm).toHaveCount(0);
+    await test.expect(warning).toHaveCount(0);
+    await expectTapTargets(page, 'mind read');
+  });
+
+  test('five cards, or a blind without Mind Read, never warn or ask', async ({ page }) => {
+    await enterRound(page, bossRound('mind-read'));
+    for (const f of ['5-clubs', '5-diamonds', '3-spades', '2-hearts']) await cardEl(page, f).click();
+    await test.expect(page.getByTestId('mind-read-warning')).toBeVisible();
+    // 选满第 5 张：预警与确认要求一起消失
+    await cardEl(page, '9-clubs').click();
+    await test.expect(page.getByTestId('mind-read-warning')).toHaveCount(0);
+    await test.expect(page.getByTestId('preview-basic')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌');
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('mind-read-confirm')).toHaveCount(0);
+    await test.expect(page.getByTestId('last-score')).not.toHaveText('', { timeout: 4000 });
+    await test.expect(page.getByTestId('last-score')).not.toHaveText('0');
+
+    // 非读心星蚀：选 2 张照常出牌
+    await enterRound(page, freshRound());
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await test.expect(page.getByTestId('mind-read-warning')).toHaveCount(0);
+    await test.expect(page.getByTestId('preview-basic')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌');
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('mind-read-confirm')).toHaveCount(0);
+    await test.expect(page.getByTestId('last-score')).toHaveText('40', { timeout: 4000 });
+  });
+
+  test('adding a fifth card while confirming drops the confirmation; clearing the selection drops the warning', async ({ page }) => {
+    await enterRound(page, bossRound('mind-read'));
+    await cardEl(page, '5-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('mind-read-confirm').waitFor();
+    for (const f of ['5-diamonds', '3-spades', '2-hearts', '9-clubs']) await cardEl(page, f).click();
+    await test.expect(page.getByTestId('mind-read-confirm')).toHaveCount(0);
+    await test.expect(page.getByTestId('mind-read-warning')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌');
+    // 全部点掉：预警收起，出牌禁用
+    for (const f of ['5-clubs', '5-diamonds', '3-spades', '2-hearts', '9-clubs']) await cardEl(page, f).click();
+    await test.expect(page.getByTestId('mind-read-warning')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toBeDisabled();
+  });
+
+  test('keyboard: the confirmation takes focus, Esc / Cancel return it to Play, Enter confirms', async ({ page }) => {
+    await enterRound(page, bossRound('mind-read'));
+    await cardEl(page, '5-clubs').click();
+    await page.getByTestId('play-hand').focus();
+    await page.keyboard.press('Enter');
+    await page.getByTestId('mind-read-confirm').waitFor();
+    test.expect(await focusedTestId(page)).toBe('mind-read-cancel');
+    await page.keyboard.press('Tab');
+    test.expect(await focusedTestId(page)).toBe('mind-read-ok');
+    await page.keyboard.press('Escape');
+    await test.expect(page.getByTestId('mind-read-confirm')).toHaveCount(0);
+    test.expect(await focusedTestId(page)).toBe('play-hand');
+    // 「取消」按钮上回车：同样回到「出牌」
+    await page.keyboard.press('Enter');
+    await page.getByTestId('mind-read-confirm').waitFor();
+    await page.keyboard.press('Enter');
+    await test.expect(page.getByTestId('mind-read-confirm')).toHaveCount(0);
+    test.expect(await focusedTestId(page)).toBe('play-hand');
+    // 「确认出牌」上回车：按原规则结算
+    await page.keyboard.press('Enter');
+    await page.getByTestId('mind-read-confirm').waitFor();
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Enter');
+    await test.expect(page.getByTestId('hands-left')).toHaveText('3');
+    await test.expect(page.getByTestId('mind-read-confirm')).toHaveCount(0);
+  });
+
+  test('phone: the warning and the confirmation sit in the action bar; the hand stays on one screen, uncovered and tappable', async ({ page, isMobile }, testInfo) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    await enterRound(page, withInstruments(withJokers(bossRound('mind-read'), [...FULL_JOKERS]), ['lone-star', 'twin-birth']));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await test.expect(page.getByTestId('mind-read-warning')).toBeVisible();
+    await expectMindReadBarFits(page, 'mind-read-warning', true);
+    await expectTapTargets(page, 'mind read warning');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-warning-full-${testInfo.project.name}.png` });
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('mind-read-confirm')).toBeVisible();
+    await expectMindReadBarFits(page, 'mind-read-confirm', false);
+    await expectTapTargets(page, 'mind read confirm');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-confirm-full-${testInfo.project.name}.png` });
+    // 确认态下仍能补牌：补到 5 张，确认收起、出牌恢复常态
+    for (const f of ['3-spades', '2-hearts', '9-clubs']) await cardEl(page, f).click();
+    await test.expect(page.getByTestId('mind-read-confirm')).toHaveCount(0);
+    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌');
+  });
+});
+
+test.describe('v05-ux-core · mind read prewarning and confirmation (English)', () => {
+  test.use({ locale: 'en-US' });
+
+  test('English copy; the warning and the confirmation sit in the action bar without covering the hand', async ({ page }, testInfo) => {
+    await enterRound(page, bossRound('mind-read'));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    const warning = page.getByTestId('mind-read-warning');
+    await test.expect(warning).toContainText('under 5 cards scores 0');
+    await test.expect(warning).toContainText('uses a hand');
+    await test.expect(page.getByTestId('play-hand')).toHaveText('Play for 0');
+    await test.expect(page.getByTestId('preview-basic')).toContainText('base');
+    test.expect(await overlapOf(page, 'mind-read-warning', 'play-hand')).toBe(0);
+    test.expect(await hitAtCenter(page, 'play-hand')).toBe('play-hand');
+    test.expect(await contrastOf(page, 'mind-read-warning')).toBeGreaterThanOrEqual(4.5);
+    await expectNoHorizontalOverflow(page, 'mind read en');
+    await expectReadableText(page, 'mind read en');
+    await expectTapTargets(page, 'mind read en');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-warning-en-${testInfo.project.name}.png` });
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('mind-read-confirm')).toContainText('Under 5 cards: scores 0, uses a hand');
+    await test.expect(page.getByTestId('mind-read-cancel')).toHaveText('Cancel');
+    await test.expect(page.getByTestId('mind-read-ok')).toHaveText('Play anyway');
+    await expectNoHorizontalOverflow(page, 'mind read confirm en');
+    await expectReadableText(page, 'mind read confirm en');
+    await expectTapTargets(page, 'mind read confirm en');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-confirm-en-${testInfo.project.name}.png` });
+    // 取消后英文预警回来
+    await page.getByTestId('mind-read-cancel').click();
+    await test.expect(warning).toBeVisible();
+  });
+
+  test('phone: the English warning and confirmation keep the hand on one screen, uncovered and tappable', async ({ page, isMobile }, testInfo) => {
+    test.skip(!isMobile, '一屏口径只针对手机 390×844');
+    await enterRound(page, withInstruments(withJokers(bossRound('mind-read'), [...FULL_JOKERS]), ['lone-star', 'twin-birth']));
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await test.expect(page.getByTestId('mind-read-warning')).toBeVisible();
+    await expectMindReadBarFits(page, 'mind-read-warning', true);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-warning-full-en-${testInfo.project.name}.png` });
+    await page.getByTestId('play-hand').click();
+    await test.expect(page.getByTestId('mind-read-confirm')).toBeVisible();
+    await expectMindReadBarFits(page, 'mind-read-confirm', false);
+    await expectTapTargets(page, 'mind read confirm en');
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task8-confirm-full-en-${testInfo.project.name}.png` });
   });
 });
