@@ -92,7 +92,7 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
 ## 自动更新
 
 - **统一检查**：Web、Electron 与 Android 都通过公开的 GitHub Releases API 查询本仓库最新正式版（不带 token；草稿、预发布与非法标签一律忽略）。标题页的「设置」里有更新面板：当前版本、自动检查开关、「检查更新」、更新日志摘要与发布页链接。
-- **自动检查默认开启**：启动后最多每 24 小时检查一次（按「上次尝试」计，失败也算），可随时关闭，关闭后仍可手动检查。发现新版本时标题页出现不打断对局的入口。检查失败（断网、超时、限流、响应异常）时，自动检查静默、手动检查显示中文原因，游戏照常可玩；离线可完整游玩。
+- **自动检查默认开启**：启动后最多每 24 小时检查一次（按「上次尝试」计，失败也算），可随时关闭，关闭后仍可手动检查。发现新版本时标题页出现不打断对局的入口。检查失败（断网、超时、限流、响应异常）时，自动检查静默、手动检查按当前界面语言显示原因，游戏照常可玩；离线可完整游玩。
 - **下载、安装、刷新都只在用户确认后发生**：不会静默下载、安装或重启。各平台的动作与限制：
   - **Web**：点「刷新页面」重新加载新版本。
   - **Windows**：「下载更新」→ 进度 → SHA-512 校验 →「重启并安装」。安装包未签名，所以更新时**关闭了发布者签名（Authenticode）校验，只校验文件完整性**：这能发现下载损坏或被替换的安装包，但不能证明安装包出自作者，风险与手动安装未签名包相同。任何一步失败都显示原因并可「打开发布页」手动下载。应用内自动安装是否可用，以工作流 `desktop-packages` 里的 **Windows updater integration (unsigned)** 测试为准：它在 windows-latest 上静默安装当前版本，再经本机回环更新源走完「检查 → 下载并校验 → 重启安装 → 以新版重新运行」，并确认安装包内容与 SHA-512 不符时拒绝安装；该测试不通过时 Windows 不启用应用内自动安装，只保留检测与打开发布页。
@@ -109,6 +109,7 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
 - **Release 资产**：8 个产品资产——`Starpact-<版本>-android.apk`、`Starpact-<版本>-linux-x86_64.AppImage`、`Starpact-<版本>-windows-x64-setup.exe`、`Starpact-<版本>-windows-x64.zip`、`Starpact-<版本>-macos-x64.dmg`、`Starpact-<版本>-macos-x64.zip`、`Starpact-<版本>-macos-arm64.dmg`、`Starpact-<版本>-macos-arm64.zip`；外加更新元数据 `latest.yml`（Windows）、`latest-linux.yml` 与生成的 `.blockmap`，以及覆盖全部 8 个产品资产的 `SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt` 全部通过；Android 的应用内更新就靠它校验安装包）。
 - **元数据与资产对应**：`latest.yml` 的 `version`、`path`、`files[0].url` 指向同版本的 `setup.exe`；`latest-linux.yml` 的 `version` 与引用的文件名指向同版本的 AppImage。
 - **来源一致**：Linux AppImage 与 Android APK 本地构建，Windows / macOS 产物取自同一提交的标签 run；所有 electron-builder 命令都带 `--publish never`，工作流不会自动创建 Release。
+- **Release 说明双语**：自 v0.4.0 起（游戏内支持简体中文 / English 后），GitHub Release 说明采用中英双语（先中文、后 English，两段内容一致），更新面板里的更新日志摘要原样展示。
 
 ## 多语言（简体中文 / English）
 
@@ -150,7 +151,7 @@ npm run verify         # typecheck + test:coverage + test:e2e + test:electron
 - Windows / macOS 桌面包由 GitHub Actions 构建，均为未签名包（未做代码签名，macOS 未公证），系统可能提示未知发布者或无法验证；发布前核对产物命名、非空、zip 完整性与更新元数据，未在真实的 Windows / macOS 桌面上做游玩验证（Windows 安装包另由更新集成测试在 windows-latest 上静默安装、启动并走完应用内更新；macOS 只核对产物；Linux 本机只以解包目录运行验证）。
 - Android 自 v0.4.0 起产出 release 签名 APK（v0.3.0 为 debug 签名，升级需卸载重装一次，见上文「Android」一节）。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
 - 本期范围为 38 张契符、20 个星蚀（15 常规 + 5 终局）、32 张星仪、8 张星券、6 种星签、9 种牌面改造与 5 类星匣；余下消耗牌、负片 / 蜡封等版本类改造、其余强化、其余契符与星蚀、无尽模式、牌组与难度等见 [docs/MECHANICS.md](docs/MECHANICS.md) 的 P1 清单（未实现）。
-- 多语言、更多设置项（动画速度等）与文件级存档尚未实现（设置面板目前提供自动检查更新开关与手动检查；静音开关在右上角）。
+- 游戏内目前只支持简体中文与 English 两种语言（繁體中文、日本語、한국어 等其它语言尚未实现）；更多设置项（动画速度等）与文件级存档尚未实现（设置面板目前提供语言选择、自动检查更新开关与手动检查；静音开关在右上角）。
 
 ## 许可
 

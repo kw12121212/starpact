@@ -308,6 +308,18 @@ html[lang='en'] .title .en {
   word-break: break-all;
 }
 
+/* 设置面板语言行：.input 的 width:100% 会把中文「语言」标签压成竖排两行——标签不换行，下拉框按内容宽度 */
+.row-between label[for='language-select'] {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.language-select {
+  width: auto;
+  min-width: 160px;
+  flex: 0 1 auto;
+}
+
 /* —— 弹层 —— */
 .overlay {
   position: fixed;

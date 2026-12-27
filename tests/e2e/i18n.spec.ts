@@ -285,4 +285,34 @@ test.describe('i18n · 简体中文 (system language zh-CN)', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('星契牌局');
     await expect(page.getByTestId('new-run')).toHaveText('新游戏');
   });
+
+  test('简体中文设置面板：「语言」标签单行显示，下拉框可操作且整行不溢出（回归：曾被 width:100% 的下拉框压成竖排两行）', async ({ page }) => {
+    await page.goto('/');
+    await page.getByTestId('title-screen').waitFor();
+    await page.getByTestId('settings-open').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    const label = page.locator('label[for="language-select"]');
+    await expect(label).toHaveText('语言');
+    const lines = await label.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return Array.from(range.getClientRects()).filter((r) => r.width > 0 && r.height > 0).length;
+    });
+    expect(lines, '「语言」应只有一行').toBe(1);
+    const box = await label.boundingBox();
+    expect(box, '标签应有尺寸').not.toBeNull();
+    expect(box!.width, '标签应是横排（宽 ≥ 高）').toBeGreaterThanOrEqual(box!.height);
+    // 下拉框按内容宽度、不把标签挤扁；整行在视口内
+    const select = await page.getByTestId('language-select').boundingBox();
+    expect(select!.width).toBeGreaterThanOrEqual(160);
+    expect(select!.x + select!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await expectNoHorizontalOverflow(page, 'settings dialog (zh)');
+    await expectTapTargets(page, 'settings dialog (zh)');
+    // 下拉框可操作：切到 English 立即重绘，再切回
+    await page.getByTestId('language-select').selectOption('en');
+    await expect(page.locator('[data-testid="settings-dialog"] h2')).toHaveText('Settings & Updates');
+    await expect(page.locator('label[for="language-select"]')).toHaveText('Language');
+    await page.getByTestId('language-select').selectOption('zh-CN');
+    await expect(page.locator('[data-testid="settings-dialog"] h2')).toHaveText('设置与更新');
+  });
 });
