@@ -1,0 +1,30 @@
+schema: strict-spec-driven/main-tech/v1
+schema_version: 1
+artifact_type: main_tech
+schema_file: templates/strict-spec-driven/schemas/main-tech.yaml
+standard:
+  id: i18n-text-and-messages
+  title: 多语言文案与结构化消息
+  category: coding
+rules:
+  ui-text-only-from-dictionaries:
+    strength: MUST
+    statement: 面向用户的文案 MUST 只来自 src/i18n/ 下的强类型字典（界面文案 zh-CN 与 en 键集合一致，内容名称与描述按稳定 id 取词），UI 组件 MUST NOT 硬编码自然语言句子；英文术语以 docs/I18N_GLOSSARY.md 为唯一来源，面向玩家的英文 MUST NOT 出现术语表列出的禁用词与对标原版名称明文。
+    rationale: 字典集中管理才能保证两种语言键集合一致、切换即时重绘，并由单测守卫缺键、空译文与禁用词。
+    enforcement:
+      method: test
+      detail: tests/unit/i18n.test.ts：键集合一致、占位符一致、英文无中文残留与禁用词、内容 38/20/32/8/6 全覆盖。
+  engine-state-storage-return-structured-messages:
+    strength: MUST
+    statement: 引擎、状态与存储层 MUST NOT 产出已渲染的自然语言句子，只允许依赖 src/i18n/messageCore.ts 返回结构化消息 { key, params }（嵌套参数可含内容引用、枚举名、牌名与子消息），由界面按当前语言渲染；冻结的历史版本迁移代码不在本规则范围内。
+    rationale: 引擎与语言解耦后，切换语言时已显示的提示、错误与计分明细才能立即重绘，且不改动存档与对局。
+    enforcement:
+      method: test
+      detail: tests/unit/i18n.test.ts 静态扫描 src/engine、src/state、src/platform 的 i18n 导入只允许 messageCore。
+  localized-time-explicit-hour-cycle:
+    strength: MUST
+    statement: '本地化时间格式化 MUST 显式指定 hourCycle: ''h23''（或等价的 0–23 小时制设置），MUST NOT 只写 hour12: false。'
+    rationale: '旧 ICU（Android WebView 91）在 en 下把 hour12: false 解析为 24 小时制并把 0 点渲染成 24:xx。'
+    enforcement:
+      method: test
+      detail: tests/unit/i18n.test.ts：0 点在 zh-CN 与 en 下均显示 00:xx。

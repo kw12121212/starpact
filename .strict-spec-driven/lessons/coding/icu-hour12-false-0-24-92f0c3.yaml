@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: icu-hour12-false-0-24-92f0c3
+  title: 旧 ICU 下 hour12:false 把 0 点显示成 24 点
+category: coding
+status: active
+created_at: '2026-12-27T02:26:17.770Z'
+updated_at: '2026-12-27T02:26:17.770Z'
+context: v04-i18n 在专用 AVD（WebView 91，旧 ICU）上冒烟英文界面，核对设置面板「Last checked」时间。
+observation: 'src/i18n/format.ts 用 toLocaleString(locale, { hour12: false })，在 Node 24/新版 Chromium 显示 00:19:49，但在 WebView 91 的 en 下显示 24:19:49；桌面 E2E 与单测都发现不了。'
+takeaway: '本地化时间格式化要显式指定 hourCycle: ''h23''，不要只写 hour12: false；并在单测里用 0 点的时间戳覆盖两种语言。'
+applies_when: 用 Intl/Date 本地化时间且需在旧 WebView 或旧 ICU 环境显示时。
+occurrences:
+  - origin: v04-i18n
+    date: '2026-12-27'
+    evidence: 提交 475dad1；截图 game-desk/qa/starpact-v04-i18n/task6-avd/shots-84c885a/02-settings-update-en.png（24:19:49）与 task6-avd/02-settings-update-en.png（00:25:35）

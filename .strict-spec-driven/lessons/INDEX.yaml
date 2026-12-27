@@ -14,6 +14,11 @@ categories:
       status: promoted
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/android-webview-dvh-vh-467d89.yaml
+    icu-hour12-false-0-24-92f0c3:
+      title: 旧 ICU 下 hour12:false 把 0 点显示成 24 点
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/icu-hour12-false-0-24-92f0c3.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收
@@ -33,5 +38,10 @@ categories:
     lesson-5681f2:
       title: 杀进程恢复测试前须等待本地存储落盘
       status: active
-      occurrences: 2
+      occurrences: 3
       path: .strict-spec-driven/lessons/testing/lesson-5681f2.yaml
+    ci-electron-lang-b3aca4:
+      title: 跟随系统语言后 CI 的 Electron 集成测试要固定 --lang
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/ci-electron-lang-b3aca4.yaml

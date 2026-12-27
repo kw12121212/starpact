@@ -7,6 +7,10 @@ standards:
     title: 样式视口单位兼容
     category: coding
     path: .strict-spec-driven/tech/css-viewport-compat.yaml
+  - id: i18n-text-and-messages
+    title: 多语言文案与结构化消息
+    category: coding
+    path: .strict-spec-driven/tech/i18n-text-and-messages.yaml
   - id: save-versioning
     title: 存档版本与迁移
     category: architecture
