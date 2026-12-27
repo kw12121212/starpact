@@ -6,6 +6,7 @@ import { JokerDetail } from '../components/JokerDetail';
 import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { HandLevelsButton } from '../components/HandLevels';
+import { Coin } from '../components/Coin';
 import { ART } from '../art/images';
 import { SuitGlyph } from '../art/Suits';
 import { jokerDef } from '../../content/jokers';
@@ -133,16 +134,14 @@ export function ShopScreen({ state, actions }: ScreenProps) {
       <div className="center-page" data-testid="pack-screen">
         <div className="row-between">
           <h1>{casketTitle(locale, pack.type, pack.size)}</h1>
-          <span className="num" data-testid="money">
-            {t('money')} ${run.money}
-          </span>
+          <Coin value={run.money} label={t('money')} />
         </div>
         {/* 开匣阻断说明只出现一次（底部 pack-blocked-reason）；这里不再重复 */}
         <div className="row wrap small muted" data-testid="pack-slots">
           <span>{t('withReason', { text: t('jokers'), reason: `${run.jokers.length} / ${run.jokerLimit}` })}</span>
           <span>{t('withReason', { text: t('instruments'), reason: `${run.instruments.length} / ${run.instrumentLimit}` })}</span>
         </div>
-        <div className="shop-grid" data-testid="pack-options">
+        <div className="shop-grid pack-options" data-testid="pack-options">
           {pack.options.map((option, i) =>
             option.kind === 'card' ? (
               <div className="shop-card" key={i} data-testid={`pack-option-${i}`} data-option-kind="card">
@@ -220,9 +219,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
     <div className="center-page shop-screen" data-testid="shop-screen">
       <div className="row-between">
         <h1>{t('shop')}</h1>
-        <span className="num" data-testid="money">
-          {t('money')} ${run.money}
-        </span>
+        <Coin value={run.money} label={t('money')} />
       </div>
       <VoucherPanel run={run} actions={actions} />
       <div className="shop-grid" data-testid="shop-offers">

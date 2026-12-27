@@ -296,6 +296,8 @@ export async function muteToggleCovering(page: Page): Promise<string[]> {
     const out: string[] = [];
     for (const el of Array.from(document.querySelectorAll<HTMLElement>('h1, h2, h3, p, button, input, label, span, strong, th, td, a, img'))) {
       if (el === toggle || toggle.contains(el) || el.contains(toggle)) continue;
+      // inert 子树（弹层退场时的纯视觉残影）不可点、对读屏隐藏，不算遮挡
+      if (el.closest('[inert]')) continue;
       const r = el.getBoundingClientRect();
       if (r.width === 0 || r.height === 0) continue;
       if (!hit(r)) continue;

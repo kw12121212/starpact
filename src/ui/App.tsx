@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { AppProvider, useApp } from './hooks';
 import { Notice } from './components/Notice';
 import { TitleScreen } from './screens/Title';
@@ -9,6 +10,9 @@ import { RunEndScreen } from './screens/RunEnd';
 import { MuteToggle } from './components/MuteToggle';
 import { isInRun, RunMenu, RunMenuButton, useRunMenu } from './components/RunMenu';
 import { presentationHoldsRound } from '../state/presentation';
+import { motionMsFor, motionShortMsFor } from './motion';
+import { useReducedMotion, useScoreSpeed } from './useMotionPrefs';
+import { ModalGhostLayer } from './modalGhost';
 
 function Game() {
   const { state, actions } = useApp();
@@ -45,13 +49,22 @@ export function App() {
 /**
  * 外壳：顶栏（局内菜单入口 + 各主屏常显的静音开关）→ 提示条 → 局内菜单弹层 → 当前屏。
  * 顶栏与提示条都在文档流里：菜单入口、静音开关与提示条的「×」互不重叠。
+ * 全站动效的时长与开关挂在根节点上：--motion-ms / --motion-ms-s 随计分速度 1×/2×/4× 缩短，
+ * data-reduce-motion 为 true（设置「开」或跟随系统）时位移 / 缩放 / 闪烁类动效整体关闭，只留极短的淡入淡出。
  */
 function Shell() {
   const { state, actions } = useApp();
   const inRun = isInRun(state);
   const menu = useRunMenu(inRun);
+  const speed = useScoreSpeed();
+  const reduced = useReducedMotion();
+  // 减少动态：时长也收到最短（80ms / 60ms），且 CSS 侧把位移 / 缩放 / 翻转 / 光晕类换成淡入或关闭
+  const motionStyle = {
+    '--motion-ms': `${reduced ? 80 : motionMsFor(speed)}ms`,
+    '--motion-ms-s': `${reduced ? 60 : motionShortMsFor(speed)}ms`,
+  } as CSSProperties;
   return (
-    <div className="app">
+    <div className="app" data-motion-speed={speed} data-reduce-motion={reduced ? 'true' : 'false'} style={motionStyle}>
       <header className="top-bar" data-testid="top-bar">
         {inRun && <RunMenuButton open={menu.view !== null} onOpen={menu.openMenu} buttonRef={menu.buttonRef} />}
         <MuteToggle />
@@ -60,6 +73,7 @@ function Shell() {
       {inRun && menu.view !== null && (
         <RunMenu actions={actions} view={menu.view} onNavigate={menu.setView} onClose={menu.closeMenu} />
       )}
+      <ModalGhostLayer />
       <Game />
     </div>
   );

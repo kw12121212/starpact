@@ -5,6 +5,7 @@ import { bossDef } from '../../content/bosses';
 import { MAX_ANTE } from '../../content/constants';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
+import { Coin } from './Coin';
 import { useContent, useT, type ContentApi } from '../hooks';
 
 /** 当前盲注名称：Boss 盲注显示「星蚀 · 名称」，小/大盲注显示盲注名（按当前语言） */
@@ -113,9 +114,7 @@ export function ScorePanel({ run, displayScore }: { run: RunState; displayScore?
         </div>
       </div>
       <div className="row-between score-meta">
-        <span className="num" data-testid="money">
-          {t('money')} ${run.money}
-        </span>
+        <Coin value={run.money} label={t('money')} />
         <span className="small muted" data-testid="seed">
           {t('seed')} {run.seed}
         </span>

@@ -2470,3 +2470,205 @@ html[lang='en'] .title .en {
   border-radius: var(--radius);
   padding: 8px 12px;
 }
+
+/* —— v05-ux-polish：全站动效 ——
+ * 时长变量挂在 .app 上：--motion-ms（基准，1× 220ms）、--motion-ms-s（按压 / 退场），由 App 按计分速度 1×/2×/4× 换算。
+ * 关键帧只动 transform / opacity（星蚀与胜负另加光晕），不引起重排；会被几何断言量到的文档流元素只用 opacity。
+ * data-reduce-motion="true"（设置「开」或跟随系统）：位移 / 缩放 / 翻转 / 光晕类动效换成极短淡入或关闭，结果与状态照常呈现。 */
+@keyframes page-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes rise-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes deal-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes settle-in {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@keyframes coin-pulse {
+  0% { opacity: 0.5; text-shadow: 0 0 0 rgba(240, 207, 122, 0); }
+  45% { opacity: 1; text-shadow: 0 0 12px rgba(240, 207, 122, 0.9); }
+  100% { opacity: 1; text-shadow: 0 0 0 rgba(240, 207, 122, 0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes pack-in {
+  from { opacity: 0; filter: brightness(1.6); }
+  to { opacity: 1; filter: none; }
+}
+@keyframes eclipse-in {
+  0% { box-shadow: 0 0 0 0 rgba(240, 207, 122, 0); }
+  50% { box-shadow: 0 0 22px 2px rgba(240, 207, 122, 0.35); }
+  100% { box-shadow: 0 0 0 0 rgba(240, 207, 122, 0); }
+}
+@keyframes victory-in {
+  0% { opacity: 0; transform: scale(0.92); text-shadow: 0 0 0 rgba(240, 207, 122, 0); }
+  60% { opacity: 1; text-shadow: 0 0 24px rgba(240, 207, 122, 0.9); }
+  100% { opacity: 1; transform: none; text-shadow: 0 0 8px rgba(240, 207, 122, 0.35); }
+}
+@keyframes defeat-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+.app {
+  --motion-ms: 220ms;
+  --motion-ms-s: 120ms;
+}
+
+/* 切页：页面淡入，标题轻微升起 */
+.title,
+.center-page {
+  animation: page-in var(--motion-ms) ease-out both;
+}
+
+.title > h1,
+.center-page > h1 {
+  animation: rise-in var(--motion-ms) ease-out both;
+}
+
+/* 发牌：手牌逐张淡入（前 8 张各错开 20ms）；弃牌后整行落定 */
+.hand-row .pcard {
+  animation: deal-in var(--motion-ms) ease-out both;
+}
+
+.hand-row .pcard:nth-child(2) { animation-delay: 20ms; }
+.hand-row .pcard:nth-child(3) { animation-delay: 40ms; }
+.hand-row .pcard:nth-child(4) { animation-delay: 60ms; }
+.hand-row .pcard:nth-child(5) { animation-delay: 80ms; }
+.hand-row .pcard:nth-child(6) { animation-delay: 100ms; }
+.hand-row .pcard:nth-child(7) { animation-delay: 120ms; }
+.hand-row .pcard:nth-child(8) { animation-delay: 140ms; }
+
+.hand-row.settling {
+  animation: settle-in var(--motion-ms) ease-out both;
+}
+
+/* 星币变化：新数字点亮一次 */
+.coin-value {
+  display: inline-block;
+  animation: coin-pulse var(--motion-ms) ease-out both;
+}
+
+/* 弹层进出场：遮罩与弹层都只淡入淡出（弹层若缩放，打开瞬间量到的内部控件会不足 44px） */
+.overlay {
+  animation: fade-in var(--motion-ms-s) ease-out both;
+}
+
+.overlay .modal {
+  animation: fade-in var(--motion-ms) ease-out both;
+}
+
+.overlay.closing,
+.overlay.closing .modal {
+  animation: fade-out var(--motion-ms-s) ease-in both;
+}
+
+/* 退场残影：弹层已卸载，这里只剩一份快照整体淡出；不可点、不挡操作 */
+.overlay.ghost {
+  pointer-events: none;
+  animation: fade-out var(--motion-ms-s) ease-in both;
+}
+
+.overlay.ghost .modal {
+  animation: none;
+}
+
+/* 开匣：选项依次亮起（透明度 + 亮度；不旋转，旋转中的牌会被量小） */
+.pack-options > .shop-card {
+  animation: pack-in var(--motion-ms) ease-out both;
+}
+
+.pack-options > .shop-card:nth-child(2) { animation-delay: 40ms; }
+.pack-options > .shop-card:nth-child(3) { animation-delay: 80ms; }
+.pack-options > .shop-card:nth-child(4) { animation-delay: 120ms; }
+.pack-options > .shop-card:nth-child(5) { animation-delay: 160ms; }
+
+/* 已售标签、星蚀生效、胜负反馈（胜利带金色光晕并放大，失败下沉进入，二者明显不同） */
+.sold-tag {
+  animation: fade-in var(--motion-ms) ease-out both;
+}
+
+.boss-panel[data-active="true"] {
+  animation: eclipse-in calc(var(--motion-ms) * 2) ease-out both;
+}
+
+[data-outcome="victory"] > h1 {
+  animation: victory-in calc(var(--motion-ms) * 2) ease-out both;
+}
+
+[data-outcome="defeat"] > h1 {
+  animation: defeat-in var(--motion-ms) ease-out both;
+}
+
+/* 悬停 / 按压：在原有按钮反馈上补亮度与光晕过渡，时长随速度档 */
+.btn,
+.icon-btn {
+  transition:
+    transform var(--motion-ms-s) ease,
+    background var(--motion-ms-s) ease,
+    filter var(--motion-ms-s) ease,
+    box-shadow var(--motion-ms-s) ease;
+}
+
+@media (hover: hover) {
+  .btn:not(:disabled):hover,
+  .icon-btn:hover {
+    filter: brightness(1.1);
+  }
+
+  .hand-row .pcard:not(.selected):hover {
+    filter: brightness(1.06);
+    box-shadow: 0 0 0 2px var(--line);
+  }
+}
+
+.btn:not(:disabled):active,
+.icon-btn:active {
+  filter: brightness(1.22);
+}
+
+.hand-row .pcard {
+  transition: filter var(--motion-ms-s) ease, box-shadow var(--motion-ms-s) ease;
+}
+
+/* 减少动态：位移 / 缩放 / 亮起 / 光晕类换成极短淡入或关闭 */
+.app[data-reduce-motion="true"] .title > h1,
+.app[data-reduce-motion="true"] .center-page > h1 {
+  animation-name: fade-in;
+}
+
+.app[data-reduce-motion="true"] .hand-row .pcard {
+  animation-duration: var(--motion-ms-s);
+  animation-delay: 0ms;
+}
+
+.app[data-reduce-motion="true"] .hand-row.settling,
+.app[data-reduce-motion="true"] .boss-panel[data-active="true"],
+.app[data-reduce-motion="true"] [data-outcome] > h1 {
+  animation: none;
+}
+
+.app[data-reduce-motion="true"] .coin-value,
+.app[data-reduce-motion="true"] .overlay .modal,
+.app[data-reduce-motion="true"] .pack-options > .shop-card {
+  animation-name: fade-in;
+  animation-duration: var(--motion-ms-s);
+  animation-delay: 0ms;
+}
+
+.app[data-reduce-motion="true"] .overlay {
+  animation-duration: var(--motion-ms-s);
+}

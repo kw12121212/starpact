@@ -1,7 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { DesktopUpdateActions } from './DesktopUpdateActions';
 import { AndroidUpdateActions } from './AndroidUpdateActions';
-import { Modal } from './Modal';
+import { Modal, useModalClose } from './Modal';
 import { useI18n, useT, useUpdates } from '../hooks';
 import { getMotionPrefs, setMotionPrefs, subscribeMotionPrefs } from '../../platform/motionPrefs';
 import type { ReducedMotion, ScoreSpeed } from '../../platform/settings';
@@ -149,11 +149,20 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         </section>
       )}
 
-      <div className="row">
-        <button type="button" className="btn" onClick={onClose} data-testid="settings-close">
-          {t('close')}
-        </button>
-      </div>
+      <SettingsCloseRow onClose={onClose} />
     </Modal>
+  );
+}
+
+/** 底部「关闭」：渲染在弹层内部，用它提供的 close() 走退场动效 */
+function SettingsCloseRow({ onClose }: { onClose: () => void }) {
+  const closeModal = useModalClose();
+  const t = useT();
+  return (
+    <div className="row">
+      <button type="button" className="btn" onClick={closeModal ?? onClose} data-testid="settings-close">
+        {t('close')}
+      </button>
+    </div>
   );
 }
