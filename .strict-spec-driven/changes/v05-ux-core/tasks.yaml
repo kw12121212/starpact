@@ -25,7 +25,7 @@ sections:
       command: npm run typecheck && npm run build
     redesign-desktop-layouts:
       text: 重排桌面 1280×800 与手机主按钮（responsive-and-touch）：选盲页常规态（无提示条叠加）一屏（盲注信息/星蚀/星签/预览/开始与跳过首屏，scrollHeight≤800）；对局页消除手牌与操作栏 286px 空区（间距≤24px）、契符横排不折行、目标分数只留一处；商店双栏同屏（货架/星匣/星券与持有契符/星仪/星币/重摇/离店，常规商店标准态 2 商品+2 星匣+1 待售星券+常规持有槽 scrollHeight≤800，价格清晰）；叠加提示条或多张已拥有星券时允许温和纵滚，但开始/重摇/离店仍首屏可见；手机主按钮吸底/首屏可达；English 布局同步不回归；保留既有 44px 与无横向滚动。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     add-hand-sort-and-deck-viewer:
       text: |-
