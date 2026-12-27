@@ -27,7 +27,7 @@ operations:
           - THEN: 确认与取消控件 ≥44×44、可键盘聚焦、有可访问名称/状态；确认态文案当前语言正确
     v05-ux-polish-motion:
       strength: MUST
-      statement: 全站交互 MUST 提供克制、可观察的过渡/关键帧动效：发牌/抽牌、出牌、弃牌、买卡、开匣翻牌、切页、星币增减、选牌/悬停/按压、弹层/提示出现与关闭、星蚀触发、胜利/失败反馈 MUST 有 120–300ms（或按速度档等效缩短）的视觉过渡，并以对应节奏音效配合；动效 MUST 以 transform/opacity 为主（不以持续布局位移/重排实现），MUST NOT 延迟或阻断引擎结算、自动存档与普通输入（既有计分演出防重入除外）；MUST 遵守 v05-ux-core 的计分速度 1×/2×/4× 与减少动态效果设置（含系统 prefers-reduced-motion 跟随与用户覆盖），减少动态或高速档时必须跳过/缩短非必要位移、缩放、闪烁但仍呈现结果与状态变化；动效 MUST 可被快进/跳过且不拖沓；6× CPU 降速观测下 MUST NOT 出现 >200ms 长任务，动画期间不影响完成操作。不得引入外部动画框架、位图或远程资源。
+      statement: 全站交互 MUST 提供克制、可观察的过渡/关键帧动效：发牌/抽牌、出牌、弃牌、买卡、开匣翻牌、切页、星币增减、选牌/悬停/按压、弹层/提示出现与关闭、星蚀触发、胜利/失败反馈 MUST 有 120–300ms（或按速度档等效缩短）的视觉过渡，并以对应节奏音效配合；动效 MUST 以 transform/opacity 为主（不以持续布局位移/重排实现），MUST NOT 延迟或阻断引擎结算、自动存档与普通输入（既有计分演出防重入除外）；MUST 遵守 v05-ux-core 的计分速度 1×/2×/4× 与减少动态效果设置（含系统 prefers-reduced-motion 跟随与用户覆盖），减少动态或高速档时必须跳过/缩短非必要位移、缩放、闪烁但仍呈现结果与状态变化；动效 MUST 可被快进/跳过且不拖沓；在页面加载完成后的动效/交互观测窗口内（不含冷启动/重载），6× CPU 降速下 MUST NOT 出现 >200ms 长任务，动画期间不影响完成操作。不得引入外部动画框架、位图或远程资源。
       scenarios:
         deal-play-discard-transitions:
           - GIVEN: 对局中有多张手牌且未启用减少动态
@@ -46,7 +46,7 @@ operations:
           - WHEN: 触发上述动效与计分
           - THEN: 非必要位移/缩放/闪烁被跳过或缩短，得分与状态仍呈现；设置持久化且无回归
         six-times-cpu-no-long-task:
-          - GIVEN: Playwright 以 6× CPU 降速运行桌面与手机
+          - GIVEN: Playwright 以 6× CPU 降速运行，页面加载完成后的动效/交互观测窗口（不含冷启动/重载）
           - WHEN: 触发发牌/出牌/计分/购买/开匣/弹层等动效序列
           - THEN: 无单次 >200ms 的长任务，关键操作可完成且结果正确
     v05-ux-polish-quick-peek:
@@ -99,12 +99,12 @@ operations:
           - THEN: 折叠区可用键盘/触屏展开，输入生效且沿用原有新游戏确认与种子规则
     v05-ux-polish-keyboard-and-focus:
       strength: MUST
-      statement: 桌面端 MUST 提供全局键盘快捷键并在帮助弹层中列出：焦点不在 input/textarea/select/contenteditable 且无弹层时，数字 1–9、0 MUST 选择/取消对应手牌，Enter MUST 出牌，D MUST 弃牌，S MUST 切换手牌排序，H MUST 打开牌型等级/帮助，Esc MUST 关闭最上层弹层/菜单/提示；弹层打开时除 Esc 与弹层自身控件外 MUST NOT 触发游戏快捷键。所有可交互控件 MUST 具有清晰可见的金色 :focus-visible 焦点样式（与相邻背景对比度 ≥4.5:1）；弹层打开 MUST 将焦点移入并锁定（Tab/Shift+Tab 循环，不逃逸到背景），关闭后 MUST 回到触发控件；结算与终局的总分/结果 MUST 通过 aria-live="polite" 播报。
+      statement: 桌面端 MUST 提供全局键盘快捷键并在帮助弹层中列出：在无弹层且焦点不在 input/textarea/select/contenteditable 时，对局页的数字 1–9、0 MUST 选择/取消对应手牌，Enter MUST 出牌（仅对局页、焦点不在 button/a/[role="button"]、且不在计分/过关演出或读心确认态；演出中 Enter/空格沿用 v05-ux-core 的快进/继续，读心确认态由确认控件处理），D MUST 弃牌，S MUST 切换手牌排序；在无弹层且焦点不在输入控件/可编辑区/可交互按钮或链接时，H MUST 打开「玩法说明 / 术语速查」，L MUST 打开牌型等级，Esc MUST 关闭最上层弹层/菜单/提示；弹层打开时除 Esc 与弹层自身控件外 MUST NOT 触发游戏快捷键；标题/选盲/商店等非对局页 MUST NOT 响应 1–9/0、Enter、D、S。所有可交互控件 MUST 具有清晰可见的金色 :focus-visible 焦点样式（与相邻背景对比度 ≥4.5:1）；弹层打开 MUST 将焦点移入并锁定（Tab/Shift+Tab 循环，不逃逸到背景），关闭后 MUST 回到触发控件；结算与终局的总分/结果 MUST 通过 aria-live="polite" 播报。
       scenarios:
         desktop-shortcuts-scope:
-          - GIVEN: 桌面对局中焦点不在输入/下拉/可编辑区且无弹层
-          - WHEN: 按 1–9/0、Enter、D、S、H、Esc
-          - THEN: 分别选择/取消对应手牌、出牌、弃牌、切换排序、打开牌型/帮助、关闭最上层弹层或提示；在文本输入框输入数字或弹层打开时，除 Esc 与弹层自身控件外游戏快捷键不触发
+          - GIVEN: 桌面 1280×800 对局页，无弹层且焦点不在输入/下拉/可编辑区或按钮/链接上
+          - WHEN: 依次按 1–9/0、Enter、D、S、L、H、Esc
+          - THEN: 数字键选择/取消对应手牌，Enter 出牌，D 弃牌，S 切换排序，L 打开牌型等级，H 打开玩法说明/术语速查，Esc 关闭最上层弹层/菜单/提示；在标题/选盲/商店等非对局页按 1–9/0、Enter、D、S 不触发对局动作
         focus-ring-trap-and-return:
           - GIVEN: 任意弹层（设置、详情、帮助、牌组等）由按钮打开
           - WHEN: 用 Tab/Shift+Tab 循环，再关闭或按 Esc
@@ -116,10 +116,14 @@ operations:
         help-lists-shortcuts:
           - GIVEN: 打开帮助弹层
           - WHEN: 查看快捷键段
-          - THEN: 列出全部全局快捷键且与实际行为一致（中英文）
+          - THEN: 列出全部全局快捷键（含 1–9/0、Enter、D、S、H、L、Esc）且与实际行为一致（中英文）
+        shortcuts-respect-focus-modal-and-presentation:
+          - GIVEN: 对局中存在输入框聚焦、焦点在按钮/链接、弹层打开、计分/过关演出进行中或处于读心确认态
+          - WHEN: 按 Enter/D/数字键或 H/L
+          - THEN: 输入框只接收文本输入、焦点按钮只触发自身动作、弹层内除 Esc 与自身控件外不触发游戏快捷键、演出中 Enter/空格只按 v05-ux-core 快进/继续且不额外出牌、读心确认态由确认控件处理；均不双触发且不绕过防重入
     v05-ux-polish-audio-controls:
       strength: MUST
-      statement: 在保留现有总静音与各主屏静音开关的前提下，设置面板 MUST 新增 BGM 开关与音量、音效开关与音量；BGM 与音效 MUST 可分别静音/调音量并在下一次播放时生效且持久化；设置 MUST 经增量合并写入 starpact:settings:v1，保留 muted/autoUpdateCheck/locale/计分速度/减少动态/排序偏好与未知字段，损坏或非法值 MUST 回退默认且不影响游戏与存档；总静音 MUST 继续使全部声音静默；设置弹层打开时音频控制（含静音）MUST 可达、不被遮挡且 ≥44×44，静音/音频图标 MUST 使用一致的 SVG 图标；音频仍 MUST 由代码内 Web Audio 合成，不加载外部音频文件、网络资源或密钥，AudioContext 不可用时静默降级。
+      statement: 在保留现有总静音与各主屏静音开关的前提下，设置面板 MUST 新增 BGM 开关与音量、音效开关与音量；新增设置行 MUST 遵守 form-row-layout 技术标准（标签单行不换行不收缩、控件不沿用 .input 全宽）并有中英文 × 双视口几何 E2E；BGM 与音效 MUST 可分别静音/调音量并在下一次播放时生效且持久化；设置 MUST 经增量合并写入 starpact:settings:v1，保留 muted/autoUpdateCheck/locale/计分速度/减少动态/排序偏好与未知字段，损坏或非法值 MUST 回退默认且不影响游戏与存档；总静音 MUST 继续使全部声音静默；设置弹层打开时音频控制（含静音）MUST 可达、不被遮挡且 ≥44×44，静音/音频图标 MUST 使用一致的 SVG 图标；音频仍 MUST 由代码内 Web Audio 合成，不加载外部音频文件、网络资源或密钥，AudioContext 不可用时静默降级。
       scenarios:
         separate-bgm-sfx-persist-and-merge:
           - GIVEN: 已有 muted/locale/autoUpdateCheck/计分速度/减少动态/排序偏好与未知字段的 starpact:settings:v1
@@ -155,7 +159,7 @@ operations:
           - THEN: 标识均来自 CSS/内联 SVG，未新增位图美术、外部资源或网络请求
     v05-ux-polish-settlement-recap:
       strength: MUST
-      statement: 结算界面 MUST 为利息显示计算副注（每满 $5 +$1、上限 $5；持有余息券时上限 $7）并在确认前按节奏逐行显示各收入项（可点击/空格快进或跳过，不改金额），确认前不改动星币、确认后只入账一次；失败界面 MUST 显示本局得分、目标分数与差额；胜利/失败界面 MUST 展示最终契符缩略条（全部持有契符，含名称/图标）、到达底注、最高牌型得分与当前底注星蚀，并以明显不同的标题/配色/动效区分胜负；终局页 MUST 提供一键复制种子（含复制成功或失败反馈）与「同种子重开」，重开 MUST 用同一随机种子经现有新局流程生成确定性起手且不改变 RNG/规则；以上复盘内容 MUST 由当前 run/规则派生，不改变存档格式或随机序列。
+      statement: 结算界面 MUST 为利息显示计算副注（每满 $5 +$1、上限 $5；持有余息券时上限 $7）并在确认前按节奏逐行显示各收入项（可点击/空格快进或跳过，不改金额），确认前不改动星币、确认后只入账一次；失败界面 MUST 显示本局得分、目标分数与差额；胜利/失败界面 MUST 展示最终契符缩略条（全部持有契符，含名称/图标）、到达底注、最佳单次得分（run.stats.bestHandScore，不新增引擎或存档字段）与当前底注星蚀，并以明显不同的标题/配色/动效区分胜负；终局页 MUST 提供一键复制种子（含复制成功或失败反馈）与「同种子重开」，重开 MUST 用同一随机种子经现有新局流程生成确定性起手且不改变 RNG/规则；以上复盘内容 MUST 全部由当前 run/规则派生，不改变存档格式、随机序列或引擎字段。
       scenarios:
         cashout-interest-note-and-step-reveal:
           - GIVEN: 结算含利息且可能持余息券
@@ -164,7 +168,7 @@ operations:
         failure-difference-and-outcome-contrast:
           - GIVEN: 本局失败（分数低于目标）
           - WHEN: 打开失败界面并与胜利界面比较
-          - THEN: 显示得分/目标/差额、到达底注、最高牌型得分、当前底注星蚀与最终契符缩略条；胜利与失败在标题/配色/动效上明显不同
+          - THEN: 显示得分/目标/差额、到达底注、最佳单次得分（run.stats.bestHandScore）、当前底注星蚀与最终契符缩略条；胜利与失败在标题/配色/动效上明显不同
         copy-seed-and-replay-same-seed:
           - GIVEN: 终局界面显示本局种子
           - WHEN: 点击复制种子，再点击同种子重开
@@ -191,7 +195,7 @@ operations:
           - THEN: 全部文案本地化、无缺键/禁用词，不发起外部网络请求
     v05-ux-polish-toast-feedback:
       strength: MUST
-      statement: 全局提示 MUST 改为不占文档流的浮层 Toast：出现与消失 MUST NOT 改变手牌、按钮或其他页面元素的几何位置（位移 0px）；普通提示 MUST 约 3 秒后自动消失且可手动关闭，错误 MUST 保留到玩家关闭或操作成功；同一错误在未消失前 MUST 去重不堆叠；导入存档失败等错误 MUST 只在弹窗内或 Toast 中单处呈现一次；Toast MUST 具有可访问状态（role/aria-live）与 ≥44×44 的关闭按钮，桌面与手机、中英文下不溢出视口，且 MUST NOT 遮住当前主操作导致其不可完成。
+      statement: 全局提示 MUST 改为不占文档流的浮层 Toast：出现与消失 MUST NOT 改变手牌、按钮或其他页面元素的几何位置（位移 0px）；Toast MUST 避开顶栏（静音/菜单）与底部操作栏，与 .top-bar 不重叠且关闭按钮中心可点、不误触静音；普通提示 MUST 约 3 秒后自动消失且可手动关闭，错误 MUST 保留到玩家关闭或操作成功；同一错误在未消失前 MUST 去重不堆叠；导入存档失败等错误 MUST 只在弹窗内或 Toast 中单处呈现一次；Toast MUST 具有可访问状态（role/aria-live）与 ≥44×44 的关闭按钮，桌面与手机、中英文下不溢出视口，且 MUST NOT 遮住当前主操作导致其不可完成。
       scenarios:
         toast-no-layout-shift-and-auto-dismiss:
           - GIVEN: 任一主界面（对局/选盲/商店）
@@ -203,11 +207,11 @@ operations:
           - THEN: 错误 Toast 保留到手动关闭或修正；相同文案/错误不堆叠；导入失败只在弹窗或 Toast 单处出现一次
         toast-accessible-and-nonblocking:
           - GIVEN: 桌面/手机、中文/English，有 Toast 显示
-          - WHEN: 使用关闭按钮并继续操作主流程
-          - THEN: Toast 有可访问 role/aria-live、关闭按钮 ≥44px，不溢出视口且不遮挡主操作；玩家仍能完成当前主要操作
+          - WHEN: 查看 Toast 并用关闭按钮继续操作主流程
+          - THEN: Toast 有可访问 role/aria-live、关闭按钮 ≥44px，不溢出视口且不遮挡主操作；与顶栏（静音/菜单）和底部操作栏不重叠，点击关闭中心不切换静音，玩家仍能完成当前主要操作
     v05-ux-polish-p2-polish:
       strength: MUST
-      statement: 'P2 抛光 MUST 包括：选盲页显示当前底注三盲（小盲注/大盲注/Boss 星蚀）的进度预览并高亮当前盲注、把星签挂到对应盲注卡上；选牌区显示「已选 x/5」与一键取消全部选中，选满 5 张时显示不阻断操作的轻提示，触屏滑动经过多张未禁用手牌时按顺序选中且不误触出牌；无持有契符/星仪的空槽 MUST 紧凑显示，不保留大块虚线空框；对局页 MUST 显示分数/目标进度条；契符稀有度与牌型等级 MUST 有可区分的视觉标识（不只靠颜色）；星币/分数变化 MUST 有可观察的数字轻弹/滚增反馈；English 文案 MUST 修正为 `0 score`（不再写 `0 chips`）并消除 `Skipped: gained …, Gained $4` 这类重复拼接且无未翻译 key；结算页 MUST 预加载下一家商店的本地图片并在加载中显示占位底图，使慢网下无逐张空框跳出；以上不新增外部资源、位图美术或依赖。'
+      statement: 'P2 抛光 MUST 包括：选盲页显示当前底注三盲（小盲注/大盲注/Boss 星蚀）的进度预览并高亮当前盲注、把星签挂到对应盲注卡上；选牌区 MUST 在现有手牌工具行内显示「已选 x/5」与一键取消全部选中，选满 5 张时显示不占文档流的轻提示，触屏滑动经过多张未禁用手牌时按顺序选中且不误触出牌；无持有契符/星仪的空槽 MUST 通过收紧高度/样式紧凑显示（保留按槽上限的 instrument-empty 与 jslot 节点数量及 data-testid，不删除槽位），不保留大块虚线空框；对局页 MUST 以 4–6px 细条内嵌在现有计分面板高度内显示分数/目标进度条；契符稀有度与牌型等级 MUST 有可区分的视觉标识（不只靠颜色）；星币/分数变化 MUST 有可观察的数字轻弹/滚增反馈；青铃 Boss 演出期间牌型区 MUST 保持当前手或占位、不提前显示下一张强制牌预览；English 文案 MUST 修正为 `0 score`（不再写 `0 chips`）并消除 `Skipped: gained …, Gained $4` 这类重复拼接且无未翻译 key；结算页 MUST 通过只读调用纯函数 claimCashout(run) 派生下一家商店的本地图片 URL 做预载并显示 CSS 占位底图（不得推进/写入商店状态、RNG 或存档），慢网下无逐张空框跳出；以上不新增外部资源、位图美术或依赖，且在 390×844 满配（5 契符 + 2 星仪 + 8 张手牌 + 已选 5 张 + 出牌后）仍 MUST 一屏不滚动。'
       scenarios:
         blind-preview-and-tag-attached:
           - GIVEN: 底注 1 小盲选盲
@@ -216,22 +220,26 @@ operations:
         selection-counter-clear-full-and-swipe:
           - GIVEN: 对局手牌（桌面与手机）
           - WHEN: 选 2 张；点击一键取消；再选满 5 张；在手机上从一张未禁用手牌滑过相邻多张
-          - THEN: 选牌区显示已选 2/5；一键取消清空；选满 5 张显示不阻断操作的轻提示；滑动按顺序选中经过的牌且不误触出牌
+          - THEN: 选牌区在现有工具行显示已选 2/5（不增加页面高度）；一键取消清空；选满 5 张显示不阻断操作的轻提示；滑动按顺序选中经过的牌且不误触出牌
         empty-slots-progress-rarity-and-number:
           - GIVEN: 无契符/星仪的空槽对局与商店/对局界面
           - WHEN: 查看槽位、分数/目标、契符稀有度与星币/分数变化
-          - THEN: 空槽紧凑不占大块虚线；显示分数/目标进度条；稀有度与牌型等级有可区分视觉标识；数字变化有可观察轻弹/滚增
+          - THEN: 空槽紧凑但仍按槽上限保留 instrument-empty/jslot 节点数量与 data-testid；分数/目标进度条以 4–6px 细条内嵌且不增高；稀有度与牌型等级有可区分视觉；数字变化有可观察轻弹/滚增；满配 390×844 仍一屏
         english-copy-fixes:
-          - GIVEN: English 界面
-          - WHEN: 查看 0 分/空手牌提示、跳过盲注结果、错误与结算文案
-          - THEN: '使用 0 score 而非 0 chips；不出现 Skipped: gained …, Gained $4 这类重复拼接；无未翻译 key'
+          - GIVEN: English 界面与 docs/I18N_GLOSSARY.md
+          - WHEN: 查看 0 分/空手牌提示、跳过盲注结果、错误与结算文案并核对术语表
+          - THEN: '使用 0 score 而非 0 chips；不出现 Skipped: gained …, Gained $4 这类重复拼接；无未翻译 key；术语表读心拒绝条同步为 0 score 并收录新增术语'
         slow-network-preload-and-placeholder:
           - GIVEN: 慢网/节流并进入结算后商店
           - WHEN: 确认结算进入商店
-          - THEN: 下一家商店的本地图片已预加载且加载中有占位底图，不逐张空白跳出；不发起外部图片请求
+          - THEN: 下一家商店的本地图片已由只读派生（不推进 RNG/存档/商店状态）预加载且加载中有 CSS 占位底图，不逐张空白跳出；不发起外部图片请求
+        blue-chime-preview-holds-current:
+          - GIVEN: 青铃 Boss 的计分/过关演出进行中
+          - WHEN: 查看牌型区
+          - THEN: 不提前显示下一张强制牌预览；保持当前手牌型或占位，演出结束后恢复常规预览
     v05-ux-polish-responsive-and-i18n:
       strength: MUST
-      statement: v05-ux-polish 的全部新增与变更界面（确认态、快览、标题层级、帮助、首局引导、Toast、结算/终局复盘、商店/开匣清理、选牌计数、进度条、音频设置等）MUST 在 1280×800 与 390×844、zh-CN 与 English 下无页面横向滚动、无文字重叠/截断、主要操作与关键信息可见或可滚动可达，所有可点控件 ≥44×44 CSS 像素；MUST NOT 回归 v05-ux-core 已交付的 390×844 对局一屏（总分/目标、次数、契符/星仪条、8 张手牌与出牌/弃牌/排序首屏可见）；全部新增/修改的玩家可见文案 MUST 同时存在于 zh-CN 与 English 字典且键集合与插值一致、无未翻译 key/原始 key/禁用词/对标原名，离线可用且除既有更新接口外不发起额外外部网络请求。
+      statement: v05-ux-polish 的全部新增与变更界面（确认态、快览、标题层级、帮助、首局引导、Toast、结算/终局复盘、商店/开匣清理、选牌计数、进度条、音频设置等）MUST 在 1280×800 与 390×844、zh-CN 与 English 下无页面横向滚动、无文字重叠/截断、主要操作与关键信息可见或可滚动可达，所有可点控件 ≥44×44 CSS 像素；MUST NOT 回归 v05-ux-core 已交付的 390×844 对局一屏（总分/目标、次数、契符/星仪条、8 张手牌与出牌/弃牌/排序首屏可见），在满配（5 契符 + 2 星仪 + 8 张手牌 + 已选 5 张 + 出牌后）下仍 MUST 一屏不滚动；全部新增/修改的玩家可见文案 MUST 同时存在于 zh-CN 与 English 字典且键集合与插值一致、无未翻译 key/原始 key/禁用词/对标原名，离线可用且除既有更新接口外不发起额外外部网络请求。
       scenarios:
         all-new-surfaces-responsive-bilingual:
           - GIVEN: 1280×800 与 390×844、中文与 English
@@ -245,6 +253,10 @@ operations:
           - GIVEN: 两种语言字典与离线环境
           - WHEN: 校验键集合/插值并操作全部新界面
           - THEN: 键集合与插值一致、无未翻译/原始 key/禁用词；无额外外部网络请求
+        max-load-mobile-first-fold:
+          - GIVEN: 390×844 对局满配 5 契符 + 2 星仪 + 8 张手牌，选满 5 张并出牌后（无弹层/Toast）
+          - WHEN: 查看对局页首屏
+          - THEN: 总分/目标、次数、契符/星仪条、8 张手牌、出牌/弃牌/排序与已选 x/5 均在首屏可见，文档不滚动且无横向滚动；进度条/提示不增高
   MODIFIED:
     blind-select-screen:
       strength: MUST
@@ -314,4 +326,56 @@ operations:
           - GIVEN: 商店持有契符，星币为已知值
           - WHEN: 首次点击出售；等待 2.5 秒超时；再点击出售两次且第二次在 2.5 秒内
           - THEN: 首次与超时后星币和契符不变且待确认态复位；随后第一次点击进入待确认态，第二次确认才按原售价出售一次并更新星币与列表
+    v04-localization:
+      strength: MUST
+      statement: 游戏 MUST 支持简体中文（zh-CN）与 English（en）两种游戏内语言：首次启动无保存值时，系统语言以 zh 开头用简体中文，否则用 English；设置 MUST 可在两种语言间切换并立即重绘全部界面，选择 MUST 持久化在本地设置（与对局存档独立，损坏或未知值回退系统默认），切换语言 MUST NOT 改变存档内容、存档码、对局状态、随机数或游戏结果，且切换后当前已显示的提示、错误与结算贡献明细 MUST 立即按新语言重绘、不产生中英混杂。两种语言 MUST 覆盖全部游戏内用户可见文案：标题/选盲/对局/商店/开匣/结算/终局界面、按钮、提示、确认/错误、结算贡献明细、契符（38）/星蚀（20）/星仪（32）/星券（8）/星签（6）/星匣（5 类与 3 尺寸）/牌型（12）/附魔（6）/星印（3）/稀有度/花色与牌面标签、存档码导出/导入与迁移/错误提示、自动更新设置/检查/更新日志入口/下载安装/失败回退提示与更新层结构化错误、v0.5「玩法说明 / 术语速查」、首局可跳过引导与无障碍标签；不得有未翻译 key、原始 key 泄漏或中英混杂（zh-CN 界面保持既有中文）。英文 MUST 使用 docs/I18N_GLOSSARY.md 记录的原创术语且经副脑审校，不得使用对标原版或其它商业游戏专名；MUST NOT 新增强制新手教程流程，首局引导 MUST 可跳过且只出现一次。所有文案 MUST 随应用离线提供；切换语言后 1280×800 桌面与 390×844 手机上的所有主要界面（含帮助弹层与首局引导）MUST 不出现横向滚动、文字截断或控件重叠，可点控件保持至少 44×44；HTML lang 与页面标题 MUST 随语言更新。
+      scenarios:
+        default-language-follows-system:
+          - GIVEN: 首次启动且本地设置没有保存语言值
+          - WHEN: 系统语言分别为 zh-CN 与 en-US
+          - THEN: 前者默认显示简体中文、lang=zh-CN；后者默认显示 English、lang=en；所有界面文案与内容名称/描述使用该语言
+        switch-language-immediate-and-persist:
+          - GIVEN: 应用处于简体中文界面且当前有提示、错误或结算贡献明细显示
+          - WHEN: 在设置中切到 English，然后刷新或重启应用，再切回简体中文
+          - THEN: 切换后当前界面（按钮/提示/内容描述/更新面板/当前已显示的提示/错误/贡献明细/ARIA 标签）立即全部变为 English；刷新或重启保持 English；切回简体中文同样立即生效并保存
+        language-switch-preserves-save-state:
+          - GIVEN: 存在进行中的对局与已保存设置
+          - WHEN: 切换语言并继续游戏，再导出/导入存档码
+          - THEN: 存档内容、存档码字符串、对局阶段、星币、手牌、随机数与游戏结果在切换前后完全一致；设置变更不影响存档键与旧档读取，且保留静音与自动更新开关等其他设置
+        all-ui-and-content-localized:
+          - GIVEN: 语言分别为 zh-CN 与 en
+          - WHEN: 遍历全部界面与全部内容条目
+          - THEN: 每个 UI 文案键、更新错误码与内容 id 都有非空译文；38 张契符、20 个星蚀、32 张星仪、8 张星券、6 种星签、5 类星匣与 3 尺寸、12 个牌型、6 种附魔、3 种星印、稀有度、花色/牌面标签、存档提示、更新提示、v0.5 玩法说明/术语速查、首局引导与无障碍标签均为对应语言，无原始 key 泄漏、无中英混杂
+        english-layout-desktop-and-mobile:
+          - GIVEN: 语言为 English 的应用
+          - WHEN: 在 1280×800 与 390×844 视口打开标题、选盲、对局、商店、开匣、结算、终局、设置/更新面板、帮助弹层、首局引导与存档码对话框
+          - THEN: 均无横向滚动、文字截断或控件重叠；可点控件至少 44×44；中文界面保持既有布局不回归；Android release APK 在专用 AVD 同样通过主要界面/切换/更新面板验证
+        update-panel-localized:
+          - GIVEN: 自动更新功能存在且检测到新版本、检查失败、下载失败、哈希不符或权限不足等状态
+          - WHEN: 分别在简体中文与 English 下打开设置/更新面板并触发相应状态
+          - THEN: 当前版本、检查按钮、自动检查开关、更新日志入口、下载/安装/刷新/打开下载页及失败提示均由结构化错误码映射为当前语言，无中文混入 English 界面
+        corrupt-locale-setting-falls-back:
+          - GIVEN: 本地设置中的语言值损坏、缺失或不在支持列表
+          - WHEN: 启动应用并进入界面
+          - THEN: 按系统语言回退到简体中文或 English；不抛错、不阻断游戏，也不改动对局存档及静音/自动更新开关
+    star-casket-open-screen:
+      strength: MUST
+      statement: 开匣阶段 MUST 显示所开星匣的名称、类型与尺寸、当前星币、契符槽与星仪槽状态，以及全部选项（图像、名称、类别或稀有度、效果；牌面匣选项 MUST 显示点数、花色、附魔与星印（若有）及牌面图像）；玩家 MUST 能点选其中一个选项或跳过，选项数 MUST 等于尺寸（小匣 3、大匣 4、巨匣 5）；选择后星仪或契符选项 MUST 进入第一个相应空槽，牌面匣选项 MUST 以新牌实例加入牌组末尾，随后返回商店；跳过不获得任何牌并返回商店。开匣阶段 MUST 以明确的阻断说明提示并阻断重摇、离开商店、再次购买以及使用或出售星仪或契符，MUST NOT 渲染无意义的禁用「重摇」「离开商店」按钮，并 MUST 在动作层阻止这些非法操作；刷新或重开后 MUST 恢复同一开匣界面与选项。
+      scenarios:
+        pack-screen-shows-choices:
+          - GIVEN: 购买一个星轨小匣后进入开匣阶段
+          - WHEN: 查看开匣界面
+          - THEN: 显示星轨小匣名称与尺寸、3 个带图像/名称/效果的星轨选项，以及当前星币和槽位
+        pack-pick-and-skip-return-to-shop:
+          - GIVEN: 开匣阶段展示选项且对应槽位有空位
+          - WHEN: 选择一个选项；另一局点击跳过
+          - THEN: 选择后该牌进入槽位并回到商店界面；跳过后不获得牌也回到商店界面
+        pack-screen-blocks-actions:
+          - GIVEN: 处于开匣阶段
+          - WHEN: 查看操作区并尝试重摇、离开商店、再购买或使用/出售星仪
+          - THEN: 不渲染禁用的重摇/离开按钮且有明确阻断说明；这些操作被阻断，星币与选项不变
+        pack-screen-standard-casket-adds-card:
+          - GIVEN: 购买小牌面匣后进入开匣阶段
+          - WHEN: 查看界面并选择其中一个牌面选项
+          - THEN: 显示 3 个牌面选项（点数、花色、附魔/星印（若有）与图像）；选择后新牌实例加入牌组末尾并返回商店
   REMOVED: {}

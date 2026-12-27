@@ -5,15 +5,21 @@ schema_file: templates/strict-spec-driven/schemas/task-list.yaml
 change: v05-ux-polish
 sections:
   Implementation:
+    merge-dev-with-macos-arm64:
+      text: |-
+        实施前置：确认 `v05-macos-arm64` 已归档合入 dev 后，`git fetch origin` 并将最新 `origin/dev` 合入 `change/v05-ux-polish`（保留 v05-ux-core 与 v05-macos-arm64 双方改动，尤其 README 与 .github/workflows/desktop-packages.yml；若有冲突不得覆盖任一方，无法安全合并立即停报架构师）；合并后核对 `origin/dev` 为 HEAD 祖先、workflow 含 `macOS arm64 (unsigned)`、README 含 `Apple Silicon`/`不再提供`/`7 个产品资产` 与核心文档关键词，并跑 `npm run typecheck && npm run test:unit` RC=0。命令以 `git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '7 个产品资产' README.md && npm run typecheck && npm run test:unit` 为准。
+        基线实跑（2026-12-27，93f11b4/64d598a，change/v05-ux-polish 方案树）：退出码 1（当前 dev 尚未合入 v05-macos-arm64，workflow 尚无 `macOS arm64 (unsigned)`，属预期；合并后必须退出码 0；日志 /tmp/v05polish/baseline-merge-dev.log）。
+      status: pending
+      command: git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '7 个产品资产' README.md && npm run typecheck && npm run test:unit
     add-mistap-confirmations:
       text: |-
-        实现两段确认与导入覆盖二次确认（v05-ux-polish-mistap-protection；同时落实 blind-select-screen、v03-blind-skip-tag-ui、shop-screen 的修订）：出售契符/星仪、跳过盲注首次点击只进入待确认态并在 2.5 秒后自动复位（取消/切页/失焦/按 Esc 也复位），不写 store/存档/不改 RNG，2.5 秒内再次确认才调用原动作；待确认态有明确文案、可访问状态与 ≥44px 的确认/取消命中，跳过按钮保持次级样式；导入存档码覆盖现有活动存档前弹层二次确认，展示当前与待导入两边的底注、阶段/盲注、星币，取消不改存档、确认才走原导入；补单测（计时/复位/无副作用）与 E2E。命令 `npm run typecheck && npm run test:unit`。
+        实现两段确认与导入覆盖二次确认（v05-ux-polish-mistap-protection；同时落实 blind-select-screen、v03-blind-skip-tag-ui、shop-screen 的修订）：出售契符/星仪、跳过盲注首次点击只进入待确认态并在 2.5 秒后自动复位（取消/切页/失焦/按 Esc 也复位），不写 store/存档/不改 RNG，2.5 秒内再次确认才调用原动作；待确认态有明确文案、可访问状态与 ≥44px 的确认/取消命中，跳过按钮保持次级样式；导入存档码覆盖现有活动存档前弹层二次确认，展示当前与待导入两边的底注、阶段/盲注、星币，取消不改存档、确认才走原导入；补单测（计时/复位/无副作用）与 E2E；同步适配既有 E2E：skipTags.spec / ux-core.spec 的跳过盲注改为两段确认，shop.spec / instruments.spec 的出售改为两段确认，保留等价断言强度。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
       status: pending
       command: npm run typecheck && npm run test:unit
     extend-motion-across-flows:
       text: |-
-        扩展全站动效（v05-ux-polish-motion）：发牌/抽牌、出牌、弃牌、买卡、开匣翻牌、切页、星币增减、选牌/悬停/按压、弹层/提示出现与关闭、星蚀触发、胜利/失败反馈等提供 120–300ms（按 1×/2×/4× 速度档缩放）的可观察 CSS transition/animation 或 WAAPI 过渡，主要以 transform/opacity 实现并配对应节奏音效；遵守 v05-ux-core 的计分速度/减少动态设置与系统 prefers-reduced-motion（减少动态或高速档跳过/缩短非必要位移、缩放、闪烁但保留结果与状态）；可点击/空格/Esc 快进/跳过适用演出；不阻塞引擎结算/自动存档/普通输入；6× CPU 降速观测无 >200ms 长任务；不引入动画库/位图/远程资源；暴露可供 E2E 观察的运行状态（如 CSS 动画/过渡或运行中的 animation）。命令 `npm run typecheck && npm run build`。
+        扩展全站动效（v05-ux-polish-motion）：发牌/抽牌、出牌、弃牌、买卡、开匣翻牌、切页、星币增减、选牌/悬停/按压、弹层/提示出现与关闭、星蚀触发、胜利/失败反馈等提供 120–300ms（按 1×/2×/4× 速度档缩放）的可观察 CSS transition/animation 或 WAAPI 过渡，主要以 transform/opacity 实现并配对应节奏音效；遵守 v05-ux-core 的计分速度/减少动态设置与系统 prefers-reduced-motion（减少动态或高速档跳过/缩短非必要位移、缩放、闪烁但保留结果与状态）；可点击/空格/Esc 快进/跳过适用演出；不阻塞引擎结算/自动存档/普通输入；6× CPU 降速观测限页面加载完成后的动效/交互窗口（不含冷启动/重载），窗口内无 >200ms 长任务；不引入动画库/位图/远程资源；暴露可供 E2E 观察的运行状态（如 CSS 动画/过渡或运行中的 animation）。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
       status: pending
       command: npm run typecheck && npm run build
@@ -25,25 +31,25 @@ sections:
       command: npm run typecheck && npm run build
     add-shop-and-pack-cleanup:
       text: |-
-        商店与开匣清理（v05-ux-polish-shop-and-pack-cleaning）：确认 v05-ux-core 的 1280×800 常规商店标准态双栏（货架 + 持有契符/星仪/星币同屏、价格清晰、每屏至多一个金色主按钮）不回归；开匣阶段移除无意义的禁用「重摇」「离开商店」按钮，只保留选择牌面、跳过与明确阻断说明；仍阻断重摇/离店/再购/使用出售，刷新后保持同一开匣状态；Toast/提示不遮挡选项或跳过。命令 `npm run typecheck && npm run build`。
+        商店与开匣清理（v05-ux-polish-shop-and-pack-cleaning）：确认 v05-ux-core 的 1280×800 常规商店标准态双栏（货架 + 持有契符/星仪/星币同屏、价格清晰、每屏至多一个金色主按钮）不回归；开匣阶段移除无意义的禁用「重摇」「离开商店」按钮，只保留选择牌面、跳过与明确阻断说明；仍阻断重摇/离店/再购/使用出售，刷新后保持同一开匣状态；Toast/提示不遮挡选项或跳过；同步修订 star-casket-open-screen 履约与既有 E2E（pack.spec / vouchers.spec 不再断言禁用重摇/离开按钮，改为断言无该按钮、有明确阻断说明且非法操作被阻止/状态不变）。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
       status: pending
       command: npm run typecheck && npm run build
     add-title-hierarchy:
       text: |-
-        重排标题页层级（v05-ux-polish-title-hierarchy）：Logo 透明柔边+黄铜星环（仅 CSS/SVG，不新增位图）；无存档时「新游戏」唯一金色主按钮且无「继续」，有存档时「继续」唯一金色主按钮并显示底注/盲注/星币进度；种子输入折叠进可展开的「自定义种子」高级区；设置/语言/静音/检查更新等辅助入口仍可达、不遮挡主按钮/弹窗；双视口 + 中英文无横向溢出/重叠、可点控件 ≥44px。命令 `npm run typecheck && npm run build`。
+        重排标题页层级（v05-ux-polish-title-hierarchy）：Logo 透明柔边+黄铜星环（仅 CSS/SVG，不新增位图）；无存档时「新游戏」唯一金色主按钮且无「继续」，有存档时「继续」唯一金色主按钮并显示底注/盲注/星币进度；种子输入折叠进可展开的「自定义种子」高级区；设置/语言/静音/检查更新等辅助入口仍可达、不遮挡主按钮/弹窗；双视口 + 中英文无横向溢出/重叠、可点控件 ≥44px。同步适配既有 E2E：core-loop.spec / original.spec / ux-core.spec 的种子输入改为先展开「自定义种子」高级区再输入（断言强度不变）。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
       status: pending
       command: npm run typecheck && npm run build
     add-keyboard-and-focus-accessibility:
       text: |-
-        实现键盘快捷键与焦点/a11y 增强（v05-ux-polish-keyboard-and-focus）：桌面无弹层且焦点不在 input/textarea/select/contenteditable 时，1–9/0 选择/取消对应手牌、Enter 出牌、D 弃牌、S 切换排序、H 打开牌型等级/帮助、Esc 关闭最上层弹层/菜单/提示；弹层打开时除 Esc/弹层控件外不触发游戏快捷键。所有可交互控件有高对比金色 :focus-visible（与背景对比度 ≥4.5:1）；所有弹层焦点移入并 Tab/Shift+Tab 锁定、关闭归还触发控件；结算与终局总分/结果经 aria-live=polite 播报；快捷键清单在帮助与 README 列出；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        实现键盘快捷键与焦点/a11y 增强（v05-ux-polish-keyboard-and-focus）：桌面无弹层且焦点不在 input/textarea/select/contenteditable 时，对局页 1–9/0 选择/取消手牌、Enter 出牌（仅对局页且焦点不在 button/a/[role=button]、非计分/过关演出、非读心确认态；演出中 Enter/空格沿用 v05-ux-core 快进/继续，读心确认由确认控件处理）、D 弃牌、S 切换排序；无弹层且焦点不在输入控件/可编辑区/可交互按钮或链接时，H 打开「玩法说明/术语速查」、L 打开牌型等级、Esc 关闭最上层弹层/菜单/提示；非对局页不响应 1–9/0/Enter/D/S；弹层打开时除 Esc/弹层控件外不触发游戏快捷键。所有可交互控件有高对比金色 :focus-visible（与背景对比度 ≥4.5:1）；所有弹层焦点移入并 Tab/Shift+Tab 锁定、关闭归还触发控件；结算与终局总分/结果经 aria-live=polite 播报；快捷键清单在帮助与 README 列出；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
       status: pending
       command: npm run typecheck && npm run test:unit
     add-audio-settings:
       text: |-
-        实现音频设置（v05-ux-polish-audio-controls）：保留总静音与各主屏静音开关；设置面板新增 BGM 开关/音量与音效开关/音量（≥44px、可键盘、在弹层内可达不被遮挡），用一致 SVG 图标；总静音使全部声音静默；设置增量写入 starpact:settings:v1（保留 muted/autoUpdateCheck/locale/计分速度/减少动态/排序偏好/未知字段；非法或损坏回退默认，不影响存档）；音频仍用代码内 Web Audio 合成，为 BGM/SFX 增加独立增益接口，不加载外部音频/网络，AudioContext 不可用静默降级。补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        实现音频设置（v05-ux-polish-audio-controls）：保留总静音与各主屏静音开关；设置面板新增 BGM 开关/音量与音效开关/音量（≥44px、可键盘、在弹层内可达不被遮挡），用一致 SVG 图标；总静音使全部声音静默；设置增量写入 starpact:settings:v1（保留 muted/autoUpdateCheck/locale/计分速度/减少动态/排序偏好/未知字段；非法或损坏回退默认，不影响存档）；音频仍用代码内 Web Audio 合成，为 BGM/SFX 增加独立增益接口，不加载外部音频/网络，AudioContext 不可用静默降级。新增设置行遵守 form-row-layout（标签单行不换行不收缩、控件不用 .input 全宽），纳入中英文 × 双视口几何 E2E；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
       status: pending
       command: npm run typecheck && npm run test:unit
@@ -55,38 +61,38 @@ sections:
       command: npm run typecheck && npm run build
     add-settlement-endgame-recap:
       text: |-
-        实现结算/终局复盘（v05-ux-polish-settlement-recap）：结算利息旁注（每满 $5 +$1、上限 $5，余息券 $7）与逐行亮起（可点击/空格快进，不改金额，确认后才入账一次）；失败页显示得分/目标/差额；胜利/失败页展示最终契符缩略条、到达底注、最高牌型得分、本底注星蚀，胜负在标题/配色/动效上明显区分；终局提供一键复制种子（成功/失败反馈、剪贴板不可用回退）与「同种子重开」（现有新局路径+同种子，确定性起手，不改 RNG/规则/存档）；复盘数据全部由当前 run 与规则派生；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        实现结算/终局复盘（v05-ux-polish-settlement-recap）：结算利息旁注（每满 $5 +$1、上限 $5，余息券 $7）与逐行亮起（可点击/空格快进，不改金额，确认后才入账一次）；失败页显示得分/目标/差额；胜利/失败页展示最终契符缩略条、到达底注、最佳单次得分（run.stats.bestHandScore，不新增引擎或存档字段）、本底注星蚀，胜负在标题/配色/动效上明显区分；终局提供一键复制种子（成功/失败反馈、剪贴板不可用回退）与「同种子重开」（现有新局路径+同种子，确定性起手，不改 RNG/规则/存档）；复盘数据全部由当前 run 与规则派生；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
       status: pending
       command: npm run typecheck && npm run test:unit
     add-help-glossary-and-onboarding:
       text: |-
-        实现帮助与首局引导（v05-ux-polish-help-and-onboarding）：标题页与局内菜单新增双语「玩法说明 / 术语速查」弹层（核心循环与计分公式、8 个核心术语、12 种牌型示例、6 附魔+3 星印效果表、利息/经济、快捷键；可滚动、焦点管理合规、不改对局状态）；首局 3–5 步可跳过轻量引导（Next/Back/Skip，每步/全局可跳过；仅「无活动存档且 onboardingSeen 未标记」首次新局出现；有活动存档/老玩家不弹；完成或跳过写设置增量 onboardingSeen，不写对局存档/不改 RNG/结算）；全双语离线无外部请求；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        实现帮助与首局引导（v05-ux-polish-help-and-onboarding）：标题页与局内菜单新增双语「玩法说明 / 术语速查」弹层（核心循环与计分公式、8 个核心术语、12 种牌型示例、6 附魔+3 星印效果表、利息/经济、快捷键（1–9/0、Enter、D、S、H=玩法说明/术语速查、L=牌型等级、Esc）；可滚动、焦点管理合规、不改对局状态）；首局 3–5 步可跳过轻量引导（Next/Back/Skip，每步/全局可跳过；仅「无活动存档且 onboardingSeen 未标记」首次新局出现；有活动存档/老玩家不弹；完成或跳过写设置增量 onboardingSeen，不写对局存档/不改 RNG/结算）；全双语离线无外部请求；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
       status: pending
       command: npm run typecheck && npm run test:unit
     redesign-toast-and-feedback:
       text: |-
-        提示改浮层 Toast（v05-ux-polish-toast-feedback）：独立于文档流的浮层，出现/消失前后手牌、按钮、面板几何位移 0px；普通提示约 3 秒自动消失且可手动关闭；错误保留到关闭或修正；同错未消失前去重；导入存档失败只在弹窗或 Toast 单处呈现；Toast 有 role/aria-live、关闭 ≥44px、双视口双语言不溢出且不遮挡主操作；替换现有内联推动布局的提示并保留既有功能反馈；补 E2E 几何/计时断言。命令 `npm run typecheck && npm run build`。
+        提示改浮层 Toast（v05-ux-polish-toast-feedback）：独立于文档流的浮层，出现/消失前后手牌、按钮、面板几何位移 0px；普通提示约 3 秒自动消失且可手动关闭；错误保留到关闭或修正；同错未消失前去重；导入存档失败只在弹窗或 Toast 单处呈现；Toast 有 role/aria-live、关闭 ≥44px、双视口双语言不溢出且不遮挡主操作；替换现有内联推动布局的提示并保留既有功能反馈；Toast 避开顶栏（静音/菜单）与底部操作栏（与 .top-bar 不重叠、notice-dismiss 中心可点且不误触静音、既有提示关闭不回归）；补 E2E 几何/计时断言。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
       status: pending
       command: npm run typecheck && npm run build
     polish-p2-items:
       text: |-
-        P2 抛光（v05-ux-polish-p2-polish）：选盲页三盲进度预览（小盲/大盲/Boss 高亮当前，星签/星蚀预览挂对应位置）；选牌「已选 x/5」+一键取消+满 5 轻提示不阻断+触屏滑动连选（不误触出牌）；空槽紧凑显示；分数/目标进度条；契符稀有度/牌型等级可区分视觉；星币/分数变化数字轻弹/滚增；英文文案 `0 chips`→`0 score`、消除 `Skipped: gained …, Gained $4` 重复拼接、无未翻译 key；结算预加载下一家商店本地图并显示占位底图（慢网不逐张空白、无外域请求）；均用现有数据/CSS/SVG/本地资产，不新增位图/依赖；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
+        P2 抛光（v05-ux-polish-p2-polish）：选盲页三盲进度预览（小盲/大盲/Boss 高亮当前，星签/星蚀预览挂对应位置）；选牌「已选 x/5」与一键取消并入现有手牌工具行（不增加页面高度），满 5 轻提示不占文档流、触屏滑动连选不误触出牌；空槽通过降低高度/样式紧凑显示但按上限保留 instrument-empty 与 jslot 节点及 data-testid（不删除槽位，保持既有计数断言）；分数/目标进度条以 4–6px 细条内嵌在现有计分面板高度内；契符稀有度/牌型等级可区分视觉；星币/分数变化数字轻弹/滚增；青铃 Boss 演出期间牌型区保持当前手/占位（如 pres ? null : preview），不提前显示下一张强制牌；英文文案 `0 chips`→`0 score`、消除 `Skipped: gained …, Gained $4` 重复拼接、无未翻译 key，术语表读心拒绝条同步 `0 score` 并收录新增术语；结算页只读调用纯函数 claimCashout(run) 派生下一家商店本地图 URL 做预载并加 CSS 占位底图（不写入商店状态/不推进 RNG/存档），慢网不逐张空白且无外域请求；均用现有数据/CSS/SVG/本地资产，不新增位图/依赖；并断言 390×844 满配 5 契符+2 星仪+8 张手牌+已选 5 张+出牌后仍一屏不滚；补单测/E2E。命令 `npm run typecheck && npm run test:unit`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（typecheck 0 错、单测 40 文件 552 用例全过；日志 /tmp/v05polish/baseline-unit.log）。
       status: pending
       command: npm run typecheck && npm run test:unit
     update-docs-and-i18n-polish:
       text: |-
-        补 v05-ux-polish 文案、术语与文档：全部新增/修改 UI/ARIA/确认/错误/帮助/引导/复盘文案入 src/i18n zh-CN/en 字典（键集合与插值一致、无禁用词/对标原名）；新术语先更新 docs/I18N_GLOSSARY.md 再改字典并保持 i18n.test 通过；README（及必要的 AGENTS）补充：玩法说明/术语速查、首局引导、快捷键、BGM/音效设置、动画/速度档/减少动态、两段确认与撤销规则、Toast、结算/终局复盘，确保 README 出现「玩法说明」「术语速查」「快捷键」「音效」「首局引导」，同时保留既有「局内菜单」「排序」「牌组」「计分速度」「Apple Silicon」「不再提供」「7 个产品资产」等 v05-ux-core/macos 文档关键词；不改主规格、不改 v0.4.0 资产。命令 `npm run typecheck && npm run build`。
+        补 v05-ux-polish 文案、术语与文档：全部新增/修改 UI/ARIA/确认/错误/帮助/引导/复盘文案入 src/i18n zh-CN/en 字典（键集合与插值一致、无禁用词/对标原名）；先把 docs/I18N_GLOSSARY.md 的「读心拒绝」从 `0 chips` 改为 `0 score`，并先更新/录入帮助、引导、音频、复盘、两段确认等新术语与译名，再改字典并保持 i18n.test 通过；README 写清 1–9/0、Enter、D、S、H（玩法说明/术语速查）、L（牌型等级）、Esc 快捷键；README（及必要的 AGENTS）补充：玩法说明/术语速查、首局引导、快捷键、BGM/音效设置、动画/速度档/减少动态、两段确认与撤销规则、Toast、结算/终局复盘，确保 README 出现「玩法说明」「术语速查」「快捷键」「音效」「首局引导」，同时保留既有「局内菜单」「排序」「牌组」「计分速度」「Apple Silicon」「不再提供」「7 个产品资产」等 v05-ux-core/macos 文档关键词；不改主规格、不改 v0.4.0 资产。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
       status: pending
       command: npm run typecheck && npm run build
   Testing:
     v05-ux-polish-unit-e2e:
       text: |-
-        最终树（已合入最新 dev 含 v05-ux-core 与 v05-macos-arm64；工作树干净）执行 `npm ci && npm run verify` 必须退出码 0；覆盖 typecheck、单测+覆盖率≥80%、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English）、Electron 冒烟。新增/修改断言覆盖：两段确认/取消/2.5s 复位、导入覆盖二次确认（两边底注/阶段/星币）、Toast 不位移/3s 自动消失/错误保留/去重/导入单报、全站动效可观察/速度档 1×/2×/4×/prefers-reduced-motion 系统跟随与覆盖/6× CPU 无 >200ms 长任务、快览悬停/焦点/手机相邻切换、商店/开匣清理、标题层级/主按钮/种子折叠/继续进度、键盘快捷键作用域/金色焦点/弹层焦点锁与归还/aria-live、BGM/SFX 开关与音量持久化/增量合并/损坏回退、手机牌 ≥56×82/9 标识唯一/文字 ≥12px/效果提示、结算利息副注/逐行显示/失败差额/最终契符/复制种子/同种子重开、帮助/术语/快捷键内容/首局引导 3–5 步可跳过且只一次/老存档不弹、三盲预览/已选 x/5/一键取消/满选提示/滑动连选/空槽/进度条/稀有度/数字反馈/英文文案修正/慢网预载占位、全页面无横向溢出/核心首屏/44px/双语无缺键与原核心一屏不回退。记录单测/覆盖率/E2E/Electron 真实数字。
+        最终树（已合入最新 dev 含 v05-ux-core 与 v05-macos-arm64；工作树干净）执行 `npm ci && npm run verify` 必须退出码 0；覆盖 typecheck、单测+覆盖率≥80%、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English）、Electron 冒烟。新增/修改断言覆盖：两段确认/取消/2.5s 复位、导入覆盖二次确认（两边底注/阶段/星币）、Toast 不位移/3s 自动消失/错误保留/去重/导入单报、全站动效可观察/速度档 1×/2×/4×/prefers-reduced-motion 系统跟随与覆盖/6× CPU 无 >200ms 长任务、快览悬停/焦点/手机相邻切换、商店/开匣清理、标题层级/主按钮/种子折叠/继续进度、键盘快捷键作用域/金色焦点/弹层焦点锁与归还/aria-live、BGM/SFX 开关与音量持久化/增量合并/损坏回退、手机牌 ≥56×82/9 标识唯一/文字 ≥12px/效果提示、结算利息副注/逐行显示/失败差额/最终契符/复制种子/同种子重开、帮助/术语/快捷键内容/首局引导 3–5 步可跳过且只一次/老存档不弹、三盲预览/已选 x/5/一键取消/满选提示/滑动连选/空槽/进度条/稀有度/数字反馈/英文文案修正/慢网预载占位、全页面无横向溢出/核心首屏/44px/双语无缺键与原核心一屏不回退；满配（5 契符+2 星仪+8 手牌+已选 5+出牌后）390×844 首屏不滚与 P2 元素零增高；空槽 instrument-empty/jslot 节点数量不变；键盘 H/L 与 Enter 排除/演出/读心确认边界；Toast 避顶栏/底栏且关闭不误触静音；青铃演出牌型区不提前预览；结算预载为只读 claimCashout 派生；既有 E2E 对 4 类有意契约变更（跳过/出售两段确认、开匣去禁用按钮、种子折叠）同步适配且强度不降；6× CPU 观测限页面加载完成后窗口。记录单测/覆盖率/E2E/Electron 真实数字。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm ci && npm run verify` 退出码 0；单测 40 文件 552 用例全过，行覆盖 94.65%（语句 91.29 / 分支 88.83 / 函数 93.43），E2E 245 passed + 19 skipped，Electron PASS（日志 /tmp/v05polish/baseline-verify.log）。
       status: pending
       command: npm ci && npm run verify

@@ -30,6 +30,6 @@ scope:
     - 不发布 v0.5.0、不升版本（实现期仍 0.4.0 / versionCode 4）、不动 main/tag/Release 或 v0.4.0 及更早资产；不自行清理 worktree/分支；不触碰 v05-ux-core 归档与 v05-macos-arm64 的工作树。
 unchanged_behavior:
   - v05-ux-core 的全部已交付行为不回退：390×844 对局一屏（总分/目标、次数、契符/星仪条、8 张手牌与操作栏首屏可见、每张 ≥44px）、五阶段局内菜单与静音开关共存、牌组排序/查看、读心预警、计分与过关/失败演出、1×/2×/4× 与减少动态、焦点与 aria-live 基线。
-  - 现有 5 个技术标准（css-viewport-compat、form-row-layout、i18n-text-and-messages、save-versioning、security-baselines）与既有测试/E2E 全部保持通过；中英文键集合/插值一致，无禁用词/对标原名；公开仓库不含密钥/keystore/本机绝对路径/构建产物/截图。
+  - 现有 5 个技术标准（css-viewport-compat、form-row-layout、i18n-text-and-messages、save-versioning、security-baselines）保持通过；受本次有意契约变更影响的既有 E2E（跳过盲注两段确认、出售契符/星仪两段确认、开匣移除禁用按钮、种子输入折叠进高级区）同步适配新契约且保留等价强度断言，其余未变测试/E2E 原样通过；中英文键集合/插值一致，无禁用词/对标原名；公开仓库不含密钥/keystore/本机绝对路径/构建产物/截图。
   - 所有旧存档与存档码可继续读取/导入；设置键 starpact:settings:v1 的增量合并保留 muted/autoUpdateCheck/locale/计分速度/减少动态/排序偏好及未知字段，损坏回退默认且不影响存档；离线可完整游玩。
   - 发布边界不变：v0.4.0 及更早 tag/Release/资产原样保留；从现在到全部完成（含铁匠复验）前不发布、不动 main/tag/Release/版本号；最终 v0.5.0 按老板口径「macOS 只出 arm64」、历史 macOS x64 资产保留。
