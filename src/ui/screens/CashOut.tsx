@@ -49,9 +49,9 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
             </span>
           </li>
         </ul>
-        <div className="cashout-total">
+        <div className="cashout-total" aria-live="polite">
           <span>{t('total')}</span>
-          <span className="num" data-testid="cashout-total">
+          <span className="num" data-testid="cashout-total" aria-live="polite">
             +${cashout.total}
           </span>
         </div>

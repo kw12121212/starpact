@@ -34,7 +34,26 @@ export function Modal({ title, onClose, children, testId }: ModalProps) {
   }, [onClose]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
+      // Esc 只关最上层弹层（多层叠加时由 DOM 里最后一个遮罩处理）
+      if (e.key === 'Escape') {
+        const overlays = document.querySelectorAll('.overlay:not(.ghost)');
+        if (overlays[overlays.length - 1] === box.current?.parentElement) close();
+        return;
+      }
+      // 焦点锁：Tab / Shift+Tab 在弹层内循环，不逃逸到背景
+      if (e.key !== 'Tab' || !box.current) return;
+      const items = Array.from(box.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
+      if (items.length === 0) return;
+      const first = items[0]!;
+      const last = items[items.length - 1]!;
+      const active = document.activeElement as HTMLElement | null;
+      if (e.shiftKey && (active === first || !box.current.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);

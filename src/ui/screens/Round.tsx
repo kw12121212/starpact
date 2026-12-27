@@ -18,6 +18,7 @@ import { DeckViewButton } from '../components/DeckView';
 import { PlayingCard } from '../components/Card';
 import { sortHandForDisplay } from '../handTools';
 import { useHandSort } from '../useHandSort';
+import { registerRoundHotkeys, type RoundHotkeys } from '../hotkeys';
 import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
 import { useAudio, useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
@@ -184,6 +185,39 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [mindReadConfirm]);
+  // 全局快捷键（1–9/0 选牌、Enter 出牌、D 弃牌、S 排序）：处理函数读 ref，保证拿到最新状态
+  const hotRef = useRef<RoundHotkeys>({ toggleAt: () => false, play: () => false, discard: () => false, sort: () => false });
+  hotRef.current = {
+    toggleAt: (i) => {
+      const c = shownHand[i];
+      if (!c || pres) return false;
+      toggle(c.uid);
+      return true;
+    },
+    play: () => {
+      if (pres || mindReadConfirm) return false;
+      requestPlay();
+      return true;
+    },
+    discard: () => {
+      if (pres || mindReadConfirm || selection.length === 0 || run.discardsLeft <= 0) return false;
+      actions.discardCards(selection);
+      return true;
+    },
+    sort: () => {
+      sort.toggle();
+      return true;
+    },
+  };
+  useEffect(() => {
+    registerRoundHotkeys({
+      toggleAt: (i) => hotRef.current.toggleAt(i),
+      play: () => hotRef.current.play(),
+      discard: () => hotRef.current.discard(),
+      sort: () => hotRef.current.sort(),
+    });
+    return () => registerRoundHotkeys(null);
+  }, []);
   const requestPlay = () => {
     // 演出中不接单：快照未清时这一手还没演完（动作层同样会挡，这里是按钮层）
     if (pres) return;

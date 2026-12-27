@@ -2535,7 +2535,8 @@ html[lang='en'] .title .en {
 }
 
 .title > h1,
-.center-page > h1 {
+.center-page > h1,
+[data-testid="run-end-result"] > h1 {
   animation: rise-in var(--motion-ms) ease-out both;
 }
 
@@ -2605,11 +2606,11 @@ html[lang='en'] .title .en {
   animation: eclipse-in calc(var(--motion-ms) * 2) ease-out both;
 }
 
-[data-outcome="victory"] > h1 {
+[data-outcome="victory"] h1 {
   animation: victory-in calc(var(--motion-ms) * 2) ease-out both;
 }
 
-[data-outcome="defeat"] > h1 {
+[data-outcome="defeat"] h1 {
   animation: defeat-in var(--motion-ms) ease-out both;
 }
 
@@ -2646,7 +2647,8 @@ html[lang='en'] .title .en {
 
 /* 减少动态：位移 / 缩放 / 亮起 / 光晕类换成极短淡入或关闭 */
 .app[data-reduce-motion="true"] .title > h1,
-.app[data-reduce-motion="true"] .center-page > h1 {
+.app[data-reduce-motion="true"] .center-page > h1,
+.app[data-reduce-motion="true"] [data-testid="run-end-result"] > h1 {
   animation-name: fade-in;
 }
 
@@ -2657,7 +2659,7 @@ html[lang='en'] .title .en {
 
 .app[data-reduce-motion="true"] .hand-row.settling,
 .app[data-reduce-motion="true"] .boss-panel[data-active="true"],
-.app[data-reduce-motion="true"] [data-outcome] > h1 {
+.app[data-reduce-motion="true"] [data-outcome] h1 {
   animation: none;
 }
 
@@ -2762,4 +2764,62 @@ html[lang='en'] .title .en {
 
 .seed-panel {
   animation: fade-in var(--motion-ms-s) ease-out both;
+}
+
+/* —— v05-ux-polish：键盘与焦点 ——
+ * 手牌是浅色牌面、彼此叠放：金色焦点环外加一圈深色衬底，保证环与相邻背景对比 ≥4.5:1 */
+.hand-row .pcard:focus-visible,
+.pcard:focus-visible {
+  outline: 3px solid var(--brass-2);
+  outline-offset: 2px;
+  /* 牌面自身的阴影规则会盖住这里，衬底只在这一处用 !important */
+  box-shadow: 0 0 0 5px var(--ink) !important;
+}
+
+.help-section {
+  margin-bottom: 12px;
+}
+
+.help-section h3 {
+  margin: 8px 0 6px;
+}
+
+.help-keys {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.help-keys th,
+.help-keys td {
+  text-align: left;
+  padding: 4px 8px 4px 0;
+  vertical-align: top;
+}
+
+.help-keys kbd {
+  display: inline-block;
+  min-width: 28px;
+  padding: 2px 8px;
+  border: 1px solid var(--brass);
+  border-radius: 6px;
+  background: var(--ink-3);
+  font-family: inherit;
+  font-size: 13px;
+  text-align: center;
+}
+
+.help-glossary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 12px;
+  margin: 0;
+}
+
+.help-glossary dt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.help-glossary dd {
+  margin: 0;
 }

@@ -9,8 +9,10 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
   const won = run.phase === 'victory';
   return (
     <div className="center-page" data-testid="run-end" data-outcome={won ? 'victory' : 'defeat'}>
-      <h1>{won ? t('victory') : t('defeat')}</h1>
-      <p className="muted">{won ? t('victoryBody') : t('defeatBody')}</p>
+      <div aria-live="polite" data-testid="run-end-result">
+        <h1>{won ? t('victory') : t('defeat')}</h1>
+        <p className="muted">{won ? t('victoryBody') : t('defeatBody')}</p>
+      </div>
       <section className="end-stats" data-testid="run-stats">
         <div className="stat">
           <div className="v">{summary.ante}</div>

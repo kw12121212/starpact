@@ -13,6 +13,8 @@ import { presentationHoldsRound } from '../state/presentation';
 import { motionMsFor, motionShortMsFor } from './motion';
 import { useReducedMotion, useScoreSpeed } from './useMotionPrefs';
 import { ModalGhostLayer } from './modalGhost';
+import { HelpDialog } from './components/HelpDialog';
+import { useGlobalHotkeys } from './hotkeys';
 
 function Game() {
   const { state, actions } = useApp();
@@ -56,6 +58,8 @@ function Shell() {
   const { state, actions } = useApp();
   const inRun = isInRun(state);
   const menu = useRunMenu(inRun);
+  // 全局快捷键：对局页 1–9/0、Enter、D、S；任意页 H / L；Esc 归弹层
+  useGlobalHotkeys(true);
   const speed = useScoreSpeed();
   const reduced = useReducedMotion();
   // 减少动态：时长也收到最短（80ms / 60ms），且 CSS 侧把位移 / 缩放 / 翻转 / 光晕类换成淡入或关闭
@@ -74,6 +78,7 @@ function Shell() {
         <RunMenu actions={actions} view={menu.view} onNavigate={menu.setView} onClose={menu.closeMenu} />
       )}
       <ModalGhostLayer />
+      <HelpDialog />
       <Game />
     </div>
   );
