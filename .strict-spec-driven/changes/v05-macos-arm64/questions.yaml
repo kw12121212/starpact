@@ -15,7 +15,7 @@ resolved:
   - id: requirement-outcome
     question: What observable difference proves the problem is solved?
     context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
-    answer: 从 v0.5.0 起 macOS 只产出并上传 arm64（Apple Silicon）的 dmg 与 zip：electron-builder 的 mac 目标、package.json 的 electron:build:mac 与 Actions 的 macos job 都不再请求 x64；Actions 的 macos-unsigned artifact 只含 Starpact-<版本>-macos-arm64.dmg 与 .zip 且非空可下载、主程序为 arm64；README、规格与 v0.5.0 Release 说明同步为 macOS 仅 arm64、v0.5.0 及以后 Release 为 7 个产品资产、SHA256SUMS 覆盖 7 个；v0.4.0 及更早 Release 的 x64 资产保留不动。
+    answer: 从 v0.5.0 起 macOS 只产出并上传 arm64（Apple Silicon）的 dmg 与 zip：electron-builder 的 mac 目标、package.json 的 electron:build:mac 与 Actions 的 macos job 都不再请求 x64；Actions 的 macos-unsigned artifact 只含 Starpact-<版本>-macos-arm64.dmg 与 .zip 且非空可下载、主程序为 arm64；README、规格与 v0.5.0 Release 说明同步为 macOS 仅 arm64、v0.5.0 及以后 Release 为 6 个产品资产、SHA256SUMS 覆盖 6 个；v0.4.0 及更早 Release 的 x64 资产保留不动。
     status: resolved
     kind: requirement
     answered_by: human

@@ -36,7 +36,7 @@ operations:
           - THEN: 在临时目录构建旧版与新版未签名 NSIS，静默安装旧版并以本地回环更新源驱动 electron-updater 下载校验安装新版，再核对安装后版本变为新版；job 结论为 success，否则不得启用 Windows 自动安装
     update-release-metadata:
       strength: MUST
-      statement: 发布链路 MUST 生成并上传更新元数据且保持版本一致：Windows tag 触发的 Actions MUST 在 windows-unsigned artifact 中包含 latest.yml（版本与 URL 对应 Starpact-<版本>-windows-x64-setup.exe，含 SHA-512）及生成的 blockmap；Linux 本地构建 MUST 生成 latest-linux.yml，引用 Starpact-<版本>-linux-x86_64.AppImage；macOS MUST 不依赖更新元数据；从 v0.5.0 起 GitHub Release MUST 上传 7 个产品资产（Starpact-<版本>-android.apk、Starpact-<版本>-linux-x86_64.AppImage、Windows x64 setup.exe 与 zip、macOS arm64 的 dmg 与 zip）且 MUST NOT 上传 macOS x64 产物，v0.4.0 及更早 Release 的既有资产（含 macOS x64 dmg/zip）MUST 保留不动；Release MUST 同时上传更新元数据（latest.yml、latest-linux.yml 及生成的 blockmap）和 SHA256SUMS.txt；SHA256SUMS.txt MUST 覆盖 7 个产品资产并可通过 sha256 校验；发布前 MUST 校验 git tag、package.json、package-lock.json、Android versionName 一致且 Android versionCode 递增；README 与 Release 说明 MUST 如实写明 Windows/macOS 未签名与未公证及风险、Windows 自动安装失败回退、macOS 仅打开发布页、macOS 从 v0.5.0 起仅提供 arm64（Apple Silicon）且不提供 Intel x64、Android release 签名与 v0.3 debug 包需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0。
+      statement: 发布链路 MUST 生成并上传更新元数据且保持版本一致：Windows tag 触发的 Actions MUST 在 windows-unsigned artifact 中包含 latest.yml（版本与 URL 对应 Starpact-<版本>-windows-x64-setup.exe，含 SHA-512）及生成的 blockmap；Linux 本地构建 MUST 生成 latest-linux.yml，引用 Starpact-<版本>-linux-x86_64.AppImage；macOS MUST 不依赖更新元数据；从 v0.5.0 起 GitHub Release MUST 上传 6 个产品资产（Starpact-<版本>-android.apk、Starpact-<版本>-linux-x86_64.AppImage、Windows x64 setup.exe 与 zip、macOS arm64 的 dmg 与 zip）且 MUST NOT 上传 macOS x64 产物，v0.4.0 及更早 Release 的既有资产（含 macOS x64 dmg/zip）MUST 保留不动；Release MUST 同时上传更新元数据（latest.yml、latest-linux.yml 及生成的 blockmap）和 SHA256SUMS.txt；SHA256SUMS.txt MUST 覆盖 6 个产品资产并可通过 sha256 校验；发布前 MUST 校验 git tag、package.json、package-lock.json、Android versionName 一致且 Android versionCode 递增；README 与 Release 说明 MUST 如实写明 Windows/macOS 未签名与未公证及风险、Windows 自动安装失败回退、macOS 仅打开发布页、macOS 从 v0.5.0 起仅提供 arm64（Apple Silicon）且不提供 Intel x64、Android release 签名与 v0.3 debug 包需卸载一次、v0.3.0 无自动更新需手动安装 v0.4.0。
       scenarios:
         tag-actions-produces-latest-yml:
           - GIVEN: 推送 v 标签触发 desktop-packages 工作流且版本号由 package.json 提供
@@ -45,7 +45,7 @@ operations:
         release-assets-sha256-and-metadata:
           - GIVEN: v0.5.0 及以后发布时已汇总本地 AppImage、release 签名 APK 与 tag run 的 Windows/macOS 产物（v0.4.0 及更早 Release 的既有资产已保留）
           - WHEN: 核对 GitHub Release 资产与 SHA256SUMS.txt
-          - THEN: 存在 7 个产品资产（Android APK、Linux AppImage、Windows setup.exe/zip、macOS arm64 dmg/zip）、latest.yml、latest-linux.yml（及生成的 blockmap）与 SHA256SUMS.txt；无 macOS x64 产物；SHA256SUMS.txt 含 7 个产品资产的哈希且 sha256sum -c 全部通过；更新元数据的版本与文件名匹配产品资产；v0.4.0 及更早 Release 的资产未改动
+          - THEN: 存在 6 个产品资产（Android APK、Linux AppImage、Windows setup.exe/zip、macOS arm64 dmg/zip）、latest.yml、latest-linux.yml（及生成的 blockmap）与 SHA256SUMS.txt；无 macOS x64 产物；SHA256SUMS.txt 含 6 个产品资产的哈希且 sha256sum -c 全部通过；更新元数据的版本与文件名匹配产品资产；v0.4.0 及更早 Release 的资产未改动
         readme-and-release-disclosure:
           - GIVEN: README 与 GitHub Release 说明
           - WHEN: 核对平台与更新说明

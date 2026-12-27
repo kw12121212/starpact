@@ -5,7 +5,7 @@ schema_file: templates/strict-spec-driven/schemas/change-design.yaml
 change: v05-macos-arm64
 approach:
   - 按「同步最新 dev（含 v05-ux-core 归档）→ 收紧 macOS 构建目标 → 更新 README 与发布口径 → 新增 macOS 打包口径单元守卫 → 全量 verify → 分支 Actions 实测核对 mac 仅 arm64 产物 → 扫描 → 副脑实现评审 → 归档合 dev」推进。改动限定在 `electron-builder.yml`、`package.json`、`.github/workflows/desktop-packages.yml`、`README.md`、新增 `tests/unit/macosPackaging.test.ts` 与 `platform-and-save` delta spec；不改应用源码、版本号、更新策略或历史 Release。
-  - 验证以真实产物为准：本地跑 `npm ci && npm run verify` 证明 typecheck/单测/覆盖率/E2E/Electron 全回归且新增守卫通过；推送分支触发 `desktop-packages`，核对 run 中 `Windows x64 (unsigned)`、`macOS arm64 (unsigned)`、`Windows updater integration (unsigned)` 三 job success（无旧「macOS x64 + arm64 (unsigned)」job），下载 `macos-unsigned` artifact 确认只含 `Starpact-<版本>-macos-arm64.dmg/.zip` 两文件、非空、zip 可解压且主程序 Mach-O 架构为 arm64；v0.5.0 发布时只把这两项 macOS 产物加入 Release 与 SHA256SUMS（共 7 个产品资产），v0.4.0 及更早的 x64 资产不动。
+  - 验证以真实产物为准：本地跑 `npm ci && npm run verify` 证明 typecheck/单测/覆盖率/E2E/Electron 全回归且新增守卫通过；推送分支触发 `desktop-packages`，核对 run 中 `Windows x64 (unsigned)`、`macOS arm64 (unsigned)`、`Windows updater integration (unsigned)` 三 job success（无旧「macOS x64 + arm64 (unsigned)」job），下载 `macos-unsigned` artifact 确认只含 `Starpact-<版本>-macos-arm64.dmg/.zip` 两文件、非空、zip 可解压且主程序 Mach-O 架构为 arm64；v0.5.0 发布时只把这两项 macOS 产物加入 Release 与 SHA256SUMS（共 6 个产品资产），v0.4.0 及更早的 x64 资产不动。
 decisions:
   no-delta-scene:
     decision: 本变更只调整 macOS 桌面打包架构与发布资产口径（工具链、CI、文档与规格），不新增或改变玩家游戏内流程与角色步骤；用户可观察的变化仅是可下载的 macOS 产物架构与说明，由 `platform-and-save` 的 delta spec 场景覆盖，因此不新增 gameplay scene。
@@ -17,7 +17,7 @@ decisions:
     decision: v0.4.0 及更早的 tag、GitHub Release 与既有资产（含 macOS x64 dmg/zip）保持原样，不删除、不替换、不重传；README 明确从 v0.5.0 起仅提供 Apple Silicon（arm64），Intel 用户继续使用 v0.4.0 及更早版本。
     rationale: 历史版本的下载与 SHA256SUMS 校验不能被破坏，且删除历史资产不属于本次授权；v0.5.0 起只挂 arm64 即满足新口径。
   release-assets-and-spec-sync:
-    decision: '`platform-and-save` 的 `electron-desktop-delivery` 与 `update-release-metadata` 经 delta spec 更新为 macOS 仅 arm64、v0.5.0 及以后 Release 7 个产品资产（Android APK、Linux AppImage、Windows x64 setup/zip、macOS arm64 dmg/zip）、SHA256SUMS 覆盖 7 个；README 同步下载表、`Release 资产` 清单与历史说明；新增 `tests/unit/macosPackaging.test.ts` 守卫 package.json、workflow 与 electron-builder 配置不含 macOS x64 构建或上传，同时保留 Windows x64 与更新集成 job。'
+    decision: '`platform-and-save` 的 `electron-desktop-delivery` 与 `update-release-metadata` 经 delta spec 更新为 macOS 仅 arm64、v0.5.0 及以后 Release 6 个产品资产（Android APK、Linux AppImage、Windows x64 setup/zip、macOS arm64 dmg/zip）、SHA256SUMS 覆盖 6 个；README 同步下载表、`Release 资产` 清单与历史说明；新增 `tests/unit/macosPackaging.test.ts` 守卫 package.json、workflow 与 electron-builder 配置不含 macOS x64 构建或上传，同时保留 Windows x64 与更新集成 job。'
     rationale: 主规格与 README 仍写着 macOS x64 与 8 个产品资产；把新口径写进主规格并加单测守卫，可让后续改动无法悄悄把 x64 带回来，也让发布核对有唯一标准。
 alternatives:
   - option: 保留 macOS x64 与 arm64 双架构构建

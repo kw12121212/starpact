@@ -9,7 +9,7 @@ change:
 summary:
   what:
     - 按老板 2026-12-27 口径，从 v0.5.0 起 macOS 桌面端只构建并分发 arm64（Apple Silicon）版本：`electron-builder.yml` 的 mac 目标仅保留 arm64 的 dmg 与 zip，`package.json` 的 `electron:build:mac` 改为 `--mac --arm64`，`.github/workflows/desktop-packages.yml` 的 macos job 只以 `--mac --arm64` 构建并只上传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，不再构建或上传 x64。
-    - 同步更新主规格 `platform-and-save`（`electron-desktop-delivery`、`update-release-metadata` 及其场景）与 README：macOS 仅 arm64、v0.5.0 及以后 Release 为 7 个产品资产（Android APK、Linux AppImage、Windows x64 setup/zip、macOS arm64 dmg/zip）、`SHA256SUMS.txt` 覆盖 7 个；明确 v0.5.0 起不再提供 Intel x64，Intel 用户继续使用 v0.4.0 及更早版本，历史 Release 的 x64 资产保留不动。
+    - 同步更新主规格 `platform-and-save`（`electron-desktop-delivery`、`update-release-metadata` 及其场景）与 README：macOS 仅 arm64、v0.5.0 及以后 Release 为 6 个产品资产（Android APK、Linux AppImage、Windows x64 setup/zip、macOS arm64 dmg/zip）、`SHA256SUMS.txt` 覆盖 6 个；明确 v0.5.0 起不再提供 Intel x64，Intel 用户继续使用 v0.4.0 及更早版本，历史 Release 的 x64 资产保留不动。
     - 新增 macOS 打包口径单元守卫（读取 package.json、workflow 与 electron-builder 配置，断言 macOS 无 x64 构建目标或上传路径且 Windows/更新集成 job 仍在），并执行完整回归、分支 Actions 实测（macos job 三 job success、macos-unsigned artifact 只含 arm64 dmg/zip 且主程序为 arm64）、原创/合规扫描与副脑两道评审。
   why:
     - 老板 2026-12-27 明确：星契牌局 macOS 打包只要 arm64，不需要 Intel x64 版；Chief 安排从 v0.5.0 起执行并保留旧版资产。
@@ -17,8 +17,8 @@ summary:
 scope:
   in:
     - macOS 打包配置与命令去掉 x64：electron-builder mac target 仅 arm64 的 dmg+zip、package.json 的 electron:build:mac 仅 --arm64、Actions 的 macos job 仅 --arm64 且 macos-unsigned artifact 只上传 arm64 dmg/zip。
-    - 主规格 platform-and-save 的 electron-desktop-delivery 与 update-release-metadata（含场景）改为 macOS 仅 arm64、v0.5.0 及以后 Release 7 个产品资产、SHA256SUMS 覆盖 7 个，并写明历史 x64 保留。
-    - README 更新 macOS 仅 arm64（Apple Silicon）说明、下载表、7 个产品资产清单与 v0.5.0 起不再提供 Intel x64 的说明（Intel 可用 v0.4.0 及更早版本）；v0.5.0 Release 说明后续按同一口径撰写。
+    - 主规格 platform-and-save 的 electron-desktop-delivery 与 update-release-metadata（含场景）改为 macOS 仅 arm64、v0.5.0 及以后 Release 6 个产品资产、SHA256SUMS 覆盖 6 个，并写明历史 x64 保留。
+    - README 更新 macOS 仅 arm64（Apple Silicon）说明、下载表、6 个产品资产清单与 v0.5.0 起不再提供 Intel x64 的说明（Intel 可用 v0.4.0 及更早版本）；v0.5.0 Release 说明后续按同一口径撰写。
     - 新增 macOS 打包口径单元守卫；在合入最新 dev（含 v05-ux-core）后跑 npm ci && npm run verify；推送分支核对新 macos job 三 job success、macos-unsigned artifact 仅 arm64 dmg/zip（主程序 Mach-O arm64）；实跑原创/合规扫描；副脑预审与实现评审通过后归档合 dev。
   out:
     - 不改 Windows/Linux/Android 构建与产物、latest.yml / latest-linux.yml / blockmap 与 Windows 更新集成测试。
