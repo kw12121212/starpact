@@ -7,10 +7,10 @@ sections:
   Implementation:
     merge-dev-with-macos-arm64:
       text: |-
-        实施前置：确认 `v05-macos-arm64` 已归档合入 dev 后，`git fetch origin` 并将最新 `origin/dev` 合入 `change/v05-ux-polish`（保留 v05-ux-core 与 v05-macos-arm64 双方改动，尤其 README 与 .github/workflows/desktop-packages.yml；若有冲突不得覆盖任一方，无法安全合并立即停报架构师）；合并后核对 `origin/dev` 为 HEAD 祖先、workflow 含 `macOS arm64 (unsigned)`、README 含 `Apple Silicon`/`不再提供`/`7 个产品资产` 与核心文档关键词，并跑 `npm run typecheck && npm run test:unit` RC=0。命令以 `git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '7 个产品资产' README.md && npm run typecheck && npm run test:unit` 为准。
+        实施前置：确认 `v05-macos-arm64` 已归档合入 dev 后，`git fetch origin` 并将最新 `origin/dev` 合入 `change/v05-ux-polish`（保留 v05-ux-core 与 v05-macos-arm64 双方改动，尤其 README 与 .github/workflows/desktop-packages.yml；若有冲突不得覆盖任一方，无法安全合并立即停报架构师）；合并后核对 `origin/dev` 为 HEAD 祖先、workflow 含 `macOS arm64 (unsigned)`、README 含 `Apple Silicon`/`不再提供`/`6 个产品资产` 与核心文档关键词，并跑 `npm run typecheck && npm run test:unit` RC=0。命令以 `git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '6 个产品资产' README.md && npm run typecheck && npm run test:unit` 为准。
         基线实跑（2026-12-27，93f11b4/64d598a，change/v05-ux-polish 方案树）：退出码 1（当前 dev 尚未合入 v05-macos-arm64，workflow 尚无 `macOS arm64 (unsigned)`，属预期；合并后必须退出码 0；日志 /tmp/v05polish/baseline-merge-dev.log）。
       status: pending
-      command: git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '7 个产品资产' README.md && npm run typecheck && npm run test:unit
+      command: git fetch origin && git merge-base --is-ancestor origin/dev HEAD && grep -q 'macOS arm64 (unsigned)' .github/workflows/desktop-packages.yml && grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '6 个产品资产' README.md && ! grep -q '7 个产品资产' README.md && npm run typecheck && npm run test:unit
     add-mistap-confirmations:
       text: |-
         实现两段确认与导入覆盖二次确认（v05-ux-polish-mistap-protection；同时落实 blind-select-screen、v03-blind-skip-tag-ui、shop-screen 的修订）：出售契符/星仪、跳过盲注首次点击只进入待确认态并在 2.5 秒后自动复位（取消/切页/失焦/按 Esc 也复位），不写 store/存档/不改 RNG，2.5 秒内再次确认才调用原动作；待确认态有明确文案、可访问状态与 ≥44px 的确认/取消命中，跳过按钮保持次级样式；导入存档码覆盖现有活动存档前弹层二次确认，展示当前与待导入两边的底注、阶段/盲注、星币，取消不改存档、确认才走原导入；补单测（计时/复位/无副作用）与 E2E；同步适配既有 E2E：skipTags.spec / ux-core.spec 的跳过盲注改为两段确认，shop.spec / instruments.spec 的出售改为两段确认，保留等价断言强度。命令 `npm run typecheck && npm run test:unit`。
@@ -85,7 +85,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     update-docs-and-i18n-polish:
       text: |-
-        补 v05-ux-polish 文案、术语与文档：全部新增/修改 UI/ARIA/确认/错误/帮助/引导/复盘文案入 src/i18n zh-CN/en 字典（键集合与插值一致、无禁用词/对标原名）；先把 docs/I18N_GLOSSARY.md 的「读心拒绝」从 `0 chips` 改为 `0 score`，并先更新/录入帮助、引导、音频、复盘、两段确认等新术语与译名，再改字典并保持 i18n.test 通过；README 写清 1–9/0、Enter、D、S、H（玩法说明/术语速查）、L（牌型等级）、Esc 快捷键；README（及必要的 AGENTS）补充：玩法说明/术语速查、首局引导、快捷键、BGM/音效设置、动画/速度档/减少动态、两段确认与撤销规则、Toast、结算/终局复盘，确保 README 出现「玩法说明」「术语速查」「快捷键」「音效」「首局引导」，同时保留既有「局内菜单」「排序」「牌组」「计分速度」「Apple Silicon」「不再提供」「7 个产品资产」等 v05-ux-core/macos 文档关键词；不改主规格、不改 v0.4.0 资产。命令 `npm run typecheck && npm run build`。
+        补 v05-ux-polish 文案、术语与文档：全部新增/修改 UI/ARIA/确认/错误/帮助/引导/复盘文案入 src/i18n zh-CN/en 字典（键集合与插值一致、无禁用词/对标原名）；先把 docs/I18N_GLOSSARY.md 的「读心拒绝」从 `0 chips` 改为 `0 score`，并先更新/录入帮助、引导、音频、复盘、两段确认等新术语与译名，再改字典并保持 i18n.test 通过；README 写清 1–9/0、Enter、D、S、H（玩法说明/术语速查）、L（牌型等级）、Esc 快捷键；README（及必要的 AGENTS）补充：玩法说明/术语速查、首局引导、快捷键、BGM/音效设置、动画/速度档/减少动态、两段确认与撤销规则、Toast、结算/终局复盘，确保 README 出现「玩法说明」「术语速查」「快捷键」「音效」「首局引导」，同时保留既有「局内菜单」「排序」「牌组」「计分速度」「Apple Silicon」「不再提供」「6 个产品资产」等 v05-ux-core/macos 文档关键词；不改主规格、不改 v0.4.0 资产。命令 `npm run typecheck && npm run build`。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功；日志 /tmp/v05polish/baseline-build.log）。
       status: pending
       command: npm run typecheck && npm run build
@@ -130,7 +130,7 @@ sections:
         grep -q '自动更新' README.md && grep -q 'latest.yml' README.md && grep -q 'STARPACT_ANDROID_KEYSTORE' README.md && echo UPDATE_DOCS_OK || { echo UPDATE_DOCS_MISSING; hit=1; }
         test -s docs/I18N_GLOSSARY.md && grep -q 'English' README.md && grep -q 'I18N_GLOSSARY' README.md && echo I18N_DOCS_OK || { echo I18N_DOCS_MISSING; hit=1; }
         grep -q '局内菜单' README.md && grep -q '排序' README.md && grep -q '牌组' README.md && grep -q '计分速度' README.md && echo UX_CORE_DOCS_OK || { echo UX_CORE_DOCS_MISSING; hit=1; }
-        grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '7 个产品资产' README.md && ! grep -q '8 个产品资产' README.md && ! grep -q 'macos-x64' README.md && echo MAC_DOCS_OK || { echo MAC_DOCS_MISSING; hit=1; }
+        grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '6 个产品资产' README.md && ! grep -q '7 个产品资产' README.md && ! grep -q '8 个产品资产' README.md && ! grep -q 'macos-x64' README.md && echo MAC_DOCS_OK || { echo MAC_DOCS_MISSING; hit=1; }
         grep -q '玩法说明' README.md && grep -q '术语速查' README.md && grep -q '快捷键' README.md && grep -q '音效' README.md && grep -q '首局引导' README.md && echo POLISH_DOCS_OK || { echo POLISH_DOCS_MISSING; hit=1; }
         case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v05-ux-polish) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac
         echo SCAN_RC=$hit; exit $hit
