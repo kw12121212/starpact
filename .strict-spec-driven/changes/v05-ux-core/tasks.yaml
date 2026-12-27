@@ -9,7 +9,7 @@ sections:
       text: |-
         修复视觉缺陷（v05-ux-defect-fixes；走查 BUG-01/04/05、B-03/05/06/08）：扑克牌点数/小花色固定牌面左上，附魔/星印角标与强制/禁用标签不与点数、小花色、大花色或彼此相交（英文长标签如 Ember Core/Flow Tint/Myriad/Crystal/Iron Star/Prism Mark 下也不遮挡）；契符/星仪名字条移到卡内底边不横跨中央挡画；禁用/翻面标签与选中 ✓/上边框完整不被裁；手机英文 Debuffed 不溢出；手机英文 6 附魔+3 星印短标识互不重复（替代首字母 slice，可显式映射并用单测守卫）。不改内容 ID/数值/美术。
         基线实跑（2026-12-27，4d94a02，change/v05-ux-core 初始树）：`npm run typecheck && npm run test:unit` 退出码 0；typecheck 0 错；单测 36 文件 532 用例全过（日志 /tmp/v05core/baseline-unit.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     fix-layout-order-and-notice-defects:
       text: 修复布局/文案/命中缺陷（v05-ux-defect-fixes；BUG-02/03/06/07/08、B-01/02/07、UX-12/15/11）：响应式 order 限定到对应容器，手机选盲按盲注信息→星蚀→星签/预览→开始对局，商店星仪紧跟持有契符；提示条关闭 × 不被静音键/悬浮控件遮挡，两视口点击 × 中心关闭提示且不改变静音；商店/开匣缩略图不叠印卖价，未购买只显示一个买价、卖价仅在已持有卡标注；首屏/弹层本地图去掉 loading=lazy（或预载/占位不闪空框）；弹窗正文左对齐；手牌上方改「手牌（x/y）」不误标贡献明细；开匣阻断文案只留一处；禁用按钮/原因对比度≥4.5 不只降透明度；跳过改次级按钮，每屏最多一个金色主按钮；弃牌次数用尽时显示「弃牌已用完 / No discards left」；保留主屏静音开关与菜单/提示条 × 不互相遮挡。
