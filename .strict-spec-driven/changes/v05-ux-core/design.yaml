@@ -4,24 +4,24 @@ artifact_type: change_design
 schema_file: templates/strict-spec-driven/schemas/change-design.yaml
 change: v05-ux-core
 approach:
-  - 按「缺陷清零→布局重排→局内菜单与手牌/牌组工具→读心预警→计分/结果演出与速度设置→a11y/i18n/文档→全量门禁」顺序小步实现：先用 CSS/组件修正全部缺陷并补几何/命中 E2E；再用同一 DOM 的响应式重排实现手机390×844一屏与桌面1280×800首屏布局（作用域化响应式 order、单行 HUD/槽位、叠放手牌、双栏商店）；再接入统一局内菜单、排序/牌组查看与读心确认；最后在 Round 表现层实现计分分步与过关/失败停留演出，并新增速度档与减少动态设置。改动限定在 src/ui、src/platform/settings、src/i18n、tests 与 README/docs，不改引擎、内容、存档与更新模块。
-  - 测试以真实浏览器几何、命中与时序为准：在 tests/e2e 增加 v05-ux-core 断言（DOM rect 交集为0、首屏坐标/scrollHeight、elementFromPoint 命中、8张手牌首屏与≥44px、计分步进与总分延迟、过关/失败停留区间与跳过、速度档/减少动态、语言切换与 ARIA/焦点），在 tests/unit 增加排序派生、牌组统计、设置增量合并/损坏回退与读心确认逻辑覆盖；每任务后跑定向测试，最终跑 npm ci && npm run verify、Android release APK + verify:android、专用 AVD 冒烟与分支 Actions。
+  - 按「缺陷清零→布局重排→局内菜单与手牌/牌组工具→读心预警→计分/结果演出与速度设置→a11y/i18n/文档→全量门禁」顺序小步实现：先用 CSS/组件修正全部缺陷并补几何/命中 E2E；再用同一 DOM 的响应式重排实现手机390×844一屏与桌面1280×800首屏布局（作用域化响应式 order、单行 HUD/槽位、叠放手牌、双栏商店）；再接入统一局内菜单、排序/牌组查看与读心确认；最后在 App/store 路由层挂出牌前快照，并在 Round 表现层实现计分分步与过关/失败停留演出，并新增速度档与减少动态设置。改动限定在 src/ui、src/state（仅放弃本局清理与不落盘的表现层瞬态，不改引擎规则/存档格式）、src/platform/settings、src/i18n、tests 与 README/docs，不改引擎、内容、存档格式与更新模块。
+  - 测试以真实浏览器几何、命中与时序为准：在 tests/e2e 增加 v05-ux-core 断言（DOM rect 交集为0、首屏坐标/scrollHeight、elementFromPoint 命中、8张手牌首屏与≥44px、9–11张容器内横滑或双行且≥44px、计分步进与 last-score/总分完成顺序、快照在阶段切换后仍挂载、过关/失败停留区间与跳过、刷新恢复、速度档/减少动态、语言切换与 ARIA/焦点），在 tests/unit 增加排序派生、牌组统计、设置增量合并/损坏回退与读心确认逻辑覆盖；每任务后跑定向测试，最终跑 npm ci && npm run verify、Android release APK + verify:android、专用 AVD 冒烟与分支 Actions。
 decisions:
   no-delta-scene:
     decision: 本变更只修复/增强现有选盲、对局、商店、开匣与结算/终局流程的呈现与控件，不新增玩法角色流程或新阶段；用户可见行为由 player-experience 的 delta spec 场景与 E2E 覆盖，因此不新增 gameplay scene。
     rationale: scene-first routing：没有新的玩法步骤序列，只改现有场景内的布局、工具与演出；不虚构场景。
   scoring-presentation-layer:
-    decision: 计分与过关/失败演出放在 Round/UI 表现层：出牌瞬间引擎照常结算并立即写入自动存档，UI 基于已有的 lastHand/contributions 与 run.phase 延迟切页并分步播放；不得修改引擎规则、结算顺序或存档时机。演出中刷新/杀进程后按已保存的 cashout/victory/defeat 恢复，金额只结算一次；速度档 1×/2×/4× 与减少动态只影响表现时长/是否播放动作，不影响结果。
-    rationale: 既满足看得清得分与节奏，又保住自动存档、杀进程恢复与确定性；避免为动画改动引擎状态机。
+    decision: 计分与过关/失败演出放在 App/store 路由层与 Round 表现层：出牌瞬间引擎照常结算并立即写入自动存档；出牌前由 App（或 store）在 route/phase 切换之上挂载快照（打出的牌 uid/列表、旧总分、待切目标阶段），演出期间即使 run.phase 已变为 cashout/defeat 也继续挂载并按快照渲染 RoundScreen 与打出的牌以支持逐牌高亮/轻弹；不得修改引擎规则、结算顺序或存档时机。`data-testid="last-score"` 只在整手演出完成、`score-total` 同步到最终值时定格；默认档整手演出含过关/失败停留总时长 ≤3.9s，兼容既有 E2E 的 5s 等待。演出中刷新/杀进程后按已保存的 cashout/victory/defeat 恢复，金额只结算一次；速度档 1×/2×/4× 与减少动态只影响表现时长/是否播放动作，不影响结果。src/state 允许改动仅限 abandonRun 清理与不落盘的表现层瞬态状态。
+    rationale: 既满足看得清得分与节奏，又保住自动存档、杀进程恢复与确定性；快照挂在路由层之上才能避免 App 按 phase 提前卸载 RoundScreen 或打出的牌已离开 run.hand；避免为动画改动引擎状态机。
   mobile-and-desktop-layout:
-    decision: 手机390×844对局采用单行紧凑 HUD、契符/星仪单行条、叠放手牌与底部常驻操作栏：8张标准手牌在374px内全部可点且每张触控宽≥44px（参考 7×44+56=364），单张牌面尽量≥56×82，9–11张给计数/轻滑提示；桌面1280×800选盲与商店一屏（scrollHeight≤800），对局手牌与操作栏间距≤24px、契符横排、目标分数只留一处；响应式 order 严格限定在对应容器，商店星仪紧跟持有契符。
-    rationale: 两份走查实测手机页高1040–1058px、桌面选盲1198px与286px空区；叠放手牌可守住44px底线并让核心操作同屏。
+    decision: 手机390×844对局采用单行紧凑 HUD、契符/星仪单行条、叠放手牌与底部常驻操作栏：8张标准手牌在374px内全部可点且每张触控宽≥44px（参考 7×44+56=364），单张牌面尽量≥56×82；9–11张改为容器内横滑（显示总数与左右滑动提示，可双行展示）以保证每张命中/可点宽≥44px，不压缩到44px以下。桌面1280×800标准态（常规选盲无提示条叠加；常规商店2商品+2星匣+1待售星券+常规持有槽）选盲与商店一屏（scrollHeight≤800）且主操作首屏可见；叠加提示条或多张已拥有星券时允许温和纵滚，但开始/重摇/离店仍首屏可见；对局手牌与操作栏间距≤24px、契符横排、目标分数只留一处；响应式 order 严格限定在对应容器，手机选盲按盲注信息→星蚀→星签/预览→开始对局，商店星仪紧跟持有契符。
+    rationale: 两份走查实测手机页高1040–1058px、桌面选盲1198px与286px空区；叠放手牌可守住44px底线并让核心操作同屏；9–11张横滑/双行保证44px在几何上可实现，标准态定义避免把提示条与多张星券的合理延伸误判为违规。
   hand-sort-and-deck-derived:
     decision: 手牌排序只改变 UI 渲染顺序（保留选中 uid 集合），不改 run.hand、计分顺序、RNG 或存档；排序偏好写入 starpact:settings:v1。牌堆计数与牌组查看由 run 的手牌/抽牌堆/弃牌堆/牌组统计派生，不暴露抽牌顺序、不新增引擎字段；在抽牌、弃牌、删牌、加牌后实时重建。
     rationale: 纯显示层派生即可满足排序与查看需求且零引擎/存档风险；偏好作为设置跨局保留但不进存档。
   in-run-menu-and-back:
-    decision: 在所有局内阶段（选盲/对局/结算/商店/开匣）挂统一菜单入口（≥44×44），复用现有设置/语言/导出存档码/返回标题/放弃本局动作并加二次确认；Web 端用 history/popstate 让浏览器后退打开或关闭局内菜单而不是离开；不新增 @capacitor/app 等依赖，Android 硬件返回键拦截不在本变更保证范围（AVD 记录实际行为并如实披露）。
-    rationale: 满足走查的局内菜单主需求且不引入平台依赖风险；浏览器后退可用标准 history 实现。
+    decision: 在所有局内阶段（选盲/对局/结算/商店/开匣）挂统一菜单入口（≥44×44），复用现有设置/语言/导出存档码/返回标题/放弃本局动作并加二次确认；菜单入口 MUST 与各主屏常显的静音开关（mute-toggle）并列于顶栏安全区，不移除静音开关，二者不与顶部提示条关闭按钮 × 重叠；Web 端用 history/popstate 让浏览器后退打开或关闭局内菜单而不是离开；不新增 @capacitor/app 等依赖，Android 硬件返回键拦截不在本变更保证范围（AVD 记录实际行为并如实披露）。
+    rationale: 满足走查的局内菜单主需求，同时维持主规格 audio-settings-and-sound 与既有 responsive E2E 对全主屏静音开关的要求；不引入平台依赖风险；浏览器后退可用标准 history 实现。
   motion-settings:
     decision: '新增计分速度（1×/2×/4×）与减少动态效果（跟随系统/开/关）设置，经现有增量合并写入 starpact:settings:v1，保留 muted/autoUpdateCheck/locale 与未知字段，损坏或非法值回退默认；系统 prefers-reduced-motion: reduce 且用户未覆盖时启用减少动态：跳过非必要位移/缩放/闪烁并缩短或跳过计分步骤，但仍显示本手得分、目标与过关/失败结果。'
     rationale: 老板/Chief要求速度档与减少动态效果；系统偏好需被尊重，增量写入防止覆盖其他设置。
