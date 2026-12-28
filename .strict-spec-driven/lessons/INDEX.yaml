@@ -29,6 +29,16 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/lesson-59432f.yaml
+    tmp-v05fix-lesson2-title-txt-91f09d:
+      title: '@/tmp/v05fix/lesson2_title.txt'
+      status: obsolete
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/tmp-v05fix-lesson2-title-txt-91f09d.yaml
+    popstate-layered-menu-must-replenish-protected-h-587206:
+      title: popstate layered menu must replenish protected history
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/popstate-layered-menu-must-replenish-protected-h-587206.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收
@@ -65,3 +75,14 @@ categories:
       status: promoted
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/chromium-has-webview-91-fcc8c6.yaml
+  ui:
+    tmp-v05fix-lesson1-title-txt-b62cc1:
+      title: '@/tmp/v05fix/lesson1_title.txt'
+      status: obsolete
+      occurrences: 1
+      path: .strict-spec-driven/lessons/ui/tmp-v05fix-lesson1-title-txt-b62cc1.yaml
+    body-overflow-x-hidden-breaks-position-sticky-5eec2e:
+      title: body overflow-x hidden breaks position sticky
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/ui/body-overflow-x-hidden-breaks-position-sticky-5eec2e.yaml

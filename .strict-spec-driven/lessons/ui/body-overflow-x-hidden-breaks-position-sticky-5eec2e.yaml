@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: body-overflow-x-hidden-breaks-position-sticky-5eec2e
+  title: body overflow-x hidden breaks position sticky
+category: ui
+status: active
+created_at: '2026-12-28T09:03:55.714Z'
+updated_at: '2026-12-28T09:03:55.714Z'
+context: '修复 v0.5 终验发现的手机对局底部操作栏未吸底（样式写了 position: sticky; bottom: 0 却不生效）'
+observation: 'global.css 同时给 html 和 body 设 overflow-x: hidden，body 成为滚动容器，sticky 底栏相对 body 计算；360×800 8 张手牌、390×844 9–10 张手牌时出牌按钮落到首屏外，现代桌面 Playwright 的 390×844 8 张旧用例完全测不出；将 body 改为 overflow-x: clip 后 AVD(WebView 91) 与 E2E 均通过。'
+takeaway: '凡依赖 position: sticky 相对视口吸底/吸顶，祖先（尤其 body）不得设 overflow-x: hidden 等会创建滚动容器的溢出值；优先用 overflow-x: clip 或仅在 html 上设，并用多视口×多手牌数几何断言验证按钮在首屏内。'
+applies_when: '编写或排查移动/桌面页面中 position: sticky 底栏/顶栏不生效、或页面祖先含 overflow-x: hidden 时'
+occurrences:
+  - origin: fix-v05-ux-verify（铁匠 v0.5 终验阻塞 M2）
+    date: '2026-12-28'
+    evidence: tests/e2e/fix-v05-sticky.spec.ts；task2-red.log→task2-green.log；AVD 40-fix-m2-sticky-10cards-en.png；副脑方案/实现评审记录

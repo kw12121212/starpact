@@ -1,0 +1,21 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: tmp-v05fix-lesson1-title-txt-b62cc1
+  title: '@/tmp/v05fix/lesson1_title.txt'
+category: ui
+status: obsolete
+created_at: '2026-12-28T09:03:35.597Z'
+updated_at: '2026-12-28T09:03:56.138Z'
+context: '@/tmp/v05fix/lesson1_context.txt'
+observation: '@/tmp/v05fix/lesson1_obs.txt'
+takeaway: '@/tmp/v05fix/lesson1_take.txt'
+applies_when: '@/tmp/v05fix/lesson1_when.txt'
+occurrences:
+  - origin: '@/tmp/v05fix/lesson1_origin.txt'
+    date: '2026-12-28'
+    evidence: '@/tmp/v05fix/lesson1_evid.txt'
+obsoleted_reason: 错误的 @ 文件参数导入（已用正确内容重建 lesson）
+obsoleted_at: '2026-12-28T09:03:56.138Z'

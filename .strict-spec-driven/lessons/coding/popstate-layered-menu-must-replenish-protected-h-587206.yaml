@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: popstate-layered-menu-must-replenish-protected-h-587206
+  title: popstate layered menu must replenish protected history
+category: coding
+status: active
+created_at: '2026-12-28T09:03:55.947Z'
+updated_at: '2026-12-28T09:03:55.947Z'
+context: 修复网页版局内菜单（RunMenu）在子面板多轮进出后浏览器后退离开游戏的缺陷
+observation: 进入对局时 push 一条受保护历史记录；打开菜单再 push；在 设置/导出/放弃确认 子面板按后退时仅 setView('main') 而消耗掉一条历史记录且未补回，进出两次后记录耗尽，再按后退直接离开游戏（不丢档但违反规格）。在子面板分支同样 pushMenuHistory() 后，设置/导出/放弃任意 5 轮进出 + 后退仍留在对局。
+takeaway: 用 pushState/popstate 拦截浏览器后退实现多层菜单/弹层时，必须给每条 popstate 分支（关闭、回主菜单、子面板回主菜单）维持「处理完后仍有受保护历史记录」的不变量，并用多轮组合循环 E2E 验证后退不离开应用。
+applies_when: 用 history.pushState/popstate 拦截浏览器后退实现菜单、子面板或弹层导航时
+occurrences:
+  - origin: fix-v05-ux-verify（铁匠 v0.5 终验阻塞 M3）
+    date: '2026-12-28'
+    evidence: fix-v05-runmenu.spec.ts；task3-red.log→task3-green.log；src/ui/components/RunMenu.tsx L55-L60
