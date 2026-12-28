@@ -102,7 +102,7 @@ export const UI_ZH = {
   // —— 手牌排序 / 牌堆 / 牌组查看 ——
   handSortByRank: '按点数',
   handSortBySuit: '按花色',
-  handSortAria: '手牌排序：{mode}，点击切换',
+  handSortAria: '手牌自动排序：{mode}，点击切换',
   deckCount: '牌堆 {left} / {total}',
   deckView: '牌组',
   deckViewAria: '查看牌组',

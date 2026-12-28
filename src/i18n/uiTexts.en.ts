@@ -107,7 +107,7 @@ export const UI_EN: Record<UiKey, string> = {
   // —— Hand order / draw pile / deck viewer ——
   handSortByRank: 'By Rank',
   handSortBySuit: 'By Suit',
-  handSortAria: 'Hand order: {mode}. Tap to switch.',
+  handSortAria: 'Hand is auto-sorted: {mode}. Tap to switch.',
   deckCount: 'Deck {left} / {total}',
   deckView: 'Deck',
   deckViewAria: 'View deck',

@@ -1084,7 +1084,7 @@ test.describe('v05-ux-core · hand sort and deck viewer (English)', () => {
   test('English labels; deck chips describe themselves in English', async ({ page }, testInfo) => {
     await enterRound(page, freshRound());
     await test.expect(page.getByTestId('hand-sort')).toHaveText('By Rank');
-    await test.expect(page.getByTestId('hand-sort')).toHaveAttribute('aria-label', 'Hand order: By Rank. Tap to switch.');
+    await test.expect(page.getByTestId('hand-sort')).toHaveAttribute('aria-label', 'Hand is auto-sorted: By Rank. Tap to switch.');
     await test.expect(page.getByTestId('deck-count')).toHaveText('Deck 44 / 52');
     await test.expect(page.getByTestId('deck-view-open')).toHaveText('Deck');
     await page.getByTestId('deck-view-open').click();

@@ -33,7 +33,7 @@ sections:
       text: |
         落实老板 2026-12-28 追加要求①：手牌 MUST 自动排序。核对并加固现有实现（`src/ui/handTools.ts` 的 `sortHandForDisplay`、`src/ui/useHandSort.ts`、`src/ui/screens/Round.tsx` 的 `shownHand`）：新开/加载对局默认自动按点数（大小）排序、无需手动触发；玩家可在「按点数（大小）」与「按花色」两种排序方式之间切换（列表控件/按钮点击与 S 快捷键，桌面与手机均可操作、≥44px、可访问名称清晰明示当前排序方式与「自动排序」语义）；每次补牌/抽牌/弃牌/读档后显示序自动保持当前方式重排；排序 MUST 只改显示序，不改 run.hand 顺序、选中状态、计分顺序、RNG、存档或游戏结果；偏好经增量合并存 starpact:settings:v1、重载/重启保持、损坏回退默认 rank。新增/加固单测 + E2E（默认自动排序已排好、切换按花色/按大小后顺序正确且可切回、抽牌与弃牌后仍按当前方式自动排序、偏好重载保持、run.hand/选中/存档码/RNG 不变；中英文与 1280×800/390×844）。若现有行为已满足，则补测试并在回报中说明；仅在控件/文案清晰度确有不足处做最小调整（不改引擎/数据模型）。先确认新断言在修改前会对缺口为红（若已满足则以断言旧实现通过 + 对关键不变量的反证测试说明）。命令以 `npm run typecheck && npm run test:unit` 为准。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（单测 46 文件 / 584 用例全过；日志 /tmp/v05fix/baseline-unit.log）；现有排序底座默认 `handSort: 'rank'`、偏好存 starpact:settings:v1、仅显示序派生。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     mute-audio-in-background:
       text: |

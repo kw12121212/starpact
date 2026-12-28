@@ -35,6 +35,20 @@ describe('hand sort is a pure display derivation', () => {
     const sorted = sortHandForDisplay(hand, 'suit');
     expect(sorted.filter((c) => selected.has(c.uid)).map(face)).toEqual(['7-clubs']);
   });
+
+  it('auto-sort keeps holding after a draw: cards appended to run.hand land in their sorted position, not at the end', () => {
+    // 引擎把补的牌追加到 run.hand 末尾；显示序每次都重新派生，所以它们要落到各自的位置
+    const drawn = byFace(deck, ['9-hearts', 'K-diamonds']);
+    const afterDraw = [...hand, ...drawn];
+    expect(face(afterDraw.at(-1)!)).toBe('K-diamonds');
+    for (const mode of ['rank', 'suit'] as const) {
+      const shown = sortHandForDisplay(afterDraw, mode);
+      expect(shown).toHaveLength(10);
+      expect(shown.map(face)).toEqual(sortHandForDisplay([...drawn, ...hand], mode).map(face));
+      expect(shown.slice(-2).map(face), '补进来的牌不堆在末尾').not.toEqual(['9-hearts', 'K-diamonds']);
+    }
+    expect(sortHandForDisplay(afterDraw, 'rank').map(face)).toEqual(['A-diamonds', 'K-spades', 'K-diamonds', 'J-diamonds', '10-hearts', '9-hearts', '7-clubs', '3-spades', '3-hearts', '2-clubs']);
+  });
 });
 
 describe('deck zones and summary', () => {
