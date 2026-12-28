@@ -60,7 +60,7 @@ sections:
         用上一任务 release APK 在专用 AVD Starpact_Game（port 5580、serial emulator-5580；所有 adb 必须 `adb -s emulator-5580`；禁止 adb -e、物理设备 427076ea、其他模拟器；跑完关闭留档）做 Android 冒烟（硬门槛）：前置命令退出码 0；安装最终 release APK、设备 sha256 与本地一致；在专用 AVD（WebView 91）上验证本次修复与不回归：M1 英文契符/星仪名在商店与对局中完整可读（遍历全部 38 契符 + 32 星仪、无省略号截断、不与稀有度/唯一性图形相交；AVD 字体下原 4 个被圆点压住的名字 Afterglow/Stockpile/Inscription/Resonance 全通过）；M2 手机对局页底部操作栏吸底（AVD 视口 412×843、10 张手牌时不滚动即可见出牌/弃牌/排序按钮）；P1-1 英文手机帮助页牌型示例不裁切；P1-2 静音图标居中；P1-6 商店第 5 张契符不裁切（若该视口可见 5 张）；并重跑既有 206 项 AVD 冒烟脚本（含 ux-core 91 项与 polish 107 项等）不回归；截图/日志存仓库外（QA 目录），测完 pm clear 并关闭 AVD。如超时/失败/环境限制立即停报，不绕过。
         另在 AVD 上验证老板追加两项：① 自动排序（默认按点数自动排序显示、使用排序按钮切换按花色/按大小并可切回、新抽牌后自动保持当前方式；可截屏留证）；② 后台静音（对局/播放 BGM 时按 Home 或切到后台，确认音频立即停止（如无活跃音频输出/日志证据）、回到应用前台后按当前设置恢复（原静音保持静音）；若 WebView 91 的 visibilitychange 不及时，记录并以最小原生桥接复测通过）。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动后必须退出码 0 并完成上述校验；日志 /tmp/v05fix/baseline-avd.log）。
-      status: pending
+      status: complete
       command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
     fix-actions-run:
       text: |
