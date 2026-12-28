@@ -1,0 +1,82 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: fix-v05-ux-verify
+sections:
+  Implementation:
+    fix-card-names-and-minor-css:
+      text: |
+        修复 M1 英文契符/星仪名被截断与三项低风险 P1 样式（先在现有测试基础上补/改可失败断言并验证修复前失败，再改实现转绿）。M1：`src/ui/styles/global.css:706` 的 `.jcard .jname` 从单行 clamp 改为允许两行完整显示，调整 `.jcard .jlabel`/卡内边距/高度以保证两行名不溢出且卡片/行布局不裁切；`.rglyph`（`:3119` `padding-right:16px` 附近）不得再与英文名相交（安卓字体下 Afterglow、Stockpile、Inscription、Resonance 等会被圆点压住）——目标：中英文、1280×800 与 390×844 下全部 38 个契符与 32 张星仪名完整可读、无省略号/截断、不与稀有度/唯一性图形重叠，且不缩小到低于 12px 可读性下限；新增 E2E（遍历全部英文/中文契符与星仪名，断言可见文本完整、无省略号裁切（scrollWidth≤clientWidth 且无障碍/文本为全名）、`.rglyph` 与 `.jname` 几何不相交；桌面与手机或至少设置可复现的 4 个 AVD 压字名双视口）。P1-1：英文手机帮助页牌型表示例第 5 张牌被切（移除/放宽 `.help-example` 的 nowrap 或容器约束，使示例在任何视口不超出弹层，新增 390×844 英文/中文几何断言）；P1-2：静音图标偏左 10px（`.mute-toggle`/`.speaker-icon` 用 flex 居中或等距内边距，断言图标中心与按钮中心偏差 ≤1px，桌面与手机均成立）；P1-6：桌面商店第 5 张契符右缘被切 12px（契符行/容器间距或允许换行，断言 1280×800 常规商店持有 5 张契符时每张卡完整在容器/视口内且无横向滚动）。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功 ✓ built in 252ms；日志 /tmp/v05fix/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    fix-mobile-sticky-action-bar:
+      text: |
+        修复 M2 手机对局页底部操作栏未吸底。根因：`src/ui/styles/global.css:29-39` 给 `html, body` 同时设置 `overflow-x: hidden`，body 成为滚动容器，`position: sticky; bottom: 0` 相对 body 不生效。最小修复：按设计决策调整 html/body 的 overflow（如只保留在 html 或改用不创建滚动容器的 `overflow-x: clip`），让现有 sticky 相对视口生效；不写 JS 滚动监听、不改 flex/顺序/按钮结构、不引入 fixed 克隆。新增 E2E（至少 360×640、360×800、390×844 三档，8 张与 10 张手牌场景）：不滚动时出牌/弃牌/排序按钮均在视口内可见可点（bounding box 在 viewport 内）、页面无横向滚动；滚到页面底部时操作栏不遮住手牌；并回归 390×844 8 张牌原有一屏断言。先确认新断言在修复前失败（红），修复后绿；记录红→绿日志。命令以 `npm run typecheck && npm run build` 为准。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run build` 退出码 0（vite build ✓ built in 252ms；日志 /tmp/v05fix/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
+    fix-run-menu-browser-back:
+      text: |
+        修复 M3 网页版局内菜单子面板多轮进出后浏览器后退离开游戏。根因：`src/ui/components/RunMenu.tsx` 的 `onPop`（约 L47-57）在子面板（settings/export/abandon）收到 popstate 时只 `setView('main')`，没有像 main/null 分支那样补回一条受保护历史记录，历史记录被消耗后继续后退就离开当前对局。最小修复：统一历史记录不变量——每次 popstate 处理（关闭菜单、主菜单回对局、子面板退回主菜单）都确保仍有一条受保护的局内/菜单历史记录（子面板退回主菜单时同样 `pushMenuHistory()` 或等效），`openMenu`/`closeMenu`/`setView` 的导航语义保持不变；不引入路由库/依赖。新增 E2E：对局中打开菜单，在 设置/导出存档码/放弃确认 任意组合（含“设置→关→设置/导出→关→继续”）进出 5 次后关闭菜单，再触发浏览器后退（`page.goBack()`/history.back() 等价），断言仍停留在当前对局页面（URL/应用仍在、无卸载/跳转），对局阶段/手牌/星币/随机数不变；同时回归既有 `web-back-opens-menu` 场景（单次/多次后退只在菜单开关间切换）。先确认新断言在修复前失败（红），修复后绿；记录红→绿日志。命令以 `npm run typecheck && npm run test:unit` 为准。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（单测 46 文件 / 584 用例全过；日志 /tmp/v05fix/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    fix-mouse-select-then-enter:
+      text: |
+        修复 P1-3：桌面用鼠标点选手牌后按 Enter 会取消最后一张牌而不是出牌。根因：鼠标点击手牌后焦点停在牌按钮（`button`）上，全局 Enter 出牌快捷键按 `hotkeys.ts` 排除焦点在 button 上的规则不触发，而浏览器把 Enter 交给该牌按钮再次切换。最小修复：在 `src/ui/components/Card.tsx`（或手牌区）让指针来源的点击在完成后失焦（如 `e.detail > 0` 时 `currentTarget.blur()`），使后续 Enter 回到全局出牌；键盘 Tab 聚焦至牌上时 Enter 仍按按钮语义切换该牌（不改 `hotkeys.ts` 的排除规则、不改 `Round.tsx` 的播放逻辑）。新增 E2E：鼠标点选 2 张牌后焦点不在牌按钮上，按 Enter 正常出牌（手牌进入计分流程且非再切换牌）；键盘 Tab 聚焦到牌上按 Enter 仍只切换该牌；触屏点选行为不变。先确认新断言在修复前失败（红），修复后绿；记录红→绿日志。命令以 `npm run typecheck && npm run test:unit` 为准。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（单测 46 文件 / 584 用例全过；日志 /tmp/v05fix/baseline-unit.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+  Testing:
+    fix-verify-unit-e2e:
+      text: |
+        最终树（含本次 3 阻塞 + 4 项 P1 修复与回归测试；工作树干净）执行 `npm ci && npm run verify` 必须退出码 0；覆盖 typecheck、单测+覆盖率≥80%、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English，并新增 360×640/360×800 sticky 断言）、Electron 冒烟。新增/修改断言覆盖：英文（与中文）全部 38 契符与 32 张星仪名完整可读、无省略号截断、不与稀有度/唯一性图形相交（桌面/手机/双色/AVD 字体名下 4 个被压名）；360×640、360×800、390×844 在 8 张与 10 张手牌时不滚动可见出牌/弃牌/排序、滚到底不遮手牌、无横向滚动；局内菜单设置/导出/放弃任意组合进出 5 次后浏览器后退仍留在当前对局且状态不变；英文手机帮助页牌型示例第 5 张不裁切；静音图标居中；鼠标选牌后按 Enter 出牌且键盘 Tab 聚焦牌上 Enter 仍切换；桌面商店第 5 张契符不裁切；既有 `web-back-opens-menu` 等场景与全部原有 379 项 E2E 不回归（新用例在桌面/手机项目的 skip 口径与既有 touch-only 一致）；记录单测/覆盖率/E2E/Electron 真实数字；红→绿日志存 QA 目录。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm ci && npm run verify` 退出码 0；单测 46 文件 / 584 用例全过；行覆盖 94.65%（语句 91.3 / 分支 88.09 / 函数 93.96）；E2E 379 passed + 29 skipped；`[electron-smoke] PASS`（日志 /tmp/v05fix/baseline-verify.log）。
+      status: pending
+      command: npm ci && npm run verify
+    fix-android-release-build:
+      text: |
+        在最终树以专用 release keystore 的环境变量（STARPACT_ANDROID_KEYSTORE、android/app/build.gradle 中 storePassword 对应的公开环境变量（精确变量名见 README 的 Android 一节；禁止打印值或写入日志）、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD；shell 注入）执行 `env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android`，退出码 0；回报 APK 路径/字节/sha256、aapt2/apksigner 核对（包名 io.github.kw12121212.starpact、标签 Starpact、versionCode 4、versionName 0.4.0（发布前实现期不变）、minSdk 26、targetSdk 37、非 debuggable、release 签名有效、证书 SHA-256 6b5f6d3beb4f88d8f3104d127453884c43f3d2f8f03a03ca45b41f0eff9da762）、JDK/SDK 版本；确认无 keystore/密码/路径/构建产物入库。若本会话取不到签名环境变量立即停报架构师用 vault_shell 执行同一命令。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树，经架构师 vault_shell）：CLEAN_RC=0、BUILD_RC=0、[verify-android] OK、VERIFY_RC=0（versionCode=4 versionName=0.4.0；日志 /tmp/v05fix/baseline-android-build.log）。
+      status: pending
+      command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
+    fix-android-emulator-smoke:
+      text: |
+        用上一任务 release APK 在专用 AVD Starpact_Game（port 5580、serial emulator-5580；所有 adb 必须 `adb -s emulator-5580`；禁止 adb -e、物理设备 427076ea、其他模拟器；跑完关闭留档）做 Android 冒烟（硬门槛）：前置命令退出码 0；安装最终 release APK、设备 sha256 与本地一致；在专用 AVD（WebView 91）上验证本次修复与不回归：M1 英文契符/星仪名在商店与对局中完整可读（遍历全部 38 契符 + 32 星仪、无省略号截断、不与稀有度/唯一性图形相交；AVD 字体下原 4 个被圆点压住的名字 Afterglow/Stockpile/Inscription/Resonance 全通过）；M2 手机对局页底部操作栏吸底（AVD 视口 412×843、10 张手牌时不滚动即可见出牌/弃牌/排序按钮）；P1-1 英文手机帮助页牌型示例不裁切；P1-2 静音图标居中；P1-6 商店第 5 张契符不裁切（若该视口可见 5 张）；并重跑既有 206 项 AVD 冒烟脚本（含 ux-core 91 项与 polish 107 项等）不回归；截图/日志存仓库外（QA 目录），测完 pm clear 并关闭 AVD。如超时/失败/环境限制立即停报，不绕过。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动后必须退出码 0 并完成上述校验；日志 /tmp/v05fix/baseline-avd.log）。
+      status: pending
+      command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
+    fix-actions-run:
+      text: |
+        推送实施提交后验证 GitHub Actions：按最后一次命中 `.github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests` 的提交 SHA 定位 `headBranch=change/fix-v05-ux-verify` 的 run（不按 HEAD，只改 `.strict-spec-driven` 的标记提交不触发）；`gh run watch` 至结束并核对三个 job 全部 success：`Windows x64 (unsigned)`、`macOS arm64 (unsigned)`、`Windows updater integration (unsigned)`，且不再存在旧名 `macOS x64 + arm64 (unsigned)`；记录 run URL/id、SHA、各 job 结论/耗时。若 macOS job 因 GitHub runner 容量被取消：保存注解/job 证据，不改 workflow/断言/产品、不自行反复 rerun，立即停报架构师定重试时机；分支 run 不作发布依据。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：TRIGGER_SHA=e6669d843582c29ef34464000a8e070d51f01ccb；NO_BRANCH_RUN_FOR_SHA=e6669d843582c29ef34464000a8e070d51f01ccb，退出码 1（预期；push 后必须退出码 0；日志 /tmp/v05fix/baseline-actions.log）。
+      status: pending
+      command: SHA=$(git log -n 1 --format=%H -- .github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests); echo "TRIGGER_SHA=$SHA"; test -n "$SHA" || exit 1; RUN=$(gh run list --repo kw12121212/starpact --commit "$SHA" --limit 20 --json databaseId,headBranch --jq '.[] | select(.headBranch=="change/fix-v05-ux-verify") | .databaseId' | head -1); test -n "$RUN" || { echo "NO_BRANCH_RUN_FOR_SHA=$SHA"; exit 1; }; echo "RUN_ID=$RUN"; gh run watch "$RUN" --repo kw12121212/starpact --exit-status && gh run view "$RUN" --repo kw12121212/starpact --json jobs,conclusion --jq '(.conclusion=="success") and (all(.jobs[]; .conclusion=="success")) and any(.jobs[]; (.name=="macOS arm64 (unsigned)") and .conclusion=="success") and any(.jobs[]; (.name=="Windows x64 (unsigned)") and .conclusion=="success") and any(.jobs[]; (.name|test("Windows updater")) and .conclusion=="success") and (any(.jobs[]; (.name|test("x64 \\+ arm64"))) | not)' | grep -q true
+  Verification:
+    fix-originality-scan:
+      text: |
+        最终提交前实跑原创/合规/密钥/路径/产物与文档扫描（command，分支允许 `change/fix-v05-ux-verify`），须退出码 0，输出 README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、UX_CORE_DOCS_OK、MAC_DOCS_OK、POLISH_DOCS_OK、BRANCH_OK、SCAN_RC=0；并自查无新密钥/keystore/本机绝对路径/构建产物/截图入库、无禁用词与对标原名、无 Game-Anything（仅禁令文本）、无 v0.4.0 资产改动、无主规格手改；合 dev 后用同一命令复跑并确认 BRANCH_OK；命中时不得提交，停报。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、UX_CORE_DOCS_OK、MAC_DOCS_OK、POLISH_DOCS_OK、BRANCH_OK、SCAN_RC=0，退出码 0（日志 /tmp/v05fix/baseline-scan.log）。
+      status: pending
+      command: |-
+        set +e; hit=0
+        git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
+        git grep -nIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }
+        git ls-files | grep -E '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
+        git grep -nIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
+        test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && grep -q 'STARPACT1' README.md && grep -q 'android:build' README.md && grep -q 'npm run verify' README.md && grep -q 'gflow' README.md && grep -q 'credits' README.md && grep -q '未签名' README.md && grep -q 'GitHub Actions' README.md && grep -q 'Windows' README.md && grep -q 'macOS' README.md && grep -q '机制' docs/MECHANICS.md && grep -q 'prompt' docs/ART_ASSETS.md && grep -q 'credits' docs/ART_ASSETS.md && echo README_OK || { echo README_MISSING; hit=1; }
+        grep -q '自动更新' README.md && grep -q 'latest.yml' README.md && grep -q 'STARPACT_ANDROID_KEYSTORE' README.md && echo UPDATE_DOCS_OK || { echo UPDATE_DOCS_MISSING; hit=1; }
+        test -s docs/I18N_GLOSSARY.md && grep -q 'English' README.md && grep -q 'I18N_GLOSSARY' README.md && echo I18N_DOCS_OK || { echo I18N_DOCS_MISSING; hit=1; }
+        grep -q '局内菜单' README.md && grep -q '排序' README.md && grep -q '牌组' README.md && grep -q '计分速度' README.md && echo UX_CORE_DOCS_OK || { echo UX_CORE_DOCS_MISSING; hit=1; }
+        grep -q 'Apple Silicon' README.md && grep -q '不再提供' README.md && grep -q '6 个产品资产' README.md && ! grep -q '7 个产品资产' README.md && ! grep -q '8 个产品资产' README.md && ! grep -q 'macos-x64' README.md && echo MAC_DOCS_OK || { echo MAC_DOCS_MISSING; hit=1; }
+        grep -q '玩法说明' README.md && grep -q '术语速查' README.md && grep -q '快捷键' README.md && grep -q '音效' README.md && grep -q '首局引导' README.md && echo POLISH_DOCS_OK || { echo POLISH_DOCS_MISSING; hit=1; }
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/fix-v05-ux-verify) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac
+        echo SCAN_RC=$hit; exit $hit
+    fix-final-acceptance-evidence:
+      text: |
+        对照 proposal、design、delta specs 汇总最终证据：3 项 MODIFIED（`v04-localization` 8 场景、`responsive-and-touch` 9 场景、`v05-in-run-menu` 7 场景）逐项实现/测试/真机证据定位；铁匠终验 3 阻塞（M1 英文契符/星仪名截断、M2 手机底部操作栏未吸底、M3 菜单进出后浏览器后退离开）与 4 项 P1（P1-1 帮助示例裁切、P1-2 静音图标偏移、P1-3 鼠标选牌后 Enter 出牌、P1-6 商店第 5 张契符裁切）逐项闭合证据；单测/E2E/Electron 数字、Android release APK + verify:android、专用 AVD 冒烟、分支 Actions run 三 job、原创扫描；确认未改玩法/引擎/内容/存档/更新/语言范围、版本仍 0.4.0/versionCode 4、无新依赖/位图、无密钥/本机路径/产物入库、未动 v0.4.0 Release；确认副脑方案预审与实现评审/复评均通过（架构师记录）。完成后停报等待最终验收与铁匠定点复测 3 阻塞；不得自行升版本、合 main、打 tag、建 Release 或清理；v0.5.0 发布由架构师/Chief 在铁匠定点复测通过后统一安排。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm ci && npm run verify` 退出码 0；单测 46 文件 / 584 用例全过，行覆盖 94.65%（语句 91.3 / 分支 88.09 / 函数 93.96），E2E 379 passed + 29 skipped，`[electron-smoke] PASS`（日志 /tmp/v05fix/baseline-verify.log）。
+      status: pending
+      command: npm ci && npm run verify

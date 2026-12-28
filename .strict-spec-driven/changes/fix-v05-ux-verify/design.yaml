@@ -1,0 +1,65 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: fix-v05-ux-verify
+approach:
+  - |
+    按「基线复现（铁匠报告 + 新失败回归测试先红）→ 4 组最小修复（CSS 名称/布局、sticky 吸底、RunMenu 历史、鼠标选牌后 Enter）→ 定向 E2E 全绿 → 全量 verify → Android release + AVD 冒烟 → 分支 Actions → 原创扫描 → 副脑实现评审 → 归档合 dev → 通知铁匠定点复测 3 阻塞 → 通过后发布 v0.5.0」推进；只改 UI 样式与交互接线，不改玩法/引擎/内容/存档/版本。
+  - |
+    验证以真实行为为准：新回归测试必须在修复前失败（红）修复后通过（绿）；浏览器 1280×800、390×844 与新增 360×640/360×800 用 Playwright 断言几何与交互；AVD WebView 91 复验英文名不截断/不压字、sticky 首屏可见、菜单后退与帮助示例不裁切；全量 npm ci && npm run verify（单测+覆盖率+E2E+Electron）与 Android release APK（verify:android）+ 分支 Actions 三 job + 原创扫描全部真实通过。
+decisions:
+  card-name-two-lines:
+    decision: |
+      `.jcard .jname` 允许两行（line-clamp 2，必要时调整 `.jcard .jlabel` 与卡高/内边距），`.rglyph` 不再覆盖名字（预留右侧 16px 或移到独立区域），保证中英文全部 38 个契符 + 32 张星仪名完整可读；不得用缩小字号/省略号/截断掩盖。
+    rationale: |
+      v0.4 分两行完整显示，铁匠 M1 验收明确要求全名可读且不与圆点相交；12px 字号下限已由可读性规格约束，缩字号会损害可读性。
+  sticky-overflow-fix:
+    decision: |
+      以「sticky 相对视口生效」为目标，把 `overflow-x: hidden` 只保留在 `html`（或等效 `overflow-x: clip` 等不创建滚动容器的写法），`body` 不设会被当作滚动容器的 overflow；不写 JS 滚动监听或 position:fixed 的底栏克隆。
+    rationale: |
+      铁匠实验证明仅把 body 改 visible 即可让 360×740 的按钮底边从 786 回到 734 且无横向溢出；最小改动且不破坏既有滚动模型。
+  runmenu-history-guard:
+    decision: |
+      统一「每次 popstate 处理都保持受保护历史记录至少一条」的不变量：子面板退回主菜单时同样补回一条历史记录（或等效状态机），进入/退出菜单与设置/导出/放弃循环后后退只在菜单/面板间切换而不离开对局。
+    rationale: |
+      根因是 RunMenu 的 onPop 在子面板退回主菜单时少补一条历史记录；只补记录、不改导航结构、不引入路由库或新依赖。
+  mouse-select-enter:
+    decision: |
+      指针点击手牌后失焦（如 `e.detail > 0` 时 `currentTarget.blur()`），让 Enter 回到全局出牌；键盘 Tab 聚焦到牌上时 Enter 仍按按钮语义切换该牌（符合 `v05-ux-polish-keyboard-and-focus` 对焦点在 button 上的排除）。
+    rationale: |
+      最小改动同时保住键盘可访问性与规格原文，不改变全局快捷键排除规则。
+  help-table-wrap-and-mute-center:
+    decision: |
+      帮助表格长示例允许在单元格内换行/收缩（移除 nowrap 或限宽）并让示例牌不超出弹层；`.mute-toggle` 图标用 flex 居中或去掉不对称内边距；商店契符行第 5 张右缘留足间距/允许换行。
+    rationale: |
+      纯 CSS、无行为变更，直接对应铁匠 P1-1/P1-2/P1-6 的复现与验收。
+  no-dependency-or-version-change:
+    decision: |
+      不新增依赖/框架/远程资源；版本保持 0.4.0/versionCode 4，发布动作（0.5.0/5、main、tag、Release）留给后续发布流程。
+    rationale: |
+      本 change 只修 v0.5 阻塞与低风险 P1 回归，版本升级与发布由统一发布流程执行，避免与回归门禁混淆。
+alternatives:
+  - option: |
+      用 position:fixed 的底栏替代 sticky
+    reason: |
+      会引入新的遮挡/安全区/键盘弹出问题并需要额外占位与滚动同步；CSS 修正 overflow 即可让现有 sticky 生效，改动最小。
+  - option: |
+      缩小英文名字字号或保留省略号维持一行
+    reason: |
+      铁匠 M1 验收明确要求完整可读且不能只看卡片尺寸；缩字号损害 12px 可读性下限，省略号正是缺陷本身。
+  - option: |
+      在全局 Enter 快捷键里把焦点在牌按钮上的情况也当作出牌
+    reason: |
+      与 `v05-ux-polish-keyboard-and-focus` 明确排除焦点在 button 的条款冲突，并破坏键盘激活已聚焦牌的按钮语义；用指针点击失焦解决玩家诉求而不改快捷键规则。
+risks:
+  - |
+    两行名称会增高标签条导致卡片/行布局在 360×640 或 390×844 溢出（用多语言多视口几何 E2E + AVD 截图把关）。
+  - |
+    调整 html/body overflow 后个别页面在 1280×800/390×844/360×800 出现横向滚动（全量 E2E 与新增 360 视口断言把关，发现则改用 overflow-x: clip 等不创建滚动容器的写法）。
+  - |
+    历史记录修复在快进/多轮进出菜单或退出对局/重开时产生重复记录或后退异常（新 E2E 循环覆盖设置/导出/放弃组合 5 次，既有 web-back-opens-menu/返回标题场景回归）。
+  - |
+    鼠标点击失焦影响键盘/触屏选牌的焦点管理或动效（新增 E2E 覆盖鼠标选牌后 Enter 出牌、Tab 聚焦牌上 Enter 切换、触屏点选；既有 a11y 用例回归）。
+  - |
+    帮助表示例换行/静音图标居中/商店契符间距修改引起既有 E2E 几何断言或 44px 命中变化（全量 verify + AVD 冒烟 206 项回归）。

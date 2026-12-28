@@ -1,0 +1,47 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: fix-v05-ux-verify
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only with the requester. A "problem" here means what someone does or suffers today — not a feature that is missing. If the answer names a button, a field, a page, or an endpoint, it is a solution, and the underlying problem is still unstated. What a sufficient answer contains: who is affected, what they do today instead, and how often. Worked example: "every Monday one person spends forty minutes copying order rows into a spreadsheet to send the weekly report". What it changes: this becomes the proposal''s why, and it decides whether the change is worth making.'
+    answer: |
+      2026-12-28 铁匠 v0.5 玩家视角终验（dev bf7d3ef、APK a8f1b891…）判「需改，暂不能发布」：三个玩家可见的阻塞缺陷——英文版契符/星仪名被截成单行省略号（Twin Star→Twin…，Star Weave/Star Interest、Lone Star/Lone Stake 分不清；安卓字体下 4 个契符名被稀有度圆点压住），手机对局页底部操作栏在 360×800/390×844 9+ 张手牌、360×640 8 张时不在首屏（sticky 被 html/body overflow-x 破坏），网页版局内菜单进出设置/导出两次后浏览器后退直接离开游戏。另有 6 项 P1 与 8 项 P2 建议，其中 4 项低风险 P1 适合同批修。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: |
+      完成标准：① 中英文、1280×800 与 390×844 下全部 38 个契符与 32 张星仪名称完整可读（两行显示、无省略号截断、不与稀有度/唯一性图形重叠，手机与安卓 WebView 91 同样通过）；② 360×640、360×800、390×844 在 8 张与 10 张手牌时不滚动即可见出牌/弃牌/排序按钮、可点击、无横向滚动、滚到底不遮手牌；③ 网页版局内菜单中设置/导出/放弃任意组合进出 5 次后，浏览器后退仍在当前对局不离开、不丢档；④ 4 项 P1（英文手机帮助页牌型示例不裁切、静音图标居中、鼠标选牌后按 Enter 出牌、商店第 5 张契符不被裁切）修好并有回归测试；⑤ 覆盖这些行为的 E2E/单测可在修复前失败、修复后通过；全量 npm ci && npm run verify、Android release APK + verify:android、专用 AVD 冒烟、分支 Actions 三 job、原创扫描真实通过；副脑方案预审/实现评审/复评通过；归档合 dev 后铁匠定点复测三项阻塞通过，随后才统一发 v0.5.0（版本 0.5.0 / versionCode 5）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: |
+      铁匠 2026-12-28 玩家视角终验报告 `qa/starpact-v05-ux-verify/UX-VERIFY-REPORT.md` 结论「需改，暂不能发布」；Chief 指示按 strict 流程新开小 change 修 3 个阻塞项（可顺带低风险 P1），修完请铁匠定点复测三项阻塞，通过后按授权统一发 v0.5.0（老板口径全部完成后再发布）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: |
+      不改玩法规则/引擎结算/内容数值与数量/牌组/星蚀/契符/星仪/星券/星签/星匣效果、存档 v3/存档码/RNG、更新逻辑/网络边界、语言范围（仍 zh-CN + English）；不新增依赖/框架/动画库/远程资源/位图美术；不回退 v05-ux-core/v05-macos-arm64/v05-ux-polish 已交付行为（390×844 8 张一屏、44px、动效/速度档/减少动态、确认、帮助/引导、Toast、复盘、音频、读心、排序/牌组、macOS arm64 与 6 个产品资产口径）；不修铁匠报告的 P2 项与未选 P1（桌面对局空区约 240px、桌面 11 张手牌 3 张在屏外）；不改已接受遗留（onboardingShort1「左边」、Esc 时序测试加固、Android 硬件返回键）；不升版本（保持 0.4.0 / versionCode 4）、不发布、不动 main/tag/Release、不清理 worktree；不使用 Game-Anything。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: |
+      把本 change 理解为「v0.5 发布前的定点修复」：只做铁匠终验的 3 个阻塞项（英文名截断/手机底栏吸底/浏览器后退离局）+ 4 个低风险 P1（英文手机帮助页示例裁切、静音图标偏移、鼠标选牌后 Enter 出牌、桌面商店第 5 张契符裁切）；根因已定位（CSS 单行裁切与圆点留位、body overflow-x 破坏 sticky、RunMenu onPop 少补历史记录、指针点击后焦点留在牌按钮），修法为最小 CSS/组件改动并补首红后绿回归测试；按 full lane 走副脑方案预审与实现评审/复评、归档合 dev，再交铁匠定点复测三阻塞，通过后按发布流程发 v0.5.0（版本 0.5.0/5，macOS 只出 arm64，6 个产品资产）。
+    status: resolved
+    kind: requirement
+    answered_by: human

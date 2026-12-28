@@ -1,0 +1,117 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: player-experience
+operations:
+  ADDED: {}
+  MODIFIED:
+    v04-localization:
+      strength: MUST
+      statement: 游戏 MUST 支持简体中文（zh-CN）与 English（en）两种游戏内语言：首次启动无保存值时，系统语言以 zh 开头用简体中文，否则用 English；设置 MUST 可在两种语言间切换并立即重绘全部界面，选择 MUST 持久化在本地设置（与对局存档独立，损坏或未知值回退系统默认），切换语言 MUST NOT 改变存档内容、存档码、对局状态、随机数或游戏结果，且切换后当前已显示的提示、错误与结算贡献明细 MUST 立即按新语言重绘、不产生中英混杂。两种语言 MUST 覆盖全部游戏内用户可见文案：标题/选盲/对局/商店/开匣/结算/终局界面、按钮、提示、确认/错误、结算贡献明细、契符（38）/星蚀（20）/星仪（32）/星券（8）/星签（6）/星匣（5 类与 3 尺寸）/牌型（12）/附魔（6）/星印（3）/稀有度/花色与牌面标签、存档码导出/导入与迁移/错误提示、自动更新设置/检查/更新日志入口/下载安装/失败回退提示与更新层结构化错误、v0.5「玩法说明 / 术语速查」、首局可跳过引导与无障碍标签；不得有未翻译 key、原始 key 泄漏或中英混杂（zh-CN 界面保持既有中文）。英文 MUST 使用 docs/I18N_GLOSSARY.md 记录的原创术语且经副脑审校，不得使用对标原版或其它商业游戏专名；MUST NOT 新增强制新手教程流程，首局引导 MUST 可跳过且只出现一次。所有文案 MUST 随应用离线提供；切换语言后 1280×800 桌面与 390×844 手机上的所有主要界面（含帮助弹层与首局引导）MUST 不出现横向滚动、文字截断或控件重叠，可点控件保持至少 44×44；HTML lang 与页面标题 MUST 随语言更新。两种语言下全部 38 张契符与 32 张星仪的名称 MUST 完整可读：允许折行，但不得被省略号或容器截断、不得与稀有度/唯一性图形重叠；桌面 1280×800、手机 390×844 与 Android WebView 91 同样成立。
+      scenarios:
+        default-language-follows-system:
+          - GIVEN: 首次启动且本地设置没有保存语言值
+          - WHEN: 系统语言分别为 zh-CN 与 en-US
+          - THEN: 前者默认显示简体中文、lang=zh-CN；后者默认显示 English、lang=en；所有界面文案与内容名称/描述使用该语言
+        switch-language-immediate-and-persist:
+          - GIVEN: 应用处于简体中文界面且当前有提示、错误或结算贡献明细显示
+          - WHEN: 在设置中切到 English，然后刷新或重启应用，再切回简体中文
+          - THEN: 切换后当前界面（按钮/提示/内容描述/更新面板/当前已显示的提示/错误/贡献明细/ARIA 标签）立即全部变为 English；刷新或重启保持 English；切回简体中文同样立即生效并保存
+        language-switch-preserves-save-state:
+          - GIVEN: 存在进行中的对局与已保存设置
+          - WHEN: 切换语言并继续游戏，再导出/导入存档码
+          - THEN: 存档内容、存档码字符串、对局阶段、星币、手牌、随机数与游戏结果在切换前后完全一致；设置变更不影响存档键与旧档读取，且保留静音与自动更新开关等其他设置
+        all-ui-and-content-localized:
+          - GIVEN: 语言分别为 zh-CN 与 en
+          - WHEN: 遍历全部界面与全部内容条目
+          - THEN: 每个 UI 文案键、更新错误码与内容 id 都有非空译文；38 张契符、20 个星蚀、32 张星仪、8 张星券、6 种星签、5 类星匣与 3 尺寸、12 个牌型、6 种附魔、3 种星印、稀有度、花色/牌面标签、存档提示、更新提示、v0.5 玩法说明/术语速查、首局引导与无障碍标签均为对应语言，无原始 key 泄漏、无中英混杂
+        english-layout-desktop-and-mobile:
+          - GIVEN: 语言为 English 的应用
+          - WHEN: 在 1280×800 与 390×844 视口打开标题、选盲、对局、商店、开匣、结算、终局、设置/更新面板、帮助弹层、首局引导与存档码对话框
+          - THEN: 均无横向滚动、文字截断或控件重叠；可点控件至少 44×44；中文界面保持既有布局不回归；Android release APK 在专用 AVD 同样通过主要界面/切换/更新面板验证
+        update-panel-localized:
+          - GIVEN: 自动更新功能存在且检测到新版本、检查失败、下载失败、哈希不符或权限不足等状态
+          - WHEN: 分别在简体中文与 English 下打开设置/更新面板并触发相应状态
+          - THEN: 当前版本、检查按钮、自动检查开关、更新日志入口、下载/安装/刷新/打开下载页及失败提示均由结构化错误码映射为当前语言，无中文混入 English 界面
+        corrupt-locale-setting-falls-back:
+          - GIVEN: 本地设置中的语言值损坏、缺失或不在支持列表
+          - WHEN: 启动应用并进入界面
+          - THEN: 按系统语言回退到简体中文或 English；不抛错、不阻断游戏，也不改动对局存档及静音/自动更新开关
+        english-content-names-wrap-fully:
+          - GIVEN: 语言为 English（并核对 zh-CN），1280×800 与 390×844 视口（含 Android WebView 91 专用 AVD）
+          - WHEN: 查看商店与对局中的全部 38 张契符与 32 张星仪名称（含 Twin Star、Star Weave、Star Interest、Lone Star、Lone Stake、Afterglow、Stockpile、Inscription、Resonance 等）
+          - THEN: 每个名称完整显示（可折行），无省略号截断（可见文本为全名、scrollWidth≤clientWidth），不与稀有度/唯一性图形相交；Android WebView 91 同样通过
+    responsive-and-touch:
+      strength: MUST
+      statement: 界面 MUST 在 1280×800 桌面视口与 390×844 手机竖屏视口下完整可玩；两个视口 MUST 均无页面横向滚动；手机 390×844 对局 MUST 在不滚动页面时首屏同时可见总分/目标、剩余出牌/弃牌、契符与星仪条、全部 8 张标准手牌（可叠放/紧凑排列，每张可点宽 ≥44px）与底部出牌/弃牌/排序操作；9–11 张手牌 MUST 在容器内横滑（显示总数与左右滑动提示）或双行展示，全部可访问且每张命中宽 ≥44px；桌面 1280×800 标准态（常规选盲且无提示条叠加；常规商店为 2 商品 + 2 星匣 + 1 待售星券 + 常规持有槽）选盲与商店 MUST 一屏显示核心信息与主操作（scrollHeight ≤800）；叠加提示条或多张已拥有星券时允许温和纵滚，但主操作按钮（开始/重摇/离店）MUST 仍在首屏可见；对局手牌与操作栏间距 MUST ≤24px、契符横向排布、目标分数只显示一处；所有可点击控件 MUST 至少 44×44 CSS 像素；核心操作与新增操作 MUST 可通过触屏点按完成（新游戏、选盲、选牌、出牌、弃牌、购买、出售、重摇、离开商店、导出与导入存档码、菜单、排序、牌组查看）；文字不得重叠、截断或溢出到不可读；功能不得依赖鼠标悬停；以上在简体中文与 English 两种语言下均须成立。手机对局页的底部操作栏（出牌/弃牌/排序）MUST 吸底：在 360×640、360×800、390×844 视口下，8 张与 10 张手牌时不滚动页面即可见、在视口内可点，滚动到底时不遮住手牌，页面无横向滚动。
+      scenarios:
+        mobile-viewport-flow:
+          - GIVEN: 390×844 触屏视口
+          - WHEN: 完成新游戏、选盲、选牌与出牌
+          - THEN: 全程无横向滚动、无控件重叠或被截断，出牌成功
+        desktop-layout:
+          - GIVEN: 1280×800 视口
+          - WHEN: 打开选盲、对局与商店界面
+          - THEN: 布局完整可读且无横向滚动
+        touch-targets:
+          - GIVEN: 两个视口下的所有可点击控件
+          - WHEN: 测量控件尺寸
+          - THEN: 每个可点击控件均至少 44×44 CSS 像素
+        mobile-round-first-fold:
+          - GIVEN: 390×844 触屏视口且对局有 8 张手牌与契符/星仪
+          - WHEN: 进入对局且不滚动页面
+          - THEN: 总分/目标、剩余出牌/弃牌、契符与星仪条、8 张手牌与底部出牌/弃牌/排序操作均在首屏可见，每张手牌可点宽 ≥44px，无横向滚动
+        mobile-hand-overflow:
+          - GIVEN: 390×844 对局有 9–11 张手牌
+          - WHEN: 查看手牌并在容器内左右滑动
+          - THEN: 显示手牌总数与左右滑动提示，9–11 张以容器内横滑或双行展示，每张可访问且命中/可点宽 ≥44px，无压缩到 44px 以下，页面无横向滚动
+        desktop-first-fold-no-dead-zone:
+          - GIVEN: 1280×800 桌面视口，常规选盲（无提示条叠加）或常规商店（2 商品 + 2 星匣 + 1 待售星券 + 常规持有槽）
+          - WHEN: 打开选盲、对局与商店
+          - THEN: 选盲与商店核心信息与主操作首屏可见（scrollHeight ≤800）；对局手牌与操作栏间距 ≤24px、契符横排、目标只一处
+        english-first-fold-layout:
+          - GIVEN: English 界面在 1280×800 与 390×844
+          - WHEN: 重复以上选盲/对局/商店/开匣/结算/终局检查
+          - THEN: 同样无横向滚动、核心元素首屏可见、控件 ≥44×44、文字不截断
+        desktop-stacked-extras-allow-scroll:
+          - GIVEN: 1280×800 选盲页跳过盲注后仍有顶部提示条，或商店已拥有多张星券
+          - WHEN: 查看页面与主操作按钮
+          - THEN: 允许温和纵向滚动，但开始、重摇、离店等主操作按钮仍首屏可见，无横向滚动
+        sticky-action-bar-across-phone-heights:
+          - GIVEN: 手机视口 360×640、360×800、390×844，对局有 8 张与 10 张手牌
+          - WHEN: 不滚动页面查看底部操作栏，再滚到页面底部查看手牌与操作栏
+          - THEN: 出牌、弃牌、排序按钮均在首屏视口内可点（不滚动即见）；滚动到底时操作栏不遮住手牌；页面无横向滚动
+    v05-in-run-menu:
+      strength: MUST
+      statement: 选盲、对局、结算、商店与开匣阶段 MUST 都提供统一、≥44×44 的局内菜单入口；菜单入口 MUST 与各主屏常显的静音开关（mute-toggle）并列于顶栏安全区，静音开关 MUST NOT 被移除或遮挡，二者 MUST NOT 与顶部提示条的关闭按钮重叠；菜单 MUST 提供继续、设置（至少含语言切换与更新/设置入口）、导出存档码、保存并返回标题（提示进度已自动保存）、放弃本局（需二次确认）；打开/关闭菜单 MUST 不改变对局状态；在菜单中切换语言 MUST 立即重绘当前局内界面与菜单且不改变存档、手牌、分数、星币、随机数或对局状态；保存并返回标题后，标题页「继续」MUST 可用并恢复到完全相同的状态；放弃本局确认后 MUST 清理活动存档并回到标题且不显示「继续」；Web 浏览器后退 MUST 打开局内菜单而不是离开当前对局；菜单控件 MUST 可键盘操作、焦点可见、关闭后焦点回到触发控件；不新增 Capacitor 插件依赖，Android 系统返回键拦截不在本需求保证范围（AVD 记录实际行为并如实披露）。
+      scenarios:
+        menu-in-each-run-phase:
+          - GIVEN: 选盲/对局/结算/商店/开匣各阶段
+          - WHEN: 打开局内菜单
+          - THEN: 入口≥44×44，菜单含继续、设置（含语言/更新）、导出存档码、保存回标题、放弃本局；关闭后对局状态不变
+        switch-language-inside-menu:
+          - GIVEN: 对局或商店中打开菜单
+          - WHEN: 切到 English 或简体中文
+          - THEN: 当前局内界面与菜单立即重绘，存档/手牌/星币/随机数不变
+        return-title-and-continue:
+          - GIVEN: 进行中对局
+          - WHEN: 菜单保存并返回标题后点击继续
+          - THEN: 恢复后阶段、手牌、分数、契符、星币与返回前完全一致
+        abandon-run-confirm:
+          - GIVEN: 进行中对局
+          - WHEN: 点击放弃本局并取消，再点击并确认
+          - THEN: 取消不改状态；确认后活动存档被清理、返回标题不显示继续
+        web-back-opens-menu:
+          - GIVEN: 浏览器中处于局内任一阶段
+          - WHEN: 触发浏览器后退
+          - THEN: 打开或关闭局内菜单，对局状态保留且不离开游戏
+        menu-entry-coexists-with-mute-toggle:
+          - GIVEN: 选盲/对局/结算/商店/开匣任一阶段，中文与 English，1280×800 与 390×844，且有顶部提示条
+          - WHEN: 查看顶栏与提示条
+          - THEN: 菜单入口与 mute-toggle 均可见且 ≥44×44、互不重叠；提示条 × 不被二者遮挡，点击 × 只关闭提示
+        web-back-after-subpanel-cycles:
+          - GIVEN: 网页版局内对局中，打开局内菜单后
+          - WHEN: 在设置、导出存档码、放弃确认等子面板与主菜单之间任意组合进出 5 次并关闭菜单（或停在主菜单），再触发浏览器后退
+          - THEN: 仍停留在当前对局，不离开游戏、不丢失存档；后退只在菜单/子面板间切换或回退受保护的局内历史，对局阶段/手牌/星币/随机数不变
+  REMOVED: {}
