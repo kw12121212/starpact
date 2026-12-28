@@ -26,6 +26,10 @@ export interface AudioEngine {
   readonly muted: boolean;
   /** 立即静音/恢复：主增益置 0 或恢复，静音期间不调度音乐 */
   setMuted(muted: boolean): void;
+  /** 页面不可见（Android Home / 切后台、标签页隐藏）：立即停调度并把主增益归零，期间忽略音效；
+   *  回到前台按 muted / 混音设置恢复。不改任何设置或存档 */
+  readonly backgrounded: boolean;
+  setBackgrounded(hidden: boolean): void;
   /** 分别调整背景音乐与音效：在下一次播放时生效（音乐总线增益即时更新） */
   setMix(mix: AudioMix): void;
   play(name: SfxName): void;
@@ -39,6 +43,7 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
   let mutedState = muted;
   let mixState = initialMix;
   let musicWanted = false;
+  let backgrounded = false;
   let timer: unknown = null;
   let nextBarAt: number | null = null;
   let barIndex = 0;
@@ -78,7 +83,7 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
 
   function updateMusic(): void {
     if (disposed || !ctx) return;
-    if (musicWanted && !mutedState && mixState.bgmOn) {
+    if (musicWanted && !mutedState && !backgrounded && mixState.bgmOn) {
       if (timer === null) {
         timer = timers.setInterval(schedule, TICK_MS);
         schedule();
@@ -96,10 +101,29 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
     get muted() {
       return mutedState;
     },
+    get backgrounded() {
+      return backgrounded;
+    },
     setMuted(m) {
       mutedState = m;
-      if (master) master.gain.value = m ? 0 : MASTER_GAIN;
+      if (master) master.gain.value = m || backgrounded ? 0 : MASTER_GAIN;
       updateMusic();
+    },
+    setBackgrounded(hidden) {
+      if (disposed || backgrounded === hidden) return;
+      backgrounded = hidden;
+      if (hidden) {
+        // 后台：停掉调度器、丢掉时间线基准（回来时重新起拍），主增益立即归零——已排进前瞻窗口的音符也一并静掉
+        if (timer !== null) {
+          timers.clearInterval(timer);
+          timer = null;
+        }
+        nextBarAt = null;
+        if (master) master.gain.value = 0;
+      } else {
+        if (master) master.gain.value = mutedState ? 0 : MASTER_GAIN;
+        updateMusic();
+      }
     },
     setMix(mix) {
       mixState = mix;
@@ -107,7 +131,7 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
       updateMusic();
     },
     play(name) {
-      if (!ctx || !sfxBus || mutedState || !mixState.sfxOn) return;
+      if (!ctx || !sfxBus || mutedState || backgrounded || !mixState.sfxOn) return;
       renderSfx(ctx, sfxBus, name);
     },
     startMusic() {

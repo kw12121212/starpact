@@ -17,6 +17,8 @@ export interface AudioController {
   unlock(): void;
   sfx(name: SfxName): void;
   setMuted(muted: boolean): void;
+  /** 页面不可见（切后台）→ 立即静音；可见 → 按当前设置恢复。不写入设置 */
+  setBackgrounded(hidden: boolean): void;
   /** 增量写入音乐 / 音效设置并立即作用到引擎（下一次播放生效） */
   setMix(mix: Partial<AudioMix>): void;
   /** 切换静音并返回新状态 */
@@ -61,6 +63,7 @@ export function createAudio(deps: AudioDeps = {}): AudioController {
   let engine: AudioEngine | null = null;
   let failed = false;
   let disposed = false;
+  let backgrounded = false;
   const listeners = new Set<() => void>();
   const emit = () => {
     for (const l of listeners) l();
@@ -89,6 +92,7 @@ export function createAudio(deps: AudioDeps = {}): AudioController {
         }
         if (ctx) {
           engine = createEngine(ctx, settings.muted, deps.timers, mixOf(settings));
+          if (backgrounded) engine.setBackgrounded(true);
           if (ctx.state === 'suspended') {
             ctx.resume().catch(() => undefined);
           }
@@ -114,6 +118,10 @@ export function createAudio(deps: AudioDeps = {}): AudioController {
       mixCache = mixOf(settings);
       engine?.setMuted(muted);
       emit();
+    },
+    setBackgrounded(hidden) {
+      backgrounded = hidden;
+      engine?.setBackgrounded(hidden);
     },
     subscribe(listener) {
       listeners.add(listener);

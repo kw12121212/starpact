@@ -189,6 +189,13 @@ export function useAndroidUpdater(): { view: AndroidUpdateView; controller: Andr
 /** 浏览器要求用户手势后才能出声：第一次按下/按键时创建并恢复 AudioContext，开始 BGM */
 function useUnlockAudioOnFirstGesture(audio: AudioController): void {
   const unlock = useCallback(() => audio.unlock(), [audio]);
+  // 页面不可见（Android Home / 切后台、浏览器标签页隐藏）→ 立即静音；回前台按当前设置恢复（原来静音就继续静音）
+  useEffect(() => {
+    const sync = () => audio.setBackgrounded(document.hidden);
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [audio]);
   useEffect(() => {
     window.addEventListener('pointerdown', unlock, { passive: true });
     window.addEventListener('keydown', unlock);
