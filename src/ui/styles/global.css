@@ -702,10 +702,9 @@ html[lang='en'] .title .en {
   line-height: 1.15;
   color: var(--star);
   text-align: center;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+  /* 名字完整可读：允许折成多行，长单词可在任意处断开，不用省略号 / 单行 clamp 截断 */
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .jcard .jprice {
@@ -1797,6 +1796,10 @@ html[lang='en'] .title .en {
   flex: 0 0 auto;
   font-size: 20px;
   line-height: 1;
+  /* 22px 图标在 44px 按钮里居中（块级 SVG 默认靠左，中心偏左 11px） */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .hand-levels {
@@ -2061,15 +2064,17 @@ html[lang='en'] .title .en {
     padding: 2px 0;
   }
 
+  /* 64 → 80px：最长的英文单词（Resonance / Inscription 约 73px @12px 粗体）要能一行放下，
+     并给 Android 字体留约 3px 余量；行高不变、契符行本就横向滚动，不影响一屏预算 */
   .round .jcard,
   .round .jslot {
-    width: 64px;
+    width: 80px;
     height: 72px;
     border-radius: 8px;
   }
 
   .round .jcard.facedown {
-    width: 64px;
+    width: 80px;
   }
 
   .round .jcard .jlabel {
@@ -2078,6 +2083,7 @@ html[lang='en'] .title .en {
 
   .round .jcard .jname {
     font-size: 12px;
+    letter-spacing: -0.3px;
   }
 
   .round .jcard .jprice {
@@ -2379,6 +2385,11 @@ html[lang='en'] .title .en {
     flex-direction: column;
     gap: 12px;
     min-width: 0;
+  }
+
+  /* 持有契符：5 张 84px 卡 + 间距超出右栏约 12px，第 5 张右缘被裁；收窄到 80px 保持单行完整 */
+  .shop-owned .jcard {
+    width: 80px;
   }
 
   .shop-screen > .row-between:first-child {
@@ -2946,7 +2957,8 @@ html[lang='en'] .title .en {
 
 .help-example {
   color: var(--muted);
-  white-space: nowrap;
+  /* 示例牌在单元格内可换行：窄屏（英文 390×844）不再把第 5 张牌切出弹层 */
+  white-space: normal;
 }
 
 .help-mark {
@@ -3103,21 +3115,20 @@ html[lang='en'] .title .en {
   animation: score-flash var(--motion-ms) ease-out both;
 }
 
-/* 稀有度图形标识：绝对定位在名称条右下角；名称条右侧给它留位，长名（如英文 Stardust）不与它重叠 */
-.jcard .jlabel {
-  position: relative;
-}
-
+/* 稀有度图形标识：卡片的直接子级，绝对定位在卡片右上角，不占名称条——
+   英文契符 / 星仪名可完整折行，不会被圆点压住（Android 字体下 Afterglow / Stockpile / Inscription / Resonance）。
+   禁用标签占卡顶 2–17px 通栏：有标签时图形下移到标签之下 */
 .jcard .rglyph {
   position: absolute;
-  right: 5px;
-  bottom: 4px;
+  top: 3px;
+  right: 4px;
   font-size: 12px;
   line-height: 1;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.95), 0 0 2px rgba(0, 0, 0, 0.95);
 }
 
-.jcard .jname {
-  padding-right: 16px;
+.jcard.disabled .rglyph {
+  top: 19px;
 }
 
 /* 没有持有契符 / 星仪时，空槽收紧成一行（保留节点与 testid）；

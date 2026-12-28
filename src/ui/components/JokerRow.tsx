@@ -68,10 +68,10 @@ export function JokerCardView({ joker, onClick, interactive = true, scoring = fa
       <img className="jart" src={ART.joker(def.id)} alt="" data-testid={`joker-art-${joker.uid}`} />
       <span className="jlabel">
         <span className="jname">{name}</span>
-        {/* 稀有度图形标识：不只靠颜色 */}
-        <span className={`rglyph rarity-${def.rarity}`} aria-hidden="true" data-testid={`joker-rarity-${joker.uid}`}>
-          {def.rarity === 'rare' ? '★' : def.rarity === 'uncommon' ? '◆' : '●'}
-        </span>
+      </span>
+      {/* 稀有度图形标识：不只靠颜色。作为卡片的直接子级放在右上角，不占名称条（名称条是 relative，放里面会以它为基准） */}
+      <span className={`rglyph rarity-${def.rarity}`} aria-hidden="true" data-testid={`joker-rarity-${joker.uid}`}>
+        {def.rarity === 'rare' ? '★' : def.rarity === 'uncommon' ? '◆' : '●'}
       </span>
       {joker.disabled && <span className="jtag">{t('disabled')}</span>}
     </button>

@@ -167,14 +167,14 @@ test.describe('v05-ux-polish · P2 polish', () => {
     await page.getByTestId('shop-screen').waitFor();
     for (const uid of [1, 2]) {
       await expect(page.getByTestId(`joker-rarity-${uid}`)).toHaveText(/[●◆★]/);
-      // 图形在名称条右下角；名称（内容盒，已为图形预留右内边距）不与图形相交
+      // 图形在卡片右上角（名称条之外）；图形与名字的矩形不相交
       const geo = await page.evaluate((u) => {
         const g = document.querySelector(`[data-testid="joker-rarity-${u}"]`)!.getBoundingClientRect();
-        const name = document.querySelector(`[data-testid="joker-${u}"] .jname`)!;
-        const nb = name.getBoundingClientRect();
-        return { glyphLeft: g.left, glyphTop: g.top, nameRight: nb.right - parseFloat(getComputedStyle(name).paddingRight), nameBottom: nb.bottom };
+        const name = document.querySelector(`[data-testid="joker-${u}"] .jname`)!.getBoundingClientRect();
+        const apart = g.left >= name.right - 0.5 || g.right <= name.left + 0.5 || g.top >= name.bottom - 0.5 || g.bottom <= name.top + 0.5;
+        return { apart, glyph: { l: g.left, t: g.top, r: g.right, b: g.bottom }, name: { l: name.left, t: name.top, r: name.right, b: name.bottom } };
       }, uid);
-      expect(geo.glyphLeft, `joker ${uid}: glyph left ${geo.glyphLeft} vs name right ${geo.nameRight}`).toBeGreaterThanOrEqual(geo.nameRight - 0.5);
+      expect(geo.apart, `joker ${uid}: glyph ${JSON.stringify(geo.glyph)} must not intersect name ${JSON.stringify(geo.name)}`).toBe(true);
     }
   });
 

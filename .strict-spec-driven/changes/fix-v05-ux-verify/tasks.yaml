@@ -9,7 +9,7 @@ sections:
       text: |
         修复 M1 英文契符/星仪名被截断与三项低风险 P1 样式（先在现有测试基础上补/改可失败断言并验证修复前失败，再改实现转绿）。M1：`src/ui/styles/global.css:706` 的 `.jcard .jname` 从单行 clamp 改为允许两行完整显示，调整 `.jcard .jlabel`/卡内边距/高度以保证两行名不溢出且卡片/行布局不裁切；`.rglyph`（`:3119` `padding-right:16px` 附近）不得再与英文名相交（安卓字体下 Afterglow、Stockpile、Inscription、Resonance 等会被圆点压住）——目标：中英文、1280×800 与 390×844 下全部 38 个契符与 32 张星仪名完整可读、无省略号/截断、不与稀有度/唯一性图形重叠，且不缩小到低于 12px 可读性下限；新增 E2E（遍历全部英文/中文契符与星仪名，断言可见文本完整、无省略号裁切（scrollWidth≤clientWidth 且无障碍/文本为全名）、`.rglyph` 与 `.jname` 几何不相交；桌面与手机或至少设置可复现的 4 个 AVD 压字名双视口）。P1-1：英文手机帮助页牌型表示例第 5 张牌被切（移除/放宽 `.help-example` 的 nowrap 或容器约束，使示例在任何视口不超出弹层，新增 390×844 英文/中文几何断言）；P1-2：静音图标偏左 10px（`.mute-toggle`/`.speaker-icon` 用 flex 居中或等距内边距，断言图标中心与按钮中心偏差 ≤1px，桌面与手机均成立）；P1-6：桌面商店第 5 张契符右缘被切 12px（契符行/容器间距或允许换行，断言 1280×800 常规商店持有 5 张契符时每张卡完整在容器/视口内且无横向滚动）。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run build` 退出码 0（typecheck 0 错、vite build 成功 ✓ built in 252ms；日志 /tmp/v05fix/baseline-build.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     fix-mobile-sticky-action-bar:
       text: |
