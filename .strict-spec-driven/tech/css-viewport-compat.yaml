@@ -31,3 +31,20 @@ rules:
         - '.joker-row.empty .jslot { height: 36px; } /* 组件在无持有时给容器加 empty 类 */'
       bad:
         - '.joker-row:has(.jslot:empty) .jslot { height: 36px; } /* WebView 91 整条丢弃 */'
+  body-overflow-sticky:
+    strength: MUST
+    statement: |
+      需要 position: sticky 相对视口吸底/吸顶的元素，其祖先（含 html/body）MUST NOT 设置会创建滚动容器的 overflow-x: hidden 等溢出值；可改用 overflow-x: clip（Android WebView 91/Chromium 90+ 支持）或仅在 html 设置，并 MUST 用跨视口几何断言验证 sticky 实际生效且无横向滚动。
+    rationale: |
+      html 与 body 同时设置 overflow-x: hidden 会让 body 成为滚动容器，position: sticky 相对 body 而非视口计算、静默失效：v0.5 终验在 360×800/390×844（9–10 张手牌）发现底部操作栏滚出首屏，改 body 为 overflow-x: clip 后修复（AVD WebView 91 与 E2E 均实测通过）。
+    enforcement:
+      method: test
+      detail: |
+        tests/e2e/fix-v05-sticky.spec.ts 在 360×640、360×800、390×844 × 8/10 张手牌下断言出牌/弃牌/排序按钮不滚动即在视口内、滚到底不遮手牌且页面无横向滚动；并保留 390×844 8 张手牌一屏回归。随 npm run verify 执行。
+    examples:
+      good:
+        - |
+          .body { overflow-x: clip; }（或只在 html 设置 overflow-x: hidden）
+      bad:
+        - |
+          html, body { overflow-x: hidden; }  /* body 成滚动容器，position: sticky 相对视口失效 */
