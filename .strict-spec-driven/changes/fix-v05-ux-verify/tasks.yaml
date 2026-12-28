@@ -93,5 +93,5 @@ sections:
         对照 proposal、design、delta specs 汇总最终证据：3 项 MODIFIED（`v04-localization` 8 场景、`responsive-and-touch` 9 场景、`v05-in-run-menu` 7 场景）逐项实现/测试/真机证据定位；铁匠终验 3 阻塞（M1 英文契符/星仪名截断、M2 手机底部操作栏未吸底、M3 菜单进出后浏览器后退离开）与 4 项 P1（P1-1 帮助示例裁切、P1-2 静音图标偏移、P1-3 鼠标选牌后 Enter 出牌、P1-6 商店第 5 张契符裁切）逐项闭合证据；单测/E2E/Electron 数字、Android release APK + verify:android、专用 AVD 冒烟、分支 Actions run 三 job、原创扫描；确认未改玩法/引擎/内容/存档/更新/语言范围、版本仍 0.4.0/versionCode 4、无新依赖/位图、无密钥/本机路径/产物入库、未动 v0.4.0 Release；确认副脑方案预审与实现评审/复评均通过（架构师记录）。完成后停报等待最终验收与铁匠定点复测 3 阻塞；不得自行升版本、合 main、打 tag、建 Release 或清理；v0.5.0 发布由架构师/Chief 在铁匠定点复测通过后统一安排。
         另核对老板 2026-12-28 追加两项并列入证据：① `v05-hand-sort-and-deck-tools` 修改后场景（默认自动排序、按大小/按花色切换、补牌保持、偏好持久化、纯显示序不改 RNG/存档/run.hand/计分顺序；E2E 与单测）；② `v05-background-audio-mute`（Android APK 退到后台立即停止 BGM 与音效、回前台按当前设置恢复/原静音保持静音、不改设置/存档/RNG；单测/E2E/AVD Home 验证证据）。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm ci && npm run verify` 退出码 0；单测 46 文件 / 584 用例全过，行覆盖 94.65%（语句 91.3 / 分支 88.09 / 函数 93.96），E2E 379 passed + 29 skipped，`[electron-smoke] PASS`（日志 /tmp/v05fix/baseline-verify.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
