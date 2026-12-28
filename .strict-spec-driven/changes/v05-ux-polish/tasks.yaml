@@ -138,5 +138,5 @@ sections:
       text: |-
         对照 proposal、design、delta specs 汇总最终证据：3 项 MODIFIED（blind-select-screen、v03-blind-skip-tag-ui、shop-screen）与 13 项 ADDED 需求逐项对照（两段确认/导入二次确认、Toast、全站动效与速度档/减少动态/6× CPU、快览、商店开匣清理、标题层级、键盘焦点/a11y、音频设置、牌面可读性、结算终局复盘、帮助与引导、P2、响应式与双语）；单测/E2E/Electron 数字、Android release APK + verify:android、专用 AVD 冒烟、分支 Actions run 三 job、原创扫描；确认未改玩法/引擎/内容/存档/更新/语言范围、版本仍 0.4.0/versionCode 4、无新依赖/位图、无密钥/本机路径/产物入库、未动 v0.4.0 Release；确认副脑方案预审与实现评审均通过（由架构师记录）。完成后停报等待最终验收；不得自行升版本、合 main、打 tag、建 Release 或清理；v0.5.0 发布与铁匠复验由架构师/Chief 在 core+macos+polish 全部合 dev 后统一安排。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树）：`npm ci && npm run verify` 退出码 0；单测 40 文件 552 用例全过，行覆盖 94.65%（语句 91.29 / 分支 88.83 / 函数 93.43），E2E 245 passed + 19 skipped，Electron PASS（日志 /tmp/v05polish/baseline-verify.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
