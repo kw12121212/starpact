@@ -241,6 +241,14 @@ export async function openWithSettings(page: Page, settings: Record<string, unkn
 }
 
 /** 页面不应有横向滚动 */
+/** 结算页：按钮在逐行出现期间是「快进」（可点），全部显示后才是「确认并进入商店」——先快进再确认，入账只发生一次 */
+export async function claimCashoutUi(page: Page): Promise<void> {
+  const confirm = page.getByTestId('cashout-confirm');
+  await confirm.click();
+  // 第一下若只是快进（结算页还在），再点一下才入账；若逐行已走完，第一下就已入账
+  if (await page.getByTestId('cashout-screen').isVisible()) await confirm.click();
+}
+
 export async function expectNoHorizontalOverflow(page: Page, label: string): Promise<void> {
   const m = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth }));
   expect(m.sw, `${label}: 不应有横向页面滚动`).toBeLessThanOrEqual(m.cw);

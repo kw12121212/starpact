@@ -262,14 +262,16 @@ h3 {
   border-radius: 12px;
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
   animation: fade-in var(--motion-ms-s) ease-out both;
-  background: rgba(255, 138, 138, 0.12);
+  /* 浮层底下的页面文字不能透出来：不透明深色底 + 一层很淡的色相 */
+  background-color: var(--ink-2);
+  background-image: linear-gradient(rgba(255, 138, 138, 0.12), rgba(255, 138, 138, 0.12));
   border: 1px solid rgba(255, 138, 138, 0.5);
   color: var(--star);
   margin-bottom: 8px;
 }
 
 .notice.ok {
-  background: rgba(143, 227, 173, 0.12);
+  background-image: linear-gradient(rgba(143, 227, 173, 0.12), rgba(143, 227, 173, 0.12));
   border-color: rgba(143, 227, 173, 0.5);
 }
 
@@ -2936,6 +2938,12 @@ html[lang='en'] .title .en {
   font-weight: 700;
 }
 
+/* 数值列（如英文 Chips × Mult）不折行 */
+.help-table td.num,
+.help-table td.nobr {
+  white-space: nowrap;
+}
+
 .help-example {
   color: var(--muted);
   white-space: nowrap;
@@ -2994,7 +3002,8 @@ html[lang='en'] .title .en {
   flex: 0 0 auto;
 }
 
-/* 手机：引导改成顶栏下方的单行紧凑条（短文案 + 三个按钮），不占用底部、不压住「开始对局」 */
+/* 手机：引导改成顶栏下方的两行紧凑条（第 1 行步骤 + 完整短文案，可换行不截断；第 2 行三个按钮），
+   不占用底部、不压住「开始对局」；390 宽下短文案与按钮同行会被截成省略号，玩家读不完 */
 @media (max-width: 900px) {
   .onboarding-panel {
     top: calc(var(--top-bar-h) + 8px);
@@ -3008,21 +3017,22 @@ html[lang='en'] .title .en {
   }
 
   .onboarding-body {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
   }
 
   .onboarding-panel p {
     margin: 0;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    line-height: 1.35;
   }
 
   .onboarding-actions {
     flex-wrap: nowrap;
+    justify-content: flex-end;
     gap: 6px;
   }
 }
@@ -3093,7 +3103,7 @@ html[lang='en'] .title .en {
   animation: score-flash var(--motion-ms) ease-out both;
 }
 
-/* 稀有度图形标识：绝对定位在名称条右下角，不挤占名称宽度 */
+/* 稀有度图形标识：绝对定位在名称条右下角；名称条右侧给它留位，长名（如英文 Stardust）不与它重叠 */
 .jcard .jlabel {
   position: relative;
 }
@@ -3106,8 +3116,13 @@ html[lang='en'] .title .en {
   line-height: 1;
 }
 
-/* 没有持有契符 / 星仪时，空槽收紧成一行（保留节点与 testid） */
-.joker-row:not(:has(.jcard)) .jslot {
+.jcard .jname {
+  padding-right: 16px;
+}
+
+/* 没有持有契符 / 星仪时，空槽收紧成一行（保留节点与 testid）；
+   用组件给的 empty 类而不是 :has()——Android WebView 91（Chromium < 105）不支持 :has() */
+.joker-row.empty .jslot {
   height: 36px;
   min-height: 36px;
   border: 1px solid var(--line);
@@ -3186,9 +3201,9 @@ html[lang='en'] .title .en {
   }
 }
 
-/* 手机：操作栏出现「× 取消选中」时按钮收窄内边距，英文长文案也不被截断 */
+/* 手机：操作栏出现「× 取消选中」时按钮收窄内边距，英文长文案也不被截断（has-clear 类由 Round 给，不用 :has()） */
 @media (max-width: 900px) {
-  .actions:has(.clear-selection) .btn {
+  .actions.has-clear .btn {
     padding-left: 8px;
     padding-right: 8px;
   }

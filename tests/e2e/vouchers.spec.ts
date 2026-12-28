@@ -1,7 +1,7 @@
 // 商店星券与牌面匣 UI：待售/购买/已拥有/动态槽位/当店即时改价/星币不足/待售跨店、牌面匣开匣/选牌/跳过/刷新恢复、手机与桌面布局。
 import { expect, test, type Page } from './fixtures';
 import type { RunState, VoucherId } from '../../src/engine/types';
-import { cashoutState, openWithSave, shopWith } from './helpers';
+import { cashoutState, claimCashoutUi, openWithSave, shopWith } from './helpers';
 
 const moneyOf = async (page: Page) => Number((await page.getByTestId('money').innerText()).replace(/\D/g, ''));
 const priceOf = (page: Page, testId: string) => page.getByTestId(testId).innerText();
@@ -66,7 +66,7 @@ test.describe('shop vouchers', () => {
     await openWithSave(page, withOffer({ ...cash, money: 25 }, 'lingering-interest'));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('cashout-screen').waitFor();
-    await page.getByTestId('cashout-confirm').click();
+    await claimCashoutUi(page);
     await page.getByTestId('shop-screen').waitFor();
     await expect(page.getByTestId('voucher-offer')).toHaveAttribute('data-voucher', 'lingering-interest');
     await expect(page.getByTestId('voucher-name')).toHaveText('余息券');

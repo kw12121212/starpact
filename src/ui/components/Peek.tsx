@@ -190,7 +190,10 @@ export function Peek({ children, content, testId = 'peek', anchor = 'button' }: 
     onFocus: (e) => {
       element.props.onFocus?.(e);
       const el = anchorOf(e);
-      if (el?.matches(':focus-visible')) {
+      // anchor="self" 时触发元素是容器（如星券的 .info），真正获得焦点的是容器里的按钮：
+      // 按事件目标判断 :focus-visible，定位锚点仍用 el
+      const target = e.target as HTMLElement | null;
+      if (el && target && typeof target.matches === 'function' && target.matches(':focus-visible')) {
         clearTimer();
         setTrigger(el);
       }
@@ -202,6 +205,9 @@ export function Peek({ children, content, testId = 'peek', anchor = 'button' }: 
     // 触屏长按出快览；短按仍是普通点击（选牌不受影响）
     onPointerDown: (e) => {
       element.props.onPointerDown?.(e);
+      // 新一段手势开始：上一次长按若没有产生 click（WebView 对长按 / 拖动不派发 click），
+      // 「吞点击」标记不能留到下一次真实点击（与 Hand.tsx 同一处理）
+      swallowClick.current = false;
       if (e.pointerType !== 'touch') return;
       const el = anchorOf(e);
       if (!el) return;
@@ -223,6 +229,8 @@ export function Peek({ children, content, testId = 'peek', anchor = 'button' }: 
     onPointerCancel: (e) => {
       element.props.onPointerCancel?.(e);
       clearTouchTimer();
+      // 手势被系统接管而中止：不会再有 click，陈旧的「吞点击」标记一并清掉
+      swallowClick.current = false;
     },
     onContextMenu: (e) => {
       element.props.onContextMenu?.(e);

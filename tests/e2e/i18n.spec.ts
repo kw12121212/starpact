@@ -18,6 +18,7 @@ import {
   readSettings,
   shopState,
   waitForAutoCheck,
+  claimCashoutUi,
 } from './helpers';
 import { buyCasket, newRun } from '../../src/engine/run';
 import { SEED } from './helpers';
@@ -239,7 +240,7 @@ test.describe('i18n · English (system language en-US)', () => {
     await page.getByTestId('cashout-screen').waitFor();
     await shot(page, '10b-final-cashout');
     await expectEnglishLayout(page, 'final cash out');
-    await page.getByTestId('cashout-confirm').click();
+    await claimCashoutUi(page);
     await page.getByTestId('run-end').waitFor();
     await expect(page.getByTestId('run-end')).toHaveAttribute('data-outcome', 'victory');
     await shot(page, '11-run-end');

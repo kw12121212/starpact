@@ -19,7 +19,7 @@ export function InstrumentRow({ instruments, limit = CONSUMABLE_SLOTS, onOpen, d
   const ct = useContent();
   const empties = Math.max(0, limit - instruments.length);
   return (
-    <div className="joker-row instrument-row" role="group" aria-label={t('instruments')} data-testid="instrument-row">
+    <div className={`joker-row instrument-row${instruments.length === 0 ? ' empty' : ''}`} role="group" aria-label={t('instruments')} data-testid="instrument-row">
       {instruments.map((inst) => {
         const def = consumableDef(inst.id);
         const price = consumableSellPrice(def.cost);

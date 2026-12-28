@@ -93,7 +93,7 @@ export function JokerRow({ jokers, limit, canAdjust, onOpen, highlightId = null 
   const ct = useContent();
   const empties = Math.max(0, limit - jokers.length);
   return (
-    <div className="joker-row" role="group" aria-label={t('jokers')} data-testid="joker-row">
+    <div className={`joker-row${jokers.length === 0 ? ' empty' : ''}`} role="group" aria-label={t('jokers')} data-testid="joker-row">
       {jokers.map((j) => {
         const card = <JokerCardView key={j.uid} joker={j} onClick={() => onOpen(j.uid)} interactive={canAdjust && !j.faceDown} scoring={j.id === highlightId} />;
         // 快览（可打开详情的契符）：悬停 / 聚焦时显示名称、稀有度、效果与售价

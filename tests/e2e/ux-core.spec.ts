@@ -18,6 +18,7 @@ import {
   shopWith,
   watchExternalRequests,
   withJokers,
+  claimCashoutUi,
 } from './helpers';
 import {
   blankVisibleImages,
@@ -1212,7 +1213,7 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     test.expect(total, '默认档全程 ≤3.9s').toBeLessThanOrEqual(3900);
 
     // 第二次：点「继续」立即进入结算
-    await page.getByTestId('cashout-confirm').click();
+    await claimCashoutUi(page);
     await page.getByTestId('shop-screen').waitFor();
     await openWithSave(page, { ...freshRound(), roundScore: 299 });
     await page.getByTestId('continue-run').click();

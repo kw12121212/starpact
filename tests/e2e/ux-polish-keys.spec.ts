@@ -186,7 +186,11 @@ test.describe('v05-ux-polish · focus', () => {
     await openWithSave(page, cashoutState(['stardust']));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('cashout-screen').waitFor();
-    await expect(page.getByTestId('cashout-total')).toHaveAttribute('aria-live', 'polite');
+    // 总额只宣告一次：结算页里恰好一个 live region（总额容器），polite
+    const live = page.getByTestId('cashout-screen').locator('[aria-live]');
+    await expect(live).toHaveCount(1);
+    await expect(live).toHaveAttribute('aria-live', 'polite');
+    await expect(live).toContainText((await page.getByTestId('cashout-total').innerText()).trim());
   });
 });
 

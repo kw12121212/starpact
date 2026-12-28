@@ -49,6 +49,16 @@ export function createTwoStepConfirm(onChange: (pending: boolean) => void, timer
   };
 }
 
+/**
+ * 两段确认组的失焦判定：焦点从组内一个控件移到组内另一个控件（如确认 → 取消）不算失焦，
+ * 只有真正离开整组（relatedTarget 在组外或为 null）才复位——否则键盘 Tab 永远到不了「取消」。
+ */
+export function focusLeftGroup(current: EventTarget | null, next: EventTarget | null): boolean {
+  const group = current as Node | null;
+  if (!group || typeof group.contains !== 'function') return true;
+  return !next || !group.contains(next as Node);
+}
+
 /** 浏览器默认计时器（window.setTimeout / clearTimeout） */
 export const browserConfirmTimers: ConfirmTimers = {
   setTimeout: (fn, ms) => window.setTimeout(fn, ms),

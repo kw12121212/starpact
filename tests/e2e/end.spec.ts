@@ -1,6 +1,6 @@
 // 终局：注入「差一手」的状态，在界面上打完最后一步构造胜利与失败；返回标题后不显示继续
 import { expect, test } from './fixtures';
-import { nearlyDefeated, nearlyVictorious, openWithSave, cardEl } from './helpers';
+import { claimCashoutUi, nearlyDefeated, nearlyVictorious, openWithSave, cardEl } from './helpers';
 
 test.describe('run end', () => {
   test('running out of hands ends in defeat and clears the active save', async ({ page }) => {
@@ -36,7 +36,7 @@ test.describe('run end', () => {
     await page.getByTestId('play-hand').click();
     await page.getByTestId('cashout-screen').waitFor();
     await expect(page.getByTestId('cashout-blind')).toHaveText('+$8');
-    await page.getByTestId('cashout-confirm').click();
+    await claimCashoutUi(page);
     const end = page.getByTestId('run-end');
     await end.waitFor();
     await expect(end).toHaveAttribute('data-outcome', 'victory');

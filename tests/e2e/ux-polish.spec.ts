@@ -71,6 +71,51 @@ test.describe('v05-ux-polish · two-step confirmations', () => {
     expect(await savedRun(page)).toEqual(before);
   });
 
+  test('keyboard: Enter arms the skip confirm, Tab reaches Cancel, Enter on Cancel resets without skipping', async ({ page }) => {
+    await openWithSave(page, withTags({ money: 4 }));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    const before = await savedRun(page);
+    await page.getByTestId('skip-blind').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('skip-cancel')).toBeVisible();
+    // 焦点从「确认跳过」移到组内的「取消」不算失焦：待确认态保持，「取消」键盘可达
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('skip-cancel')).toBeFocused();
+    await expect(page.getByTestId('skip-blind')).toHaveText('确认跳过');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('skip-cancel')).toHaveCount(0);
+    await expect(page.getByTestId('skip-blind')).toHaveText('跳过盲注');
+    await expect(page.getByTestId('blind-name')).toHaveText('小盲注');
+    expect(await savedRun(page)).toEqual(before);
+    // 焦点真正离开整组（移到别的按钮）才复位
+    await page.getByTestId('skip-blind').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('skip-cancel')).toBeVisible();
+    await page.getByTestId('blind-start').focus();
+    await expect(page.getByTestId('skip-cancel')).toHaveCount(0);
+    expect(await savedRun(page)).toEqual(before);
+  });
+
+  test('keyboard: Tab from the sell button reaches Cancel and Enter keeps the joker', async ({ page }) => {
+    await openWithSave(page, shopState(20, ['stardust', 'gravel']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await page.getByTestId('joker-2').click();
+    await page.getByTestId('joker-detail').waitFor();
+    await page.getByTestId('joker-sell-2').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('joker-sell-cancel-2')).toBeVisible();
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('joker-sell-cancel-2')).toBeFocused();
+    await expect(page.getByTestId('joker-sell-2')).toContainText('确认出售');
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('joker-sell-cancel-2')).toHaveCount(0);
+    await expect(page.getByTestId('joker-sell-2')).not.toContainText('确认出售');
+    await expect(page.getByTestId('joker-slots')).toHaveText('2 / 5');
+    await expect(await moneyOf(page)).toContain('20');
+  });
+
   test('selling a joker needs a second tap; the timeout leaves money and slots alone', async ({ page }, testInfo) => {
     await openWithSave(page, shopState(20, ['stardust', 'gravel']));
     await page.getByTestId('continue-run').click();

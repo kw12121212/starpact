@@ -1,6 +1,6 @@
 // 核心循环：新游戏 → 选盲 → 出牌/弃牌 → 达到门槛 → 结算 → 商店
 import { expect, test } from './fixtures';
-import { freshRound, openWithSave, cardEl } from './helpers';
+import { claimCashoutUi, freshRound, openWithSave, cardEl } from './helpers';
 
 test.describe('core loop', () => {
   test('new game, blind select, play and discard through the UI', async ({ page }) => {
@@ -64,7 +64,7 @@ test.describe('core loop', () => {
     await expect(page.getByTestId('cashout-blind')).toHaveText('+$3');
     await expect(page.getByTestId('cashout-hands')).toHaveText('+$3');
     await expect(page.getByTestId('cashout-total')).toHaveText('+$6');
-    await page.getByTestId('cashout-confirm').click();
+    await claimCashoutUi(page);
     await page.getByTestId('shop-screen').waitFor();
     await expect(page.getByTestId('shop-offers').locator('.shop-card')).toHaveCount(2);
     await expect(page.getByTestId('money')).toContainText('$10');

@@ -31,7 +31,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const [selected, setSelected] = useState<number[]>([]);
   const [openUid, setOpenUid] = useState<number | null>(null);
   const [openInst, setOpenInst] = useState<number | null>(null);
-  const [localError, setLocalError] = useState<string | null>(null);
   // 读心确认态（纯界面瞬态）：不足 5 张时第一次点「出牌」只进入确认，不结算
   const [mindReadConfirm, setMindReadConfirm] = useState(false);
   const playButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -58,7 +57,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     if (prev.current.score !== run.roundScore || prev.current.hands !== run.handsLeft || prev.current.discards !== run.discardsLeft) {
       prev.current = { score: run.roundScore, hands: run.handsLeft, discards: run.discardsLeft };
       setSelected([]);
-      setLocalError(null);
     }
   }, [run.roundScore, run.handsLeft, run.discardsLeft]);
   useEffect(() => {
@@ -139,12 +137,11 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const maxExtra = forced ? MAX_PLAY - 1 : MAX_PLAY;
   const toggle = (uid: number) => {
     if (uid === forced) return;
-    setLocalError(null);
     sfx('select');
     setSelected((sel) => {
       if (sel.includes(uid)) return sel.filter((x) => x !== uid);
+      // 选满：固定浮层的轻提示（selection-hint）已在显示同一句话，这里只给声音反馈
       if (sel.length >= maxExtra) {
-        setLocalError(t('maxSelected'));
         sfx('invalid');
         return sel;
       }
@@ -250,6 +247,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     return card ? isCardDebuffed(card, boss, run.playedThisAnte, run.shadowFrondActive) : false;
   };
 
+  // 操作栏是否带「× 取消选中」：与按钮渲染同一条件，用于 has-clear 类（不用 :has()，WebView 91 不支持）
+  const hasClear = selection.length > 0 && !pres;
   return (
     <div
       className="round"
@@ -414,7 +413,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             </button>
           </div>
         ) : (
-        <div className="actions">
+        <div className={`actions${hasClear ? ' has-clear' : ''}`}>
           {/* 读心预警：操作栏里的一个 flex 项——桌面独占一行（出牌按钮正上方），手机占用排序按钮的位置（同一行，不占高度） */}
           {mindReadFew && !mindReadConfirm && (
             <div className="mind-read-warning" role="alert" data-testid="mind-read-warning">
@@ -451,7 +450,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {sortText}
           </button>
           {/* 一键取消全部选中：只在有选中时出现的 44px 图标按钮，放在操作栏里不增加行高 */}
-          {selection.length > 0 && !pres && (
+          {hasClear && (
             <button
               type="button"
               className="btn icon-btn clear-selection"
@@ -467,14 +466,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             </button>
           )}
         </div>
-        )}
-        {localError && (
-          <div className="notice" role="alert" data-testid="local-error">
-            <span>{localError}</span>
-            <button type="button" className="icon-btn" onClick={() => setLocalError(null)} aria-label={t('closeNotice')}>
-              ×
-            </button>
-          </div>
         )}
       </section>
       </main>

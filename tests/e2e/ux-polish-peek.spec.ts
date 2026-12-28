@@ -100,6 +100,20 @@ test.describe('v05-ux-polish · quick peek (desktop hover and focus)', () => {
     await page.mouse.move(5, page.viewportSize()!.height - 5);
     await expect(peek).toHaveCount(0);
   });
+
+  test('keyboard: Tab to the voucher buy button shows its peek, moving on hides it', async ({ page }) => {
+    await openWithSave(page, shopState(20, []));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await page.getByTestId('shop-screen').click({ position: { x: 2, y: 2 } });
+    // 星券的快览锚点是容器（anchor="self"），获得焦点的是容器里的购买按钮：按事件目标判断
+    await tabTo(page, 'voucher-buy');
+    await expect(page.getByTestId('peek-voucher')).toBeVisible();
+    await expect(page.getByTestId('peek-voucher')).toContainText(await page.getByTestId('voucher-name').innerText());
+    await expectPeekPlacedWell(page, 'peek-voucher', 'voucher-buy', ['leave-shop', 'top-bar']);
+    await page.keyboard.press('Tab');
+    await expect(page.getByTestId('peek-voucher')).toHaveCount(0);
+  });
 });
 
 test.describe('v05-ux-polish · adjacent items in details', () => {

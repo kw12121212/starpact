@@ -109,4 +109,23 @@ test.describe('v05-ux-polish · toast (English)', () => {
     expect(n.x + n.width).toBeLessThanOrEqual(vw);
     await expect(page.getByTestId('notice-dismiss')).toHaveAttribute('aria-label', /dismiss/i);
   });
+  test('there is never more than one notice: a second success replaces the first instead of stacking', async ({ page }) => {
+    await openWithSave(page, withTags());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
+    const notice = page.getByTestId('notice');
+    await expect(notice).toHaveCount(1);
+    await expect(notice).toHaveAttribute('data-kind', 'info');
+    const firstText = (await notice.innerText()).trim();
+    const firstName = (await page.getByTestId('blind-name').innerText()).trim();
+    // 跳过下一道盲注：盲注换了一道，新提示替换旧提示（文案换成第二张星签），同屏始终只有一条
+    await confirmTwoStep(page, 'skip-blind', 'skip-cancel');
+    await expect(page.getByTestId('blind-name')).not.toHaveText(firstName);
+    await expect(notice).toHaveCount(1);
+    await expect(notice).not.toHaveText(firstText);
+    expect(await page.locator('[data-testid="notice"]').count()).toBe(1);
+    // 错误 Toast 的持久 / 去重 / 成功后收起：界面层所有按钮都先校验再放行（出牌、弃牌、购买、导出、导入），
+    // 玩家正常操作触发不了错误提示——该路径是防御层，由 tests/unit/noticePolicy.test.ts 用真实命令驱动动作层覆盖
+  });
 });

@@ -1,7 +1,7 @@
 // v05-ux-polish · P2 抛光：三盲进度预览、已选 x/5 与一键取消、选满轻提示零位移、触屏滑动选牌、空槽紧凑、
 // 计分面板内嵌进度条、稀有度图形、分数轻弹、青铃演出不提前预览、结算预载不改状态。
 import { expect, test, type Page } from './fixtures';
-import { bossRound, cardEl, cashoutState, freshRound, openWithSave, shopState } from './helpers';
+import { bossRound, cardEl, cashoutState, freshRound, openWithSave, shopState, withInstruments, withJokers } from './helpers';
 import { newRun } from '../../src/engine/run';
 import type { RunState } from '../../src/engine/types';
 
@@ -161,11 +161,24 @@ test.describe('v05-ux-polish · P2 polish', () => {
     expect(fillAfter).toBeGreaterThan(fillBefore);
   });
 
-  test('joker cards carry a rarity glyph; the mind-read presentation keeps the played hand type', async ({ page }) => {
+  test('joker cards carry a rarity glyph that never overlaps the name', async ({ page }) => {
     await openWithSave(page, shopState(20, ['stardust', 'gravel']));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('shop-screen').waitFor();
-    await expect(page.getByTestId('joker-rarity-1')).toHaveText(/[●◆★]/);
+    for (const uid of [1, 2]) {
+      await expect(page.getByTestId(`joker-rarity-${uid}`)).toHaveText(/[●◆★]/);
+      // 图形在名称条右下角；名称（内容盒，已为图形预留右内边距）不与图形相交
+      const geo = await page.evaluate((u) => {
+        const g = document.querySelector(`[data-testid="joker-rarity-${u}"]`)!.getBoundingClientRect();
+        const name = document.querySelector(`[data-testid="joker-${u}"] .jname`)!;
+        const nb = name.getBoundingClientRect();
+        return { glyphLeft: g.left, glyphTop: g.top, nameRight: nb.right - parseFloat(getComputedStyle(name).paddingRight), nameBottom: nb.bottom };
+      }, uid);
+      expect(geo.glyphLeft, `joker ${uid}: glyph left ${geo.glyphLeft} vs name right ${geo.nameRight}`).toBeGreaterThanOrEqual(geo.nameRight - 0.5);
+    }
+  });
+
+  test('under mind-read the presentation keeps the played hand type', async ({ page }) => {
     await openWithSave(page, bossRound('mind-read'));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('round-screen').waitFor();
@@ -183,6 +196,39 @@ test.describe('v05-ux-polish · P2 polish', () => {
     await expect(page.getByTestId('hand-type')).not.toHaveText('高牌');
   });
 
+  test('under Blue Chime the preview holds the played hand type during the presentation and shows the new forced card only after it', async ({ page }) => {
+    // 星屑契符让演出有几条贡献，够在演出中做断言
+    await openWithSave(page, withJokers(bossRound('blue-chime'), ['stardust']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    const pressed = page.locator('button[data-testid^="card-"][aria-pressed="true"]');
+    await expect(pressed).toHaveCount(1);
+    // 强制牌之外再选一对（手里有 3 对，强制牌最多拆掉 1 对）：打出一手「一对」，不是高牌
+    const pair = await page.evaluate(() => {
+      const free = Array.from(document.querySelectorAll('button[data-testid^="card-"][aria-pressed="false"]'));
+      const byRank = new Map<string, HTMLElement[]>();
+      for (const el of free) {
+        const rank = (el.getAttribute('data-face') ?? '').split('-')[0]!;
+        byRank.set(rank, [...(byRank.get(rank) ?? []), el as HTMLElement]);
+      }
+      const two = [...byRank.values()].find((els) => els.length >= 2)!;
+      return two.slice(0, 2).map((el) => el.getAttribute('data-testid')!);
+    });
+    for (const id of pair) await page.getByTestId(id).click();
+    await expect(page.getByTestId('selected-count')).toHaveText('3/5');
+    await expect(page.getByTestId('hand-type')).toHaveText('一对');
+    await page.getByTestId('play-hand').click();
+    await expect(page.getByTestId('played-row')).toBeVisible();
+    // 演出中：引擎已结算并选好了下一张强制牌（selection 非空），牌型区不提前显示它的高牌预览
+    await expect(page.getByTestId('round-screen')).toHaveAttribute('data-stage', 'animating');
+    await expect(page.getByTestId('hand-type')).toHaveText('一对');
+    await expect(page.getByTestId('hand-type')).not.toHaveText('高牌');
+    // 演出结束：新强制牌在选牌里（1 张 pressed），常规预览恢复为它的高牌
+    await expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 6000 });
+    await expect(pressed).toHaveCount(1);
+    await expect(page.getByTestId('hand-type')).toHaveText('高牌');
+  });
+
   test('cash-out preloads the next shop images without touching the save', async ({ page }) => {
     await openWithSave(page, cashoutState(['stardust']));
     const before = await page.evaluate(() => localStorage.getItem('starpact:save:v3'));
@@ -190,5 +236,63 @@ test.describe('v05-ux-polish · P2 polish', () => {
     await page.getByTestId('cashout-screen').waitFor();
     await expect.poll(() => page.evaluate(() => performance.getEntriesByType('resource').filter((e) => e.name.includes('/assets/gen/')).length)).toBeGreaterThan(0);
     expect(await page.evaluate(() => localStorage.getItem('starpact:save:v3'))).toBe(before);
+  });
+});
+
+// 满配 390×844：选满 5 张（出现「取消选中」与选满提示）→ 出牌演出结束（上一手得分 / 分解 / 进度条），首屏仍不滚动
+const FULL_JOKERS = ['stardust', 'gravel', 'twin-star', 'tri-glow', 'prism'] as const;
+const fold = (page: Page) =>
+  page.evaluate(() => {
+    const ids = ['hand', 'play-hand', 'discard-cards', 'last-score', 'breakdown'];
+    const bottom = (id: string) => {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      return el ? el.getBoundingClientRect().bottom : null;
+    };
+    return { scrollHeight: document.documentElement.scrollHeight, scrollWidth: document.documentElement.scrollWidth, innerWidth, innerHeight, bottoms: Object.fromEntries(ids.map((id) => [id, bottom(id)])) };
+  });
+
+async function maxLoadAfterPlay(page: Page): Promise<void> {
+  // 底注 8：目标分远高于满配一手能打出的分数，演出结束后仍停留在对局页（否则会切到结算页）
+  const maxLoad = { ...withInstruments(withJokers(freshRound(), [...FULL_JOKERS]), ['lone-star', 'twin-birth']), ante: 8 } as RunState;
+  await openWithSave(page, maxLoad);
+  await page.getByTestId('continue-run').click();
+  await page.getByTestId('round-screen').waitFor();
+  const cards = page.getByTestId('hand').locator('.pcard');
+  for (let i = 0; i < 5; i++) await cards.nth(i).click();
+  await expect(page.getByTestId('selected-count')).toHaveText('5/5');
+  await expect(page.getByTestId('clear-selection')).toBeVisible();
+  await expect(page.getByTestId('selection-hint')).toBeVisible();
+  let s = await fold(page);
+  expect(s.scrollHeight, '选满 5 张：首屏不纵向滚动').toBeLessThanOrEqual(s.innerHeight);
+  expect(s.scrollWidth, '选满 5 张：无横向滚动').toBeLessThanOrEqual(s.innerWidth);
+  await page.getByTestId('play-hand').click();
+  await expect(page.getByTestId('last-score')).not.toHaveText('', { timeout: 8000 });
+  await expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 8000 });
+  await expect(page.getByTestId('breakdown')).toBeVisible();
+  await expect(page.getByTestId('score-progress')).toBeVisible();
+  s = await fold(page);
+  expect(s.scrollHeight, '出牌后：首屏不纵向滚动').toBeLessThanOrEqual(s.innerHeight);
+  expect(s.scrollWidth, '出牌后：无横向滚动').toBeLessThanOrEqual(s.innerWidth);
+  for (const id of ['hand', 'play-hand', 'discard-cards', 'last-score', 'breakdown']) {
+    expect(s.bottoms[id], `${id} 底部应在首屏内`).not.toBeNull();
+    expect(s.bottoms[id]!, `${id} 底部应在首屏内`).toBeLessThanOrEqual(s.innerHeight);
+  }
+}
+
+test.describe('v05-ux-polish · max load on 390×844 after selecting five and playing', () => {
+  test.skip(({ isMobile }) => !isMobile, '一屏口径只针对手机 390×844');
+  test('zh-CN: five selected, then after the play — still the first screen', async ({ page }, testInfo) => {
+    await maxLoadAfterPlay(page);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/p2-maxload-after-play-${testInfo.project.name}.png` });
+  });
+});
+
+test.describe('v05-ux-polish · max load on 390×844 (English)', () => {
+  test.use({ locale: 'en-US' });
+  test.skip(({ isMobile }) => !isMobile, '一屏口径只针对手机 390×844');
+  test('en: five selected, then after the play — still the first screen', async ({ page }, testInfo) => {
+    await maxLoadAfterPlay(page);
+    await expect(page.getByTestId('selection-hint')).toHaveCount(0);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/p2-maxload-after-play-${testInfo.project.name}.png` });
   });
 });

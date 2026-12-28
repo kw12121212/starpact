@@ -126,7 +126,9 @@ test.describe('v05-ux-polish · card readability (English)', () => {
     await cardEl(page, '9-clubs').hover();
     const peek = page.getByTestId(await peekIdOf(page, '9-clubs'));
     await expect(peek).toBeVisible();
-    await expect(peek).toContainText('extra');
+    // 岁金：击破盲注时仍留在手中 +$3（与引擎 GOLD_CARD_INCOME 一致）
+    await expect(peek).toContainText('+$3');
+    await expect(peek).toContainText(/in hand/i);
     expect(/[\u4e00-\u9fff]/.test(await peek.innerText())).toBe(false);
   });
 });

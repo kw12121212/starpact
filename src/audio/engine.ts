@@ -55,7 +55,6 @@ export function createEngine(ctx: AudioBackend | null, muted: boolean, timers: T
     sfxBus.connect(master);
     musicBus = ctx.createGain();
     musicBus.connect(master);
-    sfxBus.connect(master);
     applyMix();
   }
 

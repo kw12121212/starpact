@@ -1,7 +1,7 @@
 // v05-ux-polish · 全站动效：每类流程都有可观察的 CSS 动画，时长随速度档缩短，减少动态时降级，6× CPU 下无 >200ms 长任务。
 // 可观察状态取 document.getAnimations()：CSSAnimation 带 animationName，CSSTransition 带 transitionProperty。
 import { expect, test, type Page } from './fixtures';
-import { bossRound, cardEl, freshRound, nearlyDefeated, nearlyVictorious, openWithSave, openWithSettings, shopState } from './helpers';
+import { bossRound, cardEl, freshRound, nearlyDefeated, nearlyVictorious, openWithSave, openWithSettings, shopState, claimCashoutUi } from './helpers';
 
 interface Anim {
   name: string;
@@ -87,7 +87,7 @@ test.describe('v05-ux-polish · motion', () => {
     await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
     await page.getByTestId('cashout-screen').waitFor();
-    await page.getByTestId('cashout-confirm').click();
+    await claimCashoutUi(page);
     await page.getByTestId('run-end').waitFor();
     await expectAnimation(page, 'victory-in');
     expect(names(await animations(page))).not.toContain('defeat-in');

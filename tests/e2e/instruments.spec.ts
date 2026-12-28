@@ -1,7 +1,7 @@
 // v0.2：星仪栏与详情、目标选择、牌面标记与牌型等级、岁金结算、静音开关与无音频降级、v1 存档码迁移。
 import { text } from './messageText';
 import { expect, test, type Page } from './fixtures';
-import { cardEl, cashoutState, freshRound, openWithSave, shopState, shopWith, withInstruments, withMods } from './helpers';
+import { cardEl, cashoutState, claimCashoutUi, freshRound, openWithSave, shopState, shopWith, withInstruments, withMods } from './helpers';
 import { confirmTwoStep } from './ux-polish-helpers';
 import { leaveShop } from '../../src/engine/run';
 import { encodeSaveCode, decodeSaveCode } from '../../src/platform/saveCode';
@@ -125,7 +125,7 @@ test.describe('星仪与牌面改造', () => {
     const total = Number((await page.getByTestId('cashout-total').innerText()).replace(/\D/g, ''));
     expect(total).toBeGreaterThanOrEqual(6);
     expect(after).toBe(current + total);
-    await page.getByTestId('cashout-confirm').click();
+    await claimCashoutUi(page);
     await expect(page.getByTestId('shop-screen')).toBeVisible();
     expect(await moneyOf(page)).toBe(after);
   });

@@ -5,6 +5,7 @@ import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { useContent, useT } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
+import { focusLeftGroup } from '../confirmStep';
 import type { DetailNav } from '../detailNav';
 
 export interface JokerDetailProps {
@@ -57,14 +58,20 @@ export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReaso
             </button>
           </div>
           {/* 两段确认：首次点击只进入待确认态（不改星币 / 持有），2.5 秒内再次点击才出售 */}
-          <div className="confirm-group" data-testid="joker-sell-group" data-pending={sale.pending ? 'true' : 'false'}>
+          <div
+            className="confirm-group"
+            data-testid="joker-sell-group"
+            data-pending={sale.pending ? 'true' : 'false'}
+            onBlur={(e) => {
+              if (focusLeftGroup(e.currentTarget, e.relatedTarget)) sale.reset();
+            }}
+          >
             <button
               type="button"
               className={`btn btn-danger${sale.pending ? ' confirm-active' : ''}`}
               onClick={() => {
                 if (sale.confirm()) onSell();
               }}
-              onBlur={() => sale.reset()}
               aria-describedby={sale.pending ? hintId : undefined}
               data-testid={`joker-sell-${joker.uid}`}
             >

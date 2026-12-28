@@ -6,6 +6,7 @@ import { interestCapFor } from '../../engine/vouchers';
 import { INTEREST_PER } from '../../content/constants';
 import { useReducedMotion } from '../useMotionPrefs';
 import { useContent, useT } from '../hooks';
+import { focusContext, modalOpen } from '../hotkeys';
 import type { ScreenProps } from './Title';
 
 /** 结算各项逐行出现的节奏 */
@@ -115,8 +116,24 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
     return () => window.clearTimeout(id);
   }, [shown, done, reduced]);
   const skip = (): void => setShown(rows.length);
+  // 空格 / Enter 快进：监听在 window 上（进入结算页时焦点在 body，绑在无 tabIndex 的容器上收不到键盘事件）；
+  // 弹层打开或焦点在按钮 / 输入框上时让位（按钮自己响应 Enter / 空格），长按不重复触发
+  useEffect(() => {
+    if (done) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (modalOpen()) return;
+      const ctx = focusContext();
+      if (ctx.editable || ctx.interactive) return;
+      e.preventDefault();
+      if (e.repeat) return;
+      skip();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [done]);
   return (
-    // 结算逐行出现：点页面 / 空格 / Enter 快进到全部显示（不改金额）
+    // 结算逐行出现：点页面 / 点「快进」/ 空格 / Enter 快进到全部显示（不改金额）
     // eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/click-events-have-key-events
     <div
       className="center-page"
@@ -124,12 +141,6 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
       data-rows-shown={shown}
       onClick={() => {
         if (!done) skip();
-      }}
-      onKeyDown={(e) => {
-        if (!done && (e.key === ' ' || e.key === 'Enter')) {
-          e.preventDefault();
-          skip();
-        }
       }}
     >
       <h1>{t('cashout')}</h1>
@@ -141,7 +152,7 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
         </ul>
         <div className="cashout-total" aria-live="polite">
           <span>{t('total')}</span>
-          <span className="num" data-testid="cashout-total" aria-live="polite">
+          <span className="num" data-testid="cashout-total">
             +${cashout.total}
           </span>
         </div>
@@ -152,8 +163,7 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
       <button
         type="button"
         className="btn btn-primary"
-        onClick={() => actions.claimCashout()}
-        disabled={!done}
+        onClick={() => (done ? actions.claimCashout() : skip())}
         data-testid="cashout-confirm"
       >
         {done ? (final ? t('cashoutConfirmFinal') : t('confirmCashout')) : t('cashoutSkip')}

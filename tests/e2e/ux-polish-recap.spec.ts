@@ -14,19 +14,40 @@ test.describe('v05-ux-polish · cash-out recap', () => {
     await openWithSave(page, { ...cashoutState(['stardust']), money: 12 });
     await page.getByTestId('continue-run').click();
     await page.getByTestId('cashout-screen').waitFor();
-    // 逐行：刚进入时还没全部出现，确认按钮先不可用
+    // 逐行：刚进入时还没全部出现，主按钮先是「快进」（可点）
     expect(Number(await page.getByTestId('cashout-screen').getAttribute('data-rows-shown'))).toBeLessThan(4);
-    await expect(page.getByTestId('cashout-confirm')).toBeDisabled();
+    await expect(page.getByTestId('cashout-confirm')).toHaveText('快进');
+    await expect(page.getByTestId('cashout-confirm')).toBeEnabled();
     await expect(page.getByTestId('cashout-interest-note')).toHaveText('每满 $5 +$1，上限 $5');
     expect(await savedMoney(page)).toBe(12);
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/t10-cashout-${testInfo.project.name}.png` });
+    // 空格快进：必须立即全部显出（200ms 远小于逐行自然走完的 4×260ms，焦点在 body 上也要生效）
     await page.keyboard.press('Space');
+    await expect(page.getByTestId('cashout-screen')).toHaveAttribute('data-rows-shown', '4', { timeout: 200 });
     await expect(page.getByTestId('cashout-gold')).toBeVisible();
     await expect(page.getByTestId('cashout-interest')).toHaveText('+$2');
     await expect(page.getByTestId('cashout-confirm')).toBeEnabled();
+    await expect(page.getByTestId('cashout-confirm')).toHaveText('确认并进入商店');
     expect(await savedMoney(page)).toBe(12);
     const total = Number((await page.getByTestId('cashout-total').innerText()).replace(/\D/g, ''));
     await page.getByTestId('cashout-confirm').click();
+    await page.getByTestId('shop-screen').waitFor();
+    expect(await savedMoney(page)).toBe(12 + total);
+  });
+
+  test('the Skip button skips the row animation, then the same button confirms', async ({ page }) => {
+    await openWithSave(page, { ...cashoutState(['stardust']), money: 12 });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('cashout-screen').waitFor();
+    expect(Number(await page.getByTestId('cashout-screen').getAttribute('data-rows-shown'))).toBeLessThan(4);
+    // 点「快进」：立即全部显出，星币不变
+    await page.getByTestId('cashout-confirm').click();
+    await expect(page.getByTestId('cashout-screen')).toHaveAttribute('data-rows-shown', '4', { timeout: 200 });
+    await expect(page.getByTestId('cashout-confirm')).toHaveText('确认并进入商店');
+    expect(await savedMoney(page)).toBe(12);
+    const total = Number((await page.getByTestId('cashout-total').innerText()).replace(/\D/g, ''));
+    // 焦点在按钮上按 Enter：按钮自己响应（入账），全局快进不抢、不双触发
+    await page.keyboard.press('Enter');
     await page.getByTestId('shop-screen').waitFor();
     expect(await savedMoney(page)).toBe(12 + total);
   });
@@ -59,7 +80,12 @@ test.describe('v05-ux-polish · run-end recap', () => {
     await page.getByTestId('play-hand').click();
     await page.getByTestId('run-end').waitFor();
     await expect(page.getByTestId('run-end')).toHaveAttribute('data-outcome', 'defeat');
-    await expect(page.getByTestId('run-end-gap')).toContainText('差');
+    // 失败差额是分数不是星币：真实分数 / 目标 / 差额，不带 $
+    const gap = (await page.getByTestId('run-end-gap').innerText()).trim();
+    expect(gap, gap).not.toContain('$');
+    const m = gap.match(/本局得分 (\d+) \/ 目标 (\d+)，差 (\d+)/);
+    expect(m, gap).not.toBeNull();
+    expect(Number(m![3])).toBe(Number(m![2]) - Number(m![1]));
     await expect(page.getByTestId('run-end-jokers')).toContainText('星屑');
     await expect(page.getByTestId('run-end-eclipse')).toContainText('本底注星蚀');
     await expect(page.getByTestId('run-end-best')).toHaveText(/^\d+$/);

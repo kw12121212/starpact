@@ -62,6 +62,24 @@ test.describe('v05-ux-polish · help dialog', () => {
   });
 });
 
+/** 引导文字完整可读：不横向、不纵向截断（手机上曾因与按钮同行被截成省略号） */
+async function expectOnboardingTextWhole(page: import('@playwright/test').Page, label: string): Promise<void> {
+  const m = await page.getByTestId('onboarding-text').evaluate((el) => ({
+    sw: el.scrollWidth,
+    cw: el.clientWidth,
+    sh: el.scrollHeight,
+    ch: el.clientHeight,
+    visible: Array.from(el.querySelectorAll('.ob-step, .ob-short, .ob-long'))
+      .filter((n) => getComputedStyle(n).display !== 'none')
+      .map((n) => n.textContent ?? '')
+      .join(''),
+    text: (el.textContent ?? '').trim(),
+  }));
+  expect(m.visible.length, `${label}: 可见文案非空`).toBeGreaterThan(0);
+  expect(m.sw, `${label}: 不横向截断「${m.text}」`).toBeLessThanOrEqual(m.cw);
+  expect(m.sh, `${label}: 不纵向截断「${m.text}」`).toBeLessThanOrEqual(m.ch);
+}
+
 test.describe('v05-ux-polish · first-run onboarding', () => {
   test('a first-time player gets a 4-step guide when starting a new game; finishing stores it and it never returns', async ({ page }, testInfo) => {
     await page.goto('/');
@@ -75,16 +93,23 @@ test.describe('v05-ux-polish · first-run onboarding', () => {
     await expect(page.getByTestId('onboarding-back')).toBeDisabled();
     await expect(page.getByTestId('onboarding-skip')).toBeVisible();
     expect((await readSettings(page)).onboardingSeen).not.toBe(true);
+    await expectOnboardingTextWhole(page, '第 1 步');
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/t11-onboarding-${testInfo.project.name}.png` });
     await page.getByTestId('onboarding-next').click();
     await expect(guide).toHaveAttribute('data-step', '2');
     await expect(page.getByTestId('skip-tag-panel')).toHaveClass(/onboarding-highlight/);
+    await expectOnboardingTextWhole(page, '第 2 步');
     await page.getByTestId('onboarding-back').click();
     await expect(guide).toHaveAttribute('data-step', '1');
     for (let i = 0; i < 3; i++) await page.getByTestId('onboarding-next').click();
     await expect(guide).toHaveAttribute('data-step', '4');
     await expect(page.getByTestId('blind-start')).toHaveClass(/onboarding-highlight/);
     await expect(page.getByTestId('onboarding-next')).toHaveText('开始吧');
+    await expectOnboardingTextWhole(page, '第 4 步');
+    // 引导面板不压住「开始对局」
+    const [g, b] = [await guide.boundingBox(), await page.getByTestId('blind-start').boundingBox()];
+    const overlaps = g! && b! && g!.x < b!.x + b!.width && g!.x + g!.width > b!.x && g!.y < b!.y + b!.height && g!.y + g!.height > b!.y;
+    expect(overlaps, '引导面板不压住「开始对局」').toBe(false);
     // 引导不阻断页面：开始对局照常可点
     await page.getByTestId('onboarding-next').click();
     await expect(guide).toHaveCount(0);
@@ -160,5 +185,28 @@ test.describe('v05-ux-polish · help and onboarding (English)', () => {
     await expect(page.getByTestId('onboarding')).toBeVisible();
     await expect(page.getByTestId('onboarding-next')).toHaveText('Next');
     expect(/[\u4e00-\u9fff]/.test(await page.getByTestId('onboarding').innerText())).toBe(false);
+  });
+});
+
+test.describe('v05-ux-polish · first-run onboarding (English)', () => {
+  test.use({ locale: 'en-US' });
+  test('every step reads in full on desktop and mobile: no truncated text, the start button stays reachable', async ({ page }, testInfo) => {
+    await page.goto('/');
+    await page.getByTestId('title-screen').waitFor();
+    await page.getByTestId('new-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    const guide = page.getByTestId('onboarding');
+    await expect(guide).toBeVisible();
+    for (let step = 1; step <= 4; step++) {
+      await expect(guide).toHaveAttribute('data-step', String(step));
+      await expectOnboardingTextWhole(page, `en step ${step}`);
+      if (step < 4) await page.getByTestId('onboarding-next').click();
+    }
+    await expect(page.getByTestId('onboarding-next')).toHaveText(/Let.s go/);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/t11-onboarding-en-${testInfo.project.name}.png` });
+    // 最后一步的按钮只是收起引导（「开始对局」仍由玩家自己点）
+    await page.getByTestId('onboarding-next').click();
+    await expect(guide).toHaveCount(0);
+    await expect(page.getByTestId('blind-select-screen')).toBeVisible();
   });
 });

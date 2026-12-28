@@ -11,6 +11,7 @@ import { instrumentDetailNav, jokerDetailNav } from '../detailNav';
 import { HandLevelsButton } from '../components/HandLevels';
 import { useContent, useT } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
+import { focusLeftGroup } from '../confirmStep';
 import type { ScreenProps } from './Title';
 
 /** 本底注的两张星签：小/大盲注各一，显示图像、名称、效果与状态；当前盲注的待领取星签带跳过按钮，Boss 不显示跳过 */
@@ -44,14 +45,20 @@ function SkipTagPanel({ run, actions }: { run: RunState; actions: ScreenProps['a
               </div>
               {skippable && (
                 // 两段确认：首次点击只进入待确认态（不跳过、不改星币 / 星签），2.5 秒内再次点击才跳过
-                <div className="confirm-group" data-testid="skip-group" data-pending={skip.pending ? 'true' : 'false'}>
+                <div
+                  className="confirm-group"
+                  data-testid="skip-group"
+                  data-pending={skip.pending ? 'true' : 'false'}
+                  onBlur={(e) => {
+                    if (focusLeftGroup(e.currentTarget, e.relatedTarget)) skip.reset();
+                  }}
+                >
                   <button
                     type="button"
                     className={`btn${skip.pending ? ' btn-danger confirm-active' : ''}`}
                     onClick={() => {
                       if (skip.confirm()) actions.skipBlind();
                     }}
-                    onBlur={() => skip.reset()}
                     data-testid="skip-blind"
                     aria-describedby={skip.pending ? 'skip-confirm-hint' : undefined}
                     aria-label={
@@ -112,7 +119,7 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
           </dd>
         </dl>
       </section>
-      <section className="panel panel-jokers">
+      <section className="panel panel-jokers" data-testid="owned-jokers">
         <div className="small muted">{t('jokers')}</div>
         <JokerRow jokers={run.jokers} limit={run.jokerLimit} canAdjust={!locked} onOpen={setOpenUid} />
       </section>

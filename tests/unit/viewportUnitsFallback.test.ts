@@ -135,3 +135,16 @@ describe('样式表的动态视口单位必须有 vh 回退', () => {
     expect(problems[2]).toContain('与等值的 max-height: calc(100vh - 32px) 不一致');
   });
 });
+
+describe('样式表不得用 Android WebView 91 不支持的选择器', () => {
+  it('global.css 的选择器里没有 :has()（Chromium < 105 不支持，旧 WebView 上整条规则静默失效；注释里提到不算）', () => {
+    const css = readFileSync(STYLESHEET, 'utf8');
+    const hits = stripComments(css)
+      .split('\n')
+      .map((line, i) => ({ line: i + 1, text: line }))
+      .filter((l) => /:has\(/.test(l.text));
+    expect(hits, hits.map((h) => `第 ${h.line} 行: ${h.text.trim()}`).join('\n')).toEqual([]);
+    // 这项检查在修复前的写法上会失败
+    expect(stripComments('.joker-row:not(:has(.jcard)) .jslot { }').includes(':has(')).toBe(true);
+  });
+});

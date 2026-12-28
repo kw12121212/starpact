@@ -8,6 +8,7 @@ import { Modal } from './Modal';
 import { PlayingCard } from './Card';
 import { useContent, useMessage, useT, type Actions } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
+import { focusLeftGroup } from '../confirmStep';
 import type { DetailNav } from '../detailNav';
 import { DetailNavRow } from './JokerDetail';
 
@@ -128,14 +129,20 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose, na
             {t('use')}
           </button>
           {/* 两段确认：首次点击只进入待确认态，2.5 秒内再次点击才出售 */}
-          <div className="confirm-group" data-testid="instrument-sell-group" data-pending={sale.pending ? 'true' : 'false'}>
+          <div
+            className="confirm-group"
+            data-testid="instrument-sell-group"
+            data-pending={sale.pending ? 'true' : 'false'}
+            onBlur={(e) => {
+              if (focusLeftGroup(e.currentTarget, e.relatedTarget)) sale.reset();
+            }}
+          >
             <button
               type="button"
               className={`btn btn-danger${sale.pending ? ' confirm-active' : ''}`}
               onClick={() => {
                 if (sale.confirm()) actions.sellInstrument(uid);
               }}
-              onBlur={() => sale.reset()}
               aria-describedby={sale.pending ? hintId : undefined}
               data-testid={`instrument-sell-${uid}`}
             >

@@ -1,6 +1,6 @@
 // 两段确认的纯逻辑：首次进入待确认、2.5 秒窗口内再次确认、超时 / 取消复位，且复位不产生副作用。
 import { describe, expect, it } from 'vitest';
-import { CONFIRM_WINDOW_MS, createTwoStepConfirm, type ConfirmTimers } from '../../src/ui/confirmStep';
+import { CONFIRM_WINDOW_MS, createTwoStepConfirm, focusLeftGroup, type ConfirmTimers } from '../../src/ui/confirmStep';
 
 /** 假计时器：手动推进时间，记录是否安排过复位以及是否被取消 */
 function fakeTimers() {
@@ -99,5 +99,26 @@ describe('two-step confirm', () => {
     expect(b.request()).toBe(false);
     expect(a.request()).toBe(true);
     expect(b.isPending()).toBe(true);
+  });
+});
+
+describe('focusLeftGroup', () => {
+  // 假的焦点目标：只需要 contains 语义（vitest 跑在 node 环境，没有真实 DOM）
+  const confirm = { tag: 'confirm' };
+  const cancel = { tag: 'cancel' };
+  const outside = { tag: 'outside' };
+  const inside = { contains: (n: unknown) => n === cancel || n === confirm };
+  const target = (o: object): EventTarget => o as unknown as EventTarget;
+
+  it('keeps the pending state when focus moves between controls inside the group (confirm → cancel)', () => {
+    expect(focusLeftGroup(target(inside), target(cancel))).toBe(false);
+    expect(focusLeftGroup(target(inside), target(confirm))).toBe(false);
+  });
+
+  it('resets when focus leaves the group or goes nowhere (body / window)', () => {
+    expect(focusLeftGroup(target(inside), target(outside))).toBe(true);
+    expect(focusLeftGroup(target(inside), null)).toBe(true);
+    expect(focusLeftGroup(null, target(cancel))).toBe(true);
+    expect(focusLeftGroup(target({}), target(cancel))).toBe(true);
   });
 });
