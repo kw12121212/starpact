@@ -100,7 +100,7 @@ sections:
       text: |-
         在最终树以专用 release keystore 的环境变量（STARPACT_ANDROID_KEYSTORE、android/app/build.gradle 中 storePassword 对应的公开环境变量（精确变量名见 README 的 Android 一节；禁止打印值或写入日志）、STARPACT_ANDROID_KEY_ALIAS、STARPACT_ANDROID_KEY_PASSWORD；shell 注入）执行 `env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android`，退出码 0；回报 APK 路径/字节/sha256、aapt2/apksigner 核对（包名 io.github.kw12121212.starpact、标签 Starpact、versionCode 4、versionName 0.4.0（v0.5 发布前实现期不变）、minSdk 26、targetSdk 37、非 debuggable、release 签名有效、证书 SHA-256 6b5f6d3beb4f88d8f3104d127453884c43f3d2f8f03a03ca45b41f0eff9da762）、JDK/SDK 版本；确认无 keystore/密码/路径/构建产物入库。若本会话取不到签名环境变量立即停报架构师用 vault_shell 执行同一命令。
         基线实跑（2026-12-27，64d598a，change/v05-ux-polish 初始树，经架构师 vault_shell）：退出码 0，CLEAN_RC=0、BUILD_RC=0、VERIFY_RC=0、[verify-android] OK（versionCode=4、versionName=0.4.0、minSdk 26、targetSdk 37、非 debuggable、指纹 6b5f6d3b…a762）；APK 3,582,212 字节 sha256 7464a31b602c90eaaf50ece4ababca81acbedb36fea101e6a493cbf4de3020cb；日志 /tmp/v05polish/android-baseline.log。
-      status: pending
+      status: complete
       command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
     v05-ux-polish-android-emulator-smoke:
       text: |-
