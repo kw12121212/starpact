@@ -11,6 +11,8 @@ summary:
     - 修复铁匠 v0.5 玩家视角终验的 3 个阻塞项：① 英文版契符/星仪名被截断（Twin Star→Twin…，Star Weave/Star Interest、Lone Star/Lone Stake 分不清；桌面与手机、含圆点压字）——改为两行完整显示并保证中文、英文全部 38 个契符与 32 张星仪名完整可读、不与稀有度/唯一性图形相交；② 手机对局页底部操作栏（出牌/弃牌/排序）未吸底（html/body overflow-x:hidden 使 sticky 失效）——修复真正吸底，360×640、360×800、390×844 在 8 张与 10 张手牌时不滚动即见且滚到底不遮手牌、无横向滚动；③ 网页版局内菜单进出设置/导出/放弃后浏览器后退会离开游戏——修复 RunMenu 历史记录不变量，任意组合进出 5 次后后退仍留在当前对局（不丢档）。
     - |
       同时修 4 项低风险 P1（铁匠建议同批）：英文手机帮助页牌型示例第 5 张牌被切；静音图标未居中（偏左 10px）；桌面用鼠标点选牌后按 Enter 取消最后一张而非出牌（保持键盘 Tab 焦点在牌上时 Enter 仍切换该牌）；桌面商店第 5 张契符右缘裁切。3 项阻塞与 4 项 P1 均补可失败的回归测试（英文名无省略号/全名可读、sticky 在 360×640/360×800/390×844 与 8/10 张手牌首屏可见、菜单多轮进出后退不离开、帮助示例不裁切、静音图标居中、鼠标选牌后 Enter 出牌、商店第 5 张不裁切），走 strict 流程（方案预审、实现评审/复评、归档合 dev），合 dev 后通知铁匠定点复测三项阻塞。
+    - |
+      并入老板 2026-12-28 追加的两项 v0.5 必做：① 手牌自动排序（默认自动生效，可在「按大小/按点数」与「按花色」之间切换，补牌/抽牌/弃牌后自动保持当前排序方式，排序控件清晰明示并保持纯显示序、不改 RNG/存档/run.hand/计分顺序）；② Android APK 退到后台必须静音（应用进入后台/页面隐藏时立即停止 BGM 与全部音效，回前台后按当前总静音与 BGM/SFX 开关音量恢复，绝不改动设置/存档/RNG），并补自动排序与 Android 后台静音的回归测试（含 AVD Home/回前台验证）。
   why:
     - |
       铁匠 2026-12-28 玩家视角终验（`qa/starpact-v05-ux-verify/UX-VERIFY-REPORT.md`）结论「需改，暂不能发布」：3 项阻塞均为真实玩家可见回归/缺陷（英文内容名不可分辨、手机底部按钮首屏外需滚动、浏览器后退离开游戏），分别违反 `v04-localization` 的英文不截断要求与 `v05-in-run-menu` 的「后退不离开游戏」场景，且 `responsive-and-touch` 只覆盖 390×844 8 张而漏了窄屏/多牌；不修则 v0.5.0 不可发布。
@@ -20,6 +22,8 @@ scope:
       `src/ui/styles/global.css` 中 `.jcard .jname`、`.rglyph`、html/body overflow-x、帮助表格/示例、静音按钮与图标、商店契符行布局等样式修复；`src/ui/components/RunMenu.tsx` 历史记录修复；`src/ui/components/Card.tsx`/`src/ui/screens/Round.tsx` 鼠标点击后失焦使 Enter 走全局出牌；对应 `tests/unit` 与 `tests/e2e` 新回归测试与必要等价适配。
     - |
       补充 delta spec（`player-experience`）：`v04-localization` 增英文内容名完整可读场景、`responsive-and-touch` 增窄屏/多牌 sticky 操作栏首屏场景、`v05-in-run-menu` 增菜单子面板多轮进出后后退仍留在游戏场景。
+    - |
+      `src/ui/useHandSort.ts`/`handTools.ts`/`Round.tsx` 自动排序核对与必要控件文案/清晰度微调；`src/audio/index.ts`、`src/audio/engine.ts` 后台挂起/前台恢复与 `src/ui/hooks.tsx`/`App.tsx` 可见性监听（必要时不新增依赖的最小 Android/Capacitor 生命周期桥）；对应单测/E2E/AVD 验证。
   out:
     - |
       铁匠报告中的 P2 项（Debuffed 被邻牌遮、价格重复与卖价标注、开匣主按钮、引导文案、终局星蚀文案、选盲页高度、待领取标签、手机长按快览）与未选 P1（桌面对局中部约 240px 空区、桌面 11 张手牌 3 张在屏外）不在本次修复。

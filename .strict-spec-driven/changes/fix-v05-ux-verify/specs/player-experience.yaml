@@ -4,7 +4,23 @@ artifact_type: delta_spec
 schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
 target_spec: player-experience
 operations:
-  ADDED: {}
+  ADDED:
+    v05-background-audio-mute:
+      strength: MUST
+      statement: 应用（Android APK 为硬要求；Web/Electron 同等遵循页面可见性）进入后台、被切走或锁屏（页面 visibility 变为 hidden）时，MUST 立即停止背景音乐并静音全部音效（不得在后台继续发声或调度新音符）；回到前台/页面重新可见时 MUST 按当前设置恢复声音（总静音为开则保持静音；BGM/SFX 各自开关与音量重新生效；BGM 恢复循环播放），且 MUST NOT 改动任何设置、存档、RNG 或对局状态；首次用户手势前仍保持静默；AudioContext 不可用或尚未解锁时 MUST 静默降级且不阻断游戏、存档与界面操作。
+      scenarios:
+        background-silences-all-audio:
+          - GIVEN: 声音已开启并已首次手势解锁，正在播放 BGM 且处于任一主屏/对局（Android APK 或 Web/Electron）
+          - WHEN: 应用退到后台（Home/切换应用/锁屏，或页面 visibility 变为 hidden）
+          - THEN: BGM 与全部音效立即停止/静音，后台期间不发声、不调度新音符；对局阶段/手牌/星币/设置/存档/RNG 不变
+        foreground-restores-current-settings:
+          - GIVEN: 应用从后台返回/页面重新可见，当前设置为 非静音且 BGM/SFX 开、总静音开、BGM 关或 SFX 关 等组合
+          - WHEN: 回到前台
+          - THEN: 按当前设置恢复或保持静默：非静音恢复 BGM（音效可用），总静音保持全静默，BGM 关/SFX 关不恢复对应声音，音量按设置生效；设置/存档/RNG/对局状态不被后台往返改写
+        hidden-without-audio-available-graceful:
+          - GIVEN: AudioContext 不可用或尚未被用户手势解锁
+          - WHEN: 退到后台再回前台
+          - THEN: 不抛错、不阻断游戏/存档/设置；解锁前保持静默，回前台后首次用户手势仍能正常解锁播放
   MODIFIED:
     v04-localization:
       strength: MUST
@@ -114,4 +130,24 @@ operations:
           - GIVEN: 网页版局内对局中，打开局内菜单后
           - WHEN: 在设置、导出存档码、放弃确认等子面板与主菜单之间任意组合进出 5 次并关闭菜单（或停在主菜单），再触发浏览器后退
           - THEN: 仍停留在当前对局，不离开游戏、不丢失存档；后退只在菜单/子面板间切换或回退受保护的局内历史，对局阶段/手牌/星币/随机数不变
+    v05-hand-sort-and-deck-tools:
+      strength: MUST
+      statement: 对局界面 MUST 自动排序手牌显示：默认按点数（大小）自动排序生效，玩家 MUST 能在「按点数（大小）」与「按花色」两种排序方式之间切换（排序控件点击或 S 快捷键，桌面与手机均可操作且 ≥44px、可访问名称明示当前方式）；补牌/抽牌/弃牌/读档后 MUST 自动按当前方式重排显示、无需手动触发；排序 MUST 只改变显示顺序，MUST NOT 改变 run.hand 顺序、选中状态、计分顺序、随机数、存档或游戏结果；排序偏好 MUST 保存于 starpact:settings:v1 并在重载/重启后保持；对局界面 MUST 常显剩余抽牌堆计数（牌堆剩余/总数），并 MUST 提供牌组查看弹层：按花色×点数展示当前牌组，标明剩余/已用数量、附魔与星印、禁用/本底注已出状态，MUST NOT 泄露抽牌顺序；牌组查看 MUST 在抽牌、弃牌、删牌、加牌后与当前对局实时一致。
+      scenarios:
+        sort-is-display-only:
+          - GIVEN: 手牌含多种点数与花色且已选中若干张
+          - WHEN: 切换按点数/按花色排序
+          - THEN: 显示顺序改变、选中保持、run.hand 顺序/存档码/RNG 与后续抽牌结果不变；重载后排序偏好保持
+        deck-viewer-reflects-run:
+          - GIVEN: 经过抽牌、弃牌、删牌或加牌后的对局
+          - WHEN: 查看牌堆计数并打开牌组查看
+          - THEN: 剩余数与各花色×点数的已用/剩余、附魔/星印、禁用/已出标记与对局状态一致，且不显示下一张抽牌顺序
+        auto-sort-default-and-after-draw:
+          - GIVEN: 新开对局或加载已有对局（无排序偏好时默认按点数；已保存偏好时沿用）
+          - WHEN: 进入对局界面；出牌、弃牌或补牌/抽牌后查看手牌
+          - THEN: 手牌显示始终自动按当前排序方式排列（默认点数/大小降序，可切换按花色），无需手动触发；补牌/抽牌/弃牌后保持自动排序；run.hand 顺序、选中、计分顺序、RNG 与存档不变；排序控件明示当前方式
+        sort-modes-switch-and-persist:
+          - GIVEN: 对局中有多种点数与花色的手牌
+          - WHEN: 点击排序控件或按 S 在按点数（大小）与按花色间切换并刷新/重启应用后再次切换
+          - THEN: 显示顺序立即按新方式重排（按花色分组、组内按点数；或按点数为主、花色次序）；偏好存入 starpact:settings:v1 且重载/重启保持；不改 run.hand/选中/计分顺序/RNG/存档/游戏结果
   REMOVED: {}

@@ -8,6 +8,8 @@ approach:
     按「基线复现（铁匠报告 + 新失败回归测试先红）→ 4 组最小修复（CSS 名称/布局、sticky 吸底、RunMenu 历史、鼠标选牌后 Enter）→ 定向 E2E 全绿 → 全量 verify → Android release + AVD 冒烟 → 分支 Actions → 原创扫描 → 副脑实现评审 → 归档合 dev → 通知铁匠定点复测 3 阻塞 → 通过后发布 v0.5.0」推进；只改 UI 样式与交互接线，不改玩法/引擎/内容/存档/版本。
   - |
     验证以真实行为为准：新回归测试必须在修复前失败（红）修复后通过（绿）；浏览器 1280×800、390×844 与新增 360×640/360×800 用 Playwright 断言几何与交互；AVD WebView 91 复验英文名不截断/不压字、sticky 首屏可见、菜单后退与帮助示例不裁切；全量 npm ci && npm run verify（单测+覆盖率+E2E+Electron）与 Android release APK（verify:android）+ 分支 Actions 三 job + 原创扫描全部真实通过。
+  - |
+    老板追加两条并入顺序：在现有任务 1–4 修复之后、全量 verify 之前增加「自动排序核对与加固」（默认自动按点数显示、按大小/按花色可切换、补牌保持、纯显示序、偏好持久化）与「Android 后台静音」（页面隐藏立即停 BGM/音效并忽略后台音效、回前台按当前设置恢复，提供 AudioController 可测试接口、Visibility 监听与 AVD Home 验证）。
 decisions:
   card-name-two-lines:
     decision: |
@@ -39,6 +41,16 @@ decisions:
       不新增依赖/框架/远程资源；版本保持 0.4.0/versionCode 4，发布动作（0.5.0/5、main、tag、Release）留给后续发布流程。
     rationale: |
       本 change 只修 v0.5 阻塞与低风险 P1 回归，版本升级与发布由统一发布流程执行，避免与回归门禁混淆。
+  auto-sort-default:
+    decision: |
+      自动排序以现有 `sortHandForDisplay` + `useHandSort` + `Round.shownHand` 派生为基础：默认 `rank`（按点数/大小降序）每次渲染自动排序，玩家可经排序控件或 S 键切换为按花色（花色分组、组内按点数）；控件与文案明示当前排序方式（自动生效），补牌/抽牌/弃牌/读档后无需手动触发自动保持；仅改显示序，不改 run.hand/选中/计分顺序/RNG/存档/偏好持久化于 starpact:settings:v1。
+    rationale: |
+      老板要求「牌要自动排序，可以按花色排，或按大小排；纯显示序、不改 RNG/存档」；现有实现已默认按点数派生排序，补齐明确的双方式可切换与回归证据即可满足，无需改引擎或数据模型。
+  background-audio-pause:
+    decision: |
+      后台静音：`AudioController` 增加后台/前台切换（如 `setBackgrounded(hidden)`）并接入 `document.visibilitychange`（Web/Electron/Android WebView 隐藏时 hidden），隐藏时立即停止音乐调度、挂起/静音 AudioContext 并忽略音效；前台时按当前 muted、bgmOn/Volume、sfxOn/Volume 恢复并重新开始 BGM（总静音保持）；不改任何设置/存档/RNG；若 AVD Home 实测 WebView 91 的 visibilitychange 不可靠，则在 Android 侧加最小 onPause/onResume 桥接通知同一接口，不新增第三方依赖。
+    rationale: |
+      Android APK 退到后台仍发声是真实平台缺口，老板要求必须在 0.5 修为静音；visibilitychange 是跨 Web/Electron/WebView 的统一入口，AudioController 级挂起/恢复可单测且不触碰游戏状态与用户设置。
 alternatives:
   - option: |
       用 position:fixed 的底栏替代 sticky
@@ -52,6 +64,10 @@ alternatives:
       在全局 Enter 快捷键里把焦点在牌按钮上的情况也当作出牌
     reason: |
       与 `v05-ux-polish-keyboard-and-focus` 明确排除焦点在 button 的条款冲突，并破坏键盘激活已聚焦牌的按钮语义；用指针点击失焦解决玩家诉求而不改快捷键规则。
+  - option: |
+      只在 Android 原生 onPause 杀掉音频或新增 @capacitor/app 依赖
+    reason: |
+      原生单独处理会漏掉 Web/Electron 的页面隐藏且需维护两套语义；新增依赖违反本次「不新增依赖」边界。用 visibilitychange + 必要时最小原生桥接，同一接口覆盖全部平台。
 risks:
   - |
     两行名称会增高标签条导致卡片/行布局在 360×640 或 390×844 溢出（用多语言多视口几何 E2E + AVD 截图把关）。
@@ -63,3 +79,7 @@ risks:
     鼠标点击失焦影响键盘/触屏选牌的焦点管理或动效（新增 E2E 覆盖鼠标选牌后 Enter 出牌、Tab 聚焦牌上 Enter 切换、触屏点选；既有 a11y 用例回归）。
   - |
     帮助表示例换行/静音图标居中/商店契符间距修改引起既有 E2E 几何断言或 44px 命中变化（全量 verify + AVD 冒烟 206 项回归）。
+  - |
+    Android WebView 91 切后台时 visibilitychange 是否及时触发需 AVD 实测（Home 键后确认无音频、回前台恢复）；恢复时可能因用户手势策略 AudioContext 仍 suspended，需按现有 unlock 逻辑与新设置正确恢复且不重复创建引擎。
+  - |
+    排序改动若误碰 run.hand 或选择/计分顺序会造成 RNG/存档回归（单测与 E2E 明确断言 run.hand 顺序、选中、存档码、RNG 不变，排序仅展示层派生）。

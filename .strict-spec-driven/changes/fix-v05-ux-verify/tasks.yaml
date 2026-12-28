@@ -29,10 +29,23 @@ sections:
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（单测 46 文件 / 584 用例全过；日志 /tmp/v05fix/baseline-unit.log）。
       status: pending
       command: npm run typecheck && npm run test:unit
+    add-auto-sort-hand:
+      text: |
+        落实老板 2026-12-28 追加要求①：手牌 MUST 自动排序。核对并加固现有实现（`src/ui/handTools.ts` 的 `sortHandForDisplay`、`src/ui/useHandSort.ts`、`src/ui/screens/Round.tsx` 的 `shownHand`）：新开/加载对局默认自动按点数（大小）排序、无需手动触发；玩家可在「按点数（大小）」与「按花色」两种排序方式之间切换（列表控件/按钮点击与 S 快捷键，桌面与手机均可操作、≥44px、可访问名称清晰明示当前排序方式与「自动排序」语义）；每次补牌/抽牌/弃牌/读档后显示序自动保持当前方式重排；排序 MUST 只改显示序，不改 run.hand 顺序、选中状态、计分顺序、RNG、存档或游戏结果；偏好经增量合并存 starpact:settings:v1、重载/重启保持、损坏回退默认 rank。新增/加固单测 + E2E（默认自动排序已排好、切换按花色/按大小后顺序正确且可切回、抽牌与弃牌后仍按当前方式自动排序、偏好重载保持、run.hand/选中/存档码/RNG 不变；中英文与 1280×800/390×844）。若现有行为已满足，则补测试并在回报中说明；仅在控件/文案清晰度确有不足处做最小调整（不改引擎/数据模型）。先确认新断言在修改前会对缺口为红（若已满足则以断言旧实现通过 + 对关键不变量的反证测试说明）。命令以 `npm run typecheck && npm run test:unit` 为准。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run test:unit` 退出码 0（单测 46 文件 / 584 用例全过；日志 /tmp/v05fix/baseline-unit.log）；现有排序底座默认 `handSort: 'rank'`、偏好存 starpact:settings:v1、仅显示序派生。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    mute-audio-in-background:
+      text: |
+        落实老板 2026-12-28 追加要求②：Android APK 退到后台必须静音。实现音频后台挂起/前台恢复：`src/audio/index.ts`（AudioController）增加后台/前台接口（如 `setBackgrounded(hidden)`），`src/audio/engine.ts` 在后台立即停止 BGM 调度并静音/挂起输出（主增益 0 或 ctx.suspend）、忽略后台期间的音效播放且不排新音符；回到前台按当前 muted、bgmOn/bgmVolume、sfxOn/sfxVolume 恢复（原总静音保持全静默、BGM 关闭仍不响；BGM 已开始则恢复循环；首次手势前保持静默；AudioContext 不可用静默降级不阻断）；接入 `document.visibilitychange`（Web/Electron/Android WebView 的 hidden/visible；`src/ui/hooks.tsx` 或 App 层挂载、卸载清理），不改任何设置/存档/RNG/对局状态、不持久化后台状态、不新增外部音频/网络/依赖。若专用 AVD `Starpact_Game`（WebView 91）上 Home 切后台时 visibilitychange 不可靠导致音频未停，可按同一接口在 Android 侧加最小 onPause/onResume 桥（不改产品行为、不新增第三方依赖，并在回报中说明）。测试：单测覆盖后台停音乐/不调度新音符/后台忽略 sfx、回前台按 muted/BGM/SFX 开关音量恢复、未 unlock/无 AudioContext 时不抛错；E2E 模拟页面隐藏/可见（visibilitychange）验证后台静音与回前台恢复（可在 init script 观测 AudioContext suspend/resume 或等效可失败断言）；AVD 用 Home 键/切后台验证音频停止、回前台后按原设置恢复（原静音保持静音），保留日志/截图。先红后绿。
+        基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run build` 退出码 0（vite build 成功 ✓ built in 252ms；音频当前仅有 muted/BGM/SFX 混合，无 visibility/后台处理；日志 /tmp/v05fix/baseline-build.log）。
+      status: pending
+      command: npm run typecheck && npm run build
   Testing:
     fix-verify-unit-e2e:
       text: |
         最终树（含本次 3 阻塞 + 4 项 P1 修复与回归测试；工作树干净）执行 `npm ci && npm run verify` 必须退出码 0；覆盖 typecheck、单测+覆盖率≥80%、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English，并新增 360×640/360×800 sticky 断言）、Electron 冒烟。新增/修改断言覆盖：英文（与中文）全部 38 契符与 32 张星仪名完整可读、无省略号截断、不与稀有度/唯一性图形相交（桌面/手机/双色/AVD 字体名下 4 个被压名）；360×640、360×800、390×844 在 8 张与 10 张手牌时不滚动可见出牌/弃牌/排序、滚到底不遮手牌、无横向滚动；局内菜单设置/导出/放弃任意组合进出 5 次后浏览器后退仍留在当前对局且状态不变；英文手机帮助页牌型示例第 5 张不裁切；静音图标居中；鼠标选牌后按 Enter 出牌且键盘 Tab 聚焦牌上 Enter 仍切换；桌面商店第 5 张契符不裁切；既有 `web-back-opens-menu` 等场景与全部原有 379 项 E2E 不回归（新用例在桌面/手机项目的 skip 口径与既有 touch-only 一致）；记录单测/覆盖率/E2E/Electron 真实数字；红→绿日志存 QA 目录。
+        补充覆盖老板追加两项：① 手牌自动排序（默认按点数/大小自动排好、点击/ S 键切换按大小与按花色、抽牌/弃牌/读档后自动保持、偏好重载保持、run.hand/选中/存档码/RNG 不变；中英文 × 双视口）；② Android 后台静音对应 Web 可见性行为（visibilitychange hidden 时 BGM/SFX 立即停止/静音且不调度新音符、visible 时按 muted/BGM/SFX 开关音量恢复；原总静音保持静默；无 AudioContext 不报错）。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm ci && npm run verify` 退出码 0；单测 46 文件 / 584 用例全过；行覆盖 94.65%（语句 91.3 / 分支 88.09 / 函数 93.96）；E2E 379 passed + 29 skipped；`[electron-smoke] PASS`（日志 /tmp/v05fix/baseline-verify.log）。
       status: pending
       command: npm ci && npm run verify
@@ -45,6 +58,7 @@ sections:
     fix-android-emulator-smoke:
       text: |
         用上一任务 release APK 在专用 AVD Starpact_Game（port 5580、serial emulator-5580；所有 adb 必须 `adb -s emulator-5580`；禁止 adb -e、物理设备 427076ea、其他模拟器；跑完关闭留档）做 Android 冒烟（硬门槛）：前置命令退出码 0；安装最终 release APK、设备 sha256 与本地一致；在专用 AVD（WebView 91）上验证本次修复与不回归：M1 英文契符/星仪名在商店与对局中完整可读（遍历全部 38 契符 + 32 星仪、无省略号截断、不与稀有度/唯一性图形相交；AVD 字体下原 4 个被圆点压住的名字 Afterglow/Stockpile/Inscription/Resonance 全通过）；M2 手机对局页底部操作栏吸底（AVD 视口 412×843、10 张手牌时不滚动即可见出牌/弃牌/排序按钮）；P1-1 英文手机帮助页牌型示例不裁切；P1-2 静音图标居中；P1-6 商店第 5 张契符不裁切（若该视口可见 5 张）；并重跑既有 206 项 AVD 冒烟脚本（含 ux-core 91 项与 polish 107 项等）不回归；截图/日志存仓库外（QA 目录），测完 pm clear 并关闭 AVD。如超时/失败/环境限制立即停报，不绕过。
+        另在 AVD 上验证老板追加两项：① 自动排序（默认按点数自动排序显示、使用排序按钮切换按花色/按大小并可切回、新抽牌后自动保持当前方式；可截屏留证）；② 后台静音（对局/播放 BGM 时按 Home 或切到后台，确认音频立即停止（如无活跃音频输出/日志证据）、回到应用前台后按当前设置恢复（原静音保持静音）；若 WebView 91 的 visibilitychange 不及时，记录并以最小原生桥接复测通过）。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：专用 AVD 未启动，`adb -s emulator-5580 get-state` 输出 `error: device 'emulator-5580' not found`，退出码 1（预期；实现阶段启动后必须退出码 0 并完成上述校验；日志 /tmp/v05fix/baseline-avd.log）。
       status: pending
       command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
@@ -77,6 +91,7 @@ sections:
     fix-final-acceptance-evidence:
       text: |
         对照 proposal、design、delta specs 汇总最终证据：3 项 MODIFIED（`v04-localization` 8 场景、`responsive-and-touch` 9 场景、`v05-in-run-menu` 7 场景）逐项实现/测试/真机证据定位；铁匠终验 3 阻塞（M1 英文契符/星仪名截断、M2 手机底部操作栏未吸底、M3 菜单进出后浏览器后退离开）与 4 项 P1（P1-1 帮助示例裁切、P1-2 静音图标偏移、P1-3 鼠标选牌后 Enter 出牌、P1-6 商店第 5 张契符裁切）逐项闭合证据；单测/E2E/Electron 数字、Android release APK + verify:android、专用 AVD 冒烟、分支 Actions run 三 job、原创扫描；确认未改玩法/引擎/内容/存档/更新/语言范围、版本仍 0.4.0/versionCode 4、无新依赖/位图、无密钥/本机路径/产物入库、未动 v0.4.0 Release；确认副脑方案预审与实现评审/复评均通过（架构师记录）。完成后停报等待最终验收与铁匠定点复测 3 阻塞；不得自行升版本、合 main、打 tag、建 Release 或清理；v0.5.0 发布由架构师/Chief 在铁匠定点复测通过后统一安排。
+        另核对老板 2026-12-28 追加两项并列入证据：① `v05-hand-sort-and-deck-tools` 修改后场景（默认自动排序、按大小/按花色切换、补牌保持、偏好持久化、纯显示序不改 RNG/存档/run.hand/计分顺序；E2E 与单测）；② `v05-background-audio-mute`（Android APK 退到后台立即停止 BGM 与音效、回前台按当前设置恢复/原静音保持静音、不改设置/存档/RNG；单测/E2E/AVD Home 验证证据）。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm ci && npm run verify` 退出码 0；单测 46 文件 / 584 用例全过，行覆盖 94.65%（语句 91.3 / 分支 88.09 / 函数 93.96），E2E 379 passed + 29 skipped，`[electron-smoke] PASS`（日志 /tmp/v05fix/baseline-verify.log）。
       status: pending
       command: npm ci && npm run verify
