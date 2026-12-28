@@ -47,7 +47,7 @@ sections:
         最终树（含本次 3 阻塞 + 4 项 P1 修复与回归测试；工作树干净）执行 `npm ci && npm run verify` 必须退出码 0；覆盖 typecheck、单测+覆盖率≥80%、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English，并新增 360×640/360×800 sticky 断言）、Electron 冒烟。新增/修改断言覆盖：英文（与中文）全部 38 契符与 32 张星仪名完整可读、无省略号截断、不与稀有度/唯一性图形相交（桌面/手机/双色/AVD 字体名下 4 个被压名）；360×640、360×800、390×844 在 8 张与 10 张手牌时不滚动可见出牌/弃牌/排序、滚到底不遮手牌、无横向滚动；局内菜单设置/导出/放弃任意组合进出 5 次后浏览器后退仍留在当前对局且状态不变；英文手机帮助页牌型示例第 5 张不裁切；静音图标居中；鼠标选牌后按 Enter 出牌且键盘 Tab 聚焦牌上 Enter 仍切换；桌面商店第 5 张契符不裁切；既有 `web-back-opens-menu` 等场景与全部原有 379 项 E2E 不回归（新用例在桌面/手机项目的 skip 口径与既有 touch-only 一致）；记录单测/覆盖率/E2E/Electron 真实数字；红→绿日志存 QA 目录。
         补充覆盖老板追加两项：① 手牌自动排序（默认按点数/大小自动排好、点击/ S 键切换按大小与按花色、抽牌/弃牌/读档后自动保持、偏好重载保持、run.hand/选中/存档码/RNG 不变；中英文 × 双视口）；② Android 后台静音对应 Web 可见性行为（visibilitychange hidden 时 BGM/SFX 立即停止/静音且不调度新音符、visible 时按 muted/BGM/SFX 开关音量恢复；原总静音保持静默；无 AudioContext 不报错）。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm ci && npm run verify` 退出码 0；单测 46 文件 / 584 用例全过；行覆盖 94.65%（语句 91.3 / 分支 88.09 / 函数 93.96）；E2E 379 passed + 29 skipped；`[electron-smoke] PASS`（日志 /tmp/v05fix/baseline-verify.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
     fix-android-release-build:
       text: |
