@@ -53,6 +53,9 @@ export function useRunMenu(inRun: boolean): {
         pushMenuHistory();
         setView(null);
       } else {
+        // 子面板（设置 / 导出 / 放弃）退回主菜单同样消耗了一条历史记录：必须补回，
+        // 否则每进出一次就少一条受保护记录，几次之后浏览器后退就会离开对局
+        pushMenuHistory();
         setView('main');
       }
     };
