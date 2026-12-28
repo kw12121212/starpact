@@ -235,6 +235,7 @@ test.describe('v05-ux-core · layout order, notice and copy defects', () => {
     await page.getByTestId('continue-run').click();
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('run-end').waitFor();
     await check('run end');
   });
@@ -372,6 +373,7 @@ test.describe('v05-ux-core · in-run menu', () => {
     await continueInto(page, nearlyDefeated(), 'round-screen');
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('run-end').waitFor();
     await test.expect(page.getByTestId('run-menu-open')).toHaveCount(0);
   });
@@ -1192,25 +1194,31 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     await test.expect(page.getByTestId('score-total')).toHaveText(String(120 + second));
   });
 
-  test('clearing the blind holds the last hand on the round screen for 600–1100ms, then cash out; Continue skips the hold', async ({ page }, testInfo) => {
+  test('clearing the blind holds the last hand on the round screen until the player continues (no timer); Continue enters cash out', async ({ page }, testInfo) => {
     await enterRound(page, { ...freshRound(), roundScore: 299 });
     await watchHold(page);
     await cardEl(page, '5-clubs').click();
     await cardEl(page, '5-diamonds').click();
     const t0 = Date.now();
     await page.getByTestId('play-hand').click();
-    await waitStage(page, 'outcome');
+    const bannerAt = await waitStage(page, 'outcome');
+    test.expect(bannerAt - t0, '默认档演出 ≤3.9s（不含玩家等待）').toBeLessThanOrEqual(3900);
     await test.expect(page.getByTestId('outcome-banner')).toHaveAttribute('data-outcome', 'cashout');
     await test.expect(page.getByTestId('outcome-banner')).toContainText('达标');
     await test.expect(page.getByTestId('outcome-summary')).toContainText('累计 339');
     await test.expect(page.getByTestId('cashout-screen')).toHaveCount(0);
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-outcome-${testInfo.project.name}.png` });
-    await page.getByTestId('cashout-screen').waitFor();
-    const total = Date.now() - t0;
+    // v06：停留不再计时——2.5s 后仍在横幅，出牌 / 弃牌无效，直到点「继续」
+    await page.waitForTimeout(2500);
+    await test.expect(page.getByTestId('cashout-screen')).toHaveCount(0);
+    await test.expect(page.getByTestId('outcome-banner')).toBeVisible();
+    // 停留期间操作栏只剩「继续」：出牌 / 弃牌不渲染，重复出牌无效
+    await test.expect(page.getByTestId('play-hand')).toHaveCount(0);
+    await test.expect(page.getByTestId('discard-cards')).toHaveCount(0);
+    await page.getByTestId('outcome-continue').click();
+    await page.getByTestId('cashout-screen').waitFor({ timeout: 1500 });
     const held = await holdMs(page);
-    test.expect(held, '停留 ≥600ms').toBeGreaterThanOrEqual(590);
-    test.expect(held, '停留 ≤1100ms').toBeLessThanOrEqual(1100);
-    test.expect(total, '默认档全程 ≤3.9s').toBeLessThanOrEqual(3900);
+    test.expect(held, '停留时长 = 玩家等待时间（≥2500ms）').toBeGreaterThanOrEqual(2500);
 
     // 第二次：点「继续」立即进入结算
     await claimCashoutUi(page);
@@ -1288,9 +1296,12 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     await cardEl(page, '5-clubs').click();
     await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
-    const heldAt = await waitStage(page, 'outcome');
-    await page.getByTestId('cashout-screen').waitFor();
-    test.expect(Date.now() - heldAt).toBeGreaterThanOrEqual(600);
+    await waitStage(page, 'outcome');
+    // v06：停留等玩家，不按计时进入
+    await page.waitForTimeout(1500);
+    await test.expect(page.getByTestId('cashout-screen')).toHaveCount(0);
+    await page.getByTestId('outcome-continue').click();
+    await page.getByTestId('cashout-screen').waitFor({ timeout: 1500 });
   });
 
   test('settings: Scoring speed and Reduce motion persist and drive the presentation', async ({ page }, testInfo) => {
@@ -1454,6 +1465,7 @@ test.describe('v05-ux-core · scoring and outcome presentation (English)', () =>
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task7-outcome-en-${testInfo.project.name}.png` });
     await expectReadableText(page, 'outcome en');
     await expectTapTargets(page, 'outcome en');
+    await page.getByTestId('outcome-continue').click(); // v06：停留不自动进入
     await page.getByTestId('cashout-screen').waitFor();
 
     await enterRound(page, nearlyDefeated());

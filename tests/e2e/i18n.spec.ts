@@ -237,6 +237,7 @@ test.describe('i18n · English (system language en-US)', () => {
     await page.locator('[data-face="5-clubs"]').click();
     await page.locator('[data-face="5-diamonds"]').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('cashout-screen').waitFor();
     await shot(page, '10b-final-cashout');
     await expectEnglishLayout(page, 'final cash out');

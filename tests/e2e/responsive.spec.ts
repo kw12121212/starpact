@@ -65,6 +65,7 @@ test.describe('responsive', () => {
     await page.getByTestId('continue-run').click();
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('run-end').waitFor();
     await expectNoHorizontalOverflow(page, 'run-end');
     await expectTapTargets(page, 'run-end');

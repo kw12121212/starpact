@@ -60,6 +60,7 @@ test.describe('core loop', () => {
     await cardEl(page, '5-clubs').click();
     await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('cashout-screen').waitFor();
     await expect(page.getByTestId('cashout-blind')).toHaveText('+$3');
     await expect(page.getByTestId('cashout-hands')).toHaveText('+$3');

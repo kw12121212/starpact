@@ -181,6 +181,7 @@ test.describe('v05-ux-polish · focus', () => {
     await page.getByTestId('round-screen').waitFor();
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('run-end').waitFor();
     await expect(page.getByTestId('run-end-result')).toHaveAttribute('aria-live', 'polite');
     await openWithSave(page, cashoutState(['stardust']));

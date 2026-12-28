@@ -10,6 +10,7 @@ test.describe('run end', () => {
     await expect(page.getByTestId('hands-left')).toHaveText('1');
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     const end = page.getByTestId('run-end');
     await end.waitFor();
     await expect(end).toHaveAttribute('data-outcome', 'defeat');
@@ -34,6 +35,7 @@ test.describe('run end', () => {
     await cardEl(page, '5-clubs').click();
     await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('cashout-screen').waitFor();
     await expect(page.getByTestId('cashout-blind')).toHaveText('+$8');
     await claimCashoutUi(page);

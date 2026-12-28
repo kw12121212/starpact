@@ -18,13 +18,12 @@ import { DeckViewButton } from '../components/DeckView';
 import { PlayingCard } from '../components/Card';
 import { sortHandForDisplay } from '../handTools';
 import { useHandSort } from '../useHandSort';
-import { registerRoundHotkeys, type RoundHotkeys } from '../hotkeys';
+import { modalOpen, registerRoundHotkeys, type RoundHotkeys } from '../hotkeys';
 import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
 import { useAudio, useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
 /** 过关 / 失败最后一手的停留时长（600–900ms）；点按 / 空格可提前继续 */
-const OUTCOME_MS = 700;
 
 export function RoundScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
@@ -106,18 +105,13 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     actions.finishPresentation();
   }, [pres, stage, step, total, reduced, actions]);
 
-  // 过关 / 失败停留：OUTCOME_MS 后自动交给下一阶段（点击「继续」/ 空格可提前）
-  useEffect(() => {
-    if (stage !== 'outcome' || !pres) return;
-    const id = window.setTimeout(() => actions.finishPresentation(), OUTCOME_MS);
-    return () => window.clearTimeout(id);
-  }, [stage, pres, actions]);
-
-  // 空格 / 回车：演出中跳到最终，停留中立即继续（焦点在按钮 / 输入框上时不抢）
+  // 过关 / 失败停留：无限期等玩家——只有点「继续」或在无弹层、焦点不在按钮 / 输入控件上时按 Enter / 空格才进入下一阶段
+  // 空格 / 回车：演出中跳到最终，停留中立即继续（焦点在按钮 / 输入框上时不抢；有弹层打开时不推进——帮助 / 菜单里的 Enter 交给弹层）
   useEffect(() => {
     if (!pres) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== ' ' && e.key !== 'Enter') return;
+      if (modalOpen()) return;
       const target = e.target as HTMLElement | null;
       if (target && ['BUTTON', 'INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
       e.preventDefault();

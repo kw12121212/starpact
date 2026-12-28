@@ -76,6 +76,7 @@ test.describe('v05-ux-polish · motion', () => {
     await enterRound(page, nearlyDefeated());
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('run-end').waitFor();
     await expectAnimation(page, 'defeat-in');
     expect(names(await animations(page))).not.toContain('victory-in');
@@ -86,6 +87,7 @@ test.describe('v05-ux-polish · motion', () => {
     await cardEl(page, '5-clubs').click();
     await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('cashout-screen').waitFor();
     await claimCashoutUi(page);
     await page.getByTestId('run-end').waitFor();
@@ -172,7 +174,10 @@ test.describe('v05-ux-polish · motion', () => {
       await hand.nth(1).click();
       await page.getByTestId('play-hand').click();
       mark('play');
-      // 演出结束：出牌行消失、操作栏恢复（6× 降速下给足时间）
+      // 演出结束（6× 降速下给足时间）；v06：过关 / 失败时停留等玩家点「继续」，不自动进入
+      await page.waitForFunction(() => document.querySelector('[data-testid="round-screen"]')?.getAttribute('data-stage') !== 'animating', undefined, { timeout: 60000 });
+      const hold = page.getByTestId('outcome-continue');
+      if (await hold.isVisible()) await hold.click();
       await expect(page.getByTestId('played-row')).toHaveCount(0, { timeout: 30000 });
       mark('presentation-end');
       const tasks = await page.evaluate(() => (window as unknown as { __longTasks: number[] }).__longTasks);

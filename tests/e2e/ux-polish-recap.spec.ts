@@ -78,6 +78,7 @@ test.describe('v05-ux-polish · run-end recap', () => {
     await page.getByTestId('round-screen').waitFor();
     await cardEl(page, '2-clubs').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('run-end').waitFor();
     await expect(page.getByTestId('run-end')).toHaveAttribute('data-outcome', 'defeat');
     // 失败差额是分数不是星币：真实分数 / 目标 / 差额，不带 $
@@ -116,6 +117,7 @@ test.describe('v05-ux-polish · run-end recap', () => {
     await cardEl(page, '5-clubs').click();
     await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click(); // v06：停留不再自动进入，显式点「继续」
     await page.getByTestId('cashout-screen').waitFor();
     await page.keyboard.press('Space');
     await page.getByTestId('cashout-confirm').click();
