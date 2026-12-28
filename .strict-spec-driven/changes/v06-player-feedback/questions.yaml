@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v06-player-feedback
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only with the requester. A "problem" here means what someone does or suffers today — not a feature that is missing. If the answer names a button, a field, a page, or an endpoint, it is a solution, and the underlying problem is still unstated. What a sufficient answer contains: who is affected, what they do today instead, and how often. Worked example: "every Monday one person spends forty minutes copying order rows into a spreadsheet to send the weekly report". What it changes: this becomes the proposal''s why, and it decides whether the change is worth making.'
+    answer: 老板试玩刚发布的 v0.5.0 后直接反馈五件事（含 Android APK）：① 最后一手牌打完后约 700ms 自动跳进结算/终局，应让玩家点「继续」（或主动按 Enter/空格）才进下一步；② 玩法说明没有「星契」（游戏内 38 张卡叫契符）的完整说明；③ 玩法说明/术语在对局中不能随时调出来看；④ 术语/帮助排版非常差；⑤ 对局时缺 hint 类助手，希望提示当前手牌有哪些牌型/建议供参考。老板 2026-12-28 又指出 APK 里用手点牌很不方便、很容易点错，因为手牌为保一屏是叠在一起的、牌不分开，虽美观但不好操作。Chief 另把 4 个 v0.5 遗留体验小项并入本期：桌面对局页中部约 240px 空白与 11 张手牌 3 张在屏外；安卓深色底下黑桃/梅花花色图标偏暗；Linux 窄窗口英文长卡名断词（如 Stockpil / e）；首局引导 onboardingShort1 写「左边 / on the left」与实际布局不符。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: 可观察的完成标准：① 过关/失败最后一手的结果横幅出现后无限停留，只有玩家点击「继续」或明确按 Enter/空格才进入结算/终局；逐牌计分分步与快进保留；停留期间重复出牌无效、刷新/重启只结算一次。② 帮助含「契符（星契卡）」完整一节（是什么、怎么获得、槽位上限含星券影响、稀有度、触发计分、出售、与附魔/星印/星仪/星券区别）与 38 张契符一览（名称+效果、按稀有度分组、可滚动、双语）。③ 选盲/对局/结算/商店/开匣顶栏都有常显「?」帮助入口（≥44×44、与静音/菜单同排不压 Toast），H 在全部局内阶段可用，打开/关闭不改对局状态/存档/RNG、Esc/关闭回原界面。④ 帮助/术语版式重做：分区目录 + 卡片式术语 + 清晰表格，桌面 1280×800 分栏/目录、手机 390×844 单列可折叠/滚动，双语无横向溢出/截断/挤压，焦点锁与关闭≥44px，旧内容全保留。⑤ 对局页提示助手默认关、可开关；基于当前手牌（选中牌可参考）列出可组成牌型与基础筹码×倍率、推荐牌型与理由、轻量高亮建议构成的牌；仅参考，不改选中/不出牌/不改 RNG/存档/计分/结果；与星蚀/禁用等修正不同时标注按基础值；双语、双视口、不新增依赖/位图/远程资源、不回退 390×844 一屏。⑥ 手机手牌分开不重叠（默认按牌数自适应两行，8 张 4+4、9–11 张两行/多行；牌与牌可见间距），每张独立命中区且可点面积≥44×44，点中心/边缘与快速连点只选中目标牌、不误选邻牌；桌面 1280×800 手牌同样分开不挤、8+ 张全部在屏内可见不裁切；保住 390×844 一屏与底部操作栏吸底；双视口中英文卡名/标记不截断；专用 AVD 触控冒烟通过。⑦ 4 项体验小项修好：桌面对局页中部空白消除、11 张手牌全部在屏内；安卓深色底黑桃/梅花图标对比度提高；Linux 窄窗口英文长卡名不断词；引导短句「左边」改为与实际布局相符。⑧ 新行为先红后绿回归测试；全量 npm ci && npm run verify、Android release APK + verify:android、专用 AVD 冒烟、分支 Actions 三 job、原创扫描真实通过；副脑方案预审与实现评审通过；归档合 dev 后铁匠定点复验（含「手机点牌不误触」必测）通过后按授权发 v0.6.0（0.6.0 / versionCode 6，macOS 仅 arm64、6 个产品资产与更新元数据规则不变）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: 老板 2026-12-28 试玩 v0.5.0（当天刚发布）后提出五条反馈与「APK 点牌不方便、容易点错」的严重问题；Chief 19:46 派单规划为新 strict change 并确认版本 v0.6.0、一条 full-lane change v06-player-feedback、命名走「契符（星契卡）」同指不做全局改名；随后老板接受 Chief 的 v0.6 建议，追加 4 项体验小修，并把手机手牌分开易点列为 v0.6 必须修、铁匠必测。v0.7 方向（无尽模式优先、牌组与难度、补内容）只记录、本期不做。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: 不改玩法规则/引擎结算/内容数值与数量/牌组/星蚀/契符/星仪/星券/星签/星匣效果、存档 v3 与旧档兼容/存档码/RNG、更新逻辑与网络边界、语言范围（仍 zh-CN + English）；不新增依赖/框架/动画库/远程资源/位图美术；不做全局「契符」→「星契」改名；不做 v0.7（无尽模式/可选牌组/难度档/补内容）；不在本 change 内发布 v0.6.0、不动 main/tag/Release；不回退 v0.5 已交付行为（计分演出与速度档/减少动态、局内菜单与后退保护、排序与牌组、读心、帮助/引导、Toast、复盘、音频/后台静音、自动排序、macOS arm64 口径）；除 onboardingShort1 外其余已接受遗留（Esc 时序加固、Android 硬件返回键行为）不顺带改；不使用 Game-Anything。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: 版本 v0.6.0（0.6.0 / Android versionCode 6），一条 full-lane change v06-player-feedback 做完 7 项（5 条试玩反馈 + 4 项体验小修 + 手机/桌面手牌分开易点），统一评审/归档/发布（macOS 仅 arm64、6 个产品资产与更新元数据规则不变）。手牌易点的理解：手机端手牌必须分开、不重叠、有清晰独立命中区与间距，默认按牌数自适应两行（8 张 4+4，9–11 张两行/多行），每张牌可点面积≥44×44，点中心/边缘与快速连点都命中正确；可通过收紧其它区块/留白实现高度预算，但不得退回叠放、不得破坏 390×844 一屏（核心信息与操作首屏）、底部栏吸底与 44px 底线；桌面 1280×800 手牌也须分开不挤、8+ 张全部可见不裁切不误点。若两行与一屏无法同时满足，先停产报架构师按 YAML 调整，不允许悄悄让步。命名按老板确认：帮助标题「契符（星契卡）」并说明同指，不做全局改名。v0.7 方向仅记录不入本期。
+    status: resolved
+    kind: requirement
+    answered_by: human
