@@ -82,6 +82,52 @@ test.describe('v05-ux-polish · P2 polish', () => {
     expect(await pressedCount(page)).toBeGreaterThanOrEqual(2);
   });
 
+  test('on touch, a tap right after a swipe toggles that card — the swipe must not swallow the next click', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile', 'touch-only');
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+    page.on('console', (m) => {
+      if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+    });
+    await openWithSave(page, freshRound());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    const cards = page.getByTestId('hand').locator('.pcard');
+    const a = (await cards.nth(0).boundingBox())!;
+    const c = (await cards.nth(2).boundingBox())!;
+    const cdp = await page.context().newCDPSession(page);
+    const y = a.y + a.height / 2;
+    // Android WebView 的滑动：pointerdown → pointermove 越过相邻牌 → pointerup；手指移动过，松手不派发 click
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: a.x + 10, y }] });
+    for (let i = 1; i <= 12; i++) {
+      const x = a.x + 10 + ((c.x + c.width / 2 - a.x - 10) * i) / 12;
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    }
+    // 松手前停一下（零速度收尾）：Chromium 会把带惯性的滑动当作滚动手势，紧接着的 tap 被当成「停住惯性」而不合成 click，
+    // 那是测试环境手势层的行为；Android WebView 上这次 tap 会正常合成 click——这里要验的正是那次 click 不被吞
+    await page.waitForTimeout(300);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await expect(page.getByTestId('selected-count')).toHaveText('3/5');
+    expect(await pressedCount(page)).toBe(3);
+    const handsBefore = await page.getByTestId('hands-left').textContent();
+    // 紧接着的真实点按：被点的那张必须翻转（选中 → 取消），不能被上一段滑动留下的「吞点击」标记吞掉
+    const first = cards.nth(0);
+    await expect(first).toHaveAttribute('aria-pressed', 'true');
+    await first.tap();
+    await expect(first).toHaveAttribute('aria-pressed', 'false');
+    await expect(page.getByTestId('selected-count')).toHaveText('2/5');
+    // 再点一张未选中的：选中（两个方向都正常切换）
+    const fourth = cards.nth(3);
+    await expect(fourth).toHaveAttribute('aria-pressed', 'false');
+    await fourth.tap();
+    await expect(fourth).toHaveAttribute('aria-pressed', 'true');
+    expect(await pressedCount(page)).toBe(3);
+    // 不误触出牌、无控制台错误
+    await expect(page.getByTestId('played-row')).toHaveCount(0);
+    expect(await page.getByTestId('hands-left').textContent()).toBe(handsBefore);
+    expect(errors).toEqual([]);
+  });
+
   test('empty Sigil / Instrument slots are compact but still present', async ({ page }) => {
     await openWithSave(page, freshRound());
     await page.getByTestId('continue-run').click();

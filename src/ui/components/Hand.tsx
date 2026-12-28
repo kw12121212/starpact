@@ -44,6 +44,9 @@ export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle 
       aria-label={t('handCards')}
       data-count={cards.length}
       onPointerDown={(e) => {
+        // 新一段手势开始：上一段滑动若没有产生 click（手指移动过，WebView 不派发 click），
+        // 「吞点击」标记不能留到下一次真实点击（click 若有，早在上一段 pointerup 后就派发完了）
+        swallowClick.current = false;
         if (e.pointerType !== 'touch') return;
         swipe.current = { x: e.clientX, y: e.clientY, moved: false, touched: new Set() };
       }}
