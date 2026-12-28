@@ -25,6 +25,7 @@ scope:
     - 同步修改玩家可见交互契约：MODIFIED v05-scoring-and-outcome-presentation 等主规格需求，新增 v06 的 delta 需求（帮助、提示助手、顶栏入口与版式、4 项体验小修）；更新既有依赖自动进入的 E2E/AVD 用例为点「继续」。
     - 发布口径：v0.6.0 / Android versionCode 6；macOS 仅 arm64、6 个产品资产与更新元数据规则不变；发布在归档合 dev 与铁匠定点复验通过后按授权进行。
     - 手机/桌面手牌分开不重叠（两行自适应、≥44px 独立命中、点中心/边缘选中正确、连点不误选、双视口中英文卡名不截断、390×844 一屏与底部栏吸底不回退），配套 Playwright 边缘/中心/连点断言与专用 AVD 触控冒烟（Starpact_Game / emulator-5580）。
+    - 同步 MODIFIED 主规格 responsive-and-touch、v05-in-run-menu、v05-ux-polish-help-and-onboarding（手牌两行/多行与独立命中、顶栏三按钮、帮助入口与内容扩展、提示助手与契符节并入帮助）。
   out:
     - 不做 v0.7 方向：无尽模式、可选牌组/难度档、补契符/星蚀/星仪内容。
     - 不改玩法规则、引擎结算与数值、内容数量、存档格式与旧档兼容、RNG、更新逻辑、语言范围（仍 zh-CN + English）。
