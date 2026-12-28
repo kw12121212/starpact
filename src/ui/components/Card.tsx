@@ -14,6 +14,9 @@ export interface CardProps {
   debuffed: boolean;
   forced: boolean;
   onClick: () => void;
+  /** 指针点击（e.detail > 0）完成后失焦：让全局 Enter 出牌重新生效；键盘激活（detail 0）不受影响。
+   *  只由手牌开启——星仪目标选择弹层里的牌要保持焦点在弹层内 */
+  blurOnPointerClick?: boolean;
   /** 额外类名（演出高亮） */
   extraClass?: string;
   /** testid 前缀（默认 card）；演出快照牌用 played-card，避免被手牌选择器数进去 */
@@ -42,6 +45,7 @@ export function PlayingCard({
   debuffed,
   forced,
   onClick,
+  blurOnPointerClick = false,
   extraClass,
   testIdPrefix = 'card',
   inert = false,
@@ -75,7 +79,14 @@ export function PlayingCard({
       aria-disabled={inert ? true : undefined}
       aria-label={aria}
       tabIndex={inert ? -1 : undefined}
-      onClick={inert ? undefined : onClick}
+      onClick={
+        inert
+          ? undefined
+          : (e) => {
+              if (blurOnPointerClick && e.detail > 0) e.currentTarget.blur();
+              onClick();
+            }
+      }
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onFocus={onFocus}

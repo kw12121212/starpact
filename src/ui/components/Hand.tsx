@@ -90,6 +90,7 @@ export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle 
             forced={c.uid === forcedCardUid}
             debuffed={isDebuffed(c.uid)}
             onClick={() => onToggle(c.uid)}
+            blurOnPointerClick
           />
         );
         // 带附魔 / 星印的牌：长按（触屏）/ 悬停或聚焦（桌面）可看效果说明，不阻挡选牌
