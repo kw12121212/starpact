@@ -1,0 +1,22 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: chromium-has-webview-91-fcc8c6
+  title: 现代 Chromium 下 :has() 全绿会掩盖 WebView 91 真机失效
+category: testing
+status: promoted
+created_at: '2026-12-28T06:46:02.683Z'
+updated_at: '2026-12-28T06:46:02.881Z'
+context: v05-ux-polish 的空槽收紧样式最初写成 .joker-row:has(.jslot:empty) .jslot；Playwright E2E 与本地浏览器全部正常，直到专用 AVD（Android 12 / WebView 91.0.4472）冒烟才实测空槽未收紧。
+observation: 桌面 Chromium 与 Playwright 自带浏览器都支持 :has()，E2E 全绿；Android WebView 91 不支持，整条规则被当作无效丢弃，空槽仍占满高，E2E 无法发现。
+takeaway: 样式兼容性只能以真机 WebView 为准：需要按内容切换样式时由组件显式给出状态类（如 empty、has-clear），不依赖新选择器；新 CSS 特性落地后必须在专用 AVD 真机复验。
+applies_when: 在 global.css 引入较新的 CSS 选择器或特性（如 :has()、容器查询）时，以及 E2E 全绿但交付目标包含 Android WebView 时。
+occurrences:
+  - origin: v05-ux-polish
+    date: '2026-12-28'
+    evidence: 修复提交 fe3b09d / e6669d8；tests/unit/viewportUnitsFallback.test.ts 的 :has( 静态守卫；task17-avd/avd-smoke-attempt6.log「空契符槽在 WebView 91 上收紧（.joker-row.empty .jslot 高 36px）」
+promoted_to:
+  standard: css-viewport-compat
+  rule: selector-support-webview-baseline

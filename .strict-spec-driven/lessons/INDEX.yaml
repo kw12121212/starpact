@@ -60,3 +60,8 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/avd-2570f9.yaml
+    chromium-has-webview-91-fcc8c6:
+      title: 现代 Chromium 下 :has() 全绿会掩盖 WebView 91 真机失效
+      status: promoted
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/chromium-has-webview-91-fcc8c6.yaml
