@@ -19,3 +19,15 @@ rules:
         - '.modal { max-height: calc(100vh - 32px); max-height: calc(100dvh - 32px); }'
       bad:
         - '.modal { max-height: calc(100dvh - 32px); }'
+  selector-support-webview-baseline:
+    strength: MUST
+    statement: 样式表 MUST NOT 依赖 Android WebView 基线（Chromium 91）不支持的选择器（如 :has() 自 Chromium 105 起、:nth-child(… of …) 自 Chromium 111 起）；需要按内容或状态切换样式时，MUST 由渲染层（组件）显式给出状态类（如 empty、has-clear），样式里只以普通类选择器匹配。
+    rationale: Playwright 的桌面 Chromium 与开发机浏览器都是现代版本，:has() 在 E2E 与本地全部正常，会掩盖真机失效：Android WebView 91（本项目 Android 基线）不支持 :has()，整条规则被当作无效丢弃。v05-ux-polish 的空槽收紧曾写成 .joker-row:has(.jslot:empty) .jslot，E2E 全绿，直到专用 AVD 冒烟才实测到空槽未收紧；改为组件加 empty 类后 AVD 复验高度 36px。与 dynamic-viewport-unit-vh-fallback 同源：样式兼容性只能以真机 WebView 为准。
+    enforcement:
+      method: test
+      detail: tests/unit/viewportUnitsFallback.test.ts 静态解析 src/ui/styles/global.css：去掉 CSS 注释后不得出现 :has(（守卫自带用例验证能命中旧写法）；随 npm run verify 执行。真机复验：专用 AVD 冒烟脚本断言 .joker-row.empty .jslot 高度收紧。
+    examples:
+      good:
+        - '.joker-row.empty .jslot { height: 36px; } /* 组件在无持有时给容器加 empty 类 */'
+      bad:
+        - '.joker-row:has(.jslot:empty) .jslot { height: 36px; } /* WebView 91 整条丢弃 */'
