@@ -2841,6 +2841,40 @@ html[lang='en'] .title .en {
   text-align: center;
 }
 
+/* 帮助 · 契符一览：按稀有度分组，每行 名称 + 效果（手机单列时上下排） */
+.help-sigil-list ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.help-sigil-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--ink-3);
+}
+
+.help-sigil-list li:last-child {
+  border-bottom: 0;
+}
+
+.help-sigil-list .sigil-name {
+  font-weight: 600;
+  min-width: 96px;
+}
+
+.help-sigil-list .sigil-desc {
+  flex: 1 1 200px;
+}
+
+.help-sigil-rarity {
+  margin: 10px 0 2px;
+  font-size: 14px;
+  color: var(--muted, #9aa3c7);
+}
+
 .help-glossary {
   display: grid;
   grid-template-columns: auto 1fr;

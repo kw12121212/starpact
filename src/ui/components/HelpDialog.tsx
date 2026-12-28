@@ -8,6 +8,10 @@ import { handExample } from '../../i18n/handExamples';
 import { cardMarkEffect } from '../../i18n/cardMarkEffects';
 import { ENHANCEMENT_SHORT, EDITION_SHORT } from '../../i18n/cardMarks';
 import { MarkGlyph } from './MarkGlyph';
+import { JOKERS, type JokerDef } from '../../content/jokers';
+import type { Rarity } from '../../engine/types';
+import { JOKER_SLOTS } from '../../content/constants';
+import { contentText } from '../../i18n/content';
 
 const SHORTCUTS = [
   ['keyCards', 'keyCardsDesc'],
@@ -55,6 +59,7 @@ export function HelpDialog() {
         <p>{t('helpEconomy')}</p>
         <p>{t('helpShop')}</p>
       </section>
+      <HelpSigils />
       <section className="help-section" data-testid="help-shortcuts">
         <h3>{t('helpShortcuts')}</h3>
         <table className="help-keys">
@@ -82,6 +87,50 @@ export function HelpDialog() {
         </dl>
       </section>
     </Modal>
+  );
+}
+
+/** 契符（星契卡）节：规则说明 + 全部契符一览（数据由内容表派生、按稀有度分组、随当前语言） */
+const RARITY_ORDER: readonly Rarity[] = ['common', 'uncommon', 'rare'];
+const byRarity = (r: Rarity): readonly JokerDef[] => JOKERS.filter((j) => j.rarity === r);
+function HelpSigils() {
+  const t = useT();
+  const ct = useContent();
+  const { locale } = useI18n();
+  const counts = { common: byRarity('common').length, uncommon: byRarity('uncommon').length, rare: byRarity('rare').length };
+  return (
+    <section className="help-section" data-testid="help-sigils">
+      <h3>{t('helpSigilsTitle')}</h3>
+      <p data-testid="help-sigil-alias">{t('helpSigilsAlias', { total: JOKERS.length })}</p>
+      <p>{t('helpSigilsWhat')}</p>
+      <p>{t('helpSigilsGet')}</p>
+      <p>{t('helpSigilsSlots', { base: JOKER_SLOTS, broad: JOKER_SLOTS + 1 })}</p>
+      <p data-testid="help-sigil-rarity-line">{t('helpSigilsRarity', { ...counts, total: JOKERS.length })}</p>
+      <p>{t('helpSigilsTrigger')}</p>
+      <p>{t('helpSigilsSell')}</p>
+      <p>{t('helpSigilsDiff')}</p>
+      <h4>{t('helpSigilsList', { total: JOKERS.length })}</h4>
+      <div className="help-sigil-list" data-testid="help-sigil-list">
+        {RARITY_ORDER.map((r) => (
+          <div key={r} className="help-sigil-group" data-rarity={r} data-count={byRarity(r).length}>
+            <h5 className="help-sigil-rarity">
+              {ct.label('rarity', r)} · {byRarity(r).length}
+            </h5>
+            <ul>
+              {byRarity(r).map((j) => {
+                const text = contentText(locale, 'joker', j.id);
+                return (
+                  <li key={j.id} data-sigil={j.id}>
+                    <span className="sigil-name">{text.name}</span>
+                    <span className="sigil-desc">{text.desc}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
