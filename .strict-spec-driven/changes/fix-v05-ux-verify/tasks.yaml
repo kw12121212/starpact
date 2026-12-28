@@ -15,7 +15,7 @@ sections:
       text: |
         修复 M2 手机对局页底部操作栏未吸底。根因：`src/ui/styles/global.css:29-39` 给 `html, body` 同时设置 `overflow-x: hidden`，body 成为滚动容器，`position: sticky; bottom: 0` 相对 body 不生效。最小修复：按设计决策调整 html/body 的 overflow（如只保留在 html 或改用不创建滚动容器的 `overflow-x: clip`），让现有 sticky 相对视口生效；不写 JS 滚动监听、不改 flex/顺序/按钮结构、不引入 fixed 克隆。新增 E2E（至少 360×640、360×800、390×844 三档，8 张与 10 张手牌场景）：不滚动时出牌/弃牌/排序按钮均在视口内可见可点（bounding box 在 viewport 内）、页面无横向滚动；滚到页面底部时操作栏不遮住手牌；并回归 390×844 8 张牌原有一屏断言。先确认新断言在修复前失败（红），修复后绿；记录红→绿日志。命令以 `npm run typecheck && npm run build` 为准。
         基线实跑（2026-12-28，bf7d3ef，change/fix-v05-ux-verify 初始树）：`npm run typecheck && npm run build` 退出码 0（vite build ✓ built in 252ms；日志 /tmp/v05fix/baseline-build.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run build
     fix-run-menu-browser-back:
       text: |

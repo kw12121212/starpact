@@ -30,7 +30,7 @@ const ids = (s: string) => cards(s).map((c) => c.uid);
 /** 页面上按牌面定位一张手牌（牌面只用于定位，对局身份是实例 uid） */
 export const cardEl = (page: Page, face: string) => page.locator(`[data-face="${face}"]`);
 
-function withHand(s: RunState, hand: string): RunState {
+export function withHand(s: RunState, hand: string): RunState {
   const wanted = new Set(ids(hand));
   return {
     ...s,

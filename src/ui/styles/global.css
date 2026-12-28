@@ -39,6 +39,13 @@ body {
   overflow-x: hidden;
 }
 
+/* body 不能成为滚动容器：overflow-x: hidden 会让 .round-bottom 的 position: sticky 相对 body（不滚动）
+   而不是视口，手机 360×800 / 390×844 多张手牌时操作栏掉出首屏。clip（Chromium 90+，WebView 91 可用）
+   同样裁掉横向溢出，但不创建滚动容器；视口的横向裁切由 html 的 hidden 负责 */
+body {
+  overflow-x: clip;
+}
+
 body::before {
   content: '';
   position: fixed;
@@ -702,9 +709,10 @@ html[lang='en'] .title .en {
   line-height: 1.15;
   color: var(--star);
   text-align: center;
-  /* 名字完整可读：允许折成多行，长单词可在任意处断开，不用省略号 / 单行 clamp 截断 */
+  /* 名字完整可读：允许折成多行，不用省略号 / 单行 clamp 截断；
+     长单词先按音节折行（带连字符，如 Reso-nance），实在放不下才在任意处断开 */
+  hyphens: auto;
   overflow-wrap: anywhere;
-  word-break: break-word;
 }
 
 .jcard .jprice {
@@ -2064,17 +2072,17 @@ html[lang='en'] .title .en {
     padding: 2px 0;
   }
 
-  /* 64 → 80px：最长的英文单词（Resonance / Inscription 约 73px @12px 粗体）要能一行放下，
-     并给 Android 字体留约 3px 余量；行高不变、契符行本就横向滚动，不影响一屏预算 */
+  /* 保持 64px：5 张契符必须在 390 宽内不横向溢出（v05-ux-core 一屏契约）；
+     英文长词在卡内按音节折行（.jname 的 hyphens: auto），不截断 */
   .round .jcard,
   .round .jslot {
-    width: 80px;
+    width: 64px;
     height: 72px;
     border-radius: 8px;
   }
 
   .round .jcard.facedown {
-    width: 80px;
+    width: 64px;
   }
 
   .round .jcard .jlabel {
@@ -2083,6 +2091,7 @@ html[lang='en'] .title .en {
 
   .round .jcard .jname {
     font-size: 12px;
+    /* 略收紧字距：Stardust / Stockpile 这类词在 58px 内宽里也能一行放下 */
     letter-spacing: -0.3px;
   }
 
