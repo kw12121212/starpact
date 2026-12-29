@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { isRunOver, type Actions } from '../../state/actions';
+import { presentationHoldsRound } from '../../state/presentation';
 import type { AppState } from '../../state/store';
 import { Modal } from './Modal';
 import { SettingsDialog } from './SettingsDialog';
@@ -179,7 +180,12 @@ export function RunMenu({ actions, view, onNavigate, onClose }: {
   );
 }
 
-/** 是否处于「局内」阶段（选盲 / 对局 / 结算 / 商店 / 开匣）：终局与标题页没有局内菜单 */
+/**
+ * 是否处于「局内」阶段（选盲 / 对局 / 结算 / 商店 / 开匣）：终局与标题页没有局内菜单。
+ * 过关 / 失败最后一手的演出快照还挂在阶段路由之上时（引擎 phase 已切 cashout / defeat），对局页仍在显示并停留等「继续」：
+ * 出牌那一刻起顶栏的菜单 / 帮助入口与「后退只开合菜单」的保护就都要在场，直到玩家点「继续」进入结算 / 终局为止。
+ */
 export function isInRun(state: AppState): boolean {
-  return state.screen === 'game' && state.run !== null && !isRunOver(state.run);
+  if (state.screen !== 'game' || state.run === null) return false;
+  return presentationHoldsRound(state.presentation, state.run) || !isRunOver(state.run);
 }
