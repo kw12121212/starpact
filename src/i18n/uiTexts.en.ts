@@ -332,6 +332,8 @@ export const UI_EN: Record<UiKey, string> = {
   helpGoal: 'Every blind has a target score: play a hand and its Chips × Mult is added to your round total. Reach the target before your Hands run out to clear it, or the pact is broken.',
   helpFlow: 'Small Blind → Big Blind → Eclipse (the boss) make one ante; clear all eight antes to fulfil the pact. The Eclipse only applies during that ante\u2019s boss blind and changes its rules.',
   helpShop: 'After each blind, visit the shop: spend Star Coins on Sigils, Instruments, Charters and Caskets. Selling a Sigil or Instrument returns half its cost (at least $1).',
+  helpNavTitle: 'Contents',
+  helpBasicsTitle: 'Core loop and scoring',
   helpSigilsTitle: 'Pact Sigils (Sigils)',
   helpSigilsAlias: 'The {total} Sigils in the game are also called Pact Sigils — the same cards. Buy them from the item slots of the Starpact Shop.',
   helpSigilsWhat: 'What they are: passive effect cards. Once in a Sigil slot they work automatically every time you score — you never play them.',

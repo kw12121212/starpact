@@ -2841,6 +2841,107 @@ html[lang='en'] .title .en {
   text-align: center;
 }
 
+/* —— v06：帮助版式 —— 目录 + 内容区。桌面（>900px）左侧目录、右侧内容内滚；手机单列：目录可折叠、内容随弹层滚动 */
+.help-layout {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+}
+
+.help-nav {
+  min-width: 0;
+}
+
+.help-nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  position: sticky;
+  top: 0;
+}
+
+.help-nav-link {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-left: 3px solid transparent;
+  color: var(--star);
+  font: inherit;
+  padding: 8px 8px 8px 10px;
+  border-radius: 0 6px 6px 0;
+  cursor: pointer;
+}
+
+.help-nav-link:hover,
+.help-nav-link:focus-visible {
+  background: var(--ink-3);
+  border-left-color: var(--brass);
+}
+
+.help-nav-toggle {
+  display: none;
+  width: 100%;
+  min-height: 44px;
+  text-align: left;
+  margin-bottom: 6px;
+}
+
+.help-content {
+  min-width: 0;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.help-overlay .modal {
+  width: min(880px, 100%);
+}
+
+.help-content section:focus {
+  outline: none;
+}
+
+@media (max-width: 900px) {
+  .help-layout {
+    display: block;
+  }
+
+  .help-nav-toggle {
+    display: block;
+  }
+
+  .help-nav-list {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .help-nav-link {
+    width: auto;
+    min-height: 44px;
+    padding: 6px 12px;
+    border: 1px solid var(--ink-3);
+    border-radius: 14px;
+  }
+
+  .help-content {
+    overflow: visible;
+    padding-right: 0;
+  }
+
+  .help-overlay .modal {
+    width: min(480px, 100%);
+  }
+}
+
 /* 帮助 · 契符一览：按稀有度分组，每行 名称 + 效果（手机单列时上下排） */
 .help-sigil-list ul {
   list-style: none;
@@ -2875,16 +2976,23 @@ html[lang='en'] .title .en {
   color: var(--muted, #9aa3c7);
 }
 
+/* 术语速查：卡片式（名称 + 说明），按可用宽度自动换列 */
 .help-glossary {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 4px 12px;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
   margin: 0;
+}
+
+.help-glossary .gloss-card {
+  background: var(--ink-3);
+  border-radius: 8px;
+  padding: 8px 10px;
 }
 
 .help-glossary dt {
   font-weight: 700;
-  white-space: nowrap;
+  margin-bottom: 2px;
 }
 
 .help-glossary dd {
@@ -2987,6 +3095,10 @@ html[lang='en'] .title .en {
   vertical-align: top;
 }
 
+.help-table {
+  width: 100%;
+}
+
 .help-table th {
   white-space: nowrap;
   font-weight: 700;
@@ -3002,6 +3114,30 @@ html[lang='en'] .title .en {
   color: var(--muted);
   /* 示例牌在单元格内可换行：窄屏（英文 390×844）不再把第 5 张牌切出弹层 */
   white-space: normal;
+}
+
+/* 手机：牌型表固定列宽（名称 32% 可折行 / 数值 22% / 示例 46%），5 张示例牌一行放下，不靠横向滚动 */
+@media (max-width: 900px) {
+  .help-hands-table {
+    table-layout: fixed;
+  }
+
+  .help-hands-table th {
+    width: 32%;
+    white-space: normal;
+  }
+
+  .help-hands-table td.num {
+    width: 22%;
+    font-size: 14px;
+    padding-right: 6px;
+  }
+
+  .help-hands-table td.help-example {
+    width: 46%;
+    font-size: 13px;
+    padding-right: 0;
+  }
 }
 
 .help-mark {

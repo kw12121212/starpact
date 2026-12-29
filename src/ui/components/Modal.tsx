@@ -15,6 +15,8 @@ export interface ModalProps {
   onClose: () => void;
   children: ReactNode;
   testId?: string;
+  /** 加在遮罩上的额外类名（按弹层定制版式，如帮助的双栏） */
+  className?: string;
 }
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -25,7 +27,7 @@ const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select
  * 进场是弹层自身的淡入（时长随速度档）；退场不推迟卸载：关闭请求立即调用 onClose，
  * 同时留下一份纯视觉的残影做淡出（见 modalGhost），DOM 时序与焦点归位与从前一致。
  */
-export function Modal({ title, onClose, children, testId }: ModalProps) {
+export function Modal({ title, onClose, children, testId, className }: ModalProps) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const close = useCallback(() => {
@@ -69,7 +71,7 @@ export function Modal({ title, onClose, children, testId }: ModalProps) {
 
   return (
     <ModalCloseContext.Provider value={close}>
-      <div className="overlay" onClick={close} data-testid={testId}>
+      <div className={`overlay${className ? ` ${className}` : ''}`} onClick={close} data-testid={testId}>
         <div className="modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box} onClick={(e) => e.stopPropagation()}>
           <div className="row-between">
             <h2>{title}</h2>

@@ -7,11 +7,11 @@ import { HANDS } from '../../content/hands';
 import { handExample } from '../../i18n/handExamples';
 import { cardMarkEffect } from '../../i18n/cardMarkEffects';
 import { ENHANCEMENT_SHORT, EDITION_SHORT } from '../../i18n/cardMarks';
+import { contentText } from '../../i18n/content';
 import { MarkGlyph } from './MarkGlyph';
 import { JOKERS, type JokerDef } from '../../content/jokers';
-import type { Rarity } from '../../engine/types';
 import { JOKER_SLOTS } from '../../content/constants';
-import { contentText } from '../../i18n/content';
+import type { Rarity } from '../../engine/types';
 
 const SHORTCUTS = [
   ['keyCards', 'keyCardsDesc'],
@@ -36,56 +36,113 @@ const GLOSSARY = [
   'glossCasket',
 ] as const;
 
+/** 分区目录：顺序即正文顺序；label 是目录与分区标题共用的文案键 */
+const SECTIONS = [
+  { id: 'basics', label: 'helpBasicsTitle' },
+  { id: 'hands', label: 'helpHands' },
+  { id: 'marks', label: 'helpMarks' },
+  { id: 'sigils', label: 'helpSigilsTitle' },
+  { id: 'economy', label: 'helpEconomyTitle' },
+  { id: 'shortcuts', label: 'helpShortcuts' },
+  { id: 'glossary', label: 'helpGlossary' },
+] as const;
+type SectionId = (typeof SECTIONS)[number]['id'];
+
+/** 桌面（>900px）目录常驻左侧；手机单列时目录默认折叠，点「目录」展开 */
+const DESKTOP_NAV = '(min-width: 901px)';
+const navDefaultOpen = (): boolean => typeof window !== 'undefined' && window.matchMedia(DESKTOP_NAV).matches;
+
 /** 可由外部按 id 打开的帮助弹层：H 快捷键、标题页与局内菜单的入口都走 OPEN_HELP */
 export function HelpDialog() {
   const [open, setOpen] = useState(false);
-  const t = useT();
   useEffect(() => {
     const onHelp = (): void => setOpen(true);
     window.addEventListener(OPEN_HELP, onHelp);
     return () => window.removeEventListener(OPEN_HELP, onHelp);
   }, []);
   if (!open) return null;
+  return <HelpBody onClose={() => setOpen(false)} />;
+}
+
+function HelpBody({ onClose }: { onClose: () => void }) {
+  const t = useT();
+  const [navOpen, setNavOpen] = useState(navDefaultOpen);
+  const jump = (id: SectionId) => {
+    const el = document.getElementById(`help-sec-${id}`);
+    if (el) {
+      el.scrollIntoView({ block: 'start' });
+      el.focus({ preventScroll: true });
+    }
+    if (!window.matchMedia(DESKTOP_NAV).matches) setNavOpen(false);
+  };
   return (
-    <Modal title={t('helpTitle')} onClose={() => setOpen(false)} testId="help-dialog">
-      <section className="help-section" data-testid="help-basics">
-        <p>{t('helpGoal')}</p>
-        <p>{t('helpFlow')}</p>
-        <p data-testid="help-scoring">{t('helpScoring')}</p>
-      </section>
-      <HelpTables />
-      <section className="help-section" data-testid="help-economy">
-        <h3>{t('helpEconomyTitle')}</h3>
-        <p>{t('helpEconomy')}</p>
-        <p>{t('helpShop')}</p>
-      </section>
-      <HelpSigils />
-      <section className="help-section" data-testid="help-shortcuts">
-        <h3>{t('helpShortcuts')}</h3>
-        <table className="help-keys">
-          <tbody>
-            {SHORTCUTS.map(([k, d]) => (
-              <tr key={k}>
-                <th scope="row">
-                  <kbd>{t(k)}</kbd>
-                </th>
-                <td>{t(d)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </section>
-      <section className="help-section" data-testid="help-glossary">
-        <h3>{t('helpGlossary')}</h3>
-        <dl className="help-glossary">
-          {GLOSSARY.map((k) => (
-            <div key={k}>
-              <dt>{t(`${k}Term`)}</dt>
-              <dd>{t(k)}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+    <Modal title={t('helpTitle')} onClose={onClose} testId="help-dialog" className="help-overlay">
+      <div className="help-layout">
+        <nav className="help-nav" data-testid="help-nav" aria-label={t('helpNavTitle')}>
+          <button
+            type="button"
+            className="btn btn-ghost help-nav-toggle"
+            data-testid="help-nav-toggle"
+            aria-expanded={navOpen}
+            aria-controls="help-sections"
+            onClick={() => setNavOpen((v) => !v)}
+          >
+            {t('helpNavTitle')}
+          </button>
+          {navOpen && (
+            <ul className="help-nav-list" data-testid="help-nav-list">
+              {SECTIONS.map((s) => (
+                <li key={s.id}>
+                  <button type="button" className="help-nav-link" data-testid={`help-nav-${s.id}`} onClick={() => jump(s.id)}>
+                    {t(s.label)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </nav>
+        <div className="help-content" data-testid="help-content" id="help-sections">
+          <section className="help-section" data-testid="help-basics" id="help-sec-basics" tabIndex={-1}>
+            <h3>{t('helpBasicsTitle')}</h3>
+            <p>{t('helpGoal')}</p>
+            <p>{t('helpFlow')}</p>
+            <p data-testid="help-scoring">{t('helpScoring')}</p>
+          </section>
+          <HelpTables />
+          <HelpSigils />
+          <section className="help-section" data-testid="help-economy" id="help-sec-economy" tabIndex={-1}>
+            <h3>{t('helpEconomyTitle')}</h3>
+            <p>{t('helpEconomy')}</p>
+            <p>{t('helpShop')}</p>
+          </section>
+          <section className="help-section" data-testid="help-shortcuts" id="help-sec-shortcuts" tabIndex={-1}>
+            <h3>{t('helpShortcuts')}</h3>
+            <table className="help-keys">
+              <tbody>
+                {SHORTCUTS.map(([k, d]) => (
+                  <tr key={k}>
+                    <th scope="row">
+                      <kbd>{t(k)}</kbd>
+                    </th>
+                    <td>{t(d)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+          <section className="help-section" data-testid="help-glossary" id="help-sec-glossary" tabIndex={-1}>
+            <h3>{t('helpGlossary')}</h3>
+            <dl className="help-glossary">
+              {GLOSSARY.map((k) => (
+                <div key={k} className="gloss-card">
+                  <dt>{t(`${k}Term`)}</dt>
+                  <dd>{t(k)}</dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+        </div>
+      </div>
     </Modal>
   );
 }
@@ -99,7 +156,7 @@ function HelpSigils() {
   const { locale } = useI18n();
   const counts = { common: byRarity('common').length, uncommon: byRarity('uncommon').length, rare: byRarity('rare').length };
   return (
-    <section className="help-section" data-testid="help-sigils">
+    <section className="help-section" data-testid="help-sigils" id="help-sec-sigils" tabIndex={-1}>
       <h3>{t('helpSigilsTitle')}</h3>
       <p data-testid="help-sigil-alias">{t('helpSigilsAlias', { total: JOKERS.length })}</p>
       <p>{t('helpSigilsWhat')}</p>
@@ -166,9 +223,9 @@ function HelpTables() {
   ];
   return (
     <>
-      <section className="help-section" data-testid="help-hands">
+      <section className="help-section" data-testid="help-hands" id="help-sec-hands" tabIndex={-1}>
         <h3>{t('helpHands')}</h3>
-        <table className="help-table">
+        <table className="help-table help-hands-table">
           <tbody>
             {hands.map((h) => (
               <tr key={h.id} data-hand={h.id}>
@@ -182,7 +239,7 @@ function HelpTables() {
           </tbody>
         </table>
       </section>
-      <section className="help-section" data-testid="help-marks">
+      <section className="help-section" data-testid="help-marks" id="help-sec-marks" tabIndex={-1}>
         <h3>{t('helpMarks')}</h3>
         <table className="help-table">
           <tbody>{marks}</tbody>
