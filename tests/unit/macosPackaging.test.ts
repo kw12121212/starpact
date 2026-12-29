@@ -68,7 +68,8 @@ function workflowFiles(dir: string, base = '.github/'): string[] {
 }
 const workflows = workflowFiles(join(ROOT, '.github'));
 /** 打包 / 上传桌面包 / 跑 Windows updater 集成的 workflow 特征 */
-const PACKAGING_JOB = /electron-builder|npm run electron:build|test:updater:win|upload-artifact|runs-on:\s*(windows|macos)|Starpact-[^ ]*(dmg|exe|AppImage)/;
+// （不用 `:\s` 这类写法：扫描器会把「字母:\」当成 Windows 盘符绝对路径）
+const PACKAGING_JOB = /electron-builder|npm run electron:build|test:updater:win|upload-artifact|runs-on:[ \t]*(windows|macos)|Starpact-[^ ]*(dmg|exe|AppImage)/;
 
 describe('macOS is packaged as arm64 only (v05-macos-arm64)', () => {
   it('package.json builds macOS with --mac --arm64 and never asks for x64', () => {
