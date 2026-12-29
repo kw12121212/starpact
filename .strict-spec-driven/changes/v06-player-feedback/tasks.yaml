@@ -35,7 +35,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     docs-glossary-sync:
       text: 文档与术语同步：docs/I18N_GLOSSARY.md 增补新术语（帮助分区/目录、契符（星契卡）同指说明、提示助手 Hint、按基础值说明、两行分开手牌等，英文按术语表口径、无禁用词）；README.md 更新用户可见说明（局内随时打开帮助、帮助新增契符（星契卡）与 38 张一览、提示助手、点继续才进入结算/终局、手机手牌两行分开易点、4 项体验小修），并保留既有校验词（README_OK/UPDATE_DOCS_OK/I18N_DOCS_OK/UX_CORE_DOCS_OK/MAC_DOCS_OK/POLISH_DOCS_OK 所需文本，不写 7/8 个产品资产或 macos-x64，不写禁用词/对标原名）；docs/MECHANICS.md 如契符/评分说明有变化才同步且不改口径；不写入本机路径/密钥/产物。测试：用与 v0.5 相同口径的合规扫描（分支允许 change/v06-player-feedback；README 需含 提示、契符（星契卡）、两行；I18N_GLOSSARY 需含 提示）须输出 README_OK/UPDATE_DOCS_OK/I18N_DOCS_OK/UX_CORE_DOCS_OK/MAC_DOCS_OK/POLISH_DOCS_OK/BRANCH_OK 且 SCAN_RC=0。基线（v0.5.0 树，2026-12-28）：README_OK/UPDATE_DOCS_OK/I18N_DOCS_OK/UX_CORE_DOCS_OK/MAC_DOCS_OK/BRANCH_OK，POLISH_DOCS_MISSING、SCAN_RC=1（预期：README 还没有 提示/契符（星契卡）/两行；日志 QA 目录 baseline-scan.log）。
-      status: pending
+      status: complete
       command: |-
         set +e; hit=0
         git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }

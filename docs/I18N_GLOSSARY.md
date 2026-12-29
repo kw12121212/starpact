@@ -55,7 +55,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 菜单 / 局内菜单 | Menu / In-run Menu | 五个局内阶段共用的菜单入口与标题 |
 | 保存并返回标题 / 放弃本局 | Save and Return to Title / Abandon Run | 确认标题 `Abandon this run?`，确认按钮 `Abandon` |
 | 导出存档码 | Export Save Code | 菜单项，复用标题页的导出对话框 |
-| 手牌排序：按点数 / 按花色 | Hand order: By Rank / By Suit | 只改显示顺序；无障碍标签 `Hand order: {mode}. Tap to switch.` |
+| 手牌自动排序：按点数 / 按花色 | Hand is auto-sorted: By Rank / By Suit | 只改显示顺序（默认按点数，补牌 / 读档后保持）；无障碍标签 `Hand is auto-sorted: {mode}. Tap to switch.` |
 | 手牌 x / y、牌堆 x / y | Hand {n} / {max}、Deck {left} / {total} | 对局页常显的手牌数与抽牌堆剩余 / 总数 |
 | 牌组 / 牌组一览 | Deck / Deck Overview | 牌组查看弹层；位置类别按物理位置：在手 In hand、在牌堆 In draw pile、已弃 Discarded、本底注已出 Played this ante（弃牌堆里本底注打出的牌）；同一底注洗回牌堆 / 在手的已出牌另加「出过 Played」标记（`data-played-this-ante`） |
 | 本次得分 | Last hand | 整手演出结束时才定格 |
@@ -83,6 +83,24 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 本底注进度 | This ante | 选盲页的三盲进度条（小盲注 → 大盲注 → 星蚀），星签挂在对应盲注上 |
 | 禁用 / 强制（短标识） | Debuff / Forced | 手机牌面上的短标签；完整名称仍是 Debuffed / Forced |
 | 本盲注生效中 / 查看星蚀说明 | Active in this blind / View Eclipse details: {name} | 星蚀入口的状态与无障碍标签 |
+
+## 帮助、提示与手牌布局（v0.6 新增文案）
+
+帮助节标题与按钮用短写；说明句完整。对应键见 `src/i18n/uiTexts.*.ts`（`helpSigils*`、`helpNav*`、`hint*`）。
+
+| 中文 | English | 说明 |
+| --- | --- | --- |
+| 契符（星契卡） | Pact Sigils (Sigils) | 帮助里的契符节标题：游戏内 38 张卡叫「契符」，与「星契卡」同指（不做全局改名）；商店仍叫 星契商店 / Starpact Shop |
+| 目录 | Contents | 帮助弹层的分区目录：核心循环与计分、12 种牌型、附魔与星印、契符（星契卡）、星币与利息、快捷键、术语速查 |
+| 核心循环与计分 | Core loop and scoring | 帮助首区标题（目标、流程、本手得分 = 筹码 × 倍率） |
+| 继续（过关 / 失败停留） | Continue | 最后一手打完后的停留按钮；只有点它或按 Enter / 空格才进入结算 / 终局，不再自动跳转 |
+| 提示 | Hint | 对局页的提示助手开关（默认关、不写入存档）；无障碍标签 `Hint assistant: list the hand types you can make and a recommendation (base values)` |
+| 推荐 | Best | 提示面板里的推荐牌型（基础分最高），理由 `Why: highest base score` / `理由：基础分最高` |
+| 本手可组成（按基础值） | You can make (base values) | 当前手牌 1–5 张子集能组成的全部牌型及基础筹码 × 倍率 |
+| 当前选中 | Current selection | 已选牌的牌型与基础值，只读参考，不改变推荐与手牌 |
+| 按基础值，实际以本手计分为准 | Base values only — actual hand score may differ. | 持有契符、星蚀、附魔 / 星印或禁用牌存在时的提示 |
+| 读心：必须打出 5 张才计分；手牌不足 5 张，本手无法得分 | Mind Read: a hand must be exactly 5 cards to score; fewer than 5 in hand, nothing scores. | 读心生效且手牌不足 5 张时提示助手不推荐 |
+| 两行手牌（分开平铺） | two rows of cards | 手机对局页 8 张手牌 4+4 两行、9–11 张自动换行，牌与牌不重叠、每张独立可点；桌面 8 张单行、9–11 张两排 |
 
 ## 牌型（12 个，直白扑克名）
 
