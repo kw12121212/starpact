@@ -20,7 +20,7 @@ sections:
       command: npm ci && npm run verify
     fix-android-build-and-avd:
       text: Android 复验（src 改动后）：① 由架构师用 vault_shell 在最终树重编 release APK（本 change 仍不升版本：versionCode 5 / 0.5.0；本任务走到构建时停报架构师，不要自行找签名变量/不用 debug），断言 [verify-android] OK、证书 6b5f6d3b…da762，记录字节数/sha256 到 QA 目录；② 用新 APK 在专用 AVD Starpact_Game / emulator-5580（adb -s emulator-5580；禁真机 427076ea / adb -e / 其它 AVD；设备端 sha256 与本地一致；测完 pm clear + emu kill）复验：输的一手从计分到失败停留期间顶栏菜单/帮助「?」/静音三按钮都在、≥44×44、可点（截图为证）；停留期间点「?」打开帮助再关闭回到同一停留、结果未被推进、存档不变；过关停留正常；手机帮助焦点/键盘行为（如可行用脚本焦点断言）与「帮助弹层不触发背后操作」；另跑一组既有 AVD 冒烟回归（至少 8 张手牌两行点牌、帮助顶栏、提示、点继续），记录通过数与截图到 QA 目录。若 AVD 被占或失败停报架构师。完成后 apply 标记、只暂存本 change 文件 commit 并 push。
-      status: pending
+      status: complete
       command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact
   Verification:
     fix-final-acceptance-evidence:
