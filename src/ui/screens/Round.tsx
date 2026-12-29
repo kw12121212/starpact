@@ -24,7 +24,7 @@ import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
 import { useAudio, useContent, useI18n, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
-/** 过关 / 失败最后一手的停留时长（600–900ms）；点按 / 空格可提前继续 */
+/** 过关 / 失败最后一手：演出后无限停留，点「继续」或（无弹层、焦点不在控件上时）按 Enter / 空格才进入下一阶段 */
 
 export function RoundScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
@@ -346,32 +346,42 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                 ×
               </button>
             </div>
-            {hint.mindReadShort ? (
+            {hint.recommendation ? (
+              <p className="hint-recommend" data-testid="hint-recommend">
+                <span className="hint-tag">{t('hintRecommendLabel')}</span> {ct.label('hand', hint.recommendation.handType)} ·{' '}
+                {t('hintChipsMult', { chips: hint.recommendation.chips, mult: hint.recommendation.mult, score: hint.recommendation.score })}
+                <span className="small muted"> {t('hintReason')}</span>
+              </p>
+            ) : hint.mindReadShort ? (
               <p className="small" data-testid="hint-mind-read-short">
                 {t('hintMindReadShort')}
               </p>
             ) : (
-              <p className="hint-recommend" data-testid="hint-recommend">
-                <span className="hint-tag">{t('hintRecommendLabel')}</span> {ct.label('hand', hint.recommendation!.handType)} ·{' '}
-                {t('hintChipsMult', { chips: hint.recommendation!.chips, mult: hint.recommendation!.mult, score: hint.recommendation!.score })}
-                <span className="small muted"> {t('hintReason')}</span>
+              // 手牌为空（最后几张全部打出后过关 / 失败停留，引擎补牌前返回；或牌堆抽空）：没有可提示的牌型，给空态而不是崩
+              <p className="small muted" data-testid="hint-empty">
+                {t('hintEmpty')}
               </p>
             )}
-            <h4 className="small muted">{t('hintCandidates')}</h4>
-            <ul className="hint-list" data-testid="hint-candidates">
-              {hint.candidates.map((c) => (
-                <li key={c.handType} data-hand={c.handType}>
-                  <span className="hint-name">{ct.label('hand', c.handType)}</span>
-                  <span className="num">{t('hintChipsMult', { chips: c.chips, mult: c.mult, score: c.score })}</span>
-                </li>
-              ))}
-            </ul>
+            {/* 没有候选就不渲染空的标题与列表 */}
+            {hint.candidates.length > 0 && (
+              <>
+                <h4 className="small muted">{t('hintCandidates')}</h4>
+                <ul className="hint-list" data-testid="hint-candidates">
+                  {hint.candidates.map((c) => (
+                    <li key={c.handType} data-hand={c.handType}>
+                      <span className="hint-name">{ct.label('hand', c.handType)}</span>
+                      <span className="num">{t('hintChipsMult', { chips: c.chips, mult: c.mult, score: c.score })}</span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
             {hint.selected && (
               <p className="small" data-testid="hint-selected">
                 {t('hintSelected')}: {ct.label('hand', hint.selected.handType)} · {t('hintChipsMult', { chips: hint.selected.chips, mult: hint.selected.mult, score: hint.selected.score })}
               </p>
             )}
-            {hint.baseOnly && (
+            {hint.baseOnly && (hint.recommendation !== null || hint.mindReadShort) && (
               <p className="small muted" data-testid="hint-base-note">
                 {t('hintBaseNote')}
               </p>

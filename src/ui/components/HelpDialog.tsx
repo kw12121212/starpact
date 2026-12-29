@@ -109,6 +109,8 @@ function HelpBody({ onClose }: { onClose: () => void }) {
             <p>{t('helpGoal')}</p>
             <p>{t('helpFlow')}</p>
             <p data-testid="help-scoring">{t('helpScoring')}</p>
+            {/* 提示说明（v06）：对局页的提示开关是什么、按什么算、不会替玩家做什么 */}
+            <p data-testid="help-hint">{t('helpHint')}</p>
           </section>
           <HelpTables />
           <HelpSigils />

@@ -1,6 +1,7 @@
 import type { OwnedConsumable } from '../../engine/types';
 import { CONSUMABLE_SLOTS, consumableDef, consumableSellPrice } from '../../content/consumables';
 import { ART } from '../art/images';
+import { softHyphens } from '../displayText';
 import { Peek } from './Peek';
 import { useContent, useT } from '../hooks';
 
@@ -42,7 +43,7 @@ export function InstrumentRow({ instruments, limit = CONSUMABLE_SLOTS, onOpen, d
           >
             <img className="jart" src={ART.consumable(def.id)} alt="" data-testid={`instrument-art-${inst.uid}`} />
             <span className="jlabel">
-              <span className="jname">{name}</span>
+              <span className="jname">{softHyphens(name)}</span>
               <span className="jprice">$ {price}</span>
             </span>
           </button>

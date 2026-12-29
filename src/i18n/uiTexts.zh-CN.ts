@@ -297,6 +297,7 @@ export const UI_ZH = {
   restartSeed: '同种子重开',
   // —— v05-ux-polish：玩法说明 / 首局引导 ——
   helpScoring: '计分：本手得分 = 筹码 × 倍率。牌型等级决定基础筹码与倍率，契符、星仪与牌面改造在此基础上加减。',
+  helpHint: '提示：对局页手牌旁有「提示」开关。打开后按基础值列出手牌能组成的牌型与推荐（基础分最高的一组）；它只作参考，不改你选的牌、不替你出牌、不写入存档，并遵守读心、青铃等星蚀的限制。',
   helpHands: '12 种牌型（Lv.1 基础 筹码 × 倍率）',
   helpMarks: '6 种附魔与 3 种星印',
   helpEconomyTitle: '星币与利息',
@@ -328,6 +329,7 @@ export const UI_ZH = {
   hintSelected: '当前选中',
   hintBaseNote: '按基础值，实际以本手计分为准',
   hintMindReadShort: '读心：必须打出 5 张才计分；手牌不足 5 张，本手无法得分',
+  hintEmpty: '手牌为空，暂无可提示的牌型。',
   hintChipsMult: '{chips} 筹码 × {mult} 倍率 = {score}',
   clearSelection: '取消选中',
   blindProgress: '本底注进度',

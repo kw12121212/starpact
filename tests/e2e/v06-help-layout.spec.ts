@@ -118,6 +118,19 @@ for (const locale of ['zh-CN', 'en'] as const) {
       // 旧内容与旧 testid
       await expect(page.getByTestId('help-basics')).toBeVisible();
       await expect(page.getByTestId('help-scoring')).toContainText(locale === 'en' ? 'Chips × Mult' : '筹码 × 倍率');
+      // v06：帮助内并入「提示说明」（review1 MUST）：对局页的提示开关、按基础值、只作参考不改选中 / 出牌 / 存档
+      const helpHint = page.getByTestId('help-basics').getByTestId('help-hint');
+      await expect(helpHint).toBeVisible();
+      const hintText = (await helpHint.innerText()).replace(/\s+/g, ' ');
+      if (locale === 'en') {
+        expect(hintText).toMatch(/\bHint\b/);
+        expect(hintText).toMatch(/base values/);
+        expect(hintText).toMatch(/save/);
+      } else {
+        expect(hintText).toContain('提示');
+        expect(hintText).toContain('基础值');
+        expect(hintText).toContain('存档');
+      }
       await expect(page.getByTestId('help-hands').locator('tr[data-hand="flush-five"]')).toContainText('160 × 16');
       await expect(page.getByTestId('help-economy')).toContainText(locale === 'en' ? 'interest' : '利息');
       await expect(page.getByTestId('help-sigils').locator('[data-sigil]')).toHaveCount(38);

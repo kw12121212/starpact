@@ -2,7 +2,7 @@
 // 默认关闭、内存态；打开后列出本手可组成的牌型与基础筹码 × 倍率、推荐（基础分最高）与理由，并在手牌上轻量标出推荐的牌；
 // 与引擎 evaluateHand + baseValues 一致；读心只取 5 张子集、青铃含强制牌；已选只读；不改选中 / 存档；面板不占文档流；双语双视口。
 import { expect, test, type Page } from '@playwright/test';
-import { HAND, bossRound, freshRound, openWithSave, withHand, withJokers } from './helpers';
+import { HAND, bossRound, freshRound, nearlyDefeated, openWithSave, withHand, withJokers } from './helpers';
 import { evaluateHand } from '../../src/engine/handEvaluator';
 import { cardFace } from '../../src/engine/cards';
 import { jokerScoreFlags } from '../../src/engine/jokers';
@@ -156,3 +156,65 @@ for (const locale of ['zh-CN', 'en'] as const) {
     });
   });
 }
+
+// —— review1（Gate 2）MUST：手牌为空时提示面板不崩 ——
+// 打出最后手牌过关 / 失败：引擎在补牌前返回（run.ts：beatBlind / defeat 都在 refill 之前），run.hand 为空，
+// 而 RoundScreen 在演出与无限停留期仍挂载并重算提示；旧代码直接读 hint.recommendation!.handType 会抛 TypeError，
+// React 没有错误边界时卸掉整棵树 → 白屏。牌堆抽空后手牌 0 张时打开提示同理。
+test.describe('v06 · hint with an empty hand', () => {
+  const pageErrors: string[] = [];
+  test.beforeEach(async ({ page }) => {
+    pageErrors.length = 0;
+    page.on('pageerror', (e) => pageErrors.push(e.message));
+  });
+  test.afterEach(() => {
+    expect(pageErrors, '无未捕获异常（不白屏）').toEqual([]);
+  });
+
+  test('0 cards in hand: opening the hint shows a calm empty note — no recommendation, no empty list, no crash', async ({ page }, testInfo) => {
+    await enter(page, { ...freshRound(), hand: [] });
+    await page.getByTestId('hint-toggle').click();
+    await expect(page.getByTestId('round-screen'), '页面仍在').toBeVisible();
+    await expect(page.getByTestId('hint-panel')).toBeVisible();
+    await expect(page.getByTestId('hint-empty')).toBeVisible();
+    await expect(page.getByTestId('hint-recommend')).toHaveCount(0);
+    await expect(page.getByTestId('hint-candidates'), '没有候选就不渲染列表').toHaveCount(0);
+    await expect(page.locator('.hint-panel h4'), '也不渲染空的候选标题').toHaveCount(0);
+    await expect(hinted(page)).toHaveCount(0);
+    await expect(page.getByTestId('hint-base-note'), '没有数值时不显示「按基础值」').toHaveCount(0);
+    await expect(page.getByTestId('play-hand')).toBeVisible();
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/v06-hint-empty-${testInfo.project.name}.png` });
+  });
+
+  test('hint on, the last hand clears the blind: the hold renders, nothing crashes, Continue enters cash out', async ({ page }, testInfo) => {
+    // 手里只剩这一对并全部打出 → 过关停留时手牌为空
+    await enter(page, withHand({ ...freshRound(), roundScore: 299 }, '5-clubs 5-diamonds'));
+    await page.getByTestId('hint-toggle').click();
+    await expect(page.getByTestId('hint-recommend')).toBeVisible();
+    await page.locator('[data-testid="hand"] [data-face="5-clubs"]').click();
+    await page.locator('[data-testid="hand"] [data-face="5-diamonds"]').click();
+    await page.getByTestId('play-hand').click();
+    await expect(page.getByTestId('outcome-banner')).toHaveAttribute('data-outcome', 'cashout');
+    await expect(page.getByTestId('round-screen'), '停留期页面仍在（未白屏）').toBeVisible();
+    await expect(page.getByTestId('outcome-continue')).toBeVisible();
+    await expect(page.getByTestId('hint-panel'), '开关仍开：面板给出空态').toBeVisible();
+    await expect(page.getByTestId('hint-empty')).toBeVisible();
+    await expect(page.getByTestId('hint-recommend')).toHaveCount(0);
+    if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/v06-hint-empty-hold-${testInfo.project.name}.png` });
+    await page.getByTestId('outcome-continue').click();
+    await expect(page.getByTestId('cashout-screen')).toHaveCount(1, { timeout: 1500 });
+  });
+
+  test('hint on, the last hand loses: the defeat hold renders and Continue enters the run end', async ({ page }) => {
+    // 只剩 1 次出牌且手里只剩 1 张：打出即「出牌次数用尽」停留，手牌为空
+    await enter(page, withHand(nearlyDefeated(), '2-clubs'));
+    await page.getByTestId('hint-toggle').click();
+    await page.locator('[data-testid="hand"] [data-face="2-clubs"]').click();
+    await page.getByTestId('play-hand').click();
+    await expect(page.getByTestId('outcome-banner')).toHaveAttribute('data-outcome', 'defeat');
+    await expect(page.getByTestId('round-screen')).toBeVisible();
+    await expect(page.getByTestId('hint-empty')).toBeVisible();
+    await page.getByTestId('outcome-continue').click();
+    await expect(page.getByTestId('run-end')).toHaveCount(1, { timeout: 1500 });
+  });
+});

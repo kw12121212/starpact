@@ -301,6 +301,7 @@ export const UI_EN: Record<UiKey, string> = {
   restartSeed: 'Restart with this seed',
   // —— v05-ux-polish: help / first-run onboarding ——
   helpScoring: 'Scoring: a hand scores Chips × Mult. The hand level sets the base chips and mult; Sigils, Instruments and card marks add to it.',
+  helpHint: 'Hint: beside your hand on the round screen there is a Hint toggle. It lists the hand types you can make and a recommendation (the set with the highest base score), using base values. It is advice only — it never changes your selection, plays a hand or writes to your save, and it respects Eclipse limits such as Mind Read and Blue Chime.',
   helpHands: 'The 12 hand types (level 1 base Chips × Mult)',
   helpMarks: '6 Enchantments and 3 Star Marks',
   helpEconomyTitle: 'Coins and interest',
@@ -332,6 +333,7 @@ export const UI_EN: Record<UiKey, string> = {
   hintSelected: 'Current selection',
   hintBaseNote: 'Base values only — actual hand score may differ.',
   hintMindReadShort: 'Mind Read: a hand must be exactly 5 cards to score; fewer than 5 in hand, nothing scores.',
+  hintEmpty: 'No cards in hand, so there is nothing to suggest yet.',
   hintChipsMult: '{chips} Chips × {mult} Mult = {score}',
   clearSelection: 'Clear selection',
   blindProgress: 'This ante',

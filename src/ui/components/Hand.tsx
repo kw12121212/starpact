@@ -18,7 +18,7 @@ export interface HandProps {
 
 export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle, hintUids }: HandProps) {
   const t = useT();
-  // 8 张及以下叠放（每张露出的可点条 ≥44px，全部同屏可见）；9–11 张换成双行平铺
+  // 8 张及以下走「单行」类：桌面不换行（放不下可横向滚动；手机块里改成换行平铺，每张 56×84 独立命中）；9–11 张桌面也换行
   const stacked = cards.length <= 8;
   // 有牌离开手牌（弃牌后引擎会立刻补牌，数量可能不变，所以按 uid 判断）：
   // 整行做一次很短的「落定」淡入（只动 opacity，不改几何）；补进来的新牌各自走发牌淡入

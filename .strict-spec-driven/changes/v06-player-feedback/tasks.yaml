@@ -52,7 +52,7 @@ sections:
         echo SCAN_RC=$hit; exit $hit
     review1-gate2-fixes:
       text: '按副脑实现评审（Gate 2）修正 2 MUST + 2 SHOULD + NIT：① MUST Round.tsx 提示面板空指针：hand 为空（打出最后手牌过关/失败进入演出/停留，或牌堆抽空）且开着提示时 hint.recommendation 为 null，Round.tsx 直接访问 hint.recommendation!.handType 会崩白屏。修复：仅当 hint.recommendation 非空时渲染推荐行、仅当 hint.candidates.length > 0 时渲染候选标题与列表；演出/停留期（pres !== null）不显示提示面板（hintOpen && !pres）或保持优雅空态；补单测 hintTools hand: [] 与 E2E「开着提示打出最后手牌进入过关/失败停留不报错不白屏；手牌 0 张打开提示不崩」。② MUST 帮助弹层补「提示说明」：help-basics 节新增双语 helpHint 文案（对局页可开关「提示」，按基础值查看可组成牌型与推荐，只作参考、不改选中/出牌/存档），保持 7 个目录节与 10 个术语卡片计数不变；tests/e2e/v06-help-layout.spec.ts 补中英文对提示说明的断言。③ SHOULD InstrumentRow.tsx 名称改用 softHyphens(name) 与卡片一致；Round.tsx 在 hint.mindReadShort（candidates 空）时不渲染空 h4/ul。④ NIT 清理 Round.tsx 顶部停留时长旧注释与 Hand.tsx「8 张及以下叠放」旧注释。先红后绿（红/绿日志写 QA 目录仓库外 v06-player-feedback），完成后 apply 标记、只暂存本 change 文件 commit 并 push。基线（d882f48，2026-12-29）：npm run typecheck && npm run test:unit RC=0，50 文件 / 607 用例（QA 目录 review1-baseline-unit.log）。'
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
   Testing:
     v06-red-green-tests:

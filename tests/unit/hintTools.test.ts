@@ -6,7 +6,7 @@ import { evaluateHand } from '../../src/engine/handEvaluator';
 import { jokerScoreFlags } from '../../src/engine/jokers';
 import { baseValues } from '../../src/engine/scoring';
 import { activeBossId } from '../../src/engine/bosses';
-import { freshRound, withHand, withJokers, bossRound } from '../e2e/helpers';
+import { freshRound, nearlyDefeated, withHand, withJokers, bossRound } from '../e2e/helpers';
 import { playCards } from '../../src/engine/run';
 import type { RunState } from '../../src/engine/types';
 
@@ -147,6 +147,47 @@ describe('hint · pure derivation', () => {
       expect(Number(sa)).toBeGreaterThanOrEqual(Number(sb));
       if (sa === sb) expect(HAND_TYPE_ORDER.indexOf(ta as never)).toBeLessThan(HAND_TYPE_ORDER.indexOf(tb as never));
     }
+  });
+
+  it('an empty hand (the last hand played into the clear / defeat hold, or the pile ran dry): nothing to recommend, nothing listed, and it never throws', () => {
+    const empty: RunState = { ...freshRound(), hand: [] };
+    const h = computeHint(empty, []);
+    expect(h.recommendation).toBeNull();
+    expect(h.candidates).toEqual([]);
+    expect(h.highlight).toEqual([]);
+    expect(h.selected).toBeNull();
+    expect(h.mindReadShort).toBe(false);
+    // 手里只剩最后几张并全部打出过关：引擎在补牌前进入结算，手牌为空——与停留期的真实状态一致
+    const near = withHand({ ...freshRound(), roundScore: 299 }, '5-clubs 5-diamonds');
+    const played = playCards(near, near.hand.map((c) => c.uid));
+    expect(played.ok).toBe(true);
+    if (played.ok) {
+      expect(played.state.phase).toBe('cashout');
+      expect(played.state.hand).toEqual([]);
+      const after = computeHint(played.state, []);
+      expect(after.recommendation).toBeNull();
+      expect(after.candidates).toEqual([]);
+    }
+    // 同理：最后 1 张打出后出牌次数用尽 → 失败停留，手牌为空
+    const lastOne = withHand(nearlyDefeated(), '2-clubs');
+    const lost = playCards(lastOne, lastOne.hand.map((c) => c.uid));
+    expect(lost.ok).toBe(true);
+    if (lost.ok) {
+      expect(lost.state.phase).toBe('defeat');
+      expect(lost.state.hand).toEqual([]);
+      expect(computeHint(lost.state, []).recommendation).toBeNull();
+    }
+    // 读心下空手牌：同样不推荐，并标出「不足 5 张」
+    const short = computeHint({ ...bossRound('mind-read'), hand: [] }, []);
+    expect(short.recommendation).toBeNull();
+    expect(short.candidates).toEqual([]);
+    expect(short.mindReadShort).toBe(true);
+    // 超过枚举上限（12 张）同样安全：不推荐、不列
+    const tooMany = withHand(freshRound(), `${hand8} 7-spades 8-hearts A-spades K-hearts`);
+    expect(tooMany.hand).toHaveLength(12);
+    const over = computeHint(tooMany, []);
+    expect(over.recommendation).toBeNull();
+    expect(over.candidates).toEqual([]);
   });
 });
 
