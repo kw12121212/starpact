@@ -131,7 +131,13 @@ describe('desktop packages are built locally (v06-local-desktop-builds)', () => 
     }
     expect(doc).toMatch(/release[/\\]/);
     expect(doc).toMatch(/%USERPROFILE%|%ProgramFiles%/);
-    expect(doc).toMatch(/已验证/);
+    // 直连 GitHub 超时时的镜像兜底（本机实测需要）与实跑记录
+    expect(doc).toMatch(/ELECTRON_MIRROR/);
+    expect(doc).toMatch(/ELECTRON_BUILDER_BINARIES_MIRROR/);
+    expect(doc).toMatch(/实跑记录/);
+    expect(doc).toMatch(/test:updater:win[^\n]*PASS|PASS[^\n]*test:updater:win/);
+    expect(doc).toMatch(/NotSigned/);
+    expect(doc).not.toMatch(/待本轮|待 .*实测/);
   });
 
   it('docs/BUILD_MACOS.md gives the Apple Silicon local build and is honest about not having been run on a Mac here', () => {

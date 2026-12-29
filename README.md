@@ -98,7 +98,7 @@ npm run test:updater:win      # 仅 Windows：更新集成测试（静默安装�
 
 Linux 运行需要 Electron 45 的常规系统库；无显示环境（如 WSL 无 DISPLAY）用 `xvfb-run -a ./release/linux-unpacked/starpact` 启动，冒烟脚本会自动套 xvfb。
 
-**Windows / macOS 包未签名**：从 v0.6.0 起这两个平台改为**本地构建**（Windows 在 Windows 10/11 x64 上用 Node.js/npm 执行 `npm ci → npm run build → npm run electron:build:win`，步骤见 [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)；macOS 在 MacBook Apple Silicon 上执行 `npm ci → npm run build → npm run electron:build:mac`，步骤见 [docs/BUILD_MACOS.md](docs/BUILD_MACOS.md)），不再依赖 GitHub Actions，仓库里也没有打包 workflow。产物没有做代码签名，macOS 也没有公证；首次打开时 Windows SmartScreen / macOS Gatekeeper 可能提示「未知发布者」或「无法验证」，需自行确认后才能运行，本项目不承诺消除这些提示；正式分发需要代码签名证书（Windows：Authenticode；macOS：Apple Developer 证书签名并公证），证书与密码不入库。Windows 本地构建的实跑记录（环境、产物、校验与 `test:updater:win` 结果）见该文档末尾；macOS 文档尚未在 Mac 上实测（文中已标注，等 MacBook 首次构建后补记）。从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）版本，不再提供 Intel（x64）版本；Intel 的 Mac 请继续使用 v0.4.0 及更早版本（历史 Release 的 x64 资产保留不动）。从 v0.6.0 起 GitHub Release 默认不含 macOS 产物，MacBook 本地构建完成后可补传 arm64 的 dmg / zip。
+**Windows / macOS 包未签名**：从 v0.6.0 起这两个平台改为**本地构建**（Windows 在 Windows 10/11 x64 上用 Node.js/npm 执行 `npm ci → npm run build → npm run electron:build:win`，步骤见 [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)；macOS 在 MacBook Apple Silicon 上执行 `npm ci → npm run build → npm run electron:build:mac`，步骤见 [docs/BUILD_MACOS.md](docs/BUILD_MACOS.md)），不再依赖 GitHub Actions，仓库里也没有打包 workflow。产物没有做代码签名，macOS 也没有公证；首次打开时 Windows SmartScreen / macOS Gatekeeper 可能提示「未知发布者」或「无法验证」，需自行确认后才能运行，本项目不承诺消除这些提示；正式分发需要代码签名证书（Windows：Authenticode；macOS：Apple Developer 证书签名并公证），证书与密码不入库。Windows 本地构建已在本机 Windows 侧实跑通过（含更新集成测试 `npm run test:updater:win`，环境、产物字节与 SHA-256 见该文档「实跑记录」；直连 GitHub 下载超时时按文档设 npmmirror 镜像）；macOS 文档尚未在 Mac 上实测（文中已标注，等 MacBook 首次构建后补记）。从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）版本，不再提供 Intel（x64）版本；Intel 的 Mac 请继续使用 v0.4.0 及更早版本（历史 Release 的 x64 资产保留不动）。从 v0.6.0 起 GitHub Release 默认不含 macOS 产物，MacBook 本地构建完成后可补传 arm64 的 dmg / zip。
 
 ### Android（Capacitor）
 
@@ -180,7 +180,7 @@ npm run verify         # typecheck + test:coverage + test:e2e + test:electron
 
 ## 已知限制与未验证项
 
-- Windows / macOS 桌面包均为本地构建的未签名包（未做代码签名，macOS 未公证），系统可能提示未知发布者或无法验证。Windows 本地构建在本机 Windows 侧的实跑情况（产物命名、非空、zip 完整性、更新元数据与安装包一致、`Get-AuthenticodeSignature`、更新集成测试 `npm run test:updater:win` 的结果）如实记录在 [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)「实跑记录」；未在真实 Windows 桌面上做长时间游玩验证。macOS 构建文档尚未在 Mac 上实测（等 MacBook 首次构建后补记），只核对配置与产物命名。Linux 本机只以解包目录运行验证。
+- Windows / macOS 桌面包均为本地构建的未签名包（未做代码签名，macOS 未公证），系统可能提示未知发布者或无法验证。Windows 本地构建已在本机 Windows 侧（Windows 11）实跑：产物命名、非空、zip 可解压、`latest.yml` 与安装包一致、`Get-AuthenticodeSignature` 为 NotSigned，更新集成测试 `npm run test:updater:win` 通过（静默安装、校验失败拒绝安装、应用内更新并以新版重新运行），详见 [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)「实跑记录」；未做长时间游玩验证。macOS 构建文档尚未在 Mac 上实测（等 MacBook 首次构建后补记），只核对配置与产物命名。Linux 本机只以解包目录运行验证。
 - Android 自 v0.4.0 起产出 release 签名 APK（v0.3.0 为 debug 签名，升级需卸载重装一次，见上文「Android」一节）。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
 - Android 系统返回键不在保证范围内：游戏没有拦截它（未接入原生返回键插件），局内的返回与离开请用页面内的局内菜单；各项验证的范围见「v0.5『体验优化』新增」。
 - 本期范围为 38 张契符、20 个星蚀（15 常规 + 5 终局）、32 张星仪、8 张星券、6 种星签、9 种牌面改造与 5 类星匣；余下消耗牌、负片 / 蜡封等版本类改造、其余强化、其余契符与星蚀、无尽模式、牌组与难度等见 [docs/MECHANICS.md](docs/MECHANICS.md) 的 P1 清单（未实现）。
