@@ -3483,3 +3483,168 @@ html[lang='en'] .title .en {
 .actions .clear-selection {
   flex: 0 0 44px;
 }
+
+/* —— v06：手牌分开、点得准 —— 手机：去掉叠放，按张数换行平铺（8 张 4+4；9–10 张 5+4 / 5+5；11 张 6+5），
+   行距 8px、选中上移 5px（< 行距，任意两张不相交）；并按分带目标回收高度，保住 390×844 一屏与底栏吸底。
+   桌面：≤8 张单行、9–11 张换行两排（6+5），右栏 space-between + 按行数的面板最小高度消除中部空洞。 */
+@media (max-width: 900px) {
+  .round {
+    gap: 3px;
+  }
+
+  /* 盲注：标题与 底注 / 奖励 同排（目标分数只在计分面板） */
+  .round .blind-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+  }
+
+  .round .blind-info h2 {
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .round .blind-info .kv {
+    display: flex;
+    gap: 12px;
+    margin: 0;
+  }
+
+  .round .blind-info .kv dt {
+    display: inline;
+    margin-right: 4px;
+  }
+
+  .round .blind-info .kv dd {
+    display: inline;
+  }
+
+  /* 计分：去掉「总分」标签行（数值与目标仍在），面板收紧 */
+  .round .score-panel {
+    padding: 4px 10px;
+  }
+
+  .round .score-panel-grid > div:first-child > .small {
+    display: none;
+  }
+
+  .round .score-big {
+    font-size: 22px;
+    line-height: 1.1;
+  }
+
+  .round .score-meta {
+    margin-top: 0;
+  }
+
+  /* 契符 / 星仪：只收面板内边距；卡保持 64×72（更矮会让 12px 两行名字与右上角图形相交，
+     名字可读优先——这一带压不到 84 的目标，余量已从盲注 / 计分 / 牌型区回收） */
+  .round .panel-jokers,
+  .round .panel-instruments {
+    padding: 2px 8px;
+  }
+
+  .round .joker-row {
+    padding: 0;
+  }
+
+  /* 牌型区 */
+  .round .hand-eval {
+    padding: 4px 10px;
+  }
+
+  .round .hand-eval-row .name {
+    font-size: 15px;
+  }
+
+  .round .chips-mult,
+  .round .hand-score {
+    font-size: 18px;
+  }
+
+  .round .hand-eval-breakdown {
+    margin-top: 0;
+  }
+
+  .round .boss-panel.compact {
+    padding: 2px 10px;
+  }
+
+
+  /* 手牌：分开平铺 */
+  .round .round-bottom {
+    padding: 4px 0;
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .round .hand-row,
+  .round .hand-row.stacked {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 2px 0 0; /* 上方留 2px：选中上移 5px 的第一行牌仍不会压到工具行 */
+    overflow: visible;
+    justify-content: center;
+  }
+
+  .round .hand-row.stacked .pcard + .pcard {
+    margin-left: 0;
+  }
+
+  .round .hand-row[data-count='8'] {
+    max-width: 256px; /* 4 × 56 + 3 × 8：8 张 4+4 */
+    margin: 0 auto;
+  }
+
+  .round .hand-row[data-count='11'] {
+    column-gap: 4px; /* 6 × 56 + 5 × 4 = 356 ≤ 366：11 张两行 6+5 */
+  }
+
+  .pcard.selected {
+    transform: translateY(-5px);
+  }
+}
+
+@media (min-width: 901px) {
+  .round-main {
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  /* 不再把牌型区以下整组推到底：余量由 space-between 均分到各间隙（≤48px），不再出现中部空洞 */
+  .round-main .hand-eval,
+  .round-main .hand-levels-row {
+    margin-top: 0;
+  }
+
+  .round [data-testid='hand'] {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    row-gap: 8px;
+    padding: 4px 0;
+  }
+
+  /* 右栏余量：按手牌行数给计分 / 牌型面板最小高度（内容居中），把空间用在信息面板上而不是留成空洞 */
+  .round[data-hand-rows='single'] .round-main .score-panel {
+    min-height: 180px;
+  }
+
+  .round[data-hand-rows='single'] .round-main .hand-eval {
+    min-height: 176px;
+  }
+
+  .round[data-hand-rows='multi'] .round-main .score-panel {
+    min-height: 150px;
+  }
+
+  .round[data-hand-rows='multi'] .round-main .hand-eval {
+    min-height: 130px;
+  }
+
+  .round-main .score-panel,
+  .round-main .hand-eval {
+    justify-content: center;
+  }
+}

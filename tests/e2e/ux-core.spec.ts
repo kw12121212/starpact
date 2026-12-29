@@ -759,6 +759,21 @@ async function rowsOf(page: import('./fixtures').Page, selector: string): Promis
   return page.evaluate((sel) => new Set(Array.from(document.querySelectorAll(`${sel} > *`)).map((el) => Math.round(el.getBoundingClientRect().top))).size, selector);
 }
 
+/** v06：对局页无「中部空洞」——手牌底部距操作栏 ≤24px，或 .round-main 内相邻可视区块（含顶部到首块）的空隙都 ≤48px */
+async function noDeadZone(page: import('./fixtures').Page): Promise<boolean> {
+  return page.evaluate(() => {
+    const hand = document.querySelector('[data-testid="hand"]')!.getBoundingClientRect();
+    const bar = document.querySelector('.round-bottom')!.getBoundingClientRect();
+    if (bar.top - hand.bottom <= 24) return true;
+    const main = document.querySelector('.round-main')!.getBoundingClientRect();
+    const kids = Array.from(document.querySelector('.round-main')!.children).filter((el) => el.getBoundingClientRect().height > 0) as HTMLElement[];
+    if (!kids.length) return false;
+    const gaps = [kids[0]!.getBoundingClientRect().top - main.top];
+    for (let i = 1; i < kids.length; i++) gaps.push(kids[i]!.getBoundingClientRect().top - kids[i - 1]!.getBoundingClientRect().bottom);
+    return gaps.every((g) => g <= 48);
+  });
+}
+
 test.describe('v05-ux-core · desktop layouts fit one screen', () => {
   test.skip(({ isMobile }) => isMobile, '桌面口径只在桌面项目运行');
 
@@ -787,8 +802,9 @@ test.describe('v05-ux-core · desktop layouts fit one screen', () => {
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-round-${testInfo.project.name}.png` });
     const g = await pageGeometry(page, ['hand', 'play-hand', 'blind-info', 'score-panel', 'hand-eval']);
     test.expect(g.scrollHeight, '对局页应一屏').toBeLessThanOrEqual(800);
-    test.expect(g.boxes['play-hand']!.top - g.boxes['hand']!.bottom, '手牌与操作栏间距').toBeLessThanOrEqual(24);
     test.expect(g.boxes['play-hand']!.top - g.boxes['hand']!.bottom).toBeGreaterThanOrEqual(0);
+    // v06：手牌距操作栏 ≤24，或主栏相邻区块（含顶部）空隙都 ≤48——不再出现中部大段空白
+    test.expect(await noDeadZone(page), '手牌距操作栏 ≤24 或主栏无大段空白').toBe(true);
     test.expect(await rowsOf(page, '.round .panel-jokers .joker-row')).toBe(1);
     test.expect(await rowsOf(page, '.blind-select .panel-jokers .joker-row').catch(() => 0)).toBe(0);
     const text = await page.getByTestId('round-screen').innerText();
@@ -864,7 +880,7 @@ test.describe('v05-ux-core · desktop layouts fit one screen (English)', () => {
     await enterRound(page, withInstruments(withJokers(freshRound(), [...FULL_JOKERS]), ['lone-star', 'twin-birth']));
     g = await pageGeometry(page, ['hand', 'play-hand']);
     test.expect(g.scrollHeight, 'English 对局应一屏').toBeLessThanOrEqual(800);
-    test.expect(g.boxes['play-hand']!.top - g.boxes['hand']!.bottom).toBeLessThanOrEqual(24);
+    test.expect(await noDeadZone(page), 'English：手牌距操作栏 ≤24 或主栏无大段空白').toBe(true);
     test.expect(await rowsOf(page, '.round .panel-jokers .joker-row')).toBe(1);
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/task5-round-en-${testInfo.project.name}.png` });
 

@@ -253,6 +253,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     <div
       className="round"
       data-testid="round-screen"
+      data-hand-rows={run.hand.length > 8 ? 'multi' : 'single'}
       data-stage={stage}
       data-mind-read={mindReadFew ? 'few' : undefined}
       onClick={() => {

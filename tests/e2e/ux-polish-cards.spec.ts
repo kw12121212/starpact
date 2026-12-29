@@ -37,8 +37,9 @@ test.describe('v05-ux-polish · card readability', () => {
       const { r, fs } = boxes[i]!;
       expect(r.width, `card ${i} width`).toBeGreaterThanOrEqual(56);
       expect(r.height, `card ${i} height`).toBeGreaterThanOrEqual(82);
-      // 叠放：露出的可点条 = 到下一张左边缘的距离（最后一张到自己的右边缘）
-      const exposed = i < n - 1 ? boxes[i + 1]!.r.left - r.left : r.right - r.left;
+      // 叠放：露出的可点条 = 到下一张左边缘的距离（最后一张到自己的右边缘）；v06 两行平铺：下一张不在同一行即整张可点
+      const next = i < n - 1 ? boxes[i + 1]!.r : null;
+      const exposed = next && Math.abs(next.top - r.top) < 4 ? next.left - r.left : r.right - r.left;
       expect(exposed, `card ${i} exposed strip`).toBeGreaterThanOrEqual(44);
       for (const size of fs) expect(size, `card ${i} text`).toBeGreaterThanOrEqual(12);
     }
