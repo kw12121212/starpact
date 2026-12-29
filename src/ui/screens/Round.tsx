@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Card, OwnedJoker } from '../../engine/types';
 import { activeBossId, isCardDebuffed, targetScore } from '../../engine/bosses';
 import { evaluateHand } from '../../engine/handEvaluator';
@@ -17,6 +17,7 @@ import { HandLevelsButton } from '../components/HandLevels';
 import { DeckViewButton } from '../components/DeckView';
 import { PlayingCard } from '../components/Card';
 import { sortHandForDisplay } from '../handTools';
+import { computeHint } from '../hintTools';
 import { useHandSort } from '../useHandSort';
 import { modalOpen, registerRoundHotkeys, type RoundHotkeys } from '../hotkeys';
 import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
@@ -37,6 +38,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   // 取消确认后把焦点还给「出牌」：要等操作栏重新挂载，所以记到下一次提交再移
   const focusPlayWhenClosed = useRef(false);
   const [step, setStep] = useState(0);
+  // 提示助手（v06）：默认关、内存态（刷新回关、不写存档 / 设置）；纯只读派生，按 run 与选中缓存
+  const [hintOpen, setHintOpen] = useState(false);
   const { sfx } = useAudio();
   const t = useT();
   const ct = useContent();
@@ -144,6 +147,9 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   };
 
   const selection = forced && !selected.includes(forced) ? [forced, ...selected] : selected;
+  // 提示派生：只在开关打开时计算，按 run 与选中缓存（8 张 218 / 11 张 1023 个子集，毫秒级）
+  const hint = useMemo(() => (hintOpen ? computeHint(run, selection) : null), [hintOpen, run, selection]);
+  const hintUids = useMemo(() => new Set(hint?.highlight ?? []), [hint]);
   // 读心（Boss 盲注生效中）且所选 1–4 张：操作栏里预警，第一次点「出牌」只进入确认、不结算。
   // 纯界面瞬态：确认后仍走 actions.playCards，引擎照原规则判 0 分并扣次数
   const mindReadActive = activeBossId(run) === 'mind-read';
@@ -330,6 +336,47 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {!last && <span className="small muted">{t('selectCards')}</span>}
           </div>
         </section>
+        {/* 提示面板（v06）：固定浮层、不占文档流，挂在顶栏下方，避开手牌高亮区与吸底操作栏 */}
+        {hint && (
+          <div className="hint-panel" data-testid="hint-panel" role="region" aria-label={t('hintTitle')}>
+            <div className="row-between">
+              <strong>{t('hintTitle')}</strong>
+              <button type="button" className="icon-btn" onClick={() => setHintOpen(false)} aria-label={t('close')} data-testid="hint-close">
+                ×
+              </button>
+            </div>
+            {hint.mindReadShort ? (
+              <p className="small" data-testid="hint-mind-read-short">
+                {t('hintMindReadShort')}
+              </p>
+            ) : (
+              <p className="hint-recommend" data-testid="hint-recommend">
+                <span className="hint-tag">{t('hintRecommendLabel')}</span> {ct.label('hand', hint.recommendation!.handType)} ·{' '}
+                {t('hintChipsMult', { chips: hint.recommendation!.chips, mult: hint.recommendation!.mult, score: hint.recommendation!.score })}
+                <span className="small muted"> {t('hintReason')}</span>
+              </p>
+            )}
+            <h4 className="small muted">{t('hintCandidates')}</h4>
+            <ul className="hint-list" data-testid="hint-candidates">
+              {hint.candidates.map((c) => (
+                <li key={c.handType} data-hand={c.handType}>
+                  <span className="hint-name">{ct.label('hand', c.handType)}</span>
+                  <span className="num">{t('hintChipsMult', { chips: c.chips, mult: c.mult, score: c.score })}</span>
+                </li>
+              ))}
+            </ul>
+            {hint.selected && (
+              <p className="small" data-testid="hint-selected">
+                {t('hintSelected')}: {ct.label('hand', hint.selected.handType)} · {t('hintChipsMult', { chips: hint.selected.chips, mult: hint.selected.mult, score: hint.selected.score })}
+              </p>
+            )}
+            {hint.baseOnly && (
+              <p className="small muted" data-testid="hint-base-note">
+                {t('hintBaseNote')}
+              </p>
+            )}
+          </div>
+        )}
         <div className="row-between hand-levels-row">
           <span className="small muted hand-meta">
             <span data-testid="hand-count">{t('handCount', { n: run.hand.length, max: run.handSize })}</span>
@@ -338,6 +385,17 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             </span>
           </span>
           <span className="row hand-tools">
+            <button
+              type="button"
+              className="btn btn-small hint-toggle"
+              data-testid="hint-toggle"
+              aria-pressed={hintOpen}
+              aria-label={t('hintAria')}
+              title={t('hintToggle')}
+              onClick={() => setHintOpen((v) => !v)}
+            >
+              {t('hintToggle')}
+            </button>
             <span className="small num selected-count" data-testid="selected-count" aria-label={t('selectedCount', { n: selection.length, max: MAX_PLAY })}>
               {selection.length}/{MAX_PLAY}
             </span>
@@ -372,7 +430,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             })}
           </div>
         ) : (
-          <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} />
+          <Hand cards={shownHand} selectedUids={new Set(selection)} forcedCardUid={forced} isDebuffed={debuffed} onToggle={toggle} hintUids={hintUids} />
         )}
       <section className="round-bottom">
         {mindReadConfirm ? (

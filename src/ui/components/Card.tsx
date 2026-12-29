@@ -17,8 +17,8 @@ export interface CardProps {
   /** 指针点击（e.detail > 0）完成后失焦：让全局 Enter 出牌重新生效；键盘激活（detail 0）不受影响。
    *  只由手牌开启——星仪目标选择弹层里的牌要保持焦点在弹层内 */
   blurOnPointerClick?: boolean;
-  /** 额外类名（演出高亮） */
-  extraClass?: string;
+  /** 额外类名（演出高亮 / 提示标记） */
+  extraClass?: string | undefined;
   /** testid 前缀（默认 card）；演出快照牌用 played-card，避免被手牌选择器数进去 */
   testIdPrefix?: string;
   /** 不可点（演出快照牌）：不进 Tab 顺序、点击无效 */

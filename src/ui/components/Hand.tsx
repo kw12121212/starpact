@@ -12,9 +12,11 @@ export interface HandProps {
   forcedCardUid: number | null;
   isDebuffed: (uid: number) => boolean;
   onToggle: (uid: number) => void;
+  /** 提示助手建议的牌（只加视觉标记，不改选中、不拦截点按） */
+  hintUids?: ReadonlySet<number>;
 }
 
-export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle }: HandProps) {
+export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle, hintUids }: HandProps) {
   const t = useT();
   // 8 张及以下叠放（每张露出的可点条 ≥44px，全部同屏可见）；9–11 张换成双行平铺
   const stacked = cards.length <= 8;
@@ -91,6 +93,7 @@ export function Hand({ cards, selectedUids, forcedCardUid, isDebuffed, onToggle 
             debuffed={isDebuffed(c.uid)}
             onClick={() => onToggle(c.uid)}
             blurOnPointerClick
+            extraClass={hintUids?.has(c.uid) ? 'hinted' : undefined}
           />
         );
         // 带附魔 / 星印的牌：长按（触屏）/ 悬停或聚焦（桌面）可看效果说明，不阻挡选牌

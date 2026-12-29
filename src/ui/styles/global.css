@@ -2841,6 +2841,81 @@ html[lang='en'] .title .en {
   text-align: center;
 }
 
+/* —— v06：提示助手 —— 固定浮层（不占文档流）：顶栏下方、手牌之上；手机左右各 12px；手牌上的建议标记只是描边 */
+.hint-toggle {
+  min-height: 44px;
+}
+
+.hint-panel {
+  position: fixed;
+  top: calc(var(--top-bar-h) + 12px);
+  right: 12px;
+  width: min(360px, calc(100% - 24px));
+  max-height: min(46vh, 420px);
+  overflow-y: auto;
+  background: var(--ink-2);
+  border: 1px solid var(--brass);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  z-index: 30;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+
+.hint-panel .icon-btn {
+  width: 44px;
+  height: 44px;
+}
+
+.hint-panel h4 {
+  margin: 8px 0 4px;
+}
+
+.hint-recommend {
+  margin: 4px 0 0;
+}
+
+.hint-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 10px;
+  background: var(--brass);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.hint-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.hint-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--ink-3);
+  flex-wrap: wrap;
+}
+
+.hint-list li:last-child {
+  border-bottom: 0;
+}
+
+.pcard.hinted {
+  outline: 2px dashed var(--brass-2);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .hint-panel {
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
+
 /* —— v06：帮助版式 —— 目录 + 内容区。桌面（>900px）左侧目录、右侧内容内滚；手机单列：目录可折叠、内容随弹层滚动 */
 .help-layout {
   display: grid;
