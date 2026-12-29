@@ -61,20 +61,20 @@ sections:
       command: env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android
     v06-android-emulator-smoke:
       text: 用上一步 release APK 在专用 AVD Starpact_Game（port 5580、serial emulator-5580；所有 adb 必须 adb -s emulator-5580；禁止 adb -e、物理设备 427076ea、其他模拟器；启动/安装/冒烟脚本复用 QA 目录中 v0.5 的脚本并按新行为更新，测完 pm clear 并 emu kill）做触控与界面冒烟（硬门槛）：前置命令退出码 0；设备端 APK sha256 与本地一致；WebView 91。必测（截图+日志+点击结果）：① 手机点牌不误触（老板必测）：对局 8 张牌为分开两行（4+4）无重叠，逐张按中心与靠边缘坐标点击后选中集合只含该牌，快速连点相邻两张不误选；选中第 2 行任意牌时与第 1 行不相交（截图）；9–11 张两行/多行同样；② 过关/失败停留等 ≥3 秒不自动跳，点「继续」/按 Enter 才进下一步；打开帮助弹层时按 Enter/空格不推进；刷新恢复不重复结算；③ 选盲/对局/商店/结算阶段顶栏「?」帮助可打开、关闭后回原界面且状态不变，契符（星契卡）节与 38 张一览可滚动，中英切换可读；④ 提示助手默认关、打开显示牌型/基础值/推荐与按基础值标注，读心/青铃夹具遵守约束，高亮不改选中；⑤ 390×844 与 AVD 原生分辨率一屏、底栏吸底、选中 5 张出牌后不回归；⑥ 帮助页深色底黑桃/梅花为清晰 SVG 图形（不呈深色 Emoji，截图）；⑦ 首局引导第 1 步文案无「左边」。重跑既有 AVD 冒烟（v0.5 的 220 项口径，脚本按新停留/两行/新帮助更新，不删减原覆盖）并记录通过数。基线（v0.5.0）：AVD 冒烟 220/220（v0.5 发布证据）。
-      status: pending
+      status: complete
       command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell getprop ro.build.version.release && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact && adb -s emulator-5580 shell dumpsys package io.github.kw12121212.starpact | grep -m1 -E 'versionCode|versionName'
     v06-branch-actions:
       text: 推送实施提交后验证 GitHub Actions：按最后一次命中 .github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests 的提交 SHA 定位 headBranch=change/v06-player-feedback 的 run（不按 HEAD，只改 .strict-spec-driven 的标记提交不触发）；gh run watch 至结束并核对三个 job 全部 success：Windows x64 (unsigned)、macOS arm64 (unsigned)、Windows updater integration (unsigned)，且无旧名 macOS x64 + arm64 (unsigned)；记录 run URL/id、SHA、各 job 结论/耗时。若 macOS job 因 GitHub runner 容量被取消：保存 job/注解证据，不改 workflow/断言/产品、不自行反复 rerun，停报架构师定重试时机；分支 run 不作发布依据。基线（v0.5.0）：分支 run 52263427380 为 success（v0.5 发布证据）；当前树无 change/v06 分支 run。
-      status: pending
+      status: complete
       command: SHA=$(git log -n 1 --format=%H -- .github/workflows/desktop-packages.yml electron-builder.yml package.json package-lock.json build electron src scripts tests); echo "TRIGGER_SHA=$SHA"; test -n "$SHA" || exit 1; RUN=$(gh run list --repo kw12121212/starpact --commit "$SHA" --limit 20 --json databaseId,headBranch --jq '.[] | select(.headBranch=="change/v06-player-feedback") | .databaseId' | head -1); test -n "$RUN" || { echo "NO_BRANCH_RUN_FOR_SHA=$SHA"; exit 1; }; echo "RUN_ID=$RUN"; gh run watch "$RUN" --repo kw12121212/starpact --exit-status && gh run view "$RUN" --repo kw12121212/starpact --json jobs,conclusion --jq '(.conclusion=="success") and (all(.jobs[]; .conclusion=="success")) and any(.jobs[]; (.name=="macOS arm64 (unsigned)") and .conclusion=="success") and any(.jobs[]; (.name=="Windows x64 (unsigned)") and .conclusion=="success") and any(.jobs[]; (.name|test("Windows updater")) and .conclusion=="success") and (any(.jobs[]; (.name|test("x64 \\+ arm64"))) | not)' | grep -q true
     v06-full-verify:
       text: 最终树（本轮全部改动已提交、工作树干净）执行 `npm ci && npm run verify` 必须退出码 0：覆盖 typecheck、引擎/内容/状态单测与覆盖率门（line ≥80%）、Web 生产构建、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English）、Electron 冒烟；记录真实单测文件/用例数、覆盖率、E2E passed/skipped、Electron PASS 与 RC=0 到 QA 目录（仓库外，v06-player-feedback；verify.log）。本轮全部行为必须有对应断言（停留不自动跳/继续、帮助契符节 38 行与版式目录/双视口、五阶段顶栏帮助 + H、不改状态/RNG/存档、提示助手与零副作用、手机手牌两行分开/中心与边缘与连点点击/一屏与吸底、桌面 11 张与空白、花色对比度、Linux 断词、引导文案、4 项小修、双语），既有 417 passed + 45 skipped 的口径不得回归或减少覆盖面。基线（v0.5.0，ae769c5，2026-12-28）：`npm ci && npm run verify` 退出码 0；单测 47 文件 / 590 用例全过；行覆盖 94.71%（语句 91.39 / 分支 88.12 / 函数 94）；E2E 417 passed + 45 skipped；[electron-smoke] PASS（QA 目录 baseline-verify.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
   Verification:
     v06-originality-scan:
       text: 最终提交前实跑原创/合规/密钥/路径/产物与文档扫描（分支允许 change/v06-player-feedback），须退出码 0，输出 README_OK、UPDATE_DOCS_OK、I18N_DOCS_OK、UX_CORE_DOCS_OK、MAC_DOCS_OK、POLISH_DOCS_OK、BRANCH_OK、SCAN_RC=0；并自查无新密钥/keystore/本机绝对路径/构建产物/截图入库、无禁用词与对标原名、无 Game-Anything（仅禁令文本）、无版本号与主规格手改；合 dev 后用同一命令复跑并确认 BRANCH_OK；命中时不得提交，停报。基线（v0.5.0 树，2026-12-28）：README_OK/UPDATE_DOCS_OK/I18N_DOCS_OK/UX_CORE_DOCS_OK/MAC_DOCS_OK/BRANCH_OK，POLISH_DOCS_MISSING、SCAN_RC=1（预期：文档尚未更新；日志 QA 目录 baseline-scan.log）。
-      status: pending
+      status: complete
       command: |-
         set +e; hit=0
         git grep -nIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
@@ -91,5 +91,5 @@ sections:
         echo SCAN_RC=$hit; exit $hit
     v06-final-acceptance-evidence:
       text: 对照 proposal、design、delta specs 汇总最终证据：7 项范围（① 过关/失败停留无限等点继续 + 弹层隔离；② 帮助契符（星契卡）节与 38 张一览；③ 五阶段顶栏帮助 + H + 不改状态；④ 帮助/术语版式重做；⑤ 提示助手（含读心/青铃约束、不占文档流面板）；⑥ 4 项体验小修（桌面空白/11 张、SVG 花色对比、软连字符不断词、引导文案）；⑦ 手机/桌面手牌分开易点与选中态不相交）逐项给出实现/测试/真机证据定位；10 条 delta 需求（ADDED 5 条：v06-sigil-help-section、v06-help-in-run-and-layout、v06-hint-assistant、v06-hand-layout-and-tap-targets、v06-experience-fixes；MODIFIED 5 条：v05-scoring-and-outcome-presentation、v05-ux-polish-card-readability、responsive-and-touch、v05-in-run-menu、v05-ux-polish-help-and-onboarding）逐条闭合；先红后绿日志、单测/E2E/Electron 数字、Android release APK + verify:android、专用 AVD 冒烟（含手机点牌不误触）、分支 Actions 三 job、原创/文档扫描；确认未改玩法/引擎/内容/存档/更新/语言范围、版本仍 0.5.0/versionCode 5（发布在归档合 dev、铁匠复验通过且评审通过后由架构师另行执行）、无新依赖/位图/远程资源、无密钥/本机路径/产物入库、未动 v0.5.0 Release；确认副脑方案预审与实现评审通过（架构师记录）；汇总后停报等待实现评审、归档合 dev 与铁匠定点复验，不自行升版本/合 main/打 tag/建 Release/清理。基线（v0.5.0，ae769c5）：npm ci && npm run verify 退出码 0；单测 47 文件 / 590 用例、行覆盖 94.71%、E2E 417 passed + 45 skipped、[electron-smoke] PASS（QA 目录 baseline-verify.log）。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
