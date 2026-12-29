@@ -106,7 +106,9 @@ for (const locale of ['zh-CN', 'en'] as const) {
           const ex = row.querySelector('.help-example') as HTMLElement;
           const r = document.createRange();
           r.selectNodeContents(ex);
-          return { numOver: num.scrollWidth > num.clientWidth + 1, exOver: ex.scrollWidth > ex.clientWidth + 1, lines: r.getClientRects().length };
+          // v06 起示例是内联 SVG 花色 + 文本 span：按行顶去重计行数（每个内联盒各算一段）
+          const tops = new Set(Array.from(r.getClientRects()).map((cr) => Math.round(cr.top / 4)));
+          return { numOver: num.scrollWidth > num.clientWidth + 1, exOver: ex.scrollWidth > ex.clientWidth + 1, lines: tops.size };
         }),
       );
       expect(cells.every((c) => !c.numOver && !c.exOver), JSON.stringify(cells)).toBe(true);

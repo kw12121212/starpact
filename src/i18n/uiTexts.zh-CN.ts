@@ -313,7 +313,7 @@ export const UI_ZH = {
   onboardingDone: '开始吧',
   onboardingStep: '第 {i} / {n} 步',
 
-  onboardingShort1: '先看左边的目标与奖励',
+  onboardingShort1: '先看目标与奖励',
   onboardingShort2: '跳过盲注可拿星签（要点两次）',
   onboardingShort3: '契符与星仪：去商店买',
   onboardingShort4: '准备好了就点「开始对局」',

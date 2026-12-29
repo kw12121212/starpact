@@ -5,6 +5,8 @@ import { useContent, useI18n } from '../hooks';
 import { OPEN_HELP } from '../hotkeys';
 import { HANDS } from '../../content/hands';
 import { handExample } from '../../i18n/handExamples';
+import { SuitGlyph } from '../art/Suits';
+import type { Suit } from '../../engine/types';
 import { cardMarkEffect } from '../../i18n/cardMarkEffects';
 import { ENHANCEMENT_SHORT, EDITION_SHORT } from '../../i18n/cardMarks';
 import { contentText } from '../../i18n/content';
@@ -191,6 +193,29 @@ function HelpSigils() {
   );
 }
 
+const SUIT_OF: Record<string, Suit> = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
+
+/** 示例牌：点数 + 内联 SVG 花色（★ 是星印符号，保留为文本） */
+function HandExample({ text }: { text: string }) {
+  const tokens = text.split(' ');
+  return (
+    <>
+      {tokens.map((token, i) => {
+        const rank = token.slice(0, -1);
+        const sym = token.slice(-1);
+        const suit = SUIT_OF[sym];
+        return (
+          <span key={i} className="example-card">
+            {rank}
+            {suit ? <SuitGlyph suit={suit} className={`suit-glyph suit-${suit}`} /> : <span className="example-star">{sym}</span>}
+            {i < tokens.length - 1 ? ' ' : ''}
+          </span>
+        );
+      })}
+    </>
+  );
+}
+
 /** 牌型表与附魔 / 星印表（数据来自内容表与效果说明，随当前语言） */
 function HelpTables() {
   const t = useT();
@@ -233,7 +258,9 @@ function HelpTables() {
                 <td className="num">
                   {h.baseChips} × {h.baseMult}
                 </td>
-                <td className="help-example">{handExample(locale, h.id)}</td>
+                <td className="help-example">
+                  <HandExample text={handExample(locale, h.id)} />
+                </td>
               </tr>
             ))}
           </tbody>

@@ -55,7 +55,8 @@ function expectCardsReadInFull(cards: CardGeo[], expected: Record<string, string
   expect(cards.length).toBe(Object.keys(expected).length);
   for (const g of cards) {
     const label = `${g.id}「${expected[g.id]}」`;
-    expect(g.text, `${label}: DOM 文本必须是全名`).toBe(expected[g.id]);
+    // v06：展示层可能带软连字符 U+00AD（窄宽断词用），比对全名时剥离
+    expect(g.text.split('\u00AD').join(''), `${label}: DOM 文本必须是全名`).toBe(expected[g.id]);
     expect(g.clippedW, `${label}: 名字横向不得被裁（scrollWidth ≤ clientWidth）`).toBe(false);
     expect(g.clippedH, `${label}: 名字纵向不得被裁 / 不得出现省略号（scrollHeight ≤ clientHeight）`).toBe(false);
     expect(inside(g.name, g.card), `${label}: 名字整在卡内`).toBe(true);

@@ -709,10 +709,12 @@ html[lang='en'] .title .en {
   line-height: 1.15;
   color: var(--star);
   text-align: center;
-  /* 名字完整可读：允许折成多行，不用省略号 / 单行 clamp 截断；
-     长单词先按音节折行（带连字符，如 Reso-nance），实在放不下才在任意处断开 */
-  hyphens: auto;
-  overflow-wrap: anywhere;
+  /* 名字完整可读：允许折成多行，不用省略号 / 单行 clamp 截断。
+     换行只允许出现在空格或连字符处：长英文单词由展示层注入软连字符（src/ui/displayText.ts），
+     Linux / WebView 91 没有连字符词典，不再依赖 hyphens: auto，也不再用 overflow-wrap: anywhere 硬断 */
+  hyphens: manual;
+  overflow-wrap: normal;
+  word-break: normal;
 }
 
 .jcard .jprice {
@@ -2839,6 +2841,37 @@ html[lang='en'] .title .en {
   font-family: inherit;
   font-size: 13px;
   text-align: center;
+}
+
+/* —— v06：帮助示例的花色用内联 SVG（不用 Unicode ♠/♣：Android 会渲染成忽略 CSS 颜色的 Emoji）——
+   深色容器（帮助示例、牌组查看）上的花色变量提到对 --ink-2 / --ink-3 均 ≥4.5:1；牌面浅底仍用原值 */
+.help-example,
+[data-testid='deck-view'] {
+  --club: #2fb894;
+  --heart: #f4705f;
+}
+
+.help-example .suit-glyph {
+  width: 12px;
+  height: 12px;
+  vertical-align: -1px;
+  margin-left: 1px;
+}
+
+.help-example .suit-glyph.suit-spades {
+  color: var(--spade);
+}
+
+.help-example .suit-glyph.suit-hearts {
+  color: var(--heart);
+}
+
+.help-example .suit-glyph.suit-diamonds {
+  color: var(--diamond);
+}
+
+.help-example .suit-glyph.suit-clubs {
+  color: var(--club);
 }
 
 /* —— v06：提示助手 —— 固定浮层（不占文档流）：顶栏下方、手牌之上；手机左右各 12px；手牌上的建议标记只是描边 */

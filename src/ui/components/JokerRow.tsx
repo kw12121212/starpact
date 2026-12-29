@@ -3,6 +3,7 @@ import { jokerDef, sellPrice } from '../../content/jokers';
 import { ART } from '../art/images';
 import { Peek, type PeekTriggerProps } from './Peek';
 import { useContent, useT } from '../hooks';
+import { softHyphens } from '../displayText';
 
 export interface JokerCardViewProps {
   joker: OwnedJoker;
@@ -67,7 +68,7 @@ export function JokerCardView({ joker, onClick, interactive = true, scoring = fa
     >
       <img className="jart" src={ART.joker(def.id)} alt="" data-testid={`joker-art-${joker.uid}`} />
       <span className="jlabel">
-        <span className="jname">{name}</span>
+        <span className="jname">{softHyphens(name)}</span>
       </span>
       {/* 稀有度图形标识：不只靠颜色。作为卡片的直接子级放在右上角，不占名称条（名称条是 relative，放里面会以它为基准） */}
       <span className={`rglyph rarity-${def.rarity}`} aria-hidden="true" data-testid={`joker-rarity-${joker.uid}`}>

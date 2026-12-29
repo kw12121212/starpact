@@ -317,7 +317,7 @@ export const UI_EN: Record<UiKey, string> = {
   onboardingDone: 'Let\u2019s go',
   onboardingStep: 'Step {i} of {n}',
 
-  onboardingShort1: 'Check the target and reward on the left',
+  onboardingShort1: 'Check the target and reward',
   onboardingShort2: 'Skipping a blind grants its Omen (two taps)',
   onboardingShort3: 'Sigils and Instruments: buy them in the shop',
   onboardingShort4: 'When ready, press Start',
