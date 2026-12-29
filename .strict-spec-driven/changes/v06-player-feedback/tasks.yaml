@@ -88,7 +88,7 @@ sections:
       status: complete
     local-build-reverify:
       text: 本地构建文档/删除 workflow 改造后的最终树全量再验证（全部提交、树干净）：① npm ci && npm run verify RC=0，记录单测/覆盖率/E2E/Electron 真实数字（基线 f8bbcc2：50 文件 608 用例、行覆盖 94.71%、E2E 515 passed/53 skipped、Electron PASS、RC=0；review1/verify-attempt1.log）；② 合规/文档/路径扫描按更新后口径 SCAN_RC=0（不再要求 GitHub Actions 三 job；README 需含 docs/BUILD_WINDOWS.md、docs/BUILD_MACOS.md、本地构建、未签名、4 个产品资产；不得出现盘符反斜杠绝对路径）；③ 确认 .github/workflows/desktop-packages.yml 已删除且单元测试通过；README/docs 不再称 Windows/macOS 由 Actions 构建；④ 确认 src/ 与 Android 代码未因本改造改变（APK 仍 d073c423…6274 可复用；若 src 变了才需重编 APK 并停报架构师）；不要求 Actions、不重跑 AVD（UI 代码未变；若变则停报）；⑤ 最终数字与证据位置写入 QA 目录。完成后 apply 标记、只暂存本 change 文件 commit 并 push。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
   Verification:
     v06-originality-scan:
