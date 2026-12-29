@@ -36,23 +36,37 @@ export function Modal({ title, onClose, children, testId, className }: ModalProp
   }, [onClose]);
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      // Esc 只关最上层弹层（多层叠加时由 DOM 里最后一个遮罩处理）
+      if (!box.current) return;
+      // 只处理最上层弹层（多层叠加时由 DOM 里最后一个遮罩负责）：Esc 只关最上层；
+      // Tab 锁若也由下层拦截，会把上层弹层里的 Tab 变成「回到下层第一个」
+      const overlays = document.querySelectorAll('.overlay:not(.ghost)');
+      if (overlays[overlays.length - 1] !== box.current.parentElement) return;
       if (e.key === 'Escape') {
-        const overlays = document.querySelectorAll('.overlay:not(.ghost)');
-        if (overlays[overlays.length - 1] === box.current?.parentElement) close();
+        close();
         return;
       }
-      // 焦点锁：Tab / Shift+Tab 在弹层内循环，不逃逸到背景
-      if (e.key !== 'Tab' || !box.current) return;
+      // 焦点锁：Tab / Shift+Tab 在弹层内循环，不逃逸到背景。
+      // 焦点不在弹层内（被挪到 body 或背景控件）、或落在弹层里不在可 Tab 序列上的元素（如目录跳转后聚焦的 tabIndex=-1 小节）时，
+      // 浏览器默认的「下一个」会走出弹层：一律拦下，Tab 到第一个、Shift+Tab 到最后一个
+      if (e.key !== 'Tab') return;
       const items = Array.from(box.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.offsetParent !== null);
-      if (items.length === 0) return;
+      const active = document.activeElement as HTMLElement | null;
+      if (items.length === 0) {
+        // 没有可聚焦控件：焦点留在弹层容器上，不让 Tab 出去
+        e.preventDefault();
+        box.current.focus({ preventScroll: true });
+        return;
+      }
       const first = items[0]!;
       const last = items[items.length - 1]!;
-      const active = document.activeElement as HTMLElement | null;
-      if (e.shiftKey && (active === first || !box.current.contains(active))) {
+      const index = active && box.current.contains(active) ? items.indexOf(active) : -1;
+      if (index === -1) {
+        e.preventDefault();
+        (e.shiftKey ? last : first).focus();
+      } else if (e.shiftKey && index === 0) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && active === last) {
+      } else if (!e.shiftKey && index === items.length - 1) {
         e.preventDefault();
         first.focus();
       }

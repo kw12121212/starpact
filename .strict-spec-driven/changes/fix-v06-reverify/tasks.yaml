@@ -11,7 +11,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     fix-help-modal-focus-trap:
       text: 修复铁匠复验阻塞 2（MODIFIED v06-help-in-run-and-layout 焦点锁条款）。复现（dev 7905c65）：HelpDialog 点击目录 jump() 把焦点放到 tabIndex=-1 的小节上，Modal.tsx 的 Tab 锁只处理 active===first/last 或 active 不在弹层内的情况，焦点在不可 Tab 小节时 Tab 会走到背景页面；在商店里按 Enter 可买下星券并改存档（铁匠实测：in:help-glossary > OUT:voucher-buy > …；save changed true）。要求最小修复：Modal 的 Tab/Shift+Tab 处理在 activeElement 不在弹层内、或不在弹层可聚焦序列（FOCUSABLE 可见元素）中时一律 preventDefault 并聚焦第一个（Shift+Tab 聚焦最后一个）；active 为末项且 Tab → 第一个、为首项且 Shift+Tab → 最后一个；无可聚焦项时焦点留在弹层容器并阻止 Tab 逃逸；HelpDialog 目录跳转后焦点保持在弹层内（Tab 进入可聚焦项）；不改帮助内容/版式/快捷键、Esc 只关最上层、关闭回触发控件与其他弹层（设置/导出/放弃/引导）的既有行为。先补可失败回归测试（旧实现红：7 节目录逐一跳转后 Tab/Shift+Tab 跑出弹层；商店内帮助中按 Enter 存档改变）再修复（绿）；E2E 覆盖桌面/手机、中文/English：逐一目录跳转后 Tab 10 次与 Shift+Tab 10 次 activeElement 始终在 help-dialog 内；商店中打开帮助后按 Tab/Enter 不购买、存档文本不变；关闭后焦点回触发控件；既有焦点/键盘 E2E 不回归。日志写 QA 目录（仓库外 fix-v06-reverify）。完成后 apply 标记、只暂存本 change 文件 commit 并 push。基线（7905c65）：npm run typecheck、npm run test:unit 均 RC=0（50 文件 / 613 用例；QA 目录 baseline-*.log）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
   Testing:
     fix-full-verify-and-scan:
