@@ -25,4 +25,4 @@ sections:
   Verification:
     fix-final-acceptance-evidence:
       text: 汇总 fix-v06-reverify 最终证据：对照 proposal/design/delta（MODIFIED v05-in-run-menu、v06-help-in-run-and-layout）逐项给出阻塞 1（失败计分/停留顶栏三按钮、后退 6 次不离局、帮助开合回停留）与阻塞 2（7 节目录跳转后 Tab/Shift+Tab 各 10 次不逃逸、商店 Enter 不改存档、焦点归触发控件）的实现位置、先红后绿日志、桌面/手机/360 宽/中英文断言、全量 verify RC=0 数字、扫描 SCAN_RC=0、重编 APK sha256 与 AVD 复验截图/通过数；确认两处修复未越界（不改引擎/内容/存档/RNG/更新/语言/版本/文档口径，不处理非阻塞建议）；更新 QA 目录（仓库外 fix-v06-reverify）的验收证据文档；完成后停报，等待副脑实现评审、归档合 dev 与铁匠定点复测 2 个阻塞项后再发布 v0.6.0。
-      status: pending
+      status: complete
