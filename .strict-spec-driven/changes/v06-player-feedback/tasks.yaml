@@ -50,6 +50,10 @@ sections:
         grep -q '玩法说明' README.md && grep -q '术语速查' README.md && grep -q '快捷键' README.md && grep -q '音效' README.md && grep -q '首局引导' README.md && grep -q '提示' README.md && grep -q '契符（星契卡）' README.md && grep -q '两行' README.md && echo POLISH_DOCS_OK || { echo POLISH_DOCS_MISSING; hit=1; }
         case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v06-player-feedback) echo BRANCH_OK;; *) echo NOT_DEV; hit=1;; esac
         echo SCAN_RC=$hit; exit $hit
+    review1-gate2-fixes:
+      text: '按副脑实现评审（Gate 2）修正 2 MUST + 2 SHOULD + NIT：① MUST Round.tsx 提示面板空指针：hand 为空（打出最后手牌过关/失败进入演出/停留，或牌堆抽空）且开着提示时 hint.recommendation 为 null，Round.tsx 直接访问 hint.recommendation!.handType 会崩白屏。修复：仅当 hint.recommendation 非空时渲染推荐行、仅当 hint.candidates.length > 0 时渲染候选标题与列表；演出/停留期（pres !== null）不显示提示面板（hintOpen && !pres）或保持优雅空态；补单测 hintTools hand: [] 与 E2E「开着提示打出最后手牌进入过关/失败停留不报错不白屏；手牌 0 张打开提示不崩」。② MUST 帮助弹层补「提示说明」：help-basics 节新增双语 helpHint 文案（对局页可开关「提示」，按基础值查看可组成牌型与推荐，只作参考、不改选中/出牌/存档），保持 7 个目录节与 10 个术语卡片计数不变；tests/e2e/v06-help-layout.spec.ts 补中英文对提示说明的断言。③ SHOULD InstrumentRow.tsx 名称改用 softHyphens(name) 与卡片一致；Round.tsx 在 hint.mindReadShort（candidates 空）时不渲染空 h4/ul。④ NIT 清理 Round.tsx 顶部停留时长旧注释与 Hand.tsx「8 张及以下叠放」旧注释。先红后绿（红/绿日志写 QA 目录仓库外 v06-player-feedback），完成后 apply 标记、只暂存本 change 文件 commit 并 push。基线（d882f48，2026-12-29）：npm run typecheck && npm run test:unit RC=0，50 文件 / 607 用例（QA 目录 review1-baseline-unit.log）。'
+      status: pending
+      command: npm run typecheck && npm run test:unit
   Testing:
     v06-red-green-tests:
       text: 聚合本轮全部先红后绿证据：单测（提示派生确定性/零副作用/与引擎一致、38 张契符数据、提示文案键集合、布局/对比度纯函数等）与 E2E（停留不自动跳与继续、帮助顶栏/五阶段/H/不改状态、契符节 38 行、版式目录/双视口无溢出、提示开关/推荐/高亮/零副作用、手机手牌两行/边缘与中心点击/连点不误选/一屏与吸底、桌面 11 张与空白、花色对比/Linux 断词/引导文案、双语）在实现前必须真实失败（红），实现后真实通过（绿）；每项保留红/绿日志与失败断言摘要写 QA 目录（仓库外，v06-player-feedback；如 red-*.log / green-*.log），不得用永远通过的断言；只做定向测试跑时记录退出码。基线（v0.5.0，ae769c5）：npm run typecheck && npm run test:unit 退出码 0（47 文件/590 用例）；相关旧测试此时均通过，新断言在实现前应红。
@@ -70,6 +74,10 @@ sections:
     v06-full-verify:
       text: 最终树（本轮全部改动已提交、工作树干净）执行 `npm ci && npm run verify` 必须退出码 0：覆盖 typecheck、引擎/内容/状态单测与覆盖率门（line ≥80%）、Web 生产构建、Playwright 桌面 1280×800 + 手机 390×844（zh-CN + English）、Electron 冒烟；记录真实单测文件/用例数、覆盖率、E2E passed/skipped、Electron PASS 与 RC=0 到 QA 目录（仓库外，v06-player-feedback；verify.log）。本轮全部行为必须有对应断言（停留不自动跳/继续、帮助契符节 38 行与版式目录/双视口、五阶段顶栏帮助 + H、不改状态/RNG/存档、提示助手与零副作用、手机手牌两行分开/中心与边缘与连点点击/一屏与吸底、桌面 11 张与空白、花色对比度、Linux 断词、引导文案、4 项小修、双语），既有 417 passed + 45 skipped 的口径不得回归或减少覆盖面。基线（v0.5.0，ae769c5，2026-12-28）：`npm ci && npm run verify` 退出码 0；单测 47 文件 / 590 用例全过；行覆盖 94.71%（语句 91.39 / 分支 88.12 / 函数 94）；E2E 417 passed + 45 skipped；[electron-smoke] PASS（QA 目录 baseline-verify.log）。
       status: complete
+      command: npm ci && npm run verify
+    review1-gate2-reverify:
+      text: 复核修正后的最终树再验证（全部提交、树干净）：① 全量 npm ci && npm run verify RC=0，记录单测/覆盖率/E2E/Electron 真实数字（基线 d882f48：50 文件 607 用例、行覆盖 94.71%、E2E 509 passed/53 skipped、Electron PASS、RC=0；task14-verify.log）；② 原创/文档扫描 SCAN_RC=0、七项 OK；③ 推送后分支 Actions：最后一次命中产品路径的 SHA 对应 change/v06-player-feedback 的 run 三 job 全 success（Windows x64、macOS arm64 (unsigned)、Windows updater integration；若 macOS 因 runner 容量 cancelled 存证据停报架构师，不反复 rerun）；④ Android release APK 重编：产品代码改动后由架构师用 vault_shell 在最终树重编（版本仍 0.5.0 / versionCode 5），断言 [verify-android] OK、证书 6b5f6d3b…da762，记录字节数与 sha256 到 QA 目录；⑤ 用新 APK 重跑专用 AVD Starpact_Game/emulator-5580 冒烟（adb -s emulator-5580，禁真机/其它 AVD；旧 220 项 + v06 七项不删减，另覆盖提示面板空手牌与帮助提示说明修复点；设备 sha256 与本地一致；测完 pm clear + emu kill）；⑥ 更新 QA 目录 task15-final-acceptance-evidence.md 的 HEAD 与证据位置到最终提交 SHA。基线（d882f48）：AVD 279/279、Actions run 52440201633 三 job success、SCAN_RC=0。
+      status: pending
       command: npm ci && npm run verify
   Verification:
     v06-originality-scan:
