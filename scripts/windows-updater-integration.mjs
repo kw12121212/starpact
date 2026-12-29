@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Windows 更新集成测试（未签名 NSIS；只在 Windows 上运行）。
-// 供 .github/workflows/desktop-packages.yml 的 “Windows updater integration (unsigned)” job 使用，是 Windows 应用内自动安装的准入门槛。
+// 在 Windows 本机运行（npm run test:updater:win，见 docs/BUILD_WINDOWS.md），是 Windows 应用内自动安装的准入门槛。
 //
 // 验证两件事：
 //   A. 更新源里的安装包内容与 latest.yml 的 SHA-512 不符 → 应用报校验失败、不启动安装器、已安装版本不变；
@@ -143,7 +143,7 @@ function pointInstalledAppAtFeed(installDir, feedUrl) {
 
 /**
  * 以回环更新源启动已安装的应用；userData 与主进程更新日志都落在日志目录。
- * v0.4 起界面首启跟随系统语言（Electron 取 app.getLocale()），而 windows-latest 是 en-US、本测试断言的是中文文案：
+ * v0.4 起界面首启跟随系统语言（Electron 取 app.getLocale()），而 Windows 本机的系统语言多为 en-US、本测试断言的是中文文案：
  * 用 --lang=zh-CN 固定主进程语言（userData 每次都是新目录，没有已保存的语言设置）。
  */
 async function launchInstalled(exe, name, baseUrl) {
@@ -268,7 +268,7 @@ async function main() {
   fs.mkdirSync(LOG_DIR, { recursive: true });
   fs.rmSync(path.join(LOG_DIR, 'run.log'), { force: true });
   if (!IS_WIN) {
-    console.error('[updater-integration] 本脚本只在 Windows 上运行（windows-latest 的 “Windows updater integration (unsigned)” job）。');
+    console.error('[updater-integration] 本脚本只在 Windows 本机运行（npm run test:updater:win，见 docs/BUILD_WINDOWS.md）。');
     process.exit(2);
   }
 

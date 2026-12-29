@@ -1,0 +1,66 @@
+# macOS 本地构建（MacBook Apple Silicon，arm64）
+
+从 v0.6.0 起，macOS 桌面包不再由 GitHub Actions 构建，改为在 MacBook 本机构建；**GitHub Release 默认不含 macOS 产物**，只提供本文档。需要 macOS 版本时，按本文档在自己的 MacBook 上构建；构建完成后可以把 arm64 的 dmg / zip 补传到对应 Release（README「发布前核对」有说明）。
+
+> **本文档未在 Mac 上实测**（维护机没有 Mac）。步骤按 electron-builder 与 Electron 的常规要求写成，命令与配置和仓库一致；首次按文档构建时请把环境与结果补到文末「已验证」段。标注「待 MacBook 实测」的地方尤其请留意。
+
+## 环境
+
+| 项目 | 要求 |
+|---|---|
+| 机型 | Apple Silicon（M1 / M2 / M3 / M4，arm64）。从 v0.5.0 起只出 arm64，不再提供 Intel x64（Intel Mac 请用 v0.4.0 及更早版本的历史资产） |
+| macOS | 12 Monterey 或更高（待 MacBook 实测） |
+| Xcode Command Line Tools | `xcode-select --install`（electron-builder 打 dmg 需要） |
+| Node.js / npm | Node.js 24 LTS 或更高、npm 10 或更高（建议用 nvm 或官方安装包） |
+| 联网 | `npm ci` 要下载依赖与 Electron 二进制，electron-builder 首次会下载 dmg 打包工具 |
+
+## 步骤
+
+1. 取仓库并进入：
+
+   ```bash
+   git clone https://github.com/kw12121212/starpact.git
+   cd starpact
+   git checkout v0.6.0        # 或要构建的分支 / 提交
+   ```
+
+2. 安装依赖、构建网页产物、打 macOS 包：
+
+   ```bash
+   npm ci
+   npm run build
+   npm run electron:build:mac   # = npm run build && electron-builder --mac --arm64 --publish never
+   ```
+
+   `electron-builder.yml` 里 `mac.identity: null`、`hardenedRuntime: false`、`gatekeeperAssess: false`，所以不会去找签名身份，也不会公证；如本机装过 Xcode 签名工具，可先 `export CSC_IDENTITY_AUTO_DISCOVERY=false` 避免它尝试自动发现。`--publish never` 表示只在本地产出，不上传。
+
+3. 产物在 `release/`：
+
+   | 文件 | 说明 |
+   |---|---|
+   | `Starpact-<版本>-macos-arm64.dmg` | 磁盘映像（未签名、未公证） |
+   | `Starpact-<版本>-macos-arm64.zip` | 压缩包 |
+   | `mac-arm64*/` | 解包目录（调试用，不上传） |
+
+   只有 arm64：配置里 `mac.target` 的 dmg 与 zip 都限定 `arch: [arm64]`，命令只传 `--mac --arm64`，不产 x64 的 dmg / zip。**不产更新元数据**（没有 `latest-mac.yml`）：macOS 应用只检测新版本并打开 GitHub Release 下载页，不做自动安装。
+
+## 未签名、未公证与 Gatekeeper
+
+产物没有 Apple Developer ID 签名，也没有公证。首次打开时 Gatekeeper 可能提示「无法打开，因为无法验证开发者」或「已损坏，无法打开」：
+
+- 在「访达」里**右键点击应用 → 打开**，在弹出的对话框里再点「打开」；或
+- 打开一次被拦后，到「系统设置 → 隐私与安全性」底部点「仍要打开」；或
+- 若提示「已损坏」，在终端执行 `xattr -dr com.apple.quarantine /Applications/Starpact.app`（去掉下载隔离标记）。
+
+这些做法绕过的正是签名与公证要提供的保证，请只对你自己构建的包这么做。
+
+正式分发需要 **Apple Developer Program** 的 Developer ID Application 证书签名，并用 `notarytool` 公证、`stapler` 装订。配置方式：`electron-builder.yml` 的 `mac.identity`（证书名）、`hardenedRuntime: true`、`entitlements`，以及 `notarize` 选项（Apple ID、App 专用密码、Team ID 走环境变量，不入库、不写进文档）。签名公证后的包才不会触发上面的提示，也才谈得上应用内自动更新。
+
+## 发布
+
+- Release 资产：本地构建完成后可补传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，并同步更新 `SHA256SUMS.txt`（覆盖实际上传的全部产品资产）。不传 x64 产物，不传 Actions 构建产物。
+- 未补传时，Release 说明与 README 如实注明「本版未提供 macOS 产物，请按 docs/BUILD_MACOS.md 本地构建」。
+
+## 已验证
+
+- 待 MacBook 实测：以上环境、命令、产物名与 Gatekeeper 处理方式均未在 Mac 上实跑；首次实测后请在此记录 macOS 版本、Node / npm 版本、日期、产物字节与 SHA-256，并把正文里「待 MacBook 实测」的标注去掉。

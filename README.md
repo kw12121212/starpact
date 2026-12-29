@@ -82,8 +82,8 @@ npm run preview  # 本地预览构建产物
 
 ```bash
 npm run electron:build       # Linux：npm run build + electron-builder --linux AppImage dir → release/
-npm run electron:build:win   # Windows（需在 Windows 上运行）：NSIS 安装包 + zip，未签名
-npm run electron:build:mac   # macOS（需在 macOS 上运行）：仅 arm64（Apple Silicon）的 dmg + zip，未签名
+npm run electron:build:win   # Windows 本地构建（Windows 10/11 x64，Node.js/npm）：NSIS 安装包 + zip + latest.yml，未签名，见 docs/BUILD_WINDOWS.md
+npm run electron:build:mac   # macOS 本地构建（Apple Silicon，Node.js/npm）：仅 arm64 的 dmg + zip，未签名，见 docs/BUILD_MACOS.md
 npm run test:electron        # 构建解包应用并做冒烟：标题可见 → 开新局 → 选盲 → 出牌 → 退出重启 → 「继续」恢复同一存档
 npm run test:updater:win      # 仅 Windows：更新集成测试（静默安装当前版本 → 应用内更新到临时新版；见「自动更新」）
 ```
@@ -93,14 +93,12 @@ npm run test:updater:win      # 仅 Windows：更新集成测试（静默安装�
 | 平台 | 构建方式 | 产物 |
 |---|---|---|
 | Linux x86_64 | 本地 `npm run electron:build` | `release/Starpact-<版本>-linux-x86_64.AppImage`、更新元数据 `release/latest-linux.yml` 与解包目录 `release/linux-unpacked/` |
-| Windows x64 | GitHub Actions（未签名） | `Starpact-<版本>-windows-x64-setup.exe`（NSIS 安装包）、`Starpact-<版本>-windows-x64.zip`，以及更新元数据 `latest.yml` 与生成的 `.blockmap` |
-| macOS arm64（Apple Silicon） | GitHub Actions（未签名） | `Starpact-<版本>-macos-arm64.dmg` / `Starpact-<版本>-macos-arm64.zip` |
+| Windows x64 | 本地构建（未签名，[docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)） | `Starpact-<版本>-windows-x64-setup.exe`（NSIS 安装包）、`Starpact-<版本>-windows-x64.zip`，以及更新元数据 `latest.yml` 与生成的 `.blockmap` |
+| macOS arm64（Apple Silicon） | 本地构建（未签名，[docs/BUILD_MACOS.md](docs/BUILD_MACOS.md)） | `Starpact-<版本>-macos-arm64.dmg` / `Starpact-<版本>-macos-arm64.zip`（不产更新元数据） |
 
 Linux 运行需要 Electron 45 的常规系统库；无显示环境（如 WSL 无 DISPLAY）用 `xvfb-run -a ./release/linux-unpacked/starpact` 启动，冒烟脚本会自动套 xvfb。
 
-**Windows / macOS 包未签名**：这两个平台由 GitHub Actions 工作流 `desktop-packages`（`.github/workflows/desktop-packages.yml`）在 windows-latest 与 macos-latest 上构建，没有做代码签名，macOS 也没有公证；首次打开时 Windows SmartScreen / macOS Gatekeeper 可能提示「未知发布者」或「无法验证」，需自行确认后才能运行，本项目不承诺消除这些提示。从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）版本，不再提供 Intel（x64）版本；Intel 的 Mac 请继续使用 v0.4.0 及更早版本（历史 Release 的 x64 资产保留不动）。
-
-工作流触发方式：① 任意分支推送且改动打包或更新相关文件（工作流本身、`electron-builder.yml`、`package.json`、`package-lock.json`、`build/`、`electron/`、`src/`、`scripts/`、`tests/`）；② 推送 `v*` 标签（不受路径过滤，发布用）；③ 在 Actions 页面手动触发（workflow_dispatch，需工作流已在默认分支）。产物以 `windows-unsigned`（安装包、zip、`latest.yml` 与 blockmap）/ `macos-unsigned` 两个 artifact 上传；Linux AppImage 与 Android APK 仍是本地构建，不由该工作流产出。工作流里还有一个 **Windows updater integration (unsigned)** job，每次分支 push 与标签 run 都执行，是 Windows 应用内自动安装的准入门槛（见下文「自动更新」）。
+**Windows / macOS 包未签名**：从 v0.6.0 起这两个平台改为**本地构建**（Windows 在 Windows 10/11 x64 上用 Node.js/npm 执行 `npm ci → npm run build → npm run electron:build:win`，步骤见 [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)；macOS 在 MacBook Apple Silicon 上执行 `npm ci → npm run build → npm run electron:build:mac`，步骤见 [docs/BUILD_MACOS.md](docs/BUILD_MACOS.md)），不再依赖 GitHub Actions，仓库里也没有打包 workflow。产物没有做代码签名，macOS 也没有公证；首次打开时 Windows SmartScreen / macOS Gatekeeper 可能提示「未知发布者」或「无法验证」，需自行确认后才能运行，本项目不承诺消除这些提示；正式分发需要代码签名证书（Windows：Authenticode；macOS：Apple Developer 证书签名并公证），证书与密码不入库。Windows 本地构建的实跑记录（环境、产物、校验与 `test:updater:win` 结果）见该文档末尾；macOS 文档尚未在 Mac 上实测（文中已标注，等 MacBook 首次构建后补记）。从 v0.5.0 起 macOS 仅提供 Apple Silicon（arm64）版本，不再提供 Intel（x64）版本；Intel 的 Mac 请继续使用 v0.4.0 及更早版本（历史 Release 的 x64 资产保留不动）。从 v0.6.0 起 GitHub Release 默认不含 macOS 产物，MacBook 本地构建完成后可补传 arm64 的 dmg / zip。
 
 ### Android（Capacitor）
 
@@ -129,7 +127,7 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
 - **自动检查默认开启**：启动后最多每 24 小时检查一次（按「上次尝试」计，失败也算），可随时关闭，关闭后仍可手动检查。发现新版本时标题页出现不打断对局的入口。检查失败（断网、超时、限流、响应异常）时，自动检查静默、手动检查按当前界面语言显示原因，游戏照常可玩；离线可完整游玩。
 - **下载、安装、刷新都只在用户确认后发生**：不会静默下载、安装或重启。各平台的动作与限制：
   - **Web**：点「刷新页面」重新加载新版本。
-  - **Windows**：「下载更新」→ 进度 → SHA-512 校验 →「重启并安装」。安装包未签名，所以更新时**关闭了发布者签名（Authenticode）校验，只校验文件完整性**：这能发现下载损坏或被替换的安装包，但不能证明安装包出自作者，风险与手动安装未签名包相同。任何一步失败都显示原因并可「打开发布页」手动下载。应用内自动安装是否可用，以工作流 `desktop-packages` 里的 **Windows updater integration (unsigned)** 测试为准：它在 windows-latest 上静默安装当前版本，再经本机回环更新源走完「检查 → 下载并校验 → 重启安装 → 以新版重新运行」，并确认安装包内容与 SHA-512 不符时拒绝安装；该测试不通过时 Windows 不启用应用内自动安装，只保留检测与打开发布页。
+  - **Windows**：「下载更新」→ 进度 → SHA-512 校验 →「重启并安装」。安装包未签名，所以更新时**关闭了发布者签名（Authenticode）校验，只校验文件完整性**：这能发现下载损坏或被替换的安装包，但不能证明安装包出自作者，风险与手动安装未签名包相同。任何一步失败都显示原因并可「打开发布页」手动下载。应用内自动安装是否可用，以 **Windows 本机的 `npm run test:updater:win`** 为准（在 Windows 本机运行，见 [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)，不依赖 GitHub Actions）：它静默安装当前版本的安装包，再经本机回环更新源走完「检查 → 下载并校验 → 重启安装 → 以新版重新运行」，并确认安装包内容与 SHA-512 不符时拒绝安装；该测试不通过时 Windows 不启用应用内自动安装，只保留检测与打开发布页。
   - **Linux**：只有以真实、可写的 AppImage 运行时才能应用内安装；以解包目录运行、文件不可写或更新失败时只打开发布页。本机只以解包目录运行验证，真实 AppImage 的自替换安装未实际运行验证。
   - **macOS**：只检测并打开发布页，不尝试自动安装（v0.5.0 起只有 arm64 包）。
   - **Android**（v0.4.0 起为 release 签名包）：「下载并安装」时先由原生层经 HTTPS 取 Release 的 `SHA256SUMS.txt`，找到该版本安装包的 SHA-256，再由原生层下载安装包并边下边校验（只连 GitHub 域名，重定向上限 5 跳）；WebView 里的页面脚本不直接请求 Release 资产。校验通过后交给系统安装器，由你在系统弹窗里确认安装。系统要求先允许「安装未知应用」时会先打开授权页，回来后点「继续安装」。校验不符（文件即被删除）、下载失败或 Release 没有提供安装包与清单时，显示原因并可打开发布页。
@@ -140,9 +138,9 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
 ### 发布前核对
 
 - **版本一致**：`git tag`、`package.json`、`package-lock.json` 与 Android 的 `versionName`（`android/app/build.gradle`）是同一个版本号；Android `versionCode` 比上一版递增。
-- **Release 资产**：自 v0.5.0 起 6 个产品资产——`Starpact-<版本>-android.apk`、`Starpact-<版本>-linux-x86_64.AppImage`、`Starpact-<版本>-windows-x64-setup.exe`、`Starpact-<版本>-windows-x64.zip`、`Starpact-<版本>-macos-arm64.dmg`、`Starpact-<版本>-macos-arm64.zip`；外加更新元数据 `latest.yml`（Windows）、`latest-linux.yml` 与生成的 `.blockmap`，以及覆盖全部 6 个产品资产的 `SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt` 全部通过；Android 的应用内更新就靠它校验安装包）。macOS 只上传 arm64（Apple Silicon）的 dmg 与 zip，不再上传 Intel（x64）产物；v0.4.0 及更早 Release 的既有资产（含 macOS x64 的 dmg / zip）保留不动。
+- **Release 资产**：自 v0.6.0 起按本地实际产出发布，至少 4 个产品资产——`Starpact-<版本>-android.apk`、`Starpact-<版本>-linux-x86_64.AppImage`、`Starpact-<版本>-windows-x64-setup.exe`、`Starpact-<版本>-windows-x64.zip`（Windows 本地构建完成时一并上传）；macOS 的 `Starpact-<版本>-macos-arm64.dmg` / `Starpact-<版本>-macos-arm64.zip` 只在 MacBook 本地构建完成后可选补传（此时为 6 个产品资产），未提供时在 Release 说明里如实注明并给出 [docs/BUILD_MACOS.md](docs/BUILD_MACOS.md) 链接。外加更新元数据 `latest.yml`（Windows）、`latest-linux.yml` 与生成的 `.blockmap`，以及覆盖该 Release 实际上传的全部产品资产的 `SHA256SUMS.txt`（`sha256sum -c SHA256SUMS.txt` 全部通过；Android 的应用内更新就靠它校验安装包）。不上传任何 GitHub Actions 构建产物；macOS 只会是 arm64（Apple Silicon）的 dmg 与 zip，不再有 Intel（x64）产物；v0.5.0 及更早 Release 的既有资产（含 macOS x64 的 dmg / zip）保留不动。
 - **元数据与资产对应**：`latest.yml` 的 `version`、`path`、`files[0].url` 指向同版本的 `setup.exe`；`latest-linux.yml` 的 `version` 与引用的文件名指向同版本的 AppImage。
-- **来源一致**：Linux AppImage 与 Android APK 本地构建，Windows / macOS 产物取自同一提交的标签 run；所有 electron-builder 命令都带 `--publish never`，工作流不会自动创建 Release。
+- **来源一致**：Linux AppImage、Android APK、Windows setup / zip 与可选的 macOS dmg / zip 都在本地构建，且取自同一提交；所有 electron-builder 命令都带 `--publish never`，不会自动创建 Release，也不依赖 GitHub Actions。
 - **Release 说明双语**：自 v0.4.0 起（游戏内支持简体中文 / English 后），GitHub Release 说明采用中英双语（先中文、后 English，两段内容一致），更新面板里的更新日志摘要原样展示。
 
 ## 多语言（简体中文 / English）
@@ -182,7 +180,7 @@ npm run verify         # typecheck + test:coverage + test:e2e + test:electron
 
 ## 已知限制与未验证项
 
-- Windows / macOS 桌面包由 GitHub Actions 构建，均为未签名包（未做代码签名，macOS 未公证），系统可能提示未知发布者或无法验证；发布前核对产物命名、非空、zip 完整性与更新元数据，未在真实的 Windows / macOS 桌面上做游玩验证（Windows 安装包另由更新集成测试在 windows-latest 上静默安装、启动并走完应用内更新；macOS 只核对产物；Linux 本机只以解包目录运行验证）。
+- Windows / macOS 桌面包均为本地构建的未签名包（未做代码签名，macOS 未公证），系统可能提示未知发布者或无法验证。Windows 本地构建在本机 Windows 侧的实跑情况（产物命名、非空、zip 完整性、更新元数据与安装包一致、`Get-AuthenticodeSignature`、更新集成测试 `npm run test:updater:win` 的结果）如实记录在 [docs/BUILD_WINDOWS.md](docs/BUILD_WINDOWS.md)「实跑记录」；未在真实 Windows 桌面上做长时间游玩验证。macOS 构建文档尚未在 Mac 上实测（等 MacBook 首次构建后补记），只核对配置与产物命名。Linux 本机只以解包目录运行验证。
 - Android 自 v0.4.0 起产出 release 签名 APK（v0.3.0 为 debug 签名，升级需卸载重装一次，见上文「Android」一节）。Android 冒烟在 Windows 侧的 Android 模拟器上完成（游戏专用 AVD `Starpact_Game` / Android 12 / WebView 91：安装、启动、新局与继续、使用星仪、开星匣、杀进程重开续档）；未在 WebView 74 的真机上完整验证，构建目标 Chrome 74 只是下限。
 - Android 系统返回键不在保证范围内：游戏没有拦截它（未接入原生返回键插件），局内的返回与离开请用页面内的局内菜单；各项验证的范围见「v0.5『体验优化』新增」。
 - 本期范围为 38 张契符、20 个星蚀（15 常规 + 5 终局）、32 张星仪、8 张星券、6 种星签、9 种牌面改造与 5 类星匣；余下消耗牌、负片 / 蜡封等版本类改造、其余强化、其余契符与星蚀、无尽模式、牌组与难度等见 [docs/MECHANICS.md](docs/MECHANICS.md) 的 P1 清单（未实现）。

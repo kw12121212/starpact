@@ -1,5 +1,6 @@
-// Windows 更新集成测试脚本（scripts/windows-updater-integration.mjs）只能在 windows-latest 上实跑，
-// 本机到不了它的主流程；这里做静态检查，防止本机发现不了的低级错误：
+// Windows 更新集成测试脚本（scripts/windows-updater-integration.mjs）只能在 Windows 本机实跑（npm run test:updater:win，
+// 见 docs/BUILD_WINDOWS.md；v0.6.0 起不再有 GitHub Actions 的 updater integration job）。
+// 这里做静态检查，防止在非 Windows 机器上发现不了的低级错误：
 //   - 对「返回 Promise 的函数」（async 声明的，或 return 了异步调用的）与常用异步方法的每次调用，
 //     前面必须有 await 或 return（曾在 CI 上因漏 await 失败过一次）；
 //   - 非 Windows 上必须以明确的退出码拒绝运行；脚本不读取任何密钥、不访问 GitHub。
@@ -97,5 +98,13 @@ describe('windows-updater-integration 脚本的静态检查', () => {
     expect(source).not.toMatch(/secrets\.|GITHUB_TOKEN|GH_TOKEN|process\.env\.[A-Z_]*(PASSWORD|SECRET|KEYSTORE)/);
     // 模拟给应用看的 GitHub 响应由 updater-feed-server 生成；本脚本自身不向 GitHub 发请求
     expect(source).not.toMatch(/https:[/][/]((api[.])?github[.].com)/);
+  });
+
+  it('注释与拒绝运行的提示都指向 Windows 本机的 npm run test:updater:win，不再提已移除的 Actions job', () => {
+    expect(source).not.toMatch(/desktop-packages|windows-latest|windows-unsigned/);
+    expect(source).toMatch(/test:updater:win/);
+    const refusal = /if \(!IS_WIN\) \{[\s\S]*?console\.error\((['"`])([\s\S]*?)\1\)/.exec(source)?.[2] ?? '';
+    expect(refusal).toContain('Windows');
+    expect(refusal).not.toMatch(/Actions|job/);
   });
 });

@@ -1,16 +1,17 @@
-// v05-macos-arm64：从 v0.5.0 起 macOS 只出 arm64（Apple Silicon），不再构建或上传 Intel x64。
-// 这里守卫三处打包口径：package.json 的构建脚本、desktop-packages 工作流、electron-builder 配置。
-// 任何一处把 macOS x64 带回来，或顺手删掉 Windows x64 / 更新集成 job 与更新元数据，都会在这里失败。
+// v05-macos-arm64 + v06-local-desktop-builds：从 v0.5.0 起 macOS 只出 arm64（Apple Silicon），不再构建或上传 Intel x64；
+// 从 v0.6.0 起 Windows / macOS 桌面包全部改为本地构建，仓库不再保留 GitHub Actions 打包 / 上传 / updater 集成 workflow。
+// 这里守卫四处打包口径：package.json 的构建脚本、electron-builder 配置、.github 下无桌面包 workflow、本地构建文档与 README。
+// 任何一处把 macOS x64 带回来、把 Actions 打包 workflow 放回仓库、或让文档 / README 再称桌面包由 GitHub Actions 构建，都会在这里失败。
 // 只读仓库里的文件，不联网、不启动构建。
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
-const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'desktop-packages.yml'), 'utf8');
-const builder = readFileSync(join(ROOT, 'electron-builder.yml'), 'utf8');
+const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8');
+const pkg = JSON.parse(read('package.json')) as { scripts: Record<string, string> };
+const builder = read('electron-builder.yml');
 
 type Block = { head: string; body: string[] };
 
@@ -48,36 +49,9 @@ function listItems(block: string[]): Block[] {
   return out;
 }
 
-/** `key: |` 多行块的各个条目（去注释、去缩进，去掉空行）。 */
-function blockList(lines: string[], key: RegExp): string[] {
-  return (findBlock(lines, key)?.body ?? []).map((l) => stripComment(l).trim()).filter(Boolean);
-}
-
 const text = (block: string[]): string => block.join('\n');
 /** 匹配块内（任意缩进的）一整行，如 `line('identity: null')`。 */
 const line = (content: string): RegExp => new RegExp(`^\\s*${content}$`, 'm');
-
-const wf = workflow.split('\n');
-const jobs = findBlock(wf, /^jobs:$/);
-const jobKeys = (jobs?.body ?? [])
-  .filter((l) => indentOf(l) === 2 && /^[a-z][\w-]*:$/.test(stripComment(l).trim()))
-  .map((l) => stripComment(l).trim().replace(/:$/, ''));
-const job = (key: string): Block | null => findBlock(jobs?.body ?? [], new RegExp(`^${key}:$`));
-const jobName = (key: string): string | undefined =>
-  findBlock(job(key)?.body ?? [], /^name:/)?.head.replace(/^name:/, '').trim();
-/** job 里所有 `run:` 命令：`- run: …` 行首形式，以及 `- name: …` 步骤下的 `run:` 子键。 */
-const runCommands = (jobBlock: Block | null): string[] =>
-  listItems(jobBlock?.body ?? []).flatMap((s) => {
-    const inline = s.head.startsWith('- run:') ? [s.head.replace(/^- run:/, '').trim()] : [];
-    const child = s.body
-      .map((l) => stripComment(l).trim())
-      .find((l) => l.startsWith('run:'))
-      ?.replace(/^run:/, '')
-      .trim();
-    return child === undefined ? inline : [...inline, child];
-  });
-const step = (jobBlock: Block | null, head: string): Block | undefined =>
-  listItems(jobBlock?.body ?? []).find((s) => s.head === head);
 
 const eb = builder.split('\n');
 const macTargets = listItems(findBlock(findBlock(eb, /^mac:$/)?.body ?? [], /^target:/)?.body ?? []).map((item) => ({
@@ -85,12 +59,25 @@ const macTargets = listItems(findBlock(findBlock(eb, /^mac:$/)?.body ?? [], /^ta
   arch: (item.body.join(' ').match(/arch: \[([^\]]*)\]/)?.[1] ?? '').split(',').map((s) => s.trim()),
 }));
 
+/** `.github` 下全部 YAML 文件（递归；目录不存在则为空） */
+function workflowFiles(dir: string, base = '.github/'): string[] {
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
+    d.isDirectory() ? workflowFiles(join(dir, d.name), `${base}${d.name}/`) : /\.ya?ml$/i.test(d.name) ? [`${base}${d.name}`] : [],
+  );
+}
+const workflows = workflowFiles(join(ROOT, '.github'));
+/** 打包 / 上传桌面包 / 跑 Windows updater 集成的 workflow 特征 */
+const PACKAGING_JOB = /electron-builder|npm run electron:build|test:updater:win|upload-artifact|runs-on:\s*(windows|macos)|Starpact-[^ ]*(dmg|exe|AppImage)/;
+
 describe('macOS is packaged as arm64 only (v05-macos-arm64)', () => {
   it('package.json builds macOS with --mac --arm64 and never asks for x64', () => {
     expect(pkg.scripts['electron:build:mac']).toBe('npm run build && electron-builder --mac --arm64 --publish never');
     expect(Object.values(pkg.scripts).join('\n')).not.toMatch(/--mac[^"&|]*--x64|--x64 --arm64/);
     // Windows 仍是 x64
     expect(pkg.scripts['electron:build:win']).toBe('npm run build && electron-builder --win --x64 --publish never');
+    // 所有 electron-builder 命令都不自动上传
+    for (const [name, cmd] of Object.entries(pkg.scripts)) if (/electron:build/.test(name)) expect(cmd, name).toContain('--publish never');
   });
 
   it('electron-builder pins the mac targets to dmg and zip on arm64', () => {
@@ -108,63 +95,77 @@ describe('macOS is packaged as arm64 only (v05-macos-arm64)', () => {
     expect(macText).toMatch(line('hardenedRuntime: false'));
     expect(macText).toMatch(line('gatekeeperAssess: false'));
     expect(macText).not.toMatch(/^\s*publish:/m);
-    // Windows 段未被改动
+    // Windows 段：NSIS + zip、未签名（不校验发布者签名）、只产 latest.yml
     const winText = text(findBlock(eb, /^win:$/)?.body ?? []);
     expect(winText).toMatch(/- nsis/);
     expect(winText).toMatch(/- zip/);
     expect(winText).toMatch(/artifactName: Starpact-\$\{version\}-windows-\$\{arch\}\.\$\{ext\}/);
-    expect(text(findBlock(eb, /^nsis:$/)?.body ?? [])).toMatch(/windows-\$\{arch\}-setup/);
+    expect(winText).toMatch(line('verifyUpdateCodeSignature: false'));
+    expect(winText).toMatch(/provider: github/);
+    expect(text(findBlock(eb, /^nsis:$/)?.body ?? [])).toMatch(/artifactName: Starpact-\$\{version\}-windows-\$\{arch\}-setup\.\$\{ext\}/);
+    // Linux 仍产 AppImage + latest-linux.yml
+    expect(text(findBlock(eb, /^linux:$/)?.body ?? [])).toMatch(/artifactName: Starpact-\$\{version\}-linux-x86_64\.\$\{ext\}/);
+  });
+});
+
+describe('desktop packages are built locally (v06-local-desktop-builds)', () => {
+  it('the desktop-packages workflow is gone and no workflow builds, uploads or integration-tests desktop packages', () => {
+    expect(existsSync(join(ROOT, '.github', 'workflows', 'desktop-packages.yml')), 'desktop-packages.yml 必须已删除').toBe(false);
+    for (const rel of workflows) expect(read(rel), rel).not.toMatch(PACKAGING_JOB);
   });
 
-  it('the desktop-packages workflow builds and uploads arm64 macOS only', () => {
-    // 三个 job 都在，macOS job 用新名字，旧名不复存在
-    expect([...jobKeys].sort()).toEqual(['macos', 'windows', 'windows-updater-integration']);
-    expect(jobName('macos')).toBe('macOS arm64 (unsigned)');
-    expect(jobName('windows')).toBe('Windows x64 (unsigned)');
-    expect(jobName('windows-updater-integration')).toBe('Windows updater integration (unsigned)');
-    expect(workflow).not.toMatch(/x64 \+ arm64/);
-    expect(workflow).not.toMatch(/macos-x64/);
-
-    const macos = job('macos');
-    expect(macos).not.toBeNull();
-    const macosText = text(macos?.body ?? []);
-    expect(macosText).toMatch(line('runs-on: macos-latest'));
-    expect(runCommands(macos)).toContain('npx electron-builder --mac --arm64 --publish never');
-    expect(macosText).not.toMatch(/--x64/);
-    expect(macosText).toMatch(/CSC_IDENTITY_AUTO_DISCOVERY: "false"/);
-    expect(macosText).not.toMatch(/CSC_LINK|CSC_KEY_PASSWORD|notariz|codesign|apple-id/i);
-
-    // macos-unsigned 只上传 arm64 的 dmg 与 zip，缺文件即失败
-    const upload = step(macos, '- name: Upload macos-unsigned');
-    expect(upload).toBeDefined();
-    const uploadText = text(upload?.body ?? []);
-    expect(uploadText).toMatch(line('name: macos-unsigned'));
-    expect(blockList(upload?.body ?? [], /^path:/)).toEqual([
-      'release/Starpact-*-macos-arm64.dmg',
-      'release/Starpact-*-macos-arm64.zip',
-    ]);
-    expect(uploadText).toMatch(line('if-no-files-found: error'));
+  it('comments in the builder config, the updater policy and the Windows integration script point to the local run, not to Actions', () => {
+    for (const rel of ['electron-builder.yml', 'electron/updater-policy.cjs', 'scripts/windows-updater-integration.mjs']) {
+      expect(read(rel), rel).not.toMatch(/desktop-packages|windows-latest|macos-latest|windows-unsigned|macos-unsigned/);
+    }
+    expect(builder).toMatch(/docs\/BUILD_WINDOWS\.md/);
+    expect(builder).toMatch(/docs\/BUILD_MACOS\.md/);
+    expect(read('electron/updater-policy.cjs')).toMatch(/test:updater:win/);
+    expect(read('scripts/windows-updater-integration.mjs')).toMatch(/test:updater:win/);
   });
 
-  it('the Windows x64 job, the updater integration job and the triggers are untouched', () => {
-    const windows = job('windows');
-    expect(runCommands(windows)).toContain('npx electron-builder --win --x64 --publish never');
-    const upload = step(windows, '- name: Upload windows-unsigned');
-    expect(blockList(upload?.body ?? [], /^path:/)).toEqual([
-      'release/Starpact-*-windows-x64-setup.exe',
-      'release/Starpact-*-windows-x64.zip',
-      'release/latest.yml',
-      'release/*.blockmap',
-    ]);
-    expect(text(upload?.body ?? [])).toMatch(line('if-no-files-found: error'));
+  it('docs/BUILD_WINDOWS.md gives the verified local Windows build: env, commands, artifacts, metadata, updater gate, unsigned disclosure', () => {
+    const doc = read('docs/BUILD_WINDOWS.md');
+    for (const needle of ['npm ci', 'npm run build', 'npm run electron:build:win', 'windows-x64-setup.exe', 'windows-x64.zip', 'latest.yml', 'blockmap', 'test:updater:win', '未签名', 'Authenticode', 'NotSigned', 'SmartScreen', 'PowerShell', 'sha512']) {
+      expect(doc, needle).toContain(needle);
+    }
+    expect(doc).toMatch(/release[/\\]/);
+    expect(doc).toMatch(/%USERPROFILE%|%ProgramFiles%/);
+    expect(doc).toMatch(/已验证/);
+  });
 
-    expect(runCommands(job('windows-updater-integration'))).toContain('npm run test:updater:win');
+  it('docs/BUILD_MACOS.md gives the Apple Silicon local build and is honest about not having been run on a Mac here', () => {
+    const doc = read('docs/BUILD_MACOS.md');
+    for (const needle of ['npm ci', 'npm run build', 'npm run electron:build:mac', 'arm64', '.dmg', '.zip', '未签名', '公证', 'Gatekeeper', 'v0.6.0', 'Command Line Tools', 'Apple Developer']) {
+      expect(doc, needle).toContain(needle);
+    }
+    expect(doc).toMatch(/待 MacBook 实测/);
+    expect(doc).not.toMatch(/--x64/);
+    expect(doc).toMatch(/不产更新元数据|不生成更新元数据/);
+  });
 
-    const on = findBlock(wf, /^on:$/);
-    const onText = text(on?.body ?? []);
-    expect(onText).toMatch(/branches: \['\*\*'\]/);
-    expect(onText).toMatch(/tags: \['v\*'\]/);
-    expect(onText).toMatch(/workflow_dispatch:/);
-    expect(text(findBlock(on?.body ?? [], /^push:/)?.body ?? [])).toMatch(/electron-builder\.yml/);
+  it('README links both local-build docs, says desktop packages are built locally, and no longer credits GitHub Actions', () => {
+    const readme = read('README.md');
+    expect(readme).toContain('docs/BUILD_WINDOWS.md');
+    expect(readme).toContain('docs/BUILD_MACOS.md');
+    expect(readme).toContain('本地构建');
+    expect(readme).toContain('未签名');
+    expect(readme).toContain('4 个产品资产');
+    expect(readme).toContain('test:updater:win');
+    expect(readme).not.toMatch(/由 GitHub Actions 构建|GitHub Actions（未签名）|desktop-packages|windows-unsigned|macos-unsigned|windows-latest|macos-latest/);
+    // 平台表：Windows 与 macOS 两行都写本地构建并链接文档
+    const tableRow = (platform: string): string => readme.split('\n').find((l) => l.startsWith(`| ${platform} |`)) ?? '';
+    for (const platform of ['Windows x64', 'macOS arm64（Apple Silicon）']) {
+      const row = tableRow(platform);
+      expect(row, platform).toContain('本地');
+      expect(row, platform).toMatch(/docs\/BUILD_(WINDOWS|MACOS)\.md/);
+      expect(row, platform).not.toMatch(/GitHub Actions/);
+    }
+  });
+
+  it('no local-machine absolute paths in the docs or README (/home, /Users, drive letter + backslash)', () => {
+    for (const rel of ['README.md', 'docs/BUILD_WINDOWS.md', 'docs/BUILD_MACOS.md']) {
+      expect(read(rel), rel).not.toMatch(/\/ho[m]e\/|\/Use[r]s\/|[A-Za-z]:\\/);
+    }
   });
 });

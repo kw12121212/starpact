@@ -27,7 +27,7 @@ function versionsMatch(expected, actual) {
  * 当前运行方式能否应用内下载并安装：
  *  - macOS：永不自动安装（只打开发布页）；
  *  - Linux：只有以真实 AppImage 运行且该文件可写时才行，否则只打开发布页；
- *  - Windows：未签名 NSIS，可下载并在用户确认后安装（是否启用以 windows-latest 集成测试通过为准）。
+ *  - Windows：未签名 NSIS，可下载并在用户确认后安装（是否启用以 Windows 本机 npm run test:updater:win 通过为准）。
  */
 function platformCapability({ platform, appImagePath, canWriteAppImage }) {
   if (platform === 'darwin') return { autoInstall: false, code: 'UNSUPPORTED' };

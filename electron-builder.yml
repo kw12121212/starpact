@@ -23,7 +23,7 @@ linux:
     owner: kw12121212
     repo: starpact
 
-# Windows / macOS：未签名包，由 GitHub Actions 构建（见 .github/workflows/desktop-packages.yml）。
+# Windows / macOS：未签名包，本地构建（Windows 见 docs/BUILD_WINDOWS.md，macOS 见 docs/BUILD_MACOS.md），不走 GitHub Actions。
 # artifactName 只写在平台块内，不覆盖上面 Linux 的 AppImage 命名。
 win:
   target:
