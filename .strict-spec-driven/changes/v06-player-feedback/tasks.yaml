@@ -53,7 +53,7 @@ sections:
   Testing:
     v06-red-green-tests:
       text: 聚合本轮全部先红后绿证据：单测（提示派生确定性/零副作用/与引擎一致、38 张契符数据、提示文案键集合、布局/对比度纯函数等）与 E2E（停留不自动跳与继续、帮助顶栏/五阶段/H/不改状态、契符节 38 行、版式目录/双视口无溢出、提示开关/推荐/高亮/零副作用、手机手牌两行/边缘与中心点击/连点不误选/一屏与吸底、桌面 11 张与空白、花色对比/Linux 断词/引导文案、双语）在实现前必须真实失败（红），实现后真实通过（绿）；每项保留红/绿日志与失败断言摘要写 QA 目录（仓库外，v06-player-feedback；如 red-*.log / green-*.log），不得用永远通过的断言；只做定向测试跑时记录退出码。基线（v0.5.0，ae769c5）：npm run typecheck && npm run test:unit 退出码 0（47 文件/590 用例）；相关旧测试此时均通过，新断言在实现前应红。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     v06-android-release-build:
       text: 构建 Android release 签名 APK 并校验：在最终树（全部改动已提交、工作树干净）用 4 个签名环境变量（STARPACT_ANDROID_KEYSTORE / STARPACT_ANDROID_KEY_ALIAS / STARPACT_ANDROID_KEY_PASSWORD 与 gradle 引用的密码变量；签名变量由架构师经 vault_shell 提供，游戏匠侧变量缺失时停报架构师代跑，不得用 debug 回退）执行 env -C android ./gradlew clean --no-daemon && npm run android:build && npm run verify:android；本 change 不升版本，断言 versionCode 5 / versionName 0.5.0（package.json 0.5.0；v0.6.0 的版本升级由架构师在归档合 dev、铁匠复验通过后统一做），包名 io.github.kw12121212.starpact、非 debuggable、release 证书 SHA-256 仍为 6b5f6d3beb4f88d8f3104d127453884c43f3d2f8f03a03ca45b41f0eff9da762（[verify-android] OK）；记录 APK 字节数与 sha256、日志到 QA 目录（12-android-build.log）。基线（v0.5.0）：release APK 3,598,348 字节、sha256 e373fc8bcf859eaee31bf2c2e00ec257694263d73801ec8ad7216bd26556f98b、verify:android OK（v0.5.0 发布证据）。
