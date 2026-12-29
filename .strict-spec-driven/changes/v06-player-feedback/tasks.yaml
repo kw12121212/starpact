@@ -77,7 +77,7 @@ sections:
       command: npm ci && npm run verify
     review1-gate2-reverify:
       text: 复核修正后的最终树再验证（全部提交、树干净）：① 全量 npm ci && npm run verify RC=0，记录单测/覆盖率/E2E/Electron 真实数字（基线 d882f48：50 文件 607 用例、行覆盖 94.71%、E2E 509 passed/53 skipped、Electron PASS、RC=0；task14-verify.log）；② 原创/文档扫描 SCAN_RC=0、七项 OK；③ 推送后分支 Actions：最后一次命中产品路径的 SHA 对应 change/v06-player-feedback 的 run 三 job 全 success（Windows x64、macOS arm64 (unsigned)、Windows updater integration；若 macOS 因 runner 容量 cancelled 存证据停报架构师，不反复 rerun）；④ Android release APK 重编：产品代码改动后由架构师用 vault_shell 在最终树重编（版本仍 0.5.0 / versionCode 5），断言 [verify-android] OK、证书 6b5f6d3b…da762，记录字节数与 sha256 到 QA 目录；⑤ 用新 APK 重跑专用 AVD Starpact_Game/emulator-5580 冒烟（adb -s emulator-5580，禁真机/其它 AVD；旧 220 项 + v06 七项不删减，另覆盖提示面板空手牌与帮助提示说明修复点；设备 sha256 与本地一致；测完 pm clear + emu kill）；⑥ 更新 QA 目录 task15-final-acceptance-evidence.md 的 HEAD 与证据位置到最终提交 SHA。基线（d882f48）：AVD 279/279、Actions run 52440201633 三 job success、SCAN_RC=0。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
   Verification:
     v06-originality-scan:
