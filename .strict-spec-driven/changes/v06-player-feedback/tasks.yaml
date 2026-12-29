@@ -114,4 +114,4 @@ sections:
       command: npm ci && npm run verify
     local-build-final-evidence:
       text: 汇总 v0.6 最终验收证据（含本地构建新口径）：对照 proposal/design/delta spec —— player-experience 的 ADDED 5 + MODIFIED 5，以及 platform-and-save 的 ADDED 1（v06-local-desktop-builds）+ MODIFIED 3（electron-desktop-delivery、update-actions-by-platform、update-release-metadata）共 14 条 delta 需求逐条给出实现/测试/证据位置；7 项玩家反馈范围（手机手牌分开、帮助契符节/版式/顶栏、提示助手、停留等继续、4 项体验小修等）证据沿用并索引既有 QA 日志（先红后绿、review1 全量 verify 608 单测/515 E2E/Electron PASS、AVD 288/288、APK d073c423…6274）；本地构建新证据：workflow 删除与单测、docs/BUILD_WINDOWS.md 与 docs/BUILD_MACOS.md、Windows 本地实跑产物（setup.exe/zip/latest.yml/blockmap 的字节/sha256 与 test:updater:win 结果）、README/扫描 SCAN_RC=0、无 Actions 依赖；确认未改玩法/引擎/内容/存档/RNG/更新策略/语言范围、版本仍 0.5.0/versionCode 5（v0.6.0 发布时由架构师统一 bump 到 0.6.0/6）、无新依赖/位图/远程资源、无密钥/本机绝对路径/构建产物入库、未动 v0.5.0 及更早 Release、未 archive/合 dev；更新 QA 目录 task15-final-acceptance-evidence.md 到最终提交与全部数字；完成后停报等待副脑复评、归档合 dev、铁匠定点复验与发布。
-      status: pending
+      status: complete
