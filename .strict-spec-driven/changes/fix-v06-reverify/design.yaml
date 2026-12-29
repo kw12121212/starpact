@@ -1,0 +1,22 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: fix-v06-reverify
+approach:
+  - L1 窄 bugfix，两处最小改动均只动表现层与弹层组件，不改引擎/存档/状态机：① 在 RunMenu/App 的局内判定 `isInRun(state)` 中把「出牌演出快照仍挂载对局页」视为局内（结合 presentationHoldsRound / 当前 run.phase 与 state.presentation），使顶栏菜单入口、help-top 与静音在出牌瞬间进入 defeat/cashout 后的整手计分与过关/失败停留期间都渲染并可点；useRunMenu 的受保护历史记录与 popstate 拦截随之覆盖停留期间（连按返回只在菜单开合或补回受保护记录，不离开游戏）；停留必须点继续的规则、引擎阶段切换与自动存档均不改。② 加固 Modal 的 Tab/Shift+Tab 焦点锁：当 activeElement 不在弹层内或不在弹层可聚焦序列中（如目录 jump 聚焦到 tabIndex=-1 的小节）时，Tab 聚焦第一个可聚焦控件、Shift+Tab 聚焦最后一个；active 为首/尾时循环；无聚焦项时焦点留在弹层容器；不放宽 Esc/焦点归还/背景不触发。HelpDialog 目录 jump 焦点保持在弹层内。每项先写可失败回归测试（在修复前真实失败：失败停留顶栏只有静音/后退离开；目录跳转后 Tab 逃逸/商店 Enter 改存档），再实现，记录红/绿日志；最后全量 npm ci && npm run verify、扫描、重编 release APK 与专用 AVD 复验失败停留顶栏/帮助等。
+decisions:
+  fix-in-run-during-presentation:
+    decision: RunMenu.tsx 的 isInRun(state) 当前排除了 defeat（出牌瞬间引擎已切 defeat），导致 App 顶栏不渲染 RunMenuButton/help-top、useRunMenu 不保护历史；改为：当 run 处于局内阶段或 state.presentation 仍挂载对局页（presentationHoldsRound(state.presentation, state.run)）时按局内处理。效果：失败/过关的计分与停留期间三按钮常显（≥44×44、互不重叠、可点）、菜单/帮助可开并关闭回停留、浏览器后退只开合菜单不离开；继续进入终局/结算后按原逻辑退出局内。不改引擎阶段切换、存档、停留继续规则与结算只一次。
+    rationale: 铁匠复验阻塞 1 的根因；在 UI 路由/菜单层判定即可，最小改动且不触碰引擎与存档。
+  fix-modal-tab-trap:
+    decision: Modal.tsx 的 Tab 处理在 activeElement 不在弹层或不是可聚焦首尾元素时未拦截（如 HelpDialog.jump 聚焦不可 Tab 的小节后 Tab 逃到背景；在商店可触发购买）。修复：Tab 时若 active 不在弹层内或其不在可聚焦序列中 → 阻止默认并聚焦第一个（Shift+Tab 聚焦最后一个）；active=末项且 Tab → 第一个；active=首项且 Shift+Tab → 最后一个；无可用控件时焦点留在弹层容器并阻止 Tab 逃逸；保持焦点在弹层内、背景不因 Enter 触发按钮。HelpDialog 目录跳转后焦点仍落在弹层内且下一次 Tab 进入可聚焦项。
+    rationale: 铁匠复验阻塞 2 的根因；在通用 Modal 层修复可同时保护帮助、设置等所有弹层，改动集中且不影响内容/版式。
+  regression-test-shape:
+    decision: 回归测试以真实浏览器行为断言：① 失败/过关计分与停留期间在 1280×800、390×844、360 宽、中英文下顶栏 run-menu-open、help-top、mute-toggle 三者可见、≥44×44、两两不重叠、可点；连按浏览器后退 6 次仍在当前对局/停留页且存档不变；停留期间从顶栏打开帮助再关闭回到同一停留（结果未被推进）。② 在商店打开帮助，点击/聚焦目录 7 节逐一跳转后按 Tab 10 次与 Shift+Tab 10 次，activeElement 始终在 help-dialog 内、从不落入背景；之后按 Enter 不买星券且存档文本不变；关闭焦点回到触发控件。先红（旧实现失败）后绿。
+    rationale: 复现铁匠报告的真实路径并与 delta 场景一一对应，防止只测实现细节或恒真断言。
+alternatives: []
+risks:
+  - 修改 isInRun 让 defeat 停留也按局内处理，可能在继续进入终局后短暂保留菜单/历史保护，需确保继续后与原 RunEnd 行为一致、浏览器历史不变量不破坏（现有 web-back-after-subpanel-cycles 回归）；误差要在 E2E 中覆盖。
+  - 焦点锁改动影响所有 Modal（设置/导出/放弃/帮助/引导等），可能改变既有焦点循环断言；需保留 Tab 首尾循环、Esc 只关最上层、关闭回触发控件，并跑既有 focus/keys E2E。
+  - 本 change 仅修两处，不得顺带改版式或处理非阻塞建议；评审与复验只按 two blockers 与 delta 场景判定。

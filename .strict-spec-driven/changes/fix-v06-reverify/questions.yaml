@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: fix-v06-reverify
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 铁匠 v0.6 定点复验报告指出两个阻塞缺陷；说明谁受影响、如何复现。
+    answer: 铁匠 v0.6 定点复验（2026-12-29，dev 7905c65，报告 qa/starpact-v06-reverify/REVERIFY-REPORT.md）判「需改」，2 个阻塞：① 输的一手从按下出牌起至失败停留结束，顶栏只剩静音，局内菜单入口与帮助「?」按钮消失（1280×800、390 宽与 AVD 均复现；手机无其他帮助入口），且网页失败停留连按浏览器返回会离开游戏；根因 run.phase 出牌瞬间已置 defeat，isInRun 排除 defeat，而 presentation 仍挂载对局页时未按局内处理。② 帮助弹层点击目录跳转到某节后按 Tab，焦点逃逸到背景页面；在商店里再按 Enter 会买下星券并改变存档（HelpDialog 的 jump 把焦点放到不可 Tab 的小节，Modal 的 Tab 锁只认首尾两个元素且未处理焦点在弹层外）。其余必测项全部通过。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: 完成标准：① 输的一手在计分演出与失败停留期间，1280×800、390×844、360 宽 × 中英文下顶栏三按钮（菜单、帮助 ?、静音）都可见可点、≥44×44 且两两不重叠；连按浏览器返回 6 次仍在当前对局/停留页不离开、存档不变；帮助可从顶栏打开并关闭回停留；过关停留同样正常。② 帮助 7 个目录节逐一跳转后，Tab 与 Shift+Tab 各按 10 次焦点始终留在弹层内不逃逸；商店内打开帮助并按 Tab/Enter 不触发背后购买，存档不变；关闭后焦点回触发控件。③ 两处修复先红后绿（红在旧实现、绿在新实现），全量 npm ci && npm run verify RC=0、新口径扫描 SCAN_RC=0、重编 release APK 并专用 AVD 复验通过；再送铁匠定点复验 2 项阻塞通过后才发布 v0.6.0。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: 铁匠 2026-12-29 对 dev 7905c65 的 v0.6 定点复验报告判「需改」：2 个阻塞需修复并复验后才能继续发布 v0.6.0。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: 不处理铁匠非阻塞建议（引导时点 ? 会结束引导、手机帮助标题栏吸顶、提示/牌组按钮间距、失败停留刷新回标题的原有设计）；不改玩法/引擎/内容/存档/RNG/更新策略/语言范围；不升版本、不动 main/tag/Release、不 archive 之外发布动作；不恢复 Actions 或旧打包方式；不顺手重构相邻组件、不改帮助内容/版式与其他已通过行为；不新增依赖/位图/远程资源。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: 视为 L1 窄 bugfix（已复现、局部、约 50 行内不改接口）：在 fix-v06-reverify 一条 change 内修复，跳过方案预审但保留副脑实现评审与铁匠定点复测。修复方向按铁匠报告复现与根因：① 演出快照 presentationHoldsRound 仍挂载对局页时按局内处理，使三按钮与后退保护在 defeat/cashout 停留及计分期间生效，不改引擎阶段/存档与停留必须点继续规则；② 加固 Modal 弹层 Tab/Shift+Tab 焦点锁（activeElement 不在弹层可聚焦序列或已在弹层外时，Tab→第一个、Shift+Tab→最后一个；首尾循环）并保证目录跳转后焦点受控，不改帮助内容/版式与既有快捷键。完成后补 delta 规格（MODIFIED v05-in-run-menu、v06-help-in-run-and-layout）、先红后绿测试、全量 verify/扫描/AVD 证据，送副脑实现评审、归档合 dev、铁匠定点复测 2 阻塞，再发 v0.6.0。
+    status: resolved
+    kind: requirement
+    answered_by: human

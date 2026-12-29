@@ -1,0 +1,25 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: fix-v06-reverify
+  status: proposed
+  lane: full
+summary:
+  what:
+    - 修复失败（输的）最后一手在计分演出与失败结果停留期间顶栏局内菜单入口与帮助「?」按钮消失（只剩静音）、网页浏览器后退可离开游戏的问题：演出快照仍挂载对局页时按局内处理，使顶栏三按钮（菜单、帮助、静音）在整手计分与过关/失败停留期间常显、可点、互不重叠，浏览器后退在停留期间也只开关局内菜单、连按 6 次不离开对局且存档不变。
+    - 修复帮助弹层焦点逃逸：点击目录跳转到非可 Tab 小节后按 Tab 焦点会逃到背景页面，在商店里按 Enter 可误买星券并改变存档；加固 Modal 的 Tab/Shift+Tab 焦点锁（焦点在不可聚焦元素或已在弹层外时仍锁在弹层内，首尾循环），目录跳转后焦点仍在弹层；7 个目录节逐一跳转后 Tab/Shift+Tab 各 10 次不逃逸、商店内按 Enter 存档不变。
+  why:
+    - 铁匠 v0.6 定点复验（2026-12-29，dev 7905c65，报告 qa/starpact-v06-reverify/REVERIFY-REPORT.md）判「需改」：2 个阻塞项（输的一手顶栏帮助/菜单消失且后退可离局；帮助弹层焦点逃逸导致回车误买）需修复并复验通过后才能发布 v0.6.0；其余必测项均通过。
+scope:
+  in:
+    - 两处最小 UI 修复（RunMenu/App 的局内判定覆盖演出快照停留 + 后退保护；Modal 焦点锁加固与 HelpDialog 目录跳转焦点受控）及先红后绿回归测试（桌面 1280×800、手机 390×844、360 宽、中英文；失败计分/停留顶栏三按钮与 6 次后退；帮助 7 节目录跳转后 Tab/Shift+Tab 各 10 次与商店 Enter 不改存档）。
+    - 补充 delta 规格（MODIFIED v05-in-run-menu、v06-help-in-run-and-layout 的停留期与焦点锁条款）；全量 npm ci && npm run verify、新口径扫描、重编 release APK（本 change 不升版本仍 0.5.0 / versionCode 5）与专用 AVD 复验；再送铁匠定点复测 2 阻塞。
+  out:
+    - 不处理铁匠非阻塞建议（引导时点「?」会结束引导、手机帮助标题栏吸顶、提示/牌组按钮间距、失败停留刷新回标题的原有设计）。
+    - 不改玩法/引擎/结算/内容/存档格式/RNG/更新策略/语言范围；不升版本、不发布、不动 main/tag/Release；不恢复 GitHub Actions 或旧桌面打包；不顺手重构相邻组件或改帮助内容/版式与其他已通过行为；不新增依赖/位图/远程资源。
+unchanged_behavior:
+  - 过关/失败结果停留必须玩家点「继续」或（无弹层、焦点不在按钮/输入时）按 Enter/空格才进入下一阶段；逐牌计分与快进、刷新/重启从已保存阶段恢复且只结算一次；打开帮助弹层时 Enter/空格不推进结果停留。
+  - 帮助契符（星契卡）节与 38 张一览、版式（目录/分栏/折叠卡片术语）、提示说明、焦点归还触发控件、H/L 快捷键；提示助手（默认关、读心/青铃约束、空手牌空态、按基础值标注、零副作用）；4 项体验小修（桌面空白与 11 张、SVG 花色、软连字符、引导文案）；手机手牌两行不重叠与一屏吸底；自动排序、局内菜单后退保护、后台静音、双语与既有交互。
+  - 版本仍 0.5.0 / versionCode 5（发布 v0.6.0 时由架构师统一 bump 到 0.6.0/6）；无 Actions 依赖的本地构建口径与 docs/BUILD_WINDOWS.md、docs/BUILD_MACOS.md 不变；v0.5.0 及更早 Release 资产与 tag 不动。

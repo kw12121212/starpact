@@ -1,0 +1,28 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: fix-v06-reverify
+sections:
+  Implementation:
+    fix-topbar-and-back-in-hold:
+      text: '修复铁匠复验阻塞 1（MODIFIED v05-in-run-menu、v06-help-in-run-and-layout 的停留期条款）。复现（dev 7905c65）：打出会失败的最后手牌后，出牌瞬间 run.phase 已变 defeat，RunMenu.tsx isInRun(state) 排除 defeat，导致 App 顶栏只剩 mute-toggle（RunMenuButton/help-top 消失），且 useRunMenu 不保护历史、失败停留期间连按浏览器返回会离开游戏（铁匠实测：BAD mob lose scoring ["mute-toggle"] | hold ["mute-toggle"]；browser back during hold: hold > LEFT APP；桌面/390/AVD 复现；过关手正常）。要求最小修复：在 UI 层把「出牌演出快照仍挂载对局页」视为局内（例如 isInRun 结合 presentationHoldsRound(state.presentation, state.run) 或等价判断），使输的一手从计分演出到失败停留结束以及过关停留期间：局内菜单入口、help-top、静音三按钮常显、≥44×44、两两不重叠、可点；useRunMenu 受保护历史与 popstate 拦截覆盖停留期间（浏览器后退只开合菜单/补回受保护记录，连按 6 次不离开当前对局/停留页、不丢档）；停留必须点「继续」规则、引擎阶段切换、自动存档、结算只一次均不改；继续进入终局/结算后回到原 RunEnd 行为与既有菜单/后退不变量（web-back-after-subpanel-cycles 等不回归）。先补可失败回归测试（旧实现红：失败计分/停留顶栏缺菜单与帮助、后退离局）再修复（绿）；E2E 覆盖 1280×800、390×844、360 宽 × 中文/English 的失败计分与停留（以及过关停留）三按钮可见可点不重叠、停留中开帮助再关回到同一停留、连按后退 6 次仍在当前对局且存档文本不变；红/绿日志写 QA 目录（仓库外 fix-v06-reverify）。完成后 apply 标记、只暂存本 change 文件 commit 并 push。基线（7905c65）：npm ci、npm run typecheck、npm run test:unit 均 RC=0（50 文件 / 613 用例；QA 目录 baseline-*.log）。'
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    fix-help-modal-focus-trap:
+      text: 修复铁匠复验阻塞 2（MODIFIED v06-help-in-run-and-layout 焦点锁条款）。复现（dev 7905c65）：HelpDialog 点击目录 jump() 把焦点放到 tabIndex=-1 的小节上，Modal.tsx 的 Tab 锁只处理 active===first/last 或 active 不在弹层内的情况，焦点在不可 Tab 小节时 Tab 会走到背景页面；在商店里按 Enter 可买下星券并改存档（铁匠实测：in:help-glossary > OUT:voucher-buy > …；save changed true）。要求最小修复：Modal 的 Tab/Shift+Tab 处理在 activeElement 不在弹层内、或不在弹层可聚焦序列（FOCUSABLE 可见元素）中时一律 preventDefault 并聚焦第一个（Shift+Tab 聚焦最后一个）；active 为末项且 Tab → 第一个、为首项且 Shift+Tab → 最后一个；无可聚焦项时焦点留在弹层容器并阻止 Tab 逃逸；HelpDialog 目录跳转后焦点保持在弹层内（Tab 进入可聚焦项）；不改帮助内容/版式/快捷键、Esc 只关最上层、关闭回触发控件与其他弹层（设置/导出/放弃/引导）的既有行为。先补可失败回归测试（旧实现红：7 节目录逐一跳转后 Tab/Shift+Tab 跑出弹层；商店内帮助中按 Enter 存档改变）再修复（绿）；E2E 覆盖桌面/手机、中文/English：逐一目录跳转后 Tab 10 次与 Shift+Tab 10 次 activeElement 始终在 help-dialog 内；商店中打开帮助后按 Tab/Enter 不购买、存档文本不变；关闭后焦点回触发控件；既有焦点/键盘 E2E 不回归。日志写 QA 目录（仓库外 fix-v06-reverify）。完成后 apply 标记、只暂存本 change 文件 commit 并 push。基线（7905c65）：npm run typecheck、npm run test:unit 均 RC=0（50 文件 / 613 用例；QA 目录 baseline-*.log）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+  Testing:
+    fix-full-verify-and-scan:
+      text: 两处修复后的最终树全量再验证（全部提交、树干净）：① npm ci && npm run verify RC=0，记录单测/覆盖率/E2E/Electron 真实数字（基线 dev 7905c65：50 文件 613 用例、行覆盖 94.71%、E2E 515 passed/53 skipped、Electron PASS、RC=0，dev-verify.log）；② 按本仓库现行口径跑合规/文档/路径扫描（QA 目录 local-build/scan-cmd.sh，允许分支 change/fix-v06-reverify 与 dev），须九项 OK + SCAN_RC=0，仓库无 /home 或盘符反斜杠路径、无密钥/产物入库；③ 确认未改引擎/内容/存档/状态/平台、版本仍 0.5.0 / versionCode 5、无新依赖/位图/远程资源、docs 与本地构建口径未受影响（本 change 不改 workflow/docs 口径）；④ 最终数字与证据位置写 QA 目录。完成后 apply 标记、只暂存本 change 文件 commit 并 push。
+      status: pending
+      command: npm ci && npm run verify
+    fix-android-build-and-avd:
+      text: Android 复验（src 改动后）：① 由架构师用 vault_shell 在最终树重编 release APK（本 change 仍不升版本：versionCode 5 / 0.5.0；本任务走到构建时停报架构师，不要自行找签名变量/不用 debug），断言 [verify-android] OK、证书 6b5f6d3b…da762，记录字节数/sha256 到 QA 目录；② 用新 APK 在专用 AVD Starpact_Game / emulator-5580（adb -s emulator-5580；禁真机 427076ea / adb -e / 其它 AVD；设备端 sha256 与本地一致；测完 pm clear + emu kill）复验：输的一手从计分到失败停留期间顶栏菜单/帮助「?」/静音三按钮都在、≥44×44、可点（截图为证）；停留期间点「?」打开帮助再关闭回到同一停留、结果未被推进、存档不变；过关停留正常；手机帮助焦点/键盘行为（如可行用脚本焦点断言）与「帮助弹层不触发背后操作」；另跑一组既有 AVD 冒烟回归（至少 8 张手牌两行点牌、帮助顶栏、提示、点继续），记录通过数与截图到 QA 目录。若 AVD 被占或失败停报架构师。完成后 apply 标记、只暂存本 change 文件 commit 并 push。
+      status: pending
+      command: adb -s emulator-5580 get-state && adb -s emulator-5580 shell dumpsys webviewupdate | grep -m1 'Current WebView package' && adb -s emulator-5580 shell pm path io.github.kw12121212.starpact
+  Verification:
+    fix-final-acceptance-evidence:
+      text: 汇总 fix-v06-reverify 最终证据：对照 proposal/design/delta（MODIFIED v05-in-run-menu、v06-help-in-run-and-layout）逐项给出阻塞 1（失败计分/停留顶栏三按钮、后退 6 次不离局、帮助开合回停留）与阻塞 2（7 节目录跳转后 Tab/Shift+Tab 各 10 次不逃逸、商店 Enter 不改存档、焦点归触发控件）的实现位置、先红后绿日志、桌面/手机/360 宽/中英文断言、全量 verify RC=0 数字、扫描 SCAN_RC=0、重编 APK sha256 与 AVD 复验截图/通过数；确认两处修复未越界（不改引擎/内容/存档/RNG/更新/语言/版本/文档口径，不处理非阻塞建议）；更新 QA 目录（仓库外 fix-v06-reverify）的验收证据文档；完成后停报，等待副脑实现评审、归档合 dev 与铁匠定点复测 2 个阻塞项后再发布 v0.6.0。
+      status: pending
