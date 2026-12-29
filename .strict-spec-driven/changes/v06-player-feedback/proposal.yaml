@@ -15,22 +15,25 @@ summary:
     - 对局页新增可开关的「提示/建议」助手（默认关闭，保 390×844 一屏与 44px 不回退）：基于当前手牌（选中牌可选作参考）用引擎现有纯函数/牌型评估列出可组成的牌型及基础筹码×倍率、推荐牌型与理由，并在手牌上轻量高亮建议构成的牌；只作参考，不改选中、不出牌、不改 RNG/存档/计分/结果；与星蚀/禁用等修正不同时标注「按基础值，实际以本手计分为准」；桌面/手机顺手、双语；不新增依赖/位图/远程资源。
     - 顺带修复 4 个 v0.5 遗留体验小项：① 桌面对局页中部约 240px 空白与 11 张手牌 3 张在屏外；② 安卓深色背景下黑桃/梅花花色图标对比度偏低；③ Linux 窄窗口英文长卡名断词（如 Stockpil / e）；④ 首局引导短句 onboardingShort1「左边 / on the left」与实际布局不符。
     - 手机（APK）手牌改为分开、不重叠的清晰命中区：默认按手牌数量自适应分两行（8 张 4+4，9–11 张自动多行/两行）平铺、牌与牌之间留可见间距，每张牌是独立命中区且可点面积 ≥44×44；点牌中心或边缘都只选中该牌、快速连点不误选相邻牌；同时保住 390×844 对局一屏（总分/目标、次数、契符/星仪条、8 张手牌与底部出牌/弃牌/排序首屏可见）与底部操作栏吸底；桌面 1280×800 手牌同样分开、不挤不误点；中英文卡名/标记在两行布局下不截断。
+    - 桌面构建与发布改为本地：移除 .github/workflows/desktop-packages.yml（dot-github 下不再有打包/updater workflow）；新增 docs/BUILD_WINDOWS.md（Windows 侧 Node/npm 实跑验证的本地构建步骤、产物 setup.exe/zip/latest.yml/blockmap、未签名与正式签名说明、本地 npm run test:updater:win 验收）与 docs/BUILD_MACOS.md（MacBook arm64 本地步骤、dmg/zip、未签名未公证/Gatekeeper、签名公证要求），README 与测试同步；v0.6.0 Release 按本地实际产出上传（Windows 本地产出并入、macOS 若本机未产出则留文档并说明，可按 MacBook 构建后补传），更新元数据 latest.yml/latest-linux.yml/blockmap 与 SHA256SUMS.txt 覆盖实际资产。
   why:
     - 老板试玩 v0.5.0 反馈：最后一手会自动跳过、应点「继续」才进下一步；玩法说明没有星契（契符）说明且对局中不能随时查看；术语排版差；希望有 hint 助手提示当前手牌可组成的牌型供参考。Chief 19:46 派单确认按 v0.6.0 范围执行，并确认命名走「契符（星契卡）」同指、不做全局改名。
     - 老板接受 Chief 的 v0.6 建议，同意把 4 个 v0.6 体验小项（桌面中部空白与 11 张手牌、安卓花色图标对比度、Linux 英文断词、引导短句「左边」）并入本期顺手修；v0.7 方向（无尽模式、牌组与难度、补内容）仅记录、本期不做。
     - 老板 2026-12-28 追加严重问题：APK 里用手点牌不方便、很容易点错，因为手牌现在叠在一起不分开（为保一屏），虽美观但操作不便；要求手机手牌能分得开、点得准，纳入 v0.6 必须修，铁匠复验把「手机点牌不误触」列为必测。
+    - 老板 2026-12-29 新口径：macOS 与 Windows 桌面包全部改本地编译，避免 GitHub Actions 远程等待（macOS runner 容量多次取消）；仓库留本地构建文档，发布不再依赖 Actions。
 scope:
   in:
     - v06-player-feedback full-lane 一条 change 完成：过关/失败停留必须点继续、帮助补契符（星契卡）节与 38 张一览、局内常显帮助入口、帮助/术语版式重做、提示助手、4 项体验小修，以及相应单测/E2E/AVD 脚本/文档同步与红→绿回归。
     - 同步修改玩家可见交互契约：MODIFIED v05-scoring-and-outcome-presentation 等主规格需求，新增 v06 的 delta 需求（帮助、提示助手、顶栏入口与版式、4 项体验小修）；更新既有依赖自动进入的 E2E/AVD 用例为点「继续」。
-    - 发布口径：v0.6.0 / Android versionCode 6；macOS 仅 arm64、6 个产品资产与更新元数据规则不变；发布在归档合 dev 与铁匠定点复验通过后按授权进行。
     - 手机/桌面手牌分开不重叠（两行自适应、≥44px 独立命中、点中心/边缘选中正确、连点不误选、双视口中英文卡名不截断、390×844 一屏与底部栏吸底不回退），配套 Playwright 边缘/中心/连点断言与专用 AVD 触控冒烟（Starpact_Game / emulator-5580）。
     - 同步 MODIFIED 主规格 responsive-and-touch、v05-in-run-menu、v05-ux-polish-help-and-onboarding（手牌两行/多行与独立命中、顶栏三按钮、帮助入口与内容扩展、提示助手与契符节并入帮助）。
+    - 发布口径更新（老板 2026-12-29）：v0.6.0 / Android versionCode 6；Windows 与 macOS 桌面包改本地构建（docs/BUILD_WINDOWS.md、docs/BUILD_MACOS.md，GitHub Actions 打包/updater job 移除）；v0.6.0 Release 上传本地实际产出（Android APK、Linux AppImage、Windows setup.exe/zip；macOS 未本机构建则说明并留文档，可按后续 MacBook 构建补传），更新元数据与 SHA256SUMS.txt 覆盖实际资产；发布在归档合 dev、铁匠定点复验通过后按授权进行。
   out:
     - 不做 v0.7 方向：无尽模式、可选牌组/难度档、补契符/星蚀/星仪内容。
     - 不改玩法规则、引擎结算与数值、内容数量、存档格式与旧档兼容、RNG、更新逻辑、语言范围（仍 zh-CN + English）。
     - 不新增依赖、框架、位图美术或远程资源；不做全局「契符」→「星契」改名。
     - 不在本 change 内发布 v0.6.0、不动 main/tag/Release；不顺带修已接受遗留的其他项（Esc 时序加固、Android 硬件返回键行为）。
+    - 不使用 GitHub Actions 构建/上传桌面包或作为发布门禁；不等待 macOS runner；不把未本地构建的 macOS 产物写成已提供（Release 说明如实写明）。
 unchanged_behavior:
   - 逐牌计分分步演出（默认单步 180–260ms、整手 ≤3s、点击/空格快进到最终结果、结束后保留本手得分与贡献明细）、计分速度 1×/2×/4× 与减少动态效果。
   - 出牌瞬间的引擎结算与自动存档时机；演出中阻止重复出牌与同一次出牌只结算一次；刷新/杀进程从已保存阶段恢复且不重复发钱。
@@ -39,3 +42,4 @@ unchanged_behavior:
   - 390×844 对局一屏（总分/目标、次数、契符/星仪条、8 张手牌与出牌/弃牌/排序首屏可见）与全部可点控件 ≥44×44 的既有承诺；双视口中英文无横向溢出/截断。
   - 公开仓库规则：不提交密钥、token、本机绝对路径、个人数据、构建产物；不使用对标原版名称/术语/美术/文案；不使用 Game-Anything。
   - 既有 390×844 对局一屏与底部操作栏吸底、44px 触控底线；手牌排序仍只改显示顺序，不改 run.hand/选中/计分顺序/RNG/存档。
+  - Linux AppImage 与 Android release APK 仍本地构建；electron-builder 的 macOS arm64 目标/未签名配置与 Windows NSIS+zip/latest.yml 生成配置不变；已发布历史版本（v0.5.0 及更早）的 Release 资产与 tag 不改动。
