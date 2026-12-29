@@ -39,6 +39,11 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/popstate-layered-menu-must-replenish-protected-h-587206.yaml
+    lesson-f088f6:
+      title: 演出快照延迟卸载页面时，外壳局内判定必须共用同一快照判定
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/lesson-f088f6.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收

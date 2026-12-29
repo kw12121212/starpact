@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-f088f6
+  title: 演出快照延迟卸载页面时，外壳局内判定必须共用同一快照判定
+category: coding
+status: active
+created_at: '2026-12-29T14:06:05.666Z'
+updated_at: '2026-12-29T14:06:05.666Z'
+context: v0.6 铁匠复验发现：出牌瞬间引擎 run.phase 已切到 defeat，Round 由演出快照 presentationHoldsRound 继续挂载展示失败停留，但 App/RunMenu 的 isInRun 只看 run.phase，导致输的一手在计分与停留期顶栏只剩静音、帮助/菜单入口消失、后退保护失效。
+observation: 当演出快照让对局页在引擎 phase 已切换后继续挂载时，外壳的 isInRun / 顶栏入口 / 历史保护若只看 run.phase 会与路由层脱节，出现入口消失与保护中断。
+takeaway: 凡通过演出快照延迟卸载页面或延迟切阶段的界面，外壳判定（isInRun、顶栏按钮、后退保护、快捷键守卫等）必须与路由层共享同一快照判定（presentationHoldsRound），不能只看引擎 phase。
+applies_when: 新增或修改延迟路由切换的演出快照/过渡态；调整 isInRun、顶栏入口、后退保护或全局快捷键守卫时。
+occurrences:
+  - origin: v06-player-feedback 铁匠复验（fix-v06-reverify）
+    date: '2026-12-29'
+    evidence: qa/starpact-v06-reverify/REVERIFY-REPORT.md；fix-v06-reverify 用 presentationHoldsRound || !isRunOver 修复后 E2E 563、AVD 306/306
