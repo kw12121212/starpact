@@ -16,7 +16,7 @@ sections:
   Testing:
     fix-full-verify-and-scan:
       text: 两处修复后的最终树全量再验证（全部提交、树干净）：① npm ci && npm run verify RC=0，记录单测/覆盖率/E2E/Electron 真实数字（基线 dev 7905c65：50 文件 613 用例、行覆盖 94.71%、E2E 515 passed/53 skipped、Electron PASS、RC=0，dev-verify.log）；② 按本仓库现行口径跑合规/文档/路径扫描（QA 目录 local-build/scan-cmd.sh，允许分支 change/fix-v06-reverify 与 dev），须九项 OK + SCAN_RC=0，仓库无 /home 或盘符反斜杠路径、无密钥/产物入库；③ 确认未改引擎/内容/存档/状态/平台、版本仍 0.5.0 / versionCode 5、无新依赖/位图/远程资源、docs 与本地构建口径未受影响（本 change 不改 workflow/docs 口径）；④ 最终数字与证据位置写 QA 目录。完成后 apply 标记、只暂存本 change 文件 commit 并 push。
-      status: pending
+      status: complete
       command: npm ci && npm run verify
     fix-android-build-and-avd:
       text: Android 复验（src 改动后）：① 由架构师用 vault_shell 在最终树重编 release APK（本 change 仍不升版本：versionCode 5 / 0.5.0；本任务走到构建时停报架构师，不要自行找签名变量/不用 debug），断言 [verify-android] OK、证书 6b5f6d3b…da762，记录字节数/sha256 到 QA 目录；② 用新 APK 在专用 AVD Starpact_Game / emulator-5580（adb -s emulator-5580；禁真机 427076ea / adb -e / 其它 AVD；设备端 sha256 与本地一致；测完 pm clear + emu kill）复验：输的一手从计分到失败停留期间顶栏菜单/帮助「?」/静音三按钮都在、≥44×44、可点（截图为证）；停留期间点「?」打开帮助再关闭回到同一停留、结果未被推进、存档不变；过关停留正常；手机帮助焦点/键盘行为（如可行用脚本焦点断言）与「帮助弹层不触发背后操作」；另跑一组既有 AVD 冒烟回归（至少 8 张手牌两行点牌、帮助顶栏、提示、点继续），记录通过数与截图到 QA 目录。若 AVD 被占或失败停报架构师。完成后 apply 标记、只暂存本 change 文件 commit 并 push。
