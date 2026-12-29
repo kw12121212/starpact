@@ -293,12 +293,13 @@ export async function expectReadableText(page: Page, label: string): Promise<voi
  * 列出被固定在右上角的静音开关压住的文字与控件（在未开弹窗的页面上调用）。
  * 控件按盒子算；文字只看文字节点的实际矩形，块级标题的大盒子不算。
  */
-export async function muteToggleCovering(page: Page): Promise<string[]> {
-  return page.evaluate(() => {
+/** 顶栏控件是否被别的控件 / 图片 / 文字压住（默认静音开关；v06 起同排还有 help-top、run-menu-open） */
+export async function muteToggleCovering(page: Page, testId: 'mute-toggle' | 'help-top' | 'run-menu-open' = 'mute-toggle'): Promise<string[]> {
+  return page.evaluate((id) => {
     // 只看页面顶部（滚动时内容从悬浮按钮下经过属正常现象）
     window.scrollTo(0, 0);
-    const toggle = document.querySelector('[data-testid="mute-toggle"]');
-    if (!toggle) return ['mute-toggle 不存在'];
+    const toggle = document.querySelector(`[data-testid="${id}"]`);
+    if (!toggle) return [`${id} 不存在`];
     const t = toggle.getBoundingClientRect();
     const hit = (r: DOMRect) => Math.min(r.right, t.right) - Math.max(r.left, t.left) > 1 && Math.min(r.bottom, t.bottom) - Math.max(r.top, t.top) > 1;
     const out: string[] = [];
@@ -332,7 +333,7 @@ export async function muteToggleCovering(page: Page): Promise<string[]> {
       }
     }
     return Array.from(new Set(out));
-  });
+  }, testId);
 }
 
 /** 第一底注第三道（星蚀）的对局页，手牌固定；可指定 Boss 与持有的契符 */

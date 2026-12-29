@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { AppProvider, useApp } from './hooks';
+import { AppProvider, useApp, useT } from './hooks';
 import { Notice } from './components/Notice';
 import { TitleScreen } from './screens/Title';
 import { BlindSelectScreen } from './screens/BlindSelect';
@@ -14,6 +14,7 @@ import { motionMsFor, motionShortMsFor } from './motion';
 import { useReducedMotion, useScoreSpeed } from './useMotionPrefs';
 import { ModalGhostLayer } from './modalGhost';
 import { HelpDialog } from './components/HelpDialog';
+import { OPEN_HELP } from './hotkeys';
 import { OnboardingGuide } from './components/OnboardingGuide';
 import { useGlobalHotkeys } from './hotkeys';
 
@@ -57,6 +58,7 @@ export function App() {
  */
 function Shell() {
   const { state, actions } = useApp();
+  const t = useT();
   const inRun = isInRun(state);
   const menu = useRunMenu(inRun);
   // 全局快捷键：对局页 1–9/0、Enter、D、S；任意页 H / L；Esc 归弹层
@@ -72,6 +74,18 @@ function Shell() {
     <div className="app" data-motion-speed={speed} data-reduce-motion={reduced ? 'true' : 'false'} style={motionStyle}>
       <header className="top-bar" data-testid="top-bar">
         {inRun && <RunMenuButton open={menu.view !== null} onOpen={menu.openMenu} buttonRef={menu.buttonRef} />}
+        {inRun && (
+          <button
+            type="button"
+            className="icon-btn help-top"
+            aria-label={t('helpEntry')}
+            title={t('helpEntry')}
+            data-testid="help-top"
+            onClick={() => window.dispatchEvent(new Event(OPEN_HELP))}
+          >
+            <span aria-hidden="true">?</span>
+          </button>
+        )}
         <MuteToggle />
       </header>
       <Notice message={state.notice} run={state.run} onDismiss={() => actions.dismissNotice()} />
