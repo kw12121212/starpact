@@ -1,0 +1,21 @@
+schema: strict-spec-driven/main-tech/v1
+schema_version: 1
+artifact_type: main_tech
+schema_file: templates/strict-spec-driven/schemas/main-tech.yaml
+standard:
+  id: webview-rendering-compat
+  title: WebView 图形与符号渲染兼容
+  category: coding
+rules:
+  dark-surface-symbols-inline-svg:
+    strength: MUST
+    statement: 深色背景或需按主题着色的花色与符号 MUST 用内联 SVG（currentColor 等）等可控矢量渲染，MUST NOT 直接输出原始 Unicode 符号字符（♠♥♦♣ 等可能被 Android 渲染成彩色 Emoji 并忽略 CSS color）；深色面板上 MUST 提供与背景对比度 ≥4.5:1 的颜色（浅色牌面保持可读），不新增位图。
+    rationale: Android WebView 91 会把 Unicode 花色渲染成忽略 CSS color 的深色 Emoji，v0.5 帮助页示例在深蓝底上偏暗；v0.6 改用现有 SuitGlyph 内联 SVG 并为深色容器提供达标颜色（对 ink-2 与 ink-3 均 ≥4.5:1，桌面与 AVD 实测）。
+    enforcement:
+      method: test
+      detail: tests/e2e/v06-experience.spec.ts 断言帮助示例花色为 SVG 图形而非原始符号字符、计算色与深色底对比度 ≥4.5:1（zh/en、双视口）；随 npm run verify 执行。
+    examples:
+      good:
+        - SuitGlyph 内联 SVG + 深色容器专用色（对比度 ≥4.5:1）
+      bad:
+        - 深色面板直接输出 Unicode ♠/♣ 文本（Android 渲染为深色 Emoji，CSS color 无效）

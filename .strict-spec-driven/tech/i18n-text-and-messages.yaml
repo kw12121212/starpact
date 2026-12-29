@@ -28,3 +28,15 @@ rules:
     enforcement:
       method: test
       detail: tests/unit/i18n.test.ts：0 点在 zh-CN 与 en 下均显示 00:xx。
+  narrow-label-soft-hyphen-display-layer:
+    strength: MUST
+    statement: '窄容器中的英文长单词（卡名/标签等）MUST NOT 依赖 hyphens: auto 或 overflow-wrap: anywhere 在词内无连字符断开；需要可断行时 MUST 在 UI 展示层注入显式软连字符 U+00AD（如 Reso\u00ADnance），并配 hyphens: manual 与 overflow-wrap: normal；U+00AD MUST NOT 进入内容表原文、id、存档或 aria 可访问名称，E2E 文本比对 MUST 剥离 U+00AD；仍保持字号 ≥12px、不横向溢出、不与图形或标签相交。'
+    rationale: 'Linux 无头 Chromium 与 Android WebView 91 没有英文连字符字典，hyphens: auto 不生效，v0.5 走查发现窄窗口下 Stockpile 被无连字符断成 Stockpil/e；v0.6 在展示层注入 U+00AD 后在 360/390 宽与 1280 桌面实测换行只出现在空格或连字符处。'
+    enforcement:
+      method: test
+      detail: tests/unit/displayText.test.ts 守卫软连字符只作用于展示层、内容表与存档原文不变；tests/e2e/v06-experience.spec.ts 在 360/390 与 1280、zh/en 下逐词检测无连字符词内断词数量为 0；随 npm run verify 执行。
+    examples:
+      good:
+        - 'Stock\u00ADpile + hyphens: manual; overflow-wrap: normal'
+      bad:
+        - 'overflow-wrap: anywhere + hyphens: auto（Linux 下断成 Stockpil/e）'

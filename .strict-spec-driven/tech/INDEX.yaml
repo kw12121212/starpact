@@ -23,3 +23,7 @@ standards:
     title: 安全基线
     category: security
     path: .strict-spec-driven/tech/security-baselines.yaml
+  - id: webview-rendering-compat
+    title: WebView 图形与符号渲染兼容
+    category: coding
+    path: .strict-spec-driven/tech/webview-rendering-compat.yaml
