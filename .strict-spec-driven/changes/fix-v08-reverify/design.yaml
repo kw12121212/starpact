@@ -1,0 +1,18 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: fix-v08-reverify
+approach:
+  - 'L1 窄修复（仅 UI 层）：N-01 OnboardingGuide 面板位置用 `Math.max(0, 顶栏底边)`（顶栏已滚出屏时不为负），并把底部操作栏高度纳入目标滚入视口修正量，保证 4 步面板与高亮目标在视口内（中英、360/390/412/1280、模拟器 WebView 91 同）；N-02 手机 `.run-end-jokers` 设 `width: 100%` 使终局页契符等分同排不压扁（桌面不变）；N-03 隐藏提示文字时保留行高（不塌陷，手牌不跳 17px）；N-04 首次对局提示选牌后即隐藏或移到不压手牌位置（桌面放至手牌上方；不遮挡点数、不拦截点击，仍不写存档/设置）；N-05 帮助吸顶头部位置抵消弹层内边距，消除上方露缝；N-06 360 en 契符名 Cadence 不溢出卡片（缩字距/字号或允许在词内合法断点）；N-07 失败停留（无活动存档）局内菜单隐藏「放弃本局」。先红后绿单测/定向 E2E；改动到的 E2E spec 跑定向 Playwright；不改 v0.8 其它已验收行为。'
+decisions:
+  onboarding-panel-viewport-and-scroll:
+    decision: 引导面板定位使用 `Math.max(0, 顶栏底边)`（顶部不贴负值），面板整体保持在视口内（0 ≤ top 且 bottom ≤ 视口高）；每步目标滚入视口时把底部操作栏（及顶栏）高度扣除，使高亮目标不被底栏/顶栏遮挡（含中文第 3 步契符空槽）；在 360/390/412 中英与旧内核对 4 步全部成立。
+    rationale: 铁匠实测第 4 步面板在 -103~-246 不可见不可点，根因顶栏滚出屏后 bottom 为负；修正取 max(0,..) 后仓外 24 组全部在屏内；中文第 3 步目标被底栏盖住需把底栏高度纳入滚动修正。
+  end-screen-jokers-and-details:
+    decision: 手机（≤900px）终局页 `.run-end-jokers` 宽度 100%，5 个契符等分同排不挤成竖条（单张恢复 ≥60px 级别，不再 29.6px）；并修 N-03 行高保留、N-04 首次提示不压手牌且选牌后隐藏、N-05 帮助吸顶无缝、N-06 360 en 契符名不溢出、N-07 失败停留隐藏放弃本局；不改桌面布局。
+    rationale: V8-19 的等分宽度改动让终局页契符随内容收缩，中文短名被压成竖条；加 width:100% 后页内试验单张从 32 恢复到 68。N-03~N-07 为低风险细节修复，同轮收掉避免后续再发版。
+alternatives: []
+risks:
+  - N-01/N-02 涉及引导定位与终局布局，需在 360/390/1280 中英、桌面与手机及模拟器复验，避免引入 V8-01 底栏/V8-14 流程回归。
+  - N-04 改首次提示的时机/位置可能影响既有 E2E 断言（首次提示相关）；需定向跑受影响 spec 并保持首次出牌后消失、不写存档。

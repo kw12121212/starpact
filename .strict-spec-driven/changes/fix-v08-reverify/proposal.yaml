@@ -1,0 +1,20 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: fix-v08-reverify
+  status: proposed
+  lane: light
+summary:
+  what:
+    - 修复 v0.8.0 RC 玩家视角复验（铁匠）发现的回归与新问题：**N-01（高）** 手机首次引导第 4 步面板越出视口（模拟器 -103~-19、Web 最远 -246；根因 OnboardingGuide 按顶栏底边定位，顶栏滚出屏后为负；并需把底部操作栏高度纳入目标滚入视口修正，解决中文第 3 步高亮契符空槽被底栏盖住）；**N-02（中）** 中文手机终局页契符被挤成竖条（29.6px 宽；`.run-end-jokers` 宽度随内容收缩）；同轮修低级项 **N-03**（首次选牌时整排手牌上移 17px，提示文字消失行塌陷）、**N-04**（首次对局提示条选牌后不消失，桌面/手机压住手牌下部）、**N-05**（帮助吸顶标题上方露约 16px 缝）、**N-06**（360 en 长契符名 Cadence 超出卡片 5.8px）、**N-07**（失败停留菜单仍有「放弃本局」）。N-08（360 en 商店底栏两排，建议）留后续。
+  why:
+    - 铁匠 v0.8.0 RC 玩家视角复验报告（qa/starpact-v08-player-reverify/REVERIFY-REPORT.md）：旧 32 条问题已修 29 / 部分 3（V8-08、V8-19、V8-27 的剩余部分即 N-01/N-02/N-04 等）/ 未修 0；新发现 8 条（高 1 中 1 低 5 建议 1）。结论「需改」：N-01/N-02 是 v0.8 新引入回归，必须修复并重出 APK 定点复验后才能发布 v0.8.0。
+scope:
+  in:
+    - 上述 N-01~N-07 的最小 UI 修复 + 回归测试（单测/定向 E2E）；重出 APK 并送铁匠定点复验；归档合 dev；完成后重跑发布前完整 npm ci && npm run verify。
+  out:
+    - 不做 N-08（360 en 商店底栏两排，建议，留后续）；不改玩法/引擎/存档/RNG/内容数值/语言/依赖/资产；不升版本（仍 0.8.0 / versionCode 8）；不动 main/tag/Release。
+unchanged_behavior:
+  - v0.8 已通过功能、V8-01 底栏贴底（dvh @supports 写法）、V8-14 方案 B 流程、v0.6 四条遗留修复、其余 29 条已修项及其单测/E2E；界面语言字典与术语；版本仍 0.8.0 / versionCode 8。

@@ -1,0 +1,21 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: fix-v08-reverify
+sections:
+  Implementation:
+    fix-onboarding-endscreen-and-low-details:
+      text: '按铁匠 v0.8.0 RC 复验报告（qa/starpact-v08-player-reverify/REVERIFY-REPORT.md）修 N-01~N-07：① N-01（高，`OnboardingGuide.tsx`）：面板定位 `barBottom` 用 `Math.max(0, 顶栏底边)`，并将底部操作栏高度纳入每步目标滚入视口修正量；4 步面板在视口内且不遮挡高亮目标（含中文第 3 步契符空槽不被底栏盖）；补单测（顶栏滚出屏 bottom 为负时面板 top ≥0/在视口内）与 E2E（360/390/412 中英逐步断言面板在视口内、目标可见）。② N-02（中，`global.css`）：手机 `.run-end-jokers` 加 `width: 100%` 使终局页 5 契符等分同排不压扁（不再 29.6px 竖条；桌面不变）；补断言/E2E（中文手机终局页契符宽 ≥60px 或等分且不竖条）。③ N-03：提示文字隐藏时保留行高，首张选牌时整排手牌不上移/跳动（17px 消失）。④ N-04：首次对局提示条选牌后即隐藏/不再覆盖手牌，桌面移到手牌上方不压低于 29px、手机不压第二排；仍首次出牌后消失、不写存档/设置。⑤ N-05：手机帮助吸顶标题上方不露 16px 缝（吸顶位置抵消弹层内边距）。⑥ N-06：360 en 长契符名 Cadence 不超出卡片（≤卡宽）。⑦ N-07：失败停留（无活动存档）局内菜单隐藏「放弃本局」（进行中/胜利停留保持）。不改 N-08（留后续）；不改玩法/引擎/存档/RNG/内容/依赖/版本。先红后绿（新增/更新 `tests/unit/v08Layout.test.ts`、`v08Feedback.test.ts` 或既有测试 + 相关 E2E 断言并挂既有 [req:player-experience#...] 引用）；改动到的 E2E spec 跑定向 Playwright；红/绿日志写仓库外 QA 目录 `qa/starpact-fix-v08-reverify/`；完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（dev 6f2c39a）：npm run typecheck && npm run test:coverage RC=0（59 文件 / 765 用例、All files 行 95.04%）。'
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Testing:
+    fix-targeted-e2e-and-evidence:
+      text: 定向 E2E 与红绿证据（在最终树）：对改动到的 E2E spec 跑定向 Playwright（至少 `v08-layout` 与 `v08-feedback`，以及任何因 N-02/N-04/N-05/N-07 改断言或被影响的既有 spec，逐一列出并在 QA 写真实 passed/failed；不跑全量 E2E）；把每个 N 编号对应修复、先红（旧代码失败）与绿（修复后通过）日志、受影响 spec 清单写 `qa/starpact-fix-v08-reverify/RED-GREEN-SUMMARY.md`；确认树干净。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线：v0.8 0.7.0→0.8.0 dev 6f2c39a 上 v08-layout 18/0、v08-feedback 21/0。
+      status: pending
+      command: npm run build && npx playwright test tests/e2e/v08-layout.spec.ts tests/e2e/v08-feedback.spec.ts
+  Verification:
+    fix-final-unit-gate:
+      text: 最终门（全部任务完成并提交后、树干净）：执行 `npm ci && npm run typecheck && npm run test:coverage` 要求 RC=0、用例数 ≥765、All files 行覆盖 ≥95.04% 不降；真实输出写 `qa/starpact-fix-v08-reverify/final-unit-gate.log`；全部任务 apply 后跑 `strict-spec-cli verify fix-v08-reverify` 要求 valid=true、3/3、0 open，写 `verify.log`；卫生扫描（禁用词/绝对路径/产物/密钥/文档/分支 dev|change/fix-v08-reverify）要求 DOCS_OK/BRANCH_OK/SCAN_RC=0；核对 `git diff 6f2c39a..HEAD --stat` 仅 src/ui + 测试 + 本 change strict 文件、版本仍 0.8.0 / versionCode 8、未动 main/tag/Release。完成后 apply 标记、只暂存本 change 文件提交并 push 分支；回报架构师。
+      status: pending
+      command: npm ci && npm run typecheck && npm run test:coverage
