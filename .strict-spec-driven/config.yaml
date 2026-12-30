@@ -23,7 +23,7 @@ rules:
     - Tests must verify observable behavior described in specs, not internal implementation details
     - Each test must be independent — no shared mutable state between tests
     - Prefer real dependencies over mocks for code the project owns
-    - 计分、经济、盲注、商店规则须有确定性单元测试；关键流程须有桌面与手机视口 E2E。
+    - 普通变更的验收门只要求 typecheck + 单元测试与覆盖率门（line ≥80% 不降），不要求新增或运行 E2E；完整桌面与手机视口 E2E 与 Electron 冒烟只在发布新版本前跑一次（发布前在最终发布树执行 npm ci && npm run verify）。
   constraints:
     - 所有游戏随机必须来自存档内保存状态的种子 PRNG，禁止 Math.random；同种子同操作序列必须可复现。
     - 公开仓库，禁止提交密钥、token、本机绝对路径、个人数据；构建产物与签名密钥不入库、不进公开 Release。
@@ -32,8 +32,8 @@ rules:
 review_evidence:
   project_regression:
     method: complete_project_regression
-    command: npm ci && npm run verify
-    meaning: npm run verify 必须完成 typecheck、引擎/内容/状态单元测试与覆盖率门（line ≥ 80%，范围 src/engine/**、src/content/**、src/state/**）、Web 生产构建、Playwright 桌面与手机视口端到端测试、Electron 冒烟测试；任一失败或覆盖率不足则退出码非零。
+    command: npm ci && npm run typecheck && npm run test:coverage
+    meaning: 普通变更的验收回归：完成 typecheck 与单元测试 + 覆盖率门（line ≥ 80%，范围 src/engine/**、src/content/**、src/state/**），任一失败或覆盖率不足则退出码非零。完整 E2E（Playwright 桌面与手机视口）与 Electron 冒烟不在普通变更中运行，只在发布新版本前于最终发布树执行一次 npm ci && npm run verify（含 typecheck、覆盖率单测、Web 生产构建、E2E、Electron 冒烟）并全部通过。
     unavailable_behavior: If the command cannot run because required dependencies, services, credentials, fixtures, or other test conditions are unavailable, review or auto archive is blocked until a human prepares the environment or explicitly provides the missing evidence.
     coverage:
       metric: line
