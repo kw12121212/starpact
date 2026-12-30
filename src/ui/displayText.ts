@@ -5,6 +5,10 @@ const SOFT_HYPHEN = '\u00AD';
 
 /** 需要断点的英文长单词（内容表里 ≥9 个字母的词） */
 const BREAK_POINTS: Readonly<Record<string, string>> = {
+  // v0.7 牌组 / 难度英文名（≥9 字母需断点；Headwind 8 字母一并加，避免窄列硬拆）
+  Headstart: `Head${SOFT_HYPHEN}start`,
+  Headwind: `Head${SOFT_HYPHEN}wind`,
+  Standard: `Stan${SOFT_HYPHEN}dard`,
   Inscription: `In${SOFT_HYPHEN}scrip${SOFT_HYPHEN}tion`,
   Instrument: `In${SOFT_HYPHEN}stru${SOFT_HYPHEN}ment`,
   Afterglow: `Af${SOFT_HYPHEN}ter${SOFT_HYPHEN}glow`,

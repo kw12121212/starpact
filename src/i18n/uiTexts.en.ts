@@ -383,7 +383,7 @@ export const UI_EN: Record<UiKey, string> = {
   keyEscDesc: 'Close the topmost dialog or menu',
   helpGlossary: 'Glossary',
   glossAnteTerm: 'Ante',
-  glossAnte: 'The unit of a run\u2019s progress, eight in total; each holds a Small Blind, a Big Blind and an Eclipse.',
+  glossAnte: 'The unit of a run\u2019s progress, eight in total; each holds a Small Blind, a Big Blind and an Eclipse. After the Ante 8 Eclipse you may continue Endless: from Ante 9 the target is 50,000 \u00d7 2^(ante\u22128).',
   glossBlindTerm: 'Blind',
   glossBlind: 'One challenge with a target score and a reward. Skipping a Small or Big Blind grants its Omen, forfeits the reward and moves on.',
   glossEclipseTerm: 'Eclipse',

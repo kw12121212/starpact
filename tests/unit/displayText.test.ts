@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { softHyphens, stripSoftHyphens } from '../../src/ui/displayText';
 import { JOKERS } from '../../src/content/jokers';
 import { CONSUMABLES } from '../../src/content/consumables';
-import { JOKER_TEXT_EN, CONSUMABLE_TEXT_EN } from '../../src/i18n/content.en';
+import { CONSUMABLE_TEXT_EN, DECK_TEXT_EN, JOKER_TEXT_EN, STAKE_TEXT_EN } from '../../src/i18n/content.en';
 import { UI_ZH } from '../../src/i18n/uiTexts.zh-CN';
 import { UI_EN } from '../../src/i18n/uiTexts.en';
 
@@ -22,7 +22,13 @@ describe('display text · soft hyphens', () => {
   });
 
   it('every English Sigil / Instrument name word of 9+ letters has a break point (guard for new content)', () => {
-    const names = [...JOKERS.map((j) => JOKER_TEXT_EN[j.id as keyof typeof JOKER_TEXT_EN].name), ...CONSUMABLES.map((c) => CONSUMABLE_TEXT_EN[c.id as keyof typeof CONSUMABLE_TEXT_EN].name)];
+    const names = [
+      ...JOKERS.map((j) => JOKER_TEXT_EN[j.id as keyof typeof JOKER_TEXT_EN].name),
+      ...CONSUMABLES.map((c) => CONSUMABLE_TEXT_EN[c.id as keyof typeof CONSUMABLE_TEXT_EN].name),
+      // v0.7：牌组 / 难度英文名同样要有断点（标题页选项按钮窄列）
+      ...Object.values(DECK_TEXT_EN).map((d) => d.name),
+      ...Object.values(STAKE_TEXT_EN).map((d) => d.name),
+    ];
     const long = [...new Set(names.flatMap((n) => n.split(' ')))].filter((w) => /^[A-Za-z]{9,}$/.test(w));
     expect(long.length).toBeGreaterThan(0);
     for (const w of long) expect(softHyphens(w), `${w} 需要软连字符断点`).toContain(SOFT);

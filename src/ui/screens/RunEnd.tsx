@@ -121,7 +121,8 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
         </div>
       )}
       <div className="row">
-        <button type="button" className="btn btn-primary" onClick={() => actions.requestNewGame('')} data-testid="play-again">
+        {/* 胜利页唯一金色主按钮是「继续无尽」；失败页「再来一局」仍是主按钮（既有） */}
+        <button type="button" className={won ? 'btn' : 'btn btn-primary'} onClick={() => actions.requestNewGame('')} data-testid="play-again">
           {t('playAgain')}
         </button>
         <button type="button" className="btn" onClick={() => actions.backToTitle()} data-testid="back-title">

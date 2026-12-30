@@ -9,6 +9,7 @@ import { hasNewerRelease } from '../updateView';
 import { OPEN_HELP } from '../hotkeys';
 import { armOnboarding } from '../components/OnboardingGuide';
 import { deckRows, runSummaryLine, stakeRows, type RunOptions, type OptionRow } from '../runOptions';
+import { softHyphens } from '../displayText';
 
 export interface ScreenProps {
   state: AppState;
@@ -219,7 +220,7 @@ function OptionGroup({ label, rows, value, testPrefix, t, onChange }: OptionGrou
               title={row.desc}
               onClick={() => onChange(row.id)}
             >
-              <span className="option-name">{row.name}</span>
+              <span className="option-name">{softHyphens(row.name)}</span>
               <span className="small muted option-desc">{row.desc}</span>
               {selected && (
                 <span className="small option-check" aria-hidden="true">

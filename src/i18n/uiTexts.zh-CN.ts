@@ -379,7 +379,7 @@ export const UI_ZH = {
   keyEscDesc: '关闭最上层弹层或菜单',
   helpGlossary: '术语速查',
   glossAnteTerm: '底注',
-  glossAnte: '一局的进度单位，共八重；每重包含小盲注、大盲注与星蚀三道。',
+  glossAnte: '一局的进度单位，共八重；每重包含小盲注、大盲注与星蚀三道。击败第八重星蚀后可继续无尽：第九重起目标 50,000 × 2^(底注−8)。',
   glossBlindTerm: '盲注',
   glossBlind: '一道题目：有目标分数与奖励。跳过小盲注 / 大盲注会获得它的星签、放弃这道盲注的奖励，并直接进入下一道。',
   glossEclipseTerm: '星蚀',
