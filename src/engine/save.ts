@@ -11,6 +11,7 @@ import { isSkipTagId } from '../content/skipTags';
 import { CASKET_CHOICES } from './shop';
 import { HANDS, HAND_TYPE_IDS } from '../content/hands';
 import { JOKER_SLOTS, MAX_ANTE } from '../content/constants';
+import { DEFAULT_DECK, DEFAULT_STAKE, isDeckId, isStakeId } from '../content/decks';
 import { CONSUMABLE_SLOTS } from '../content/consumables';
 import { SAVE_V1_VERSION, validateRunV1 } from './saveLegacy';
 import { migrateRunV1, migrateRunV2 } from './saveMigrate';
@@ -92,8 +93,12 @@ function checkRun(v: unknown, mode: RunMode): ValidationResult<RunState> {
   if (typeof v.seed !== 'string' || !v.seed) errors.push(msg('valid.seed'));
   if (!isInt(v.rngState, -2147483648)) errors.push(msg('valid.rng'));
   if (!PHASES.includes(v.phase as Phase)) errors.push(msg('valid.phase'));
-  if (!isInt(v.ante, 1) || v.ante > MAX_ANTE) errors.push(msg('valid.ante'));
+  // v0.7 起底注无上限（无尽）；v2 冻结形状仍限 1–8
+  if (!isInt(v.ante, 1) || (mode === 'v2' && v.ante > MAX_ANTE)) errors.push(msg('valid.ante'));
   if (![0, 1, 2].includes(v.blindIndex as number)) errors.push(msg('valid.blind'));
+  // 牌组 / 难度（v0.7 起可选字段）：缺省归一化为 base / standard；存在则必须合法
+  if (v.deckId !== undefined && !isDeckId(v.deckId)) errors.push(msg('valid.deck'));
+  if (v.stakeId !== undefined && !isStakeId(v.stakeId)) errors.push(msg('valid.stake'));
   if (!isBossId(v.bossId)) errors.push(msg('valid.boss-id'));
   if (!isObj(v.bossAppearances) || !Object.entries(v.bossAppearances).every(([k, n]) => isBossId(k) && isInt(n))) {
     errors.push(msg('valid.boss-appearances'));
@@ -263,7 +268,9 @@ function checkRun(v: unknown, mode: RunMode): ValidationResult<RunState> {
   if (!isInt(v.uidCounter)) errors.push(msg('valid.uid-counter'));
   if (!isInt(v.cardUidCounter, 1)) errors.push(msg('valid.card-uid-counter'));
   if (errors.length > 0) return { ok: false, reason: errors[0] as Message };
-  return { ok: true, value: v as unknown as RunState };
+  const run = v as unknown as RunState;
+  // 旧档缺省归一化：不改信封版本，不改其它字段
+  return { ok: true, value: { ...run, deckId: run.deckId ?? DEFAULT_DECK, stakeId: run.stakeId ?? DEFAULT_STAKE } };
 }
 
 /** 校验当前（v3）对局 */

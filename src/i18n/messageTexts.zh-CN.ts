@@ -22,6 +22,7 @@ export const MESSAGE_ZH = {
   'phase.not-shop': '当前不在商店',
   'phase.not-pack': '当前不在开匣',
   'phase.not-cashout': '当前不在结算阶段',
+  'phase.not-victory': '当前不在胜利界面',
   'round.no-discards': '本轮已无弃牌次数',
   // —— 契符 ——
   'joker.adjust-phase': '当前阶段不能调整契符',
@@ -93,6 +94,8 @@ export const MESSAGE_ZH = {
   'valid.rng': '随机数状态非法',
   'valid.phase': '阶段非法',
   'valid.ante': '底注非法',
+  'valid.deck': '牌组非法',
+  'valid.stake': '难度档非法',
   'valid.blind': '盲注非法',
   'valid.boss-id': '星蚀 id 非法',
   'valid.boss-appearances': '星蚀出场记录非法',

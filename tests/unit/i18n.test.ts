@@ -268,7 +268,7 @@ describe('内容字典完整性（契符 38 / 星仪 32 / 星蚀 20 / 星券 8 /
   it('每条内容在 zh-CN 与 en 下都有非空名称与描述；中文取自内容表（id 稳定不变）', () => {
     expect(JOKERS).toHaveLength(38);
     expect(CONSUMABLES).toHaveLength(32);
-    expect(BOSSES).toHaveLength(20);
+    expect(BOSSES).toHaveLength(23);
     expect(VOUCHERS).toHaveLength(8);
     expect(SKIP_TAGS).toHaveLength(6);
     for (const [kind, rows] of tables) {

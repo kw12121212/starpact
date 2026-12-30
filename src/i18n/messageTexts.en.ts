@@ -22,6 +22,7 @@ export const MESSAGE_EN: Record<MessageKey, string> = {
   'phase.not-shop': 'Not in the shop',
   'phase.not-pack': 'No Casket is open',
   'phase.not-cashout': 'Not in the cash-out phase',
+  'phase.not-victory': 'Not on the victory screen',
   'round.no-discards': 'No discards left this round',
   // —— sigils ——
   'joker.adjust-phase': 'Sigils cannot be reordered in this phase',
@@ -93,6 +94,8 @@ export const MESSAGE_EN: Record<MessageKey, string> = {
   'valid.rng': 'invalid RNG state',
   'valid.phase': 'invalid phase',
   'valid.ante': 'invalid ante',
+  'valid.deck': 'Invalid deck',
+  'valid.stake': 'Invalid stake',
   'valid.blind': 'invalid blind',
   'valid.boss-id': 'invalid Eclipse id',
   'valid.boss-appearances': 'invalid Eclipse appearance record',

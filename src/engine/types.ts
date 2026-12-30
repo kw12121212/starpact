@@ -138,9 +138,17 @@ export type BossId =
   | 'dark-lamp'
   | 'star-leak'
   | 'mute-rite'
-  | 'silent-echo';
+  | 'silent-echo'
+  | 'red-eclipse'
+  | 'stacked-ridges'
+  | 'heavy-shackle';
 
 export type BlindKind = 'small' | 'big' | 'boss';
+
+/** 起始牌组（v0.7）：默认 base；旧存档缺省归一化为 base */
+export type DeckId = 'base' | 'headstart' | 'margin' | 'loop';
+/** 难度档（v0.7）：默认 standard；旧存档缺省归一化为 standard */
+export type StakeId = 'standard' | 'headwind' | 'long-night';
 
 export type Phase = 'blind-select' | 'round' | 'cashout' | 'shop' | 'pack' | 'victory' | 'defeat';
 
@@ -254,6 +262,10 @@ export interface RunState {
   phase: Phase;
   ante: number;
   blindIndex: 0 | 1 | 2;
+  /** 起始牌组（v0.7 起；旧存档无此字段时按 base 加载） */
+  deckId: DeckId;
+  /** 难度档（v0.7 起；旧存档无此字段时按 standard 加载） */
+  stakeId: StakeId;
   bossId: BossId;
   bossAppearances: Partial<Record<BossId, number>>;
   money: number;

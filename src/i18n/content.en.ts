@@ -172,7 +172,7 @@ export const CONSUMABLE_TEXT_EN: Record<ConsumableId, ContentText> = {
   'star-mantle': { name: 'Star Mantle', desc: 'Select 1\u20133 cards from your hand: each gains a random Frost, Flame or Prism Mark.' },
 };
 
-/** 20 个星蚀（Star Eclipses） */
+/** 23 个星蚀（Star Eclipses） */
 export const BOSS_TEXT_EN: Record<BossId, ContentText> = {
   grapple: { name: 'Grapple', desc: 'After each hand is played and refilled, discard up to 2 random cards from your hand without refilling.' },
   'flame-sever': { name: 'Flame Sever', desc: 'All Hearts are debuffed.' },
@@ -189,6 +189,9 @@ export const BOSS_TEXT_EN: Record<BossId, ContentText> = {
   'star-leak': { name: 'Star Leak', desc: 'After each hand scores, lose $1 immediately if you have more than $0 (including the hand that beats the blind).' },
   'mute-rite': { name: 'Mute Rite', desc: 'Instruments cannot be used during the round (they still work in blind select and can still be sold).' },
   'silent-echo': { name: 'Silent Echo', desc: 'Discards are fixed at 0 this round (Returning Spin has no effect).' },
+  'red-eclipse': { name: 'Red Eclipse', desc: 'All Hearts and Diamonds are debuffed; Myriad cards are debuffed too.' },
+  'stacked-ridges': { name: 'Stacked Ridges', desc: 'Target score \u00d73.' },
+  'heavy-shackle': { name: 'Heavy Shackle', desc: 'Hand size \u22122.' },
   'sun-fruit': { name: 'Sun Fruit', desc: 'On entry, Sigils are shuffled and turned face down; their effects still work, and they turn back after the blind is beaten.' },
   'shadow-frond': { name: 'Shadow Frond', desc: 'All playing cards are debuffed until you sell a Sigil.' },
   'amethyst-colossus': { name: 'Amethyst Colossus', desc: 'Target score \u00d76.' },

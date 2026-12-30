@@ -12,7 +12,9 @@ import { casketPriceFor, casketSlotFree, itemPriceFor, rerollPrice, rollPackOpti
 import { gainConsumable } from './consumables';
 import { applySkipTag, rollAnteTags, tagRngFromSeed } from './skipTags';
 import { offerVoucher } from './vouchers';
-import { DISCARDS_PER_ROUND, HAND_SIZE, JOKER_SLOTS, MAX_ANTE, MAX_PLAY, MIN_PLAY, START_MONEY } from '../content/constants';
+import { HAND_SIZE, JOKER_SLOTS, MAX_PLAY, MIN_PLAY } from '../content/constants';
+import { FINAL_ANTE } from '../content/antes';
+import { DEFAULT_DECK, DEFAULT_STAKE, startMoneyFor } from '../content/decks';
 import { CONSUMABLE_SLOTS } from '../content/consumables';
 import { initialHandLevels } from '../content/hands';
 import { jokerDef, sellPrice } from '../content/jokers';
@@ -30,13 +32,22 @@ function fail(state: RunState, reason: Message): CommandResult<never> {
   return { ok: false, state, reason };
 }
 
-/** 新局：$4、52 张牌、底注 1、5 个空契符槽 */
-export function newRun(seed: string): RunState {
+export interface NewRunOptions {
+  /** 起始牌组，默认基础 */
+  deckId?: RunState['deckId'];
+  /** 难度档，默认标准 */
+  stakeId?: RunState['stakeId'];
+}
+
+/** 新局：$4（启程 $8）、52 张牌、底注 1、5 个空契符槽 */
+export function newRun(seed: string, options: NewRunOptions = {}): RunState {
   const trimmed = seed.trim();
   if (!trimmed) throw new Error('种子不能为空');
   const rng = Rng.fromSeed(trimmed);
   const bossId = pickBoss(1, {}, rng);
   const deck = fullDeck();
+  const deckId = options.deckId ?? DEFAULT_DECK;
+  const stakeId = options.stakeId ?? DEFAULT_STAKE;
   // 星签 RNG 由种子派生，与主 RNG 无关；底注 1 的两张星签在新局即生成
   const tagRng = tagRngFromSeed(trimmed);
   const skipTags = rollAnteTags(tagRng);
@@ -47,9 +58,11 @@ export function newRun(seed: string): RunState {
     phase: 'blind-select',
     ante: 1,
     blindIndex: 0,
+    deckId,
+    stakeId,
     bossId,
     bossAppearances: { [bossId]: 1 },
-    money: START_MONEY,
+    money: startMoneyFor(deckId),
     jokers: [],
     jokerLimit: JOKER_SLOTS,
     instruments: [],
@@ -66,7 +79,7 @@ export function newRun(seed: string): RunState {
     handTypesThisRound: [],
     handLevels: initialHandLevels(),
     handsLeft: 0,
-    discardsLeft: DISCARDS_PER_ROUND,
+    discardsLeft: discardsPerRoundFor([], null, [], deckId, stakeId),
     discardsUsed: 0,
     handSize: HAND_SIZE,
     roundScore: 0,
@@ -211,8 +224,8 @@ export function selectBlind(state: RunState): CommandResult {
   const boss = activeBossId(state);
   const drawPile = rng.shuffle(state.deck);
   const handSize = handSizeFor(state.jokers, boss, state.vouchers);
-  const handsLeft = handsPerRoundFor(state.jokers, boss, state.vouchers);
-  const discardsLeft = discardsPerRoundFor(state.jokers, boss, state.vouchers);
+  const handsLeft = handsPerRoundFor(state.jokers, boss, state.vouchers, state.deckId, state.stakeId);
+  const discardsLeft = discardsPerRoundFor(state.jokers, boss, state.vouchers, state.deckId, state.stakeId);
   let s: RunState = {
     ...state,
     phase: 'round',
@@ -493,7 +506,7 @@ export function rerollShop(state: RunState): CommandResult {
   return ok({ ...state, money: state.money - price, shop, rngState: rng.state }, undefined);
 }
 
-/** 离开商店：推进到下一盲注；Boss 后进入下一底注并选定新 Boss */
+/** 离开商店：推进到下一盲注；Boss 后进入下一底注并选定新 Boss（底注 9 起无尽，无上限） */
 export function leaveShop(state: RunState): CommandResult {
   if (state.phase === 'pack') return fail(state, msg('pack.leave-blocked'));
   if (state.phase !== 'shop') return fail(state, msg('phase.not-shop'));
@@ -502,7 +515,6 @@ export function leaveShop(state: RunState): CommandResult {
     return ok({ ...base, blindIndex: (state.blindIndex + 1) as 0 | 1 | 2 }, undefined);
   }
   const ante = state.ante + 1;
-  if (ante > MAX_ANTE) return fail(state, msg('shop.no-more-antes'));
   const rng = new Rng(state.rngState);
   const bossId = pickBoss(ante, state.bossAppearances, rng);
   // 新底注：用星签 RNG 重新生成小/大盲注两张星签
@@ -524,12 +536,12 @@ export function leaveShop(state: RunState): CommandResult {
   );
 }
 
-/** 确认结算：加入收入；击败底注 8 Boss 后直接胜利，否则进商店 */
+/** 确认结算：加入收入；击败第 8 底注 Boss 后直接胜利（victory），否则进商店；底注 9 起 Boss 结算仍进商店 */
 export function claimCashout(state: RunState): CommandResult<{ cashout: CashoutBreakdown }> {
   if (state.phase !== 'cashout') return fail(state, msg('phase.not-cashout'));
   const cashout = computeCashout(state);
   const money = state.money + cashout.total;
-  if (state.ante >= MAX_ANTE && state.blindIndex === 2) {
+  if (state.ante === FINAL_ANTE && state.blindIndex === 2) {
     return ok({ ...state, money, phase: 'victory' }, { cashout });
   }
   const rng = new Rng(state.rngState);
@@ -538,6 +550,20 @@ export function claimCashout(state: RunState): CommandResult<{ cashout: CashoutB
   // 进入商店：没有待售星券且仍有未拥有星券时抽 1 张（未买的待售延续到本店，不重抽）
   const entered = offerVoucher({ ...state, money, phase: 'shop', shop, shopCount: state.shopCount + 1, rngState: rng.state }, rng);
   return ok({ ...entered, rngState: rng.state }, { cashout });
+}
+
+/**
+ * 继续无尽（仅 victory 阶段）：进入第 8 底注后的商店——ante 8 / blindIndex 2 / phase shop，
+ * 用既有 RNG 状态 rollShop / offerVoucher 且 shopCount+1；不改钱、不重算结算、不重掷已定结果。
+ * 离开该商店后由 leaveShop 进入第 9 底注选盲。
+ */
+export function continueEndless(state: RunState): CommandResult {
+  if (state.phase !== 'victory') return fail(state, msg('phase.not-victory'));
+  const rng = new Rng(state.rngState);
+  const rolled = rollShop(rng, state.shopCount === 0);
+  const shop: ShopState = { ...rolled, paidRerolls: 0, freeRerollUsed: false, pack: null };
+  const entered = offerVoucher({ ...state, phase: 'shop', shop, shopCount: state.shopCount + 1, rngState: rng.state }, rng);
+  return ok({ ...entered, rngState: rng.state }, undefined);
 }
 
 /** 结算预览（不改状态） */

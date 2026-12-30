@@ -9,6 +9,7 @@ import { Rng } from './rng';
 import { rollItem, type RolledShop } from './shop';
 import { initialHandLevels } from '../content/hands';
 import { CASKET_SLOTS, SHOP_SLOTS } from '../content/constants';
+import { DEFAULT_DECK, DEFAULT_STAKE } from '../content/decks';
 import { CONSUMABLE_SLOTS } from '../content/consumables';
 import { rollAnteTags, tagRngFromSeed } from './skipTags';
 import type { CardV1, RunStateV1 } from './saveLegacy';
@@ -157,8 +158,8 @@ export function migrateRunV1(v1: RunStateV1): RunStateV2 {
 
 // —— v2 → v3 ——
 
-/** v0.2 的对局形状：没有星券、星签与星仪槽上限 */
-export type RunStateV2 = Omit<RunState, 'vouchers' | 'voucherOffer' | 'skipTags' | 'tagRngState' | 'instrumentLimit'>;
+/** v0.2 的对局形状：没有星券、星签、星仪槽上限，也没有 v0.7 的牌组 / 难度字段 */
+export type RunStateV2 = Omit<RunState, 'vouchers' | 'voucherOffer' | 'skipTags' | 'tagRngState' | 'instrumentLimit' | 'deckId' | 'stakeId'>;
 
 /**
  * v2 对局 → v3 对局。
@@ -166,6 +167,7 @@ export type RunStateV2 = Omit<RunState, 'vouchers' | 'voucherOffer' | 'skipTags'
  * - 星签 RNG 由对局种子派生，并为当前底注生成小/大盲注两张不同星签。
  * - 迁移生成的星签按迁移时阶段与当前 blindIndex 标记：早于当前 blindIndex 的已失效；
  *   phase 不是 blind-select 时当前 blindIndex 的星签也已失效；其余待领取。
+ * - v0.7 的牌组 / 难度：旧档没有，归一化为基础牌组 + 标准难度。
  */
 export function migrateRunV2(v2: RunStateV2): RunState {
   const rng = tagRngFromSeed(v2.seed);
@@ -175,6 +177,8 @@ export function migrateRunV2(v2: RunStateV2): RunState {
   });
   return {
     ...v2,
+    deckId: DEFAULT_DECK,
+    stakeId: DEFAULT_STAKE,
     instrumentLimit: CONSUMABLE_SLOTS,
     vouchers: [],
     voucherOffer: null,

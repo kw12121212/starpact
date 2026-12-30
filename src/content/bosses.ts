@@ -13,7 +13,7 @@ export interface BossDef {
   reward: number;
 }
 
-/** 20 个星蚀：15 个常规 + 5 个终局 */
+/** 23 个星蚀：18 个常规 + 5 个终局（v0.7 新增 叠嶂 / 红蚀 / 重枷） */
 export const BOSSES: readonly BossDef[] = [
   // 底注 1 起
   {
@@ -48,6 +48,8 @@ export const BOSSES: readonly BossDef[] = [
     reqMult: 2,
     reward: 5,
   },
+  // 底注 1 起（v0.7 新增）
+  { id: 'red-eclipse', name: '红蚀', desc: '所有红色花色（红桃与方片）牌被禁用；万华同样被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
   // 底注 2 起
   { id: 'rampart', name: '壁垒', desc: '目标分数 ×4。', minAnte: 2, isFinal: false, reqMult: 4, reward: 5 },
   {
@@ -87,6 +89,9 @@ export const BOSSES: readonly BossDef[] = [
     reqMult: 2,
     reward: 5,
   },
+  // 底注 2 起（v0.7 新增）
+  { id: 'stacked-ridges', name: '叠嶂', desc: '目标分数 ×3。', minAnte: 2, isFinal: false, reqMult: 3, reward: 5 },
+  { id: 'heavy-shackle', name: '重枷', desc: '手牌上限 -2。', minAnte: 2, isFinal: false, reqMult: 2, reward: 5 },
   // 底注 3 起（v0.3 新增）
   {
     id: 'mute-rite',
