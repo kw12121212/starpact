@@ -65,12 +65,14 @@ function HelpBody({ onClose }: { onClose: () => void }) {
   const { state, actions } = useApp();
   const [navOpen, setNavOpen] = useState(navDefaultOpen);
   // v0.8（V8-09）：重看引导——重置引导状态；当前在选盲页就关掉帮助立即从第 1 步显示，
-  // 否则关掉帮助给一句短提示，下次进入选盲页时显示。只改设置里的 onboardingSeen，不碰存档 / RNG
+  // 否则关掉帮助给一句短提示，下次进入选盲页时显示。只改设置里的 onboardingSeen，不碰存档 / RNG。
+  // 布置（replayOnboarding）必须在任何页面都做：它是「下次进选盲页显示」的唯一来源，
+  // 只在选盲页调用的话，在别处点重看后引导再也不会出现
   const replayOnboardingFromHelp = (): void => {
     patchSettings({ onboardingSeen: false });
     onClose();
-    if (state.screen === 'game' && state.run?.phase === 'blind-select') replayOnboarding();
-    else actions.showNotice('onboarding.reset-later');
+    replayOnboarding();
+    if (!(state.screen === 'game' && state.run?.phase === 'blind-select')) actions.showNotice('onboarding.reset-later');
   };
   const jump = (id: SectionId) => {
     const el = document.getElementById(`help-sec-${id}`);

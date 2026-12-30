@@ -51,6 +51,14 @@ export function OnboardingGuide() {
   const [placement, setPlacement] = useState<{ pos: PanelPos; top: number } | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const run = state.run;
+  // 「重看引导」通过外部标记通知：nonce 变化就重置完成态，交回 eligible 效果重新打开；若此时正开着引导，直接回到第 1 步
+  const replayTick = useSyncExternalStore(
+    (cb) => {
+      replayListeners.add(cb);
+      return () => replayListeners.delete(cb);
+    },
+    () => replayNonce,
+  );
   const eligible =
     armed !== 'none' &&
     state.screen === 'game' &&
@@ -69,17 +77,9 @@ export function OnboardingGuide() {
     }
     setOpen(true);
     setStep(0);
+    // replayTick：重看发生时引导已经开着（仍 eligible）也要把布置消费掉，不让 armed 残留到下一次选盲页
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [eligible]);
-
-  // 「重看引导」通过外部标记通知：nonce 变化就重置完成态，交回 eligible 效果重新打开；若此时正开着引导，直接回到第 1 步
-  const replayTick = useSyncExternalStore(
-    (cb) => {
-      replayListeners.add(cb);
-      return () => replayListeners.delete(cb);
-    },
-    () => replayNonce,
-  );
+  }, [eligible, replayTick]);
   useEffect(() => {
     if (replayTick === 0) return;
     setFinished(false);

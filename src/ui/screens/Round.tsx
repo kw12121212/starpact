@@ -34,7 +34,8 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const [selected, setSelected] = useState<number[]>([]);
   // 已选满时又尝试选牌（第 6 张）的时刻：轻提示显示 1.5 秒（v0.8 V8-16）
   const [limitHintAt, setLimitHintAt] = useState<number | null>(null);
-  const [firstTip, setFirstTip] = useState(() => !firstHandTipDone);
+  // 初值就把「已有出牌记录的存档」「演出快照还挂着」排除掉，读旧档进对局页不会先闪一帧提示
+  const [firstTip, setFirstTip] = useState(() => !firstHandTipDone && run.stats.handsPlayed === 0 && !state.presentation);
   const [openUid, setOpenUid] = useState<number | null>(null);
   const [openInst, setOpenInst] = useState<number | null>(null);
   // 读心确认态（纯界面瞬态）：不足 5 张时第一次点「出牌」只进入确认，不结算
@@ -154,17 +155,15 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   const maxExtra = forced ? MAX_PLAY - 1 : MAX_PLAY;
   const toggle = (uid: number) => {
     if (uid === forced) return;
+    // 选满：v0.8（V8-16）选满本身不提示；已选满又尝试选牌（第 6 张）只给无效音 + 1.5 秒轻提示，不改选择、不响选中音。
+    // 判断与副作用都放在更新器之外（更新器保持纯净；StrictMode 下更新器会执行两次）
+    if (!selected.includes(uid) && selected.length >= maxExtra) {
+      sfx('invalid');
+      setLimitHintAt(Date.now());
+      return;
+    }
     sfx('select');
-    setSelected((sel) => {
-      if (sel.includes(uid)) return sel.filter((x) => x !== uid);
-      // 选满：v0.8（V8-16）选满本身不提示；这里记下「又尝试选牌」的时刻，轻提示显示 1.5 秒，并给声音反馈
-      if (sel.length >= maxExtra) {
-        sfx('invalid');
-        setLimitHintAt(Date.now());
-        return sel;
-      }
-      return [...sel, uid];
-    });
+    setSelected((sel) => (sel.includes(uid) ? sel.filter((x) => x !== uid) : [...sel, uid]));
   };
 
   const selection = forced && !selected.includes(forced) ? [forced, ...selected] : selected;
@@ -459,8 +458,9 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             <HandLevelsButton run={run} />
           </span>
         </div>
-        {/* v0.8（V8-16）：选满 5 张不提示；已选满又尝试选牌时，轻提示固定浮层 1.5 秒、不占文档流 */}
-        {!pres && limitHintVisible(selection.length, MAX_PLAY, limitHintAt, limitHintAt ?? 0) && (
+        {/* v0.8（V8-16）：选满 5 张不提示；已选满又尝试选牌时，轻提示固定浮层、不占文档流，
+            limitHintAt 在 LIMIT_HINT_MS 后由上面的定时器清掉 */}
+        {!pres && limitHintVisible(selection.length, MAX_PLAY, limitHintAt) && (
           <div className="select-hint" role="status" data-testid="selection-hint">
             {t('maxSelected')}
           </div>

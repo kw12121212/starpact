@@ -3683,7 +3683,7 @@ html[lang='en'] .title .en {
   .round .hand-row.stacked {
     flex-wrap: wrap;
     gap: 8px;
-    padding: 0; /* v0.8：与工具行的 ≥12px 间距改由 .hand-levels-row 的 padding-bottom 提供（V8-12） */
+    padding: 0; /* v0.8：与工具行的 ≥12px 间距改由手牌行自身的 padding-top 提供（V8-12，见下方 .round .hand-row 规则） */
     overflow: visible;
     justify-content: center;
   }

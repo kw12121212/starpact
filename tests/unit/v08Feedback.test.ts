@@ -11,25 +11,35 @@ import { onboardingPanelTop, onboardingScrollDelta } from '../../src/ui/onboardi
 import { runMenuSaveActive } from '../../src/ui/runMenuView';
 import { LIMIT_HINT_MS, limitHintVisible, showsSelectCardsPlaceholder } from '../../src/ui/selectionHint';
 import { MOBILE, declsOf, findRules } from './cssParse';
+import { UI_TEXTS } from '../../src/i18n/uiTexts';
 
 const css = readFileSync('src/ui/styles/global.css', 'utf8');
 const src = (p: string) => readFileSync(`src/${p}`, 'utf8');
 
 describe('V8-16 选满 5 张不提示，第 6 张才轻提示且约 1.5 秒消失', () => {
-  it('limitHintVisible：选满时没有尝试动作不提示；尝试后 1.5s 内提示；超时消失；没选满不提示', () => {
-    expect(limitHintVisible(5, 5, null, 0)).toBe(false);
-    expect(limitHintVisible(5, 5, 1000, 1000)).toBe(true);
-    expect(limitHintVisible(5, 5, 1000, 1000 + LIMIT_HINT_MS - 1)).toBe(true);
-    expect(limitHintVisible(5, 5, 1000, 1000 + LIMIT_HINT_MS)).toBe(false);
-    expect(limitHintVisible(4, 5, 1000, 1000)).toBe(false);
+  it('limitHintVisible：选满时没有尝试动作不提示；尝试后提示；没选满不提示；显示时长 1.5 秒（到时由定时器清掉尝试时刻）', () => {
+    expect(limitHintVisible(5, 5, null)).toBe(false);
+    expect(limitHintVisible(5, 5, 1000)).toBe(true);
+    expect(limitHintVisible(4, 5, 1000)).toBe(false);
+    expect(limitHintVisible(0, 5, null)).toBe(false);
     expect(LIMIT_HINT_MS).toBe(1500);
   });
 
-  it('Round.tsx：选满提示不再按「已选 ≥ 上限」常驻，而是记下尝试时刻并用 limitHintVisible', () => {
+  it('Round.tsx：选满提示不再按「已选 ≥ 上限」常驻，而是记下尝试时刻、用 limitHintVisible 判断，LIMIT_HINT_MS 后由定时器清掉', () => {
     const round = src('ui/screens/Round.tsx');
     expect(round).not.toMatch(/selection\.length >= MAX_PLAY && \(/);
-    expect(round).toContain('limitHintVisible(');
-    expect(round).toContain('setLimitHintAt(Date.now())');
+    expect(round).toMatch(/limitHintVisible\(selection\.length, MAX_PLAY, limitHintAt\)/);
+    expect(round).toMatch(/window\.setTimeout\(\(\) => setLimitHintAt\(null\), LIMIT_HINT_MS\)/);
+  });
+
+  it('Round.tsx：点第 6 张只在状态更新器之外给无效音与尝试时刻，不响选中音、不改选择（更新器保持纯净）', () => {
+    const round = src('ui/screens/Round.tsx');
+    const body = round.slice(round.indexOf('const toggle = (uid: number) =>'), round.indexOf('const selection ='));
+    expect(body, '需要能定位 toggle').toContain('const toggle');
+    expect(body).toMatch(/sfx\('invalid'\);\s*setLimitHintAt\(Date\.now\(\)\);\s*return;/);
+    const updater = body.slice(body.indexOf('setSelected('));
+    expect(updater, '更新器里不再有音效 / 其它 setState 副作用').not.toMatch(/sfx\(|setLimitHintAt\(/);
+    expect(body.match(/sfx\('select'\)/g), '选中音只在未满员 / 取消选择的路径上响一次').toHaveLength(1);
   });
 });
 
@@ -90,6 +100,20 @@ describe('V8-10 失败停留：局内菜单不再显示已保存提示、不提�
     expect(menu).toMatch(/if \(saveActive\) actions\.saveNow\(\);/);
     expect(src('ui/App.tsx')).toContain('saveActive={state.run?.phase !== \'defeat\'}');
   });
+
+  it('RunMenu.tsx：返回按钮文案随 saveActive 切换——失败停留是「返回标题」（不含保存类文案），其余仍是「保存并返回标题」', () => {
+    const menu = src('ui/components/RunMenu.tsx');
+    expect(menu).toMatch(/data-testid="run-menu-back-title"[\s\S]{0,80}\{saveActive \? t\('menuBackTitle'\) : t\('backToTitle'\)\}/);
+    expect(menu, '返回按钮不再写死保存类文案').not.toMatch(/\n\s*\{t\('menuBackTitle'\)\}/);
+    for (const locale of ['zh-CN', 'en'] as const) {
+      expect(UI_TEXTS[locale].backToTitle, `${locale} backToTitle`).not.toMatch(/保存|Save/);
+      expect(UI_TEXTS[locale].menuBackTitle, `${locale} menuBackTitle`).toMatch(/保存|Save/);
+      expect(UI_TEXTS[locale].menuEndedHint, `${locale} menuEndedHint`).not.toMatch(/已保存|自动保存|saved/);
+      expect(UI_TEXTS[locale].exportSaveEnded, `${locale} exportSaveEnded`).not.toMatch(/已保存|自动保存|saved/);
+    }
+    expect(UI_TEXTS['zh-CN'].backToTitle).toBe('返回标题');
+    expect(UI_TEXTS.en.backToTitle).toBe('Back to Title');
+  });
 });
 
 describe('V8-09 引导中点「?」不结束引导；帮助提供「重看引导」', () => {
@@ -101,13 +125,23 @@ describe('V8-09 引导中点「?」不结束引导；帮助提供「重看引导
     expect(src('ui/App.tsx')).toMatch(/data-testid="help-top"\s+data-help-trigger/);
   });
 
-  it('重看引导：重置 onboardingSeen；选盲页立即重开、非选盲页给短提示（两路都在 HelpDialog 里）', () => {
+  it('重看引导：任何页面都无条件 replayOnboarding()（布置到下一次选盲页），非选盲页再给短提示；只在选盲页调用会让引导永远不再弹', () => {
     const help = src('ui/components/HelpDialog.tsx');
     expect(help).toContain('data-testid="help-replay-onboarding"');
     expect(help).toContain("patchSettings({ onboardingSeen: false })");
-    expect(help).toMatch(/state\.run\?\.phase === 'blind-select'[\s\S]*replayOnboarding\(\)/);
-    expect(help).toContain("actions.showNotice('onboarding.reset-later')");
-    expect(src('ui/components/OnboardingGuide.tsx')).toContain('export function replayOnboarding()');
+    const fn = help.slice(help.indexOf('const replayOnboardingFromHelp'), help.indexOf('const jump'));
+    expect(fn, '需要能定位 replayOnboardingFromHelp').toContain('replayOnboarding()');
+    // 布置必须先于「是否在选盲页」的判断、且不在它的分支里：否则在别处点重看后 armed 仍是 none，之后进选盲页 eligible 恒为 false
+    const call = fn.indexOf('replayOnboarding();');
+    expect(call).toBeGreaterThan(fn.indexOf('onClose();'));
+    expect(call).toBeLessThan(fn.indexOf("'blind-select'"));
+    expect(help).not.toMatch(/'blind-select'\) replayOnboarding\(\)/);
+    expect(fn).toContain("actions.showNotice('onboarding.reset-later')");
+    // 布置后的消费：eligible（含 replay 布置）时把 armed 读一次即清；重看发生时引导已开着也要消费，不留到下一次选盲页
+    const guide = src('ui/components/OnboardingGuide.tsx');
+    expect(guide).toContain('export function replayOnboarding()');
+    expect(guide).toMatch(/if \(!eligible\) return;\s*armed = 'none';[\s\S]{0,200}if \(loadSettings\(\)\.onboardingSeen\)/);
+    expect(guide).toMatch(/\}, \[eligible, replayTick\]\);/);
   });
 });
 

@@ -3,12 +3,12 @@ export const LIMIT_HINT_MS = 1500;
 
 /**
  * 选牌上限提示（v0.8 V8-16，修订 v05-ux-polish-p2-polish）：选满 5 张本身不提示；
- * 只有在已选满时又尝试选牌（第 6 张）才显示不占文档流的轻提示，LIMIT_HINT_MS 内自动消失。
- * hintedAt 是「尝试选牌」的时刻（毫秒），没有尝试过为 null。
+ * 只有在已选满时又尝试选牌（第 6 张）才显示不占文档流的轻提示，LIMIT_HINT_MS 后自动消失。
+ * attemptAt 是「尝试选牌」的时刻（毫秒）：没有尝试过、或已到时被调用方的定时器清掉时为 null，
+ * 所以「是否显示」只看这两项，不依赖读取时钟。
  */
-export function limitHintVisible(selectedCount: number, max: number, hintedAt: number | null, now: number): boolean {
-  if (selectedCount < max || hintedAt === null) return false;
-  return now - hintedAt < LIMIT_HINT_MS;
+export function limitHintVisible(selectedCount: number, max: number, attemptAt: number | null): boolean {
+  return selectedCount >= max && attemptAt !== null;
 }
 
 /**

@@ -165,13 +165,13 @@ export function RunMenu({ actions, view, onNavigate, onClose, saveActive }: {
           className="btn"
           onClick={() => {
             // 进度随每步操作自动保存；这里再落一次盘后回标题，标题页「继续」可完整复原
-            // 失败停留（v0.8 V8-10）：存档已清理，不再落盘，只回标题
+            // 失败停留（v0.8 V8-10）：存档已清理，不再落盘，只回标题——按钮文案也不能再写「保存」
             if (saveActive) actions.saveNow();
             actions.backToTitle();
           }}
           data-testid="run-menu-back-title"
         >
-          {t('menuBackTitle')}
+          {saveActive ? t('menuBackTitle') : t('backToTitle')}
         </button>
         <p className="small muted" data-testid="run-menu-back-title-hint">
           {saveActive ? t('menuBackTitleHint') : t('menuEndedHint')}

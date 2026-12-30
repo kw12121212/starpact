@@ -123,11 +123,34 @@ test.describe('v0.8 · 商店开匣 / 结算 / 失败停留菜单', () => {
     await expect(page.getByTestId('run-menu')).toBeVisible();
     await expect(page.getByTestId('run-menu-back-title-hint')).not.toContainText('已自动保存');
     await expect(page.getByTestId('run-menu-back-title-hint')).toContainText('本局已结束');
+    await expect(page.getByTestId('run-menu-back-title'), '返回按钮不再写「保存并返回标题」').toHaveText('返回标题');
     await expect(page.getByTestId('run-menu-export')).toBeDisabled();
     await expect(page.getByTestId('run-menu-export')).toContainText('本局已结束');
     await page.getByTestId('run-menu-back-title').click();
     await page.getByTestId('title-screen').waitFor();
     await expect(page.getByTestId('continue-run'), '失败局没有可继续的存档').toHaveCount(0);
+  });
+
+  test('V8-10：进行中与胜利停留（存档有效）的菜单返回按钮仍是「保存并返回标题」，导出可用、提示已自动保存', async ({ page }) => {
+    await enter(page, withHand(freshRound(), HAND));
+    await page.getByTestId('run-menu-open').click();
+    await expect(page.getByTestId('run-menu-back-title')).toHaveText('保存并返回标题');
+    await expect(page.getByTestId('run-menu-export')).toBeEnabled();
+    await expect(page.getByTestId('run-menu-back-title-hint')).toContainText('已自动保存');
+    await page.getByTestId('run-menu-resume').click();
+    await expect(page.getByTestId('run-menu')).toHaveCount(0);
+    // 胜利停留（最后一手的演出快照还挂着，活动存档保留）：同样保持保存类文案
+    await openWithSave(page, nearlyVictorious());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '5-clubs').click();
+    await cardEl(page, '5-diamonds').click();
+    await page.getByTestId('play-hand').click();
+    await expect(page.getByTestId('outcome-continue')).toBeVisible();
+    await page.getByTestId('run-menu-open').click();
+    await expect(page.getByTestId('run-menu-back-title')).toHaveText('保存并返回标题');
+    await expect(page.getByTestId('run-menu-export')).toBeEnabled();
+    await expect(page.getByTestId('run-menu-back-title-hint')).toContainText('已自动保存');
   });
 });
 
@@ -225,6 +248,40 @@ test.describe('v0.8 · 帮助与引导', () => {
     await expect(page.getByTestId('onboarding'), '对局页不弹引导').toHaveCount(0);
     await expect(page.locator('[role="alert"], [role="status"]').filter({ hasText: '已重置' })).toBeVisible();
     expect((await readSettings(page)).onboardingSeen).toBe(false);
+  });
+
+  test('V8-09：非选盲页点「重看引导」只给短提示，下次进入选盲页真的从第 1 步弹出（商店 → 离开商店；标题页 → 继续）', async ({ page }) => {
+    const guide = page.getByTestId('onboarding');
+    const replayOffBlindSelect = async (helpEntry: string) => {
+      await page.getByTestId(helpEntry).click();
+      await page.getByTestId('help-dialog').waitFor();
+      await page.getByTestId('help-replay-onboarding').click();
+      await expect(page.getByTestId('help-dialog')).toHaveCount(0);
+      await expect(guide, `${helpEntry}：非选盲页不弹引导`).toHaveCount(0);
+      await expect(page.getByTestId('notice'), '给一句短提示').toHaveAttribute('data-key', 'onboarding.reset-later');
+      expect((await readSettings(page)).onboardingSeen, '引导已重置').toBe(false);
+    };
+    // 商店页：重看 → 离开商店 → 下一底注的选盲页出现第 1 步（不是底注 1 小盲也显示：重看对任何选盲页生效）
+    // 存档校验要求货架位与星匣位数固定（SHOP_SLOTS / CASKET_SLOTS），夹具与 V8-15 用例相同
+    await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'orbit', consumableId: 'lone-star' }], [{ type: 'orbit', size: 'small' }, { type: 'joker', size: 'small' }]));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await replayOffBlindSelect('help-top');
+    await page.getByTestId('leave-shop').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await expect(guide, '下次进入选盲页显示引导').toBeVisible();
+    await expect(guide).toHaveAttribute('data-step', '1');
+    await page.getByTestId('onboarding-skip').click();
+    await expect(guide).toHaveCount(0);
+    expect((await readSettings(page)).onboardingSeen, '跳过后记为已看过').toBe(true);
+    // 标题页：重看 → 继续（存档停在选盲页）→ 直接出现第 1 步
+    await page.goto('/');
+    await page.getByTestId('title-screen').waitFor();
+    await replayOffBlindSelect('help-open');
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await expect(guide, '从标题页继续进入选盲页显示引导').toBeVisible();
+    await expect(guide).toHaveAttribute('data-step', '1');
   });
 });
 
