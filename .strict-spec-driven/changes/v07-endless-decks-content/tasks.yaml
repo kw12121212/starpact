@@ -47,7 +47,7 @@ sections:
       command: npm run typecheck && npm run test:unit
   Testing:
     unit-red-green-evidence:
-      text: 先红后绿单元测试证据：每项新需求/修改行为先写可失败测试（实现前真实失败，记录红日志）→实现后通过（绿）；覆盖无尽公式/候选池/状态迁移、牌组/难度组合与存档、新内容逐张效果、i18n/计数/帮助数据、存档兼容与存档码；不跑 E2E（新口径）；红/绿日志写 QA 目录（仓库外，本 change 名）。基线（dev 8d90007）：npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，All files 行 94.71%）。
+      text: 先红后绿单元测试证据：每项新需求/修改行为先写可失败测试（实现前真实失败，记录红日志）→实现后通过（绿）；覆盖无尽公式/候选池/状态迁移、牌组/难度组合与存档、新内容逐张效果、i18n/计数/帮助数据、存档兼容与存档码；不跑 E2E（新口径）；红/绿日志写 QA 目录（仓库外，本 change 名）。基线（dev 956f395）：npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，All files 行 94.71%）。
       status: pending
       command: npm run typecheck && npm run test:coverage
   Verification:
@@ -66,6 +66,6 @@ sections:
         git ls-files | grep -qE '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
         git grep -qIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
         test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && test -f docs/I18N_GLOSSARY.md && echo DOCS_OK || { echo DOCS_MISSING; hit=1; }
-        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v07-endless-decks-content) echo BRANCH_OK;; *) echo BRANCH_OTHER;; esac
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v07-endless-decks-content) echo BRANCH_OK;; *) echo BRANCH_OTHER; hit=1;; esac
         echo SCAN_RC=$hit
         exit $hit
