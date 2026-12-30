@@ -12,7 +12,7 @@ sections:
   Testing:
     fix-targeted-e2e-and-evidence:
       text: 定向 E2E 与红绿证据（在最终树）：对改动到的 E2E spec 跑定向 Playwright（至少 `v08-layout` 与 `v08-feedback`，以及任何因 N-02/N-04/N-05/N-07 改断言或被影响的既有 spec，逐一列出并在 QA 写真实 passed/failed；不跑全量 E2E）；把每个 N 编号对应修复、先红（旧代码失败）与绿（修复后通过）日志、受影响 spec 清单写 `qa/starpact-fix-v08-reverify/RED-GREEN-SUMMARY.md`；确认树干净。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线：v0.8 0.7.0→0.8.0 dev 6f2c39a 上 v08-layout 18/0、v08-feedback 21/0。
-      status: pending
+      status: complete
       command: npm run build && npx playwright test tests/e2e/v08-layout.spec.ts tests/e2e/v08-feedback.spec.ts
   Verification:
     fix-final-unit-gate:
