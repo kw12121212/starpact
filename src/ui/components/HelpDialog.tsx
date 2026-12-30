@@ -14,6 +14,10 @@ import { MarkGlyph } from './MarkGlyph';
 import { JOKERS, type JokerDef } from '../../content/jokers';
 import { JOKER_SLOTS } from '../../content/constants';
 import type { Rarity } from '../../engine/types';
+import { SECTIONS } from '../helpSections';
+import type { SectionId } from '../helpSections';
+import { HELP_EXAMPLES } from '../helpExamples';
+import type { UiKey } from '../../i18n/uiTexts';
 
 const SHORTCUTS = [
   ['keyCards', 'keyCardsDesc'],
@@ -37,18 +41,6 @@ const GLOSSARY = [
   'glossCharter',
   'glossCasket',
 ] as const;
-
-/** 分区目录：顺序即正文顺序；label 是目录与分区标题共用的文案键 */
-const SECTIONS = [
-  { id: 'basics', label: 'helpBasicsTitle' },
-  { id: 'hands', label: 'helpHands' },
-  { id: 'marks', label: 'helpMarks' },
-  { id: 'sigils', label: 'helpSigilsTitle' },
-  { id: 'economy', label: 'helpEconomyTitle' },
-  { id: 'shortcuts', label: 'helpShortcuts' },
-  { id: 'glossary', label: 'helpGlossary' },
-] as const;
-type SectionId = (typeof SECTIONS)[number]['id'];
 
 /** 桌面（>900px）目录常驻左侧；手机单列时目录默认折叠，点「目录」展开 */
 const DESKTOP_NAV = '(min-width: 901px)';
@@ -111,6 +103,8 @@ function HelpBody({ onClose }: { onClose: () => void }) {
             <p data-testid="help-scoring">{t('helpScoring')}</p>
             {/* 提示说明（v06）：对局页的提示开关是什么、按什么算、不会替玩家做什么 */}
             <p data-testid="help-hint">{t('helpHint')}</p>
+            {/* v0.7：worked examples（计分顺序 / 星蚀 / 星仪 / 牌组-难度-无尽），可折叠 */}
+            <HelpExamples section="basics" />
           </section>
           <HelpTables />
           <HelpSigils />
@@ -191,7 +185,38 @@ function HelpSigils() {
           </div>
         ))}
       </div>
+      {/* v0.7：契符 worked examples（星屑 + 一对 / 王冠 + 留牌 K），在一览之后、可折叠 */}
+      <HelpExamples section="sigils" />
     </section>
+  );
+}
+
+/**
+ * v0.7 worked examples：「局面 / 手牌 → 步骤 → 结果」的可折叠区块（数据来自 helpExamples.ts，
+ * 数字由单测用引擎函数复算）。只渲染所属分区的示例，不替代 44 张一览。
+ */
+function HelpExamples({ section }: { section: SectionId }) {
+  const t = useT();
+  const items = HELP_EXAMPLES.filter((e) => e.section === section);
+  if (items.length === 0) return null;
+  return (
+    <div className="help-examples" data-testid={`help-examples-${section}`} data-count={items.length}>
+      <h4>{t('helpExamplesTitle')}</h4>
+      {items.map((ex) => (
+        <details className="help-example" key={ex.id} data-testid={`help-example-${ex.id}`} data-kind={ex.kind}>
+          <summary>
+            <span className="help-example-label">{t('helpExampleLabel')}</span>
+            <strong>{t(`helpEx.${ex.id}.title` as UiKey)}</strong>
+          </summary>
+          <div className="help-example-body">
+            <p>{t(`helpEx.${ex.id}.setup` as UiKey)}</p>
+            <p>{t(`helpEx.${ex.id}.steps` as UiKey)}</p>
+            <p className="help-example-result">{t(`helpEx.${ex.id}.result` as UiKey)}</p>
+            <p className="small muted">{t('helpExampleNoOther')}</p>
+          </div>
+        </details>
+      ))}
+    </div>
   );
 }
 
