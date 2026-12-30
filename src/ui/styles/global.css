@@ -3897,7 +3897,7 @@ html[lang='en'] .title .en {
 
 @media (max-width: 900px) {
   /* V8-34：手牌 / 牌堆两个计数上下各占一行（都不折行），工具按钮收紧内边距——
-     390 英文选牌后（含「×」）整行仍放得下、保持 44px 高；360 英文放不下时整组按钮换到下一行 */
+     390 英文选牌后（含「×」）整行仍放得下、保持 44px 高 */
   .hand-meta {
     flex: 0 0 auto;
     flex-direction: column;
@@ -3905,13 +3905,22 @@ html[lang='en'] .title .en {
     line-height: 1.25;
   }
 
+  /* fix-v08-r01-hand-shift（铁匠 v0.8.0 RC2 复验 R-01）：360 / 375 英文选牌后工具组多出「×」（44px + 一个间隙）放不下，
+     整组换到下一行（工具行 44 → 78px）、手牌下移 34px（v0.7.0 为 0）。列间距 / 工具组间隙 / 文字按钮内边距收到 4px、字号 14 → 13px：
+     含「×」需 计数 76.2 + 4 + [Hint 44 + 4 + 0/5 19.3 + 4 + × 44 + 4 + Deck 44 + 4 + Hand Levels 89.3] ≈ 337px ≤ 360 英文行宽 344px（余 ≈7px）；
+     只收间距与内边距是 344.3px，差 0.3px 仍换行。「×」是 .icon-btn 的 44px 见方（选择器排除 .icon-btn），文案不变，未选牌仍不渲染 */
+  .hand-levels-row {
+    column-gap: 4px;
+  }
+
   .hand-tools {
-    gap: 6px;
+    gap: 4px;
   }
 
   .hand-tools .btn:not(.icon-btn) {
-    padding-left: 6px;
-    padding-right: 6px;
+    padding-left: 4px;
+    padding-right: 4px;
+    font-size: 13px;
   }
 
   /* V8-12：工具行（提示 / 牌组 / 牌型等级）与首排手牌间距 ≥12px——选中上移 5px 的牌与计分抬起的牌都不再压到按钮。

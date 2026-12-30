@@ -6,7 +6,7 @@
 // fix-v08-reverify：铁匠 v0.8.0 RC 复验（qa/starpact-v08-player-reverify/REVERIFY-REPORT.md）N-01 / N-02 / N-03 / N-04 / N-06 的真实几何。
 import { expect, test, type Page } from '@playwright/test';
 import { newRun } from '../../src/engine/run';
-import { HAND, bossRound, cardEl, freshRound, nearlyDefeated, openWithSave, openWithSettings, shopState, shopWith, startNewRun, withHand, withJokers } from './helpers';
+import { HAND, bossRound, cardEl, expectNoHorizontalOverflow, expectTapTargets, freshRound, nearlyDefeated, openWithSave, openWithSettings, shopState, shopWith, startNewRun, withHand, withJokers } from './helpers';
 
 type Box = { x: number; y: number; w: number; h: number };
 const FULL = ['stardust', 'gravel', 'twin-star', 'tri-glow', 'prism'] as const;
@@ -470,6 +470,105 @@ test.describe('fix-v08-reverify · 铁匠 v0.8.0 RC 复验（N-01 / N-02 / N-03 
       expect(g.overRight, `${g.id}: 名字不超出卡片右边`).toBeLessThanOrEqual(0.5);
       expect(g.overLeft, `${g.id}: 名字不超出卡片左边`).toBeLessThanOrEqual(0.5);
       expect(g.clipped, `${g.id}: 名字条自身不横向溢出`).toBe(false);
+    }
+  });
+});
+
+// fix-v08-r01-hand-shift：铁匠 v0.8.0 RC2 复验 R-01（qa/starpact-v08-player-rereverify/REVERIFY-REPORT.md §7）——
+// 360 / 375 英文选第一张牌后工具组多出「×」放不下，.hand-levels-row 整组换到下一行（44 → 78px），手牌下移 34px（v0.7.0 为 0，v0.8 回归）；
+// 满契符（11 张）时二排再被底栏盖住。中文与 ≥390 英文本就放得下。
+type ToolGeo = { rowH: number; toolsTop: number; toolsH: number; toolsMid: number; metaMid: number; handTop: number; restTop: number };
+const toolGeo = (page: Page): Promise<ToolGeo> =>
+  page.evaluate(() => {
+    const b = (el: Element) => {
+      const r = el.getBoundingClientRect();
+      return { top: r.top, h: r.height, mid: r.top + r.height / 2 };
+    };
+    const rest = Array.from(document.querySelectorAll('[data-testid="hand"] .pcard:not(.selected)')).map((c) => c.getBoundingClientRect().top);
+    const tools = b(document.querySelector('.hand-tools')!);
+    return {
+      rowH: document.querySelector('.hand-levels-row')!.getBoundingClientRect().height,
+      toolsTop: tools.top,
+      toolsH: tools.h,
+      toolsMid: tools.mid,
+      metaMid: b(document.querySelector('.hand-meta')!).mid,
+      handTop: document.querySelector('[data-testid="hand"]')!.getBoundingClientRect().top,
+      restTop: rest.length ? Math.min(...rest) : Number.NaN,
+    };
+  });
+
+test.describe('fix-v08-r01-hand-shift · 铁匠 v0.8.0 RC2 复验 R-01（选牌后工具行换行、手牌下移）', () => {
+  test('R-01：360 / 375 英文选第一张牌前后工具行都是单行 44px、手牌顶边位移 ≤1px；滚到底手牌（含满契符二排）不被底栏遮挡', async ({ page }, testInfo) => {
+    test.skip(mobile(testInfo.project.name));
+    const scenes = [
+      ['8 张', (): ReturnType<typeof freshRound> => withHand(freshRound(), HAND)],
+      ['11 张 + 5 契符', (): ReturnType<typeof freshRound> => withJokers(withHand(freshRound(), HAND11), [...FULL])],
+    ] as const;
+    for (const [w, h] of [
+      [360, 800],
+      [375, 667],
+    ] as const) {
+      for (const [scene, make] of scenes) {
+        const tag = `${w}×${h} 英文 ${scene}`;
+        await viewport(page, w, h);
+        await openWithSettings(page, { locale: 'en' });
+        await enter(page, make());
+        expect(await page.getByTestId('clear-selection').count(), `${tag}：选牌前不渲染「×」`).toBe(0);
+        const before = await toolGeo(page);
+        expect(before.rowH, `${tag}：选牌前工具行 44px`).toBeLessThanOrEqual(44.5);
+        await page.locator('[data-testid="hand"] .pcard').first().click();
+        await page.getByTestId('clear-selection').waitFor();
+        const after = await toolGeo(page);
+        expect(after.rowH, `${tag}：选牌后工具行仍单行（高度不变）`).toBe(before.rowH);
+        expect(after.toolsH, `${tag}：工具组仍 44px 高`).toBe(44);
+        expect(Math.abs(after.toolsMid - after.metaMid), `${tag}：工具组与手牌 / 牌堆计数同一行`).toBeLessThanOrEqual(1);
+        expect(Math.abs(after.toolsTop - before.toolsTop), `${tag}：工具组位置不变`).toBeLessThanOrEqual(1);
+        expect(Math.abs(after.handTop - before.handTop), `${tag}：手牌行顶边位移 ≤1px`).toBeLessThanOrEqual(1);
+        expect(Math.abs(after.restTop - before.restTop), `${tag}：未选中的牌顶边位移 ≤1px`).toBeLessThanOrEqual(1);
+        const clear = await box(page, '[data-testid="clear-selection"]');
+        expect(clear!.w, `${tag}：「×」宽 ≥44`).toBeGreaterThanOrEqual(44);
+        expect(clear!.h, `${tag}：「×」高 ≥44`).toBeGreaterThanOrEqual(44);
+        await expectNoHorizontalOverflow(page, tag);
+        await expectTapTargets(page, tag);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const end = await page.evaluate(() => ({ hand: document.querySelector('[data-testid="hand"]')!.getBoundingClientRect().bottom, bar: document.querySelector('.round-bottom')!.getBoundingClientRect().top }));
+        expect(end.hand, `${tag}：滚到底手牌不被底栏遮挡`).toBeLessThanOrEqual(end.bar + 0.5);
+      }
+    }
+  });
+
+  test('R-01 回归面：360 中文、390 / 1280 中英选牌后工具行单行、无横向溢出、无 <44px 命中区；「Hand Levels」文案不变', async ({ page }, testInfo) => {
+    const native = page.viewportSize()!;
+    const combos: ReadonlyArray<readonly [number, number, 'en' | 'zh-CN']> =
+      testInfo.project.name === 'mobile'
+        ? [
+            [360, 800, 'zh-CN'],
+            [390, 844, 'en'],
+            [390, 844, 'zh-CN'],
+          ]
+        : [
+            [native.width, native.height, 'en'],
+            [native.width, native.height, 'zh-CN'],
+          ];
+    for (const [w, h, locale] of combos) {
+      const tag = `${w}×${h} ${locale === 'en' ? '英文' : '中文'}`;
+      await viewport(page, w, h);
+      await openWithSettings(page, { locale });
+      await enter(page, withHand(freshRound(), HAND));
+      await expect(page.getByTestId('hand-levels-open')).toHaveText(locale === 'en' ? 'Hand Levels' : '牌型等级');
+      await page.locator('[data-testid="hand"] .pcard').first().click();
+      await page.getByTestId('clear-selection').waitFor();
+      const g = await page.evaluate(() => {
+        const b = (el: Element) => {
+          const r = el.getBoundingClientRect();
+          return { mid: r.top + r.height / 2 };
+        };
+        return { rowH: document.querySelector('.hand-levels-row')!.getBoundingClientRect().height, tools: b(document.querySelector('.hand-tools')!), meta: b(document.querySelector('.hand-meta')!) };
+      });
+      expect(g.rowH, `${tag}：工具行单行 44px`).toBeLessThanOrEqual(44.5);
+      expect(Math.abs(g.tools.mid - g.meta.mid), `${tag}：工具组与计数同行`).toBeLessThanOrEqual(1);
+      await expectNoHorizontalOverflow(page, tag);
+      await expectTapTargets(page, tag);
     }
   });
 });

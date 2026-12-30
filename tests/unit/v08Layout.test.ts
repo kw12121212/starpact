@@ -220,9 +220,10 @@ describe('V8-34 360 英文工具行「Deck 44 / 52」不折行', () => {
     expect(declsOf(css, '.hand-meta > span')!['white-space']).toBe('nowrap');
     expect(findRules(css, { selector: '.hand-levels-row' }).at(-1)!.decls['flex-wrap']).toBe('wrap');
     // 手机：两个计数上下各占一行（整组保持一行高），工具按钮收紧内边距，390 英文选牌后仍是一行
+    // （fix-v08-r01-hand-shift 进一步收到 4px / 13px，让 360 / 375 英文含「×」也放得下；见下方 R-01 守卫）
     const meta = declsOf(css, '.hand-meta', MOBILE)!;
     expect(meta['flex-direction']).toBe('column');
-    expect(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left']).toBe('6px');
+    expect(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left']).toBe('4px');
   });
 });
 
@@ -266,5 +267,35 @@ describe('fix-v08-reverify · 铁匠复验的样式 / 结构修复', () => {
     expect(softHyphens('Even Cadence')).toBe(`Even Cad\u00ADence`);
     expect(softHyphens('Odd Cadence')).toBe(`Odd Cad\u00ADence`);
     expect(stripSoftHyphens(softHyphens('Even Cadence'))).toBe('Even Cadence');
+  });
+});
+
+// [req:player-experience#v08-mobile-layout-and-controls]
+// fix-v08-r01-hand-shift：铁匠 v0.8.0 RC2 复验 R-01（qa/starpact-v08-player-rereverify/REVERIFY-REPORT.md §7）——
+// 360 / 375 英文选第一张牌后工具组多出「×」放不下，.hand-levels-row 整组换行（44 → 78px），手牌下移 34px（v0.7.0 为 0，v0.8 回归）。
+// 单测环境没有布局引擎：这里守「让含「×」的工具组在 360 英文（行宽 344px）放得下的那几条收紧规则确实存在且口径一致」；
+// 真实几何（选牌前后工具行单行、手牌顶边位移、满契符二排不被底栏遮）见 tests/e2e/v08-layout.spec.ts 的 R-01 用例。
+describe('fix-v08-r01-hand-shift · 选牌前后工具行都是单行', () => {
+  it('手机：列间距 / 工具组间隙 / 文字按钮内边距收到 4px、字号 13px（含「×」需 ≈337px ≤ 344px；只收间距与内边距是 344.3px，差 0.3px 仍换行）', () => {
+    const row = findRules(css, { selector: '.hand-levels-row', parents: MOBILE });
+    expect(row, '需要手机 @media 下的 .hand-levels-row 规则').toHaveLength(1);
+    expect(row[0]!.decls['column-gap'], '手牌 / 牌堆计数与工具组之间的列间距（.row-between 默认 8px）').toBe('4px');
+    expect(declsOf(css, '.hand-tools', MOBILE)!.gap, '工具组内间隙').toBe('4px');
+    const btn = declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!;
+    expect(btn['padding-left']).toBe('4px');
+    expect(btn['padding-right']).toBe('4px');
+    expect(btn['font-size'], '文字按钮 13px（.small 的 12px 之上，可读性门槛 12px）').toBe('13px');
+  });
+
+  it('「×」不随文字按钮一起压缩：仍是 --tap 见方的图标按钮、最小宽 44；未选牌不渲染（ux-polish-p2 count=0 契约不变）', () => {
+    const icon = declsOf(css, '.icon-btn')!;
+    expect(icon.width).toBe('var(--tap)');
+    expect(icon.height).toBe('var(--tap)');
+    expect(rootVars(css)['--tap']).toBe('44px');
+    expect(declsOf(css, '.clear-selection')!['min-width']).toBe('44px');
+    expect(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left'], '收紧只作用于文字按钮，选择器排除 .icon-btn').toBe('4px');
+    const round = src('ui/screens/Round.tsx');
+    expect(round, '「×」仍以 hasClear 为条件渲染').toMatch(/\{hasClear && \(\s*<button/);
+    expect(round).toContain('data-testid="clear-selection"');
   });
 });
