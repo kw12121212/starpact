@@ -27,7 +27,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     content-v07-art-placeholders:
       text: v0.7 新增内容占位图（老板 2026-12-30：授权 gflow，但先用占位图不影响开发）：为 6 契符/3 星蚀/6 星仪各放 1 张 256×256 WebP 临时占位图（简单可辨识、明确标注「占位（待 gflow 替换）」/明显占位标识，不冒充 gflow 成品），让 content-v07-additions 的内容表、artManifest 测试、帮助、清单与单测先跑通；占位图仅限开发阶段，正式发布前必须由 content-v07-art 替换为 15 张 gflow 真图（最终树无占位图、清单/测试/计数恢复真图口径）；不改既有 113 张图；占位阶段 artManifest 可临时适配但需在最终任务恢复真图校验。基线：npm run typecheck && npm run test:unit RC=0（50 文件/613 用例）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     content-v07-art:
       text: v0.7 新增内容正式位图（ADDED platform-and-save#v07-art-provenance）：老板 2026-12-30 已授权 gflow，为 6 契符/3 星蚀/6 星仪生成 15 张原创位图（256×256 WebP，模型 NARWHAL、原创 prompt、风格一致），逐张替换 content-v07-art-placeholders 的占位图；记录 prompt/模型/media id 或生成文件名/credits/批次前后余额到 docs/ART_ASSETS.md；任何失败/被拦（403 WAF/404/charged:maybe 等）立即停手报 Chief、不自动重试不换参数；不得留占位图/草稿/中间图，最终树不得含占位标识；更新 artManifest 测试（原图 115→130、web 113→128、jokers 44/bosses 23/consumables 38、15 张哈希/登记/对应关系、无占位）与 README/docs 计数；不改既有 113 张图；若 gflow 无法出齐 15 张真图则停报、发布不得带占位图；测试引用 [req:platform-and-save#v07-art-provenance]。基线：npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，行 94.71%）。

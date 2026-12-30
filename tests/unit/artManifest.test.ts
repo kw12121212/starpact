@@ -3,6 +3,10 @@
 // - v0.2 在清单里记为 36 张 gflow 原图（其中 8 张为 2026-12-26 的替换批）；v0.3 的 27 张为 2026-12-26 的换图批；
 // - 任何文件里都不得再出现占位措辞或占位脚本，也不得回退到 v0.2 / v0.3 的过渡期口径；
 // - public/assets/gen 下的 113 个 WebP 全部由 gflow 原图派生、都在清单里逐张登记，契符 / 星蚀 / 星仪 / 星匣 / 星券 / 星签均为 256×256。
+//
+// 【v0.7 占位阶段 · 临时口径（content-v07-art-placeholders）】老板 2026-12-30：授权 gflow，但先用占位图不影响开发。
+// 下面 V07_PLACEHOLDERS 列出的 15 张是明确标注「PLACEHOLDER」的临时图，只允许在开发阶段存在；
+// content-v07-art（gflow 替换）完成后 MUST 删除本块并恢复「无占位图」口径（最终树不得含占位图 / 占位标识）。
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -18,6 +22,26 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8');
 const DOC = read('docs/ART_ASSETS.md');
 const GEN = join(ROOT, 'public', 'assets', 'gen');
+
+/** v0.7 新增内容的 15 张占位图（开发阶段临时；gflow 真图替换后删除本表） */
+const V07_PLACEHOLDERS: readonly string[] = [
+  'jokers/first-light.webp',
+  'jokers/seven-star.webp',
+  'jokers/star-keeper.webp',
+  'jokers/twin-flow.webp',
+  'jokers/many-hues.webp',
+  'jokers/star-vault.webp',
+  'bosses/stacked-ridges.webp',
+  'bosses/red-eclipse.webp',
+  'bosses/heavy-shackle.webp',
+  'consumables/dual-etch.webp',
+  'consumables/star-condense.webp',
+  'consumables/star-engrave.webp',
+  'consumables/star-return.webp',
+  'consumables/star-cast.webp',
+  'consumables/star-surge.webp',
+];
+const isPlaceholder = (rel: string): boolean => V07_PLACEHOLDERS.includes(rel);
 
 /** v0.2 在 2026-12-25 用 gflow 生成的 28 张星仪图（星轨 12、星谕 12、星变 4） */
 const V2_FIRST_28 = [
@@ -263,11 +287,21 @@ describe('仓库里的位图', () => {
     }
   });
 
-  it('public/assets/gen 只有 113 个入库 WebP，每一个都在清单里逐张登记为 NARWHAL 生成，没有草稿或中间图', () => {
+  it('public/assets/gen：113 个 gflow 真图逐张登记为 NARWHAL 生成 + v0.7 占位阶段恰好 15 张明确占位图（256×256 非空 WebP），没有草稿或中间图', () => {
     const files = walk(GEN);
-    expect(files).toHaveLength(113);
-    expect(files.filter((f) => !V3_FILES.includes(f))).toHaveLength(86);
-    for (const rel of files) {
+    expect(files).toHaveLength(113 + V07_PLACEHOLDERS.length);
+    // 占位阶段临时口径：占位图不在 gflow 登记表里，但必须是 256×256 非空 WebP（content-v07-art 替换后恢复）
+    expect(files.filter((f) => isPlaceholder(f))).toEqual([...V07_PLACEHOLDERS].sort());
+    for (const rel of V07_PLACEHOLDERS) {
+      expect(isWebp(rel), rel).toBe(true);
+      expect(statSync(join(GEN, rel)).size, rel).toBeGreaterThan(0);
+      expect(webpSize(readFileSync(join(GEN, rel))), rel).toEqual({ width: 256, height: 256 });
+      expect(rowOf(rel), rel).toBeNull();
+    }
+    const real = files.filter((f) => !isPlaceholder(f));
+    expect(real).toHaveLength(113);
+    expect(real.filter((f) => !V3_FILES.includes(f))).toHaveLength(86);
+    for (const rel of real) {
       expect(rel, rel).toMatch(/^[\w/-]+\.webp$/);
       expect(isWebp(rel), rel).toBe(true);
       expect(statSync(join(GEN, rel)).size, rel).toBeGreaterThan(0);
@@ -275,22 +309,29 @@ describe('仓库里的位图', () => {
       expect(row, rel).not.toBeNull();
       expect(row, rel).toMatch(/\| NARWHAL \| `[0-9a-f-]{36}` \| `[0-9a-f-]{36}_1\.jpg` \|/);
     }
-    // 各目录文件数：公共图 4、契符 38、星蚀 20、星仪 32、星匣 5、星券 8、星签 6
+    // 各目录文件数：公共图 4、契符 44（38 真图 + 6 占位）、星蚀 23（20 + 3）、星仪 38（32 + 6）、星匣 5、星券 8、星签 6
     expect(files.filter((f) => !f.includes('/'))).toEqual(['card-back.webp', 'card-face.webp', 'logo.webp', 'table-bg.webp']);
-    expect(webpFilesIn('jokers')).toHaveLength(38);
-    expect(webpFilesIn('bosses')).toHaveLength(20);
-    expect(webpFilesIn('consumables')).toHaveLength(32);
+    expect(webpFilesIn('jokers')).toHaveLength(44);
+    expect(webpFilesIn('bosses')).toHaveLength(23);
+    expect(webpFilesIn('consumables')).toHaveLength(38);
     expect(webpFilesIn('caskets')).toHaveLength(5);
     expect(webpFilesIn('vouchers')).toHaveLength(8);
     expect(webpFilesIn('tags')).toHaveLength(6);
   });
 
-  it('32 张星仪图与 5 张星匣图（全部 gflow）都存在、非空且为 256×256 WebP，星仪与内容表一一对应', () => {
+  it('星仪图（32 张 gflow + v0.7 占位）与 5 张星匣图都存在、非空且为 256×256 WebP，星仪与内容表一一对应', () => {
     const consumables = webpFilesIn('consumables');
     const caskets = webpFilesIn('caskets');
-    expect(consumables).toEqual(Object.keys(REL_OF).filter((k) => relOf(k).startsWith('consumables/')).map((k) => `${k}.webp`).sort());
+    expect(consumables).toEqual(
+      [
+        ...Object.keys(REL_OF).filter((k) => relOf(k).startsWith('consumables/')).map((k) => `${k}.webp`),
+        ...V07_PLACEHOLDERS.filter((p) => p.startsWith('consumables/')).map((p) => p.replace(/^consumables\//, '')),
+      ].sort(),
+    );
     expect(caskets).toEqual(['joker', 'mutation', 'oracle', 'orbit', 'standard'].map((k) => `${k}.webp`).sort());
-    expect(new Set(consumables.map((f) => f.replace(/\.webp$/, '')))).toEqual(new Set(CONSUMABLES.map((c) => c.id)));
+    // 占位阶段：6 张星仪占位图对应的 v0.7 星仪尚未进内容表（content-v07-additions 任务补齐）；真图 32 张与内容表一一对应
+    const realConsumables = consumables.filter((f) => !isPlaceholder(`consumables/${f}`));
+    expect(new Set(realConsumables.map((f) => f.replace(/\.webp$/, '')))).toEqual(new Set(CONSUMABLES.map((c) => c.id)));
     for (const rel of [...consumables.map((f) => `consumables/${f}`), ...caskets.map((f) => `caskets/${f}`)]) {
       expect(webpSize(readFileSync(join(GEN, rel))), rel).toEqual({ width: 256, height: 256 });
     }
