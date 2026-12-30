@@ -23,7 +23,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     decks-and-stakes-ui:
       text: 牌组与难度界面（ADDED player-experience#v07-run-options-ui；ADDED platform-and-save#v07-save-compat-and-endless-state）：标题页新局区加 4 牌组/3 难度选择（默认基础/标准、名称+简短效果说明、≥44×44、键盘可达/可聚焦、选中态可见、zh-CN/en 双字典、1280×800 与 390×844 无溢出/截断/重叠、不遮挡既有新游戏/继续/自定义种子/帮助/存档码/设置）；开始新局把选择写入对局与存档；继续按存档所选恢复并可在标题进度/局内看出所选；旧档显示基础/标准；单测覆盖选择逻辑/持久化/显示与 i18n 键一致。测试引用 [req:player-experience#v07-run-options-ui]、[req:platform-and-save#v07-save-compat-and-endless-state]。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     content-v07-art-placeholders:
       text: v0.7 新增内容占位图（老板 2026-12-30：授权 gflow，但先用占位图不影响开发）：为 6 契符/3 星蚀/6 星仪各放 1 张 256×256 WebP 临时占位图（简单可辨识、明确标注「占位（待 gflow 替换）」/明显占位标识，不冒充 gflow 成品），让 content-v07-additions 的内容表、artManifest 测试、帮助、清单与单测先跑通；占位图仅限开发阶段，正式发布前必须由 content-v07-art 替换为 15 张 gflow 真图（最终树无占位图、清单/测试/计数恢复真图口径）；不改既有 113 张图；占位阶段 artManifest 可临时适配但需在最终任务恢复真图校验。基线：npm run typecheck && npm run test:unit RC=0（50 文件/613 用例）。

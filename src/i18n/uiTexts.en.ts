@@ -299,6 +299,13 @@ export const UI_EN: Record<UiKey, string> = {
   copySeedOk: 'Seed copied',
   copySeedFail: 'Copy failed, copy it by hand: {seed}',
   restartSeed: 'Restart with this seed',
+  // —— v0.7 decks / stakes (title new-run options) ——
+  deckSection: 'Starting Deck',
+  stakeSection: 'Stake',
+  deckPickAria: 'Choose deck {name}: {desc}',
+  stakePickAria: 'Choose stake {name}: {desc}',
+  optionSelected: 'Selected',
+  runOptionsTitle: 'New Run Options',
   // —— v0.7 endless: victory screen ——
   continueEndless: 'Continue Endless',
   endRun: 'End Run',

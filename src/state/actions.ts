@@ -21,6 +21,7 @@ import {
 import { sellConsumable, useConsumable } from '../engine/consumables';
 import { buyVoucher } from '../engine/vouchers';
 import { runSummary } from '../engine/stats';
+import type { NewRunOptions } from '../engine/run';
 import type { SaveStorage } from '../platform/storage';
 import { decodeSaveCode } from '../platform/saveCode';
 import { generateSeed, normalizeSeed } from '../platform/seed';
@@ -40,7 +41,7 @@ export interface Actions {
   /** 启动时读取本地存档 */
   init(): void;
   /** 请求新游戏：有活动存档时先进入确认 */
-  requestNewGame(seedInput?: string): void;
+  requestNewGame(seedInput?: string, options?: NewRunOptions): void;
   confirmNewGame(): void;
   cancelNewGame(): void;
   continueGame(): void;
@@ -128,8 +129,8 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
     return result;
   }
 
-  function startFresh(seed: string): void {
-    const fresh = newRun(seed);
+  function startFresh(seed: string, options?: NewRunOptions): void {
+    const fresh = newRun(seed, options);
     // 新局从干净的表现层开始：不带上上一局残留的出牌快照
     setState({ screen: 'game', loadMessage: null, notice: null, pendingNewGame: null, presentation: null, busy: false });
     persist(fresh);
@@ -161,19 +162,19 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
       });
     },
 
-    requestNewGame(seedInput) {
+    requestNewGame(seedInput, options) {
       const seed = normalizeSeed(seedInput ?? '') || generateSeed();
       if (getState().hasSave) {
-        setState({ pendingNewGame: { seed }, notice: null });
+        setState({ pendingNewGame: options ? { seed, options } : { seed }, notice: null });
         return;
       }
-      startFresh(seed);
+      startFresh(seed, options);
     },
 
     confirmNewGame() {
       const pending = getState().pendingNewGame;
       if (!pending) return;
-      startFresh(pending.seed);
+      startFresh(pending.seed, pending.options);
     },
 
     cancelNewGame() {

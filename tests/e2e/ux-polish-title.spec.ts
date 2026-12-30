@@ -36,11 +36,11 @@ test.describe('v05-ux-polish · title hierarchy', () => {
     expect(await classes(page, 'continue-run')).toContain('btn-primary');
     expect(await classes(page, 'new-run')).not.toContain('btn-primary');
     expect(await page.locator('.title-menu .btn-primary').count()).toBe(1);
-    await expect(page.getByTestId('continue-progress')).toHaveText('底注 1 · 小盲注 · $ 12');
+    await expect(page.getByTestId('continue-progress')).toHaveText('底注 1 · 小盲注 · $ 12 · 基础 · 标准'); // v0.7：追加牌组 / 难度
     // 选盲以外的阶段用阶段名
     await openWithSave(page, shopState(7, []));
     await page.getByTestId('title-screen').waitFor();
-    await expect(page.getByTestId('continue-progress')).toHaveText('底注 1 · 星契商店 · $ 7');
+    await expect(page.getByTestId('continue-progress')).toHaveText('底注 1 · 星契商店 · $ 7 · 基础 · 标准');
     if (process.env.SP_SHOT_DIR) await page.screenshot({ path: `${process.env.SP_SHOT_DIR}/t6-title-save-${testInfo.project.name}.png` });
     await expectNoHorizontalOverflow(page, 'title (save)');
     await expectTapTargets(page, 'title (save)');
@@ -80,7 +80,7 @@ test.describe('v05-ux-polish · title hierarchy (English)', () => {
     await openWithSave(page, { ...newRun('TITLE3'), money: 9 });
     await page.getByTestId('title-screen').waitFor();
     await expect(page.getByTestId('seed-toggle')).toHaveText(/Custom seed/);
-    await expect(page.getByTestId('continue-progress')).toHaveText('Ante 1 · Small Blind · $9');
+    await expect(page.getByTestId('continue-progress')).toHaveText('Ante 1 · Small Blind · $9 · Base · Standard');
     expect(/[\u4e00-\u9fff]/.test(await page.locator('.title-menu').innerText())).toBe(false);
     await page.getByTestId('seed-toggle').click();
     await expect(page.getByTestId('seed-input')).toBeVisible();

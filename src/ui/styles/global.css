@@ -3681,3 +3681,70 @@ html[lang='en'] .title .en {
     justify-content: center;
   }
 }
+
+/* —— v0.7：标题页新局选项（起始牌组 / 难度）——
+ * 两组 radiogroup；每个选项是 ≥44px 高的按钮（名称 + 一句说明），选中态用 ✓ 与 data-selected。
+ * 手机（≤900px）两列自适应、说明允许折行，不横向溢出；不遮挡下方既有入口。 */
+.run-options {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 4px 0;
+  text-align: left;
+}
+.option-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.option-group-label {
+  padding-left: 2px;
+}
+.option-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.option-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-height: 44px;
+  padding: 8px 28px 8px 12px;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.option-btn .option-name {
+  font-weight: 600;
+}
+.option-btn .option-desc {
+  display: block;
+  max-width: 100%;
+}
+.option-btn[data-selected='true'] {
+  outline: 2px solid var(--gold, #c9a24a);
+  outline-offset: -2px;
+}
+.option-btn .option-check {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+}
+@media (max-width: 900px) {
+  .option-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .option-btn {
+    padding: 8px 24px 8px 10px;
+    min-height: 44px;
+  }
+}
+@media (max-width: 360px) {
+  .option-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

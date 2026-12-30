@@ -1,15 +1,14 @@
 import { useState } from 'react';
 import type { Actions, AppState } from '../hooks';
-import { useMessage, useT, useUpdates } from '../hooks';
+import { useI18n, useMessage, useT, useUpdates } from '../hooks';
 import { ART } from '../art/images';
 import { Modal } from '../components/Modal';
 import { SaveCodeDialog } from '../components/SaveCodeDialog';
 import { SettingsDialog } from '../components/SettingsDialog';
 import { hasNewerRelease } from '../updateView';
-import { runStageLabel } from '../components/SaveCodeDialog';
-import { useContent } from '../hooks';
 import { OPEN_HELP } from '../hotkeys';
 import { armOnboarding } from '../components/OnboardingGuide';
+import { deckRows, runSummaryLine, stakeRows, type RunOptions, type OptionRow } from '../runOptions';
 
 export interface ScreenProps {
   state: AppState;
@@ -22,15 +21,17 @@ export function TitleScreen({ state, actions }: ScreenProps) {
   const [exportCode, setExportCode] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [seedOpen, setSeedOpen] = useState(false);
+  // v0.7 新局选项：起始牌组 / 难度（默认基础 / 标准；开始新局时带入对局与存档）
+  const [runOptions, setRunOptions] = useState<RunOptions>({ deckId: 'base', stakeId: 'standard' });
   const t = useT();
-  const ct = useContent();
   const m = useMessage();
+  const { locale } = useI18n();
   // 更新检查结果：发现新版本时在标题页给出不遮挡、不打断的入口
   const { state: updateState } = useUpdates();
   const newer = hasNewerRelease(updateState);
   // 活动存档的进度摘要（只读）：给「继续」按钮用
   const active = state.hasSave ? actions.peekActiveSave() : null;
-  const progress = active ? `${t('ante')} ${active.ante} · ${runStageLabel(active, t, ct)} · ${t('price', { n: active.money })}` : null;
+  const progress = active ? runSummaryLine(active, locale) : null;
 
   const openExport = () => {
     setExportCode(actions.exportSaveCode());
@@ -77,12 +78,31 @@ export function TitleScreen({ state, actions }: ScreenProps) {
           onClick={() => {
             // 首次玩家（无活动存档）开始新局时进入轻量引导；老玩家不弹
             if (!state.hasSave) armOnboarding();
-            actions.requestNewGame(seed);
+            actions.requestNewGame(seed, runOptions);
           }}
           data-testid="new-run"
         >
           {t('newGame')}
         </button>
+        {/* v0.7：起始牌组 / 难度。两组 radiogroup，每项 ≥44×44、可键盘聚焦、选中态可见 */}
+        <section className="run-options" aria-label={t('runOptionsTitle')} data-testid="run-options">
+          <OptionGroup
+            label={t('deckSection')}
+            rows={deckRows(locale)}
+            value={runOptions.deckId}
+            testPrefix="deck"
+            t={t}
+            onChange={(id) => setRunOptions((v) => ({ ...v, deckId: id as RunOptions['deckId'] }))}
+          />
+          <OptionGroup
+            label={t('stakeSection')}
+            rows={stakeRows(locale)}
+            value={runOptions.stakeId}
+            testPrefix="stake"
+            t={t}
+            onChange={(id) => setRunOptions((v) => ({ ...v, stakeId: id as RunOptions['stakeId'] }))}
+          />
+        </section>
         {/* 自定义种子是高级选项：默认收起，不抢占主流程 */}
         <div className="seed-advanced">
           <button
@@ -166,6 +186,51 @@ export function TitleScreen({ state, actions }: ScreenProps) {
           onConfirmImport={(text) => actions.importSaveCode(text)}
         />
       )}
+    </div>
+  );
+}
+
+interface OptionGroupProps {
+  label: string;
+  rows: readonly OptionRow[];
+  value: string;
+  testPrefix: string;
+  t: ReturnType<typeof useT>;
+  onChange: (id: string) => void;
+}
+
+/** 一组互斥选项（radiogroup）：按钮 ≥44×44、键盘可达；选中态用 aria-checked 与 data-selected 同时标出 */
+function OptionGroup({ label, rows, value, testPrefix, t, onChange }: OptionGroupProps) {
+  return (
+    <div className="option-group" role="radiogroup" aria-label={label} data-testid={`run-options-${testPrefix}`}>
+      <div className="small muted option-group-label">{label}</div>
+      <div className="option-row">
+        {rows.map((row) => {
+          const selected = row.id === value;
+          return (
+            <button
+              key={row.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              className="btn option-btn"
+              data-testid={`run-option-${testPrefix}-${row.id}`}
+              data-selected={selected ? 'true' : 'false'}
+              title={row.desc}
+              onClick={() => onChange(row.id)}
+            >
+              <span className="option-name">{row.name}</span>
+              <span className="small muted option-desc">{row.desc}</span>
+              {selected && (
+                <span className="small option-check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+              <span className="sr-only">{selected ? t('optionSelected') : ''}</span>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

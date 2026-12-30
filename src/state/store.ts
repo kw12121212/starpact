@@ -2,6 +2,7 @@
 import type { RunState } from '../engine/types';
 import type { Message } from '../i18n/messageCore';
 import type { HandPresentation } from './presentation';
+import type { NewRunOptions } from '../engine/run';
 
 export interface AppState {
   /** 当前内存中的对局；标题页且未载入时为 null */
@@ -13,8 +14,8 @@ export interface AppState {
   loadMessage: Message | null;
   /** 最近一次操作的即时提示（非法原因、导入结果等；结构化消息，不存已渲染句子） */
   notice: Message | null;
-  /** 新游戏等待覆盖确认时的待开种子 */
-  pendingNewGame: { seed: string } | null;
+  /** 新游戏等待覆盖确认时的待开种子与牌组 / 难度选择 */
+  pendingNewGame: { seed: string; options?: NewRunOptions } | null;
   /** 计分演示进行中：禁止出售/调序契符 */
   busy: boolean;
   /** 出牌演出快照（不落盘的表现层瞬态）：存在时对局页继续展示并逐牌演示 */

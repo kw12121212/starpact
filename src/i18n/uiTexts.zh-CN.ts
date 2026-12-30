@@ -295,6 +295,13 @@ export const UI_ZH = {
   copySeedOk: '种子已复制',
   copySeedFail: '复制失败，请手动复制：{seed}',
   restartSeed: '同种子重开',
+  // —— v0.7 牌组 / 难度（标题页新局选项）——
+  deckSection: '起始牌组',
+  stakeSection: '难度',
+  deckPickAria: '选择牌组 {name}：{desc}',
+  stakePickAria: '选择难度 {name}：{desc}',
+  optionSelected: '已选',
+  runOptionsTitle: '新局选项',
   // —— v0.7 无尽：胜利界面 ——
   continueEndless: '继续无尽',
   endRun: '结束本局',

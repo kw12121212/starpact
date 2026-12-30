@@ -2,6 +2,7 @@
 // 这里只放英文，取词接口见 content.ts。术语按 docs/I18N_GLOSSARY.md，禁用词见 uiTexts.en.ts 的说明。
 import type { BlindKind, BossId, CasketSize, CasketType, ConsumableId, Edition, Enhancement, HandTypeId, JokerId, Rarity, SkipTagId, Suit, VoucherId } from '../engine/types';
 import type { ConsumableKind } from '../content/consumables';
+import type { DeckId, StakeId } from '../engine/types';
 
 export interface ContentText {
   name: string;
@@ -197,6 +198,21 @@ export const BOSS_TEXT_EN: Record<BossId, ContentText> = {
   'amethyst-colossus': { name: 'Amethyst Colossus', desc: 'Target score \u00d76.' },
   'scarlet-core': { name: 'Scarlet Core', desc: 'A random Sigil is disabled for each hand, until that hand ends.' },
   'blue-chime': { name: 'Blue Chime', desc: '1 card in hand is always force-selected; every hand played or discarded must include it.' },
+};
+
+/** 4 个起始牌组（Decks，v0.7） */
+export const DECK_TEXT_EN: Record<DeckId, ContentText> = {
+  base: { name: 'Base', desc: 'No modifiers.' },
+  headstart: { name: 'Headstart', desc: 'Start with $8.' },
+  margin: { name: 'Margin', desc: '+1 Discard each round.' },
+  loop: { name: 'Loop', desc: '+1 Hand each round.' },
+};
+
+/** 3 档难度（Stakes，v0.7） */
+export const STAKE_TEXT_EN: Record<StakeId, ContentText> = {
+  standard: { name: 'Standard', desc: 'No modifiers.' },
+  headwind: { name: 'Headwind', desc: 'Small Blind and Big Blind rewards are $1 lower each.' },
+  'long-night': { name: 'Long Night', desc: 'Includes Headwind; −1 Discard each round.' },
 };
 
 /** 8 张星券（Star Charters） */

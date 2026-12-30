@@ -13,6 +13,7 @@ import { consumableDef } from '../content/consumables';
 import { bossDef } from '../content/bosses';
 import { voucherDef } from '../content/vouchers';
 import { skipTagDef } from '../content/skipTags';
+import { deckDef, stakeDef } from '../content/decks';
 import type { Locale } from './types';
 import {
   BLIND_NAME_EN,
@@ -30,11 +31,13 @@ import {
   JOKER_TEXT_EN,
   SKIP_TAG_TEXT_EN,
   VOUCHER_TEXT_EN,
+  DECK_TEXT_EN,
+  STAKE_TEXT_EN,
   type ContentText,
 } from './content.en';
 
 /** 有名称与描述的五类内容 */
-export type ContentKind = 'joker' | 'consumable' | 'boss' | 'voucher' | 'skipTag';
+export type ContentKind = 'joker' | 'consumable' | 'boss' | 'voucher' | 'skipTag' | 'deck' | 'stake';
 export type { ContentText };
 
 /** 枚举型名称表 */
@@ -53,6 +56,10 @@ function zhContent(kind: ContentKind, id: string): ContentText {
       return pick(voucherDef(id as never));
     case 'skipTag':
       return pick(skipTagDef(id as never));
+    case 'deck':
+      return pick(deckDef(id as never));
+    case 'stake':
+      return pick(stakeDef(id as never));
   }
 }
 
@@ -68,6 +75,10 @@ function enContent(kind: ContentKind, id: string): ContentText | undefined {
       return VOUCHER_TEXT_EN[id as keyof typeof VOUCHER_TEXT_EN];
     case 'skipTag':
       return SKIP_TAG_TEXT_EN[id as keyof typeof SKIP_TAG_TEXT_EN];
+    case 'deck':
+      return DECK_TEXT_EN[id as keyof typeof DECK_TEXT_EN];
+    case 'stake':
+      return STAKE_TEXT_EN[id as keyof typeof STAKE_TEXT_EN];
   }
 }
 
