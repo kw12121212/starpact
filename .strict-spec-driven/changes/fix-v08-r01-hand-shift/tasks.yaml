@@ -12,5 +12,5 @@ sections:
   Verification:
     fix-r01-final-gate:
       text: 最终门与收尾（worktree 最终树）：npm ci && npm run typecheck && npm run test:coverage 要求全 RC=0、用例数 ≥775、All files 行覆盖 ≥95.04% 不降；定向 E2E（v08-layout 及受影响 spec，build 后）0 failed 并保存真实输出；strict-spec-cli verify fix-v08-r01-hand-shift 要求 valid=true、3/3 或 2/2、0 open，写 verify.log；卫生扫描（禁用词/对标原名/绝对路径/产物/密钥/文档/分支 dev|change/fix-v08-r01-hand-shift/版本 0.8.0 与 versionCode 8/引擎内容存档依赖未改/树干净）要求 SCAN_RC=0；核对 git diff d8a4ef1..HEAD --stat 仅 src/ui + tests + 本 change strict 文件，未动 main（25eb930）/tag/Release。完成后 apply 标记、只暂存本 change 文件提交并 push 分支；写 FINAL-REPORT.md 与 INDEX.md 到仓库外 QA 目录 qa/starpact-fix-v08-r01-hand-shift/，回报架构师。基线（dev d8a4ef1）：npm run typecheck && npm run test:coverage RC=0（59 文件 / 775 用例；行覆盖 95.04%）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
