@@ -214,3 +214,25 @@ describe('新星仪效果 [req:game-rules#star-oracle-cards] [req:game-rules#sta
     }
   });
 });
+
+describe('初光 × 读心联测 [req:game-rules#joker-content-and-effects] [req:game-rules#regular-boss-blind-effects]', () => {
+  it('读心下被拒的出牌不计入牌型记录、不消耗「本回合首次有效计分」：首次被拒后再出 5 张，初光仍 +30 筹码', async () => {
+    const { newRun, playCards, selectBlind } = await import('../../src/engine/run');
+    const base = newRun('fl-mind');
+    const sel = selectBlind({ ...base, blindIndex: 2, bossId: 'mind-read' });
+    if (!sel.ok) throw new Error('select failed');
+    const hand = sel.state.hand;
+    const withJ = { ...sel.state, jokers: [j('first-light', sel.state.jokers.length + 1)] };
+    const rejected = playCards(withJ, [hand[0]!.uid, hand[1]!.uid]);
+    if (!rejected.ok) throw new Error('play rejected');
+    expect(rejected.state.lastHand?.rejected).toBe(true);
+    expect(rejected.state.handTypesThisRound).toEqual([]);
+    expect(rejected.state.handsLeft).toBe(sel.state.handsLeft - 1);
+    // 再从手牌补到的牌里出 5 张（手牌上限 8；被拒后补牌），这手是本回合首次有效计分 → 初光触发
+    const five = playCards(rejected.state, rejected.state.hand.slice(0, 5).map((c) => c.uid));
+    if (!five.ok) throw new Error('play rejected');
+    expect(five.state.lastHand?.rejected).toBe(false);
+    const contributions = five.state.lastHand?.contributions ?? [];
+    expect(contributions.some((c) => c.kind === 'chips' && c.value === 30)).toBe(true);
+  });
+});

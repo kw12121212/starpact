@@ -11,6 +11,7 @@ function memBackend(initial: Record<string, unknown> | null): SettingsBackend & 
   return { map, getItem: (k) => map.get(k) ?? null, setItem: (k, v) => void map.set(k, v) };
 }
 
+// [req:player-experience#v05-ux-polish-audio-controls]
 describe('audio mix settings', () => {
   it('defaults: music and effects on at 0.6 / 0.8; invalid values fall back without touching the rest', () => {
     expect(DEFAULT_SETTINGS).toMatchObject({ bgmOn: true, bgmVolume: 0.6, sfxOn: true, sfxVolume: 0.8 });

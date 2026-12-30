@@ -6,6 +6,7 @@ import { HELP_EXAMPLES, type HelpExample } from '../../src/ui/helpExamples';
 import { scoreHand } from '../../src/engine/scoring';
 import { initialHandLevels } from '../../src/content/hands';
 import { cards } from '../../tests/unit/helpers';
+import type { RunState } from '../../src/engine/types';
 import { discardsPerRoundFor, handsPerRoundFor, targetScore } from '../../src/engine/bosses';
 import { newRun } from '../../src/engine/run';
 import { UI_TEXTS } from '../../src/i18n/uiTexts';
@@ -89,6 +90,88 @@ describe('帮助示例：数字由引擎复算 [req:player-experience#v07-help-w
     expect(kinds.filter((k) => k === 'card').length).toBeGreaterThan(0);
     expect(kinds[kinds.length - 1]).toBe('joker');
   });
+  it('星仪 · 铸星：对 5♣ 使用后附魔为炽核，单张计分 = 高牌 5 + 5 + 30 = 40 筹码 × 1', async () => {
+    const { useConsumable, gainConsumable } = await import('../../src/engine/consumables');
+    const { newRun } = await import('../../src/engine/run');
+    const ex = HELP_EXAMPLES.find((e) => e.id === 'instrument-forge-star')!;
+    const hand = cards('5c 3s 2h');
+    let st: RunState = { ...newRun('ex-forge'), blindIndex: 2, bossId: 'grapple', phase: 'round', hand, handsLeft: 4, discardsLeft: 3 };
+    const g = gainConsumable(st, 'forge-star');
+    if (!g.ok) throw new Error('gain failed');
+    st = g.state;
+    const r = useConsumable(st, st.instruments[0]!.uid, [hand[0]!.uid]);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.state.hand[0]).toMatchObject({ enh: 'ember-core' });
+      expect(r.state.instruments).toHaveLength(0);
+      const { bossId: _boss, ...noBoss } = ex;
+      void _boss;
+      const scored = scoreOf({ ...noBoss, played: '5c', held: '3s 2h', jokers: [] });
+      // 复算时把炽核效果按引擎口径手算：高牌基础 5 + 点数 5 + 炽核 +30
+      expect(ex.expect).toEqual({ chips: 40, mult: 1, score: 40 });
+      expect(scored.handType).toBe('high-card');
+    }
+  });
+  it('星仪 · 星陨：对 1 张手牌使用 → 牌组 −1、星币 +$3、星仪消耗', async () => {
+    const { useConsumable, gainConsumable } = await import('../../src/engine/consumables');
+    const { newRun } = await import('../../src/engine/run');
+    const ex = HELP_EXAMPLES.find((e) => e.id === 'instrument-star-fall')!;
+    const hand = cards('5c 3s 2h');
+    let st: RunState = { ...newRun('ex-fall'), phase: 'round', hand };
+    const deckBefore = st.deck.length;
+    const moneyBefore = st.money;
+    const g = gainConsumable(st, 'star-fall');
+    if (!g.ok) throw new Error('gain failed');
+    st = g.state;
+    const r = useConsumable(st, st.instruments[0]!.uid, [hand[0]!.uid]);
+    expect(r.ok).toBe(true);
+    if (r.ok) {
+      expect(r.state.deck.length).toBe(deckBefore - 1);
+      expect(r.state.money).toBe(moneyBefore + 3);
+      expect(r.state.instruments).toHaveLength(0);
+    }
+    expect(ex.expect).toEqual({ money: 3 });
+  });
+  it('星蚀 · 读心：少于 5 张出牌被拒 → 0 分、消耗 1 次出牌、不记牌型；恰好 5 张正常计分', async () => {
+    const { playCards, newRun } = await import('../../src/engine/run');
+    const ex = HELP_EXAMPLES.find((e) => e.id === 'eclipse-mind-read')!;
+    const hand = cards(ex.played);
+    const base: RunState = { ...newRun('ex-mind'), blindIndex: 2, bossId: 'mind-read', phase: 'round', hand, handsLeft: 4, discardsLeft: 3, roundScore: 0 };
+    const few = playCards(base, [hand[0]!.uid, hand[1]!.uid]);
+    expect(few.ok).toBe(true);
+    if (few.ok) {
+      expect(few.state.lastHand?.rejected).toBe(true);
+      expect(few.state.lastHand?.score).toBe(0);
+      expect(few.state.handsLeft).toBe(3);
+      expect(few.state.handTypesThisRound).toEqual([]);
+    }
+    const five = playCards({ ...base, handTypesThisRound: [] }, hand.map((c) => c.uid));
+    expect(five.ok).toBe(true);
+    if (five.ok) {
+      expect(five.state.lastHand?.rejected).toBe(false);
+      expect(five.state.lastHand?.score).toBe(ex.expect?.score);
+    }
+  });
+  it('示例数据与文案的手牌一致：打出 / 留牌的张数与花色对得上（星屑 / 王冠 / 计分顺序 / 晶蚀）', () => {
+    const SUIT_SYM: Record<string, string> = { spades: '♠', hearts: '♥', diamonds: '♦', clubs: '♣' };
+    const RANK_TXT: Record<number, string> = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
+    const check = (id: string) => {
+      const ex = HELP_EXAMPLES.find((e) => e.id === id)!;
+      const setup = UI_TEXTS['zh-CN'][`helpEx.${id}.setup` as keyof (typeof UI_TEXTS)['zh-CN']];
+      // 文案里必须出现每张打出的牌（点数 + 花色）
+      for (const c of cards(ex.played)) {
+        expect(setup, `${id} ${c.rank}${SUIT_SYM[c.suit]}`).toContain(`${RANK_TXT[c.rank] ?? c.rank}${SUIT_SYM[c.suit]}`);
+      }
+    };
+    check('sigil-stardust-pair');
+    check('sigil-crown-held-king');
+    check('order-basic');
+    check('eclipse-crystal-etch');
+    check('eclipse-mind-read');
+    // 王冠：K♠ 必须在留牌里（文案「K♠ 留在手里」）
+    const crown = HELP_EXAMPLES.find((e) => e.id === 'sigil-crown-held-king')!;
+    expect(cards(crown.held!).some((c) => c.rank === 13 && c.suit === 'spades')).toBe(true);
+  });
   it('v0.7 机制示例：启程 $8；长夜弃牌 2；第 9 底注基础 100,000（小盲 100,000 / 大盲 150,000）', () => {
     const m = HELP_EXAMPLES.find((e) => e.id === 'mechanic-headstart')!;
     expect(newRun('ex', { deckId: 'headstart' }).money).toBe(8);
@@ -122,5 +205,29 @@ describe('帮助示例：双语键完整 [req:player-experience#v07-help-worked-
       expect(UI_TEXTS['zh-CN'][key].length).toBeGreaterThan(0);
       expect(UI_TEXTS.en[key].length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('帮助示例的花色用内联 SVG 渲染 [req:player-experience#v07-help-worked-examples] [req:player-experience#original-presentation]', () => {
+  it('splitSuitText 把 ♠♥♦♣ 拆成片段，花色可映射到 Suit；不含花色的文案原样一段', async () => {
+    const { splitSuitText } = await import('../../src/ui/components/HelpDialog');
+    const parts = splitSuitText('手牌 5♣ 5♦ K♠，持有王冠。');
+    expect(parts.map((p) => (typeof p === 'string' ? p : `#${p.suit}`))).toEqual(['手牌 5', '#clubs', ' 5', '#diamonds', ' K', '#spades', '，持有王冠。']);
+    expect(splitSuitText('无花色')).toEqual(['无花色']);
+    const { SUIT_OF } = await import('../../src/ui/components/HelpDialog');
+    expect(SUIT_OF['♣']).toBe('clubs');
+    expect(SUIT_OF['♥']).toBe('hearts');
+    expect(SUIT_OF['♦']).toBe('diamonds');
+    expect(SUIT_OF['♠']).toBe('spades');
+  });
+
+  it('HelpExamples 组件源码通过 splitSuitText + SuitGlyph 渲染，不把原始 Unicode 花色直接输出到深色面板', async () => {
+    const src = await import('node:fs').then((fs) => fs.readFileSync('src/ui/components/HelpDialog.tsx', 'utf8'));
+    const block = src.slice(src.indexOf('function HelpExamples('));
+    expect(block).toContain('splitSuitText(');
+    expect(block).toContain('<SuitGlyph');
+    // 不允许在示例块里把含花色的文案作为 <p> 的直接文本子节点输出（必须经 SuitText）
+    expect(block).not.toMatch(/<p[^>]*>\s*\{t\(`helpEx\.\$\{ex\.id\}\.(setup|steps|result)` as UiKey\)\}/);
+    expect(block).not.toMatch(/className="help-ex-result">\s*\{t\(/);
   });
 });

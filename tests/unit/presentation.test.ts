@@ -15,7 +15,6 @@ function roundOneBelow() {
   return nearlyWon(withHand(startRound('PRESENT'), HAND));
 }
 
-// [req:player-experience#original-presentation]
 describe('hand presentation snapshot (in-memory only)', () => {
   it('captures the played cards, the previous score and the outcome phase', () => {
     const before = roundOneBelow();

@@ -13,6 +13,7 @@ const HELP_SIGIL_KEYS = Object.keys(UI_ZH).filter((k) => k.startsWith('helpSigil
 const placeholders = (s: string): string[] => (s.match(/\{[a-z]+\}/g) ?? []).sort();
 const countBy = (r: string): number => JOKERS.filter((j) => j.rarity === r).length;
 
+// [req:player-experience#v05-ux-polish-help-and-onboarding] [req:player-experience#v06-sigil-help-section]
 describe('help · Pact Sigils section data', () => {
   it('lists all 44 Sigils grouped by rarity 24 / 14 / 6', () => {
     expect(JOKERS).toHaveLength(44);

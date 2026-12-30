@@ -28,6 +28,7 @@ import { CONSUMABLES } from '../../src/content/consumables';
 import { BOSSES } from '../../src/content/bosses';
 import { VOUCHERS } from '../../src/content/vouchers';
 import { SKIP_TAGS } from '../../src/content/skipTags';
+import { DECKS, STAKES } from '../../src/content/decks';
 import { buyShopItem, newRun, playCards, selectBlind, selectionError } from '../../src/engine/run';
 import { itemPriceFor, rollShop } from '../../src/engine/shop';
 import { Rng } from '../../src/engine/rng';
@@ -256,13 +257,16 @@ describe('createI18n：默认语言、切换与持久化', () => {
   });
 });
 
-describe('内容字典完整性（契符 44 / 星仪 38 / 星蚀 23 / 星券 8 / 星签 6）', () => {
+// [req:player-experience#v04-localization] [req:player-experience#original-presentation]
+describe('内容字典完整性（契符 44 / 星仪 38 / 星蚀 23 / 星券 8 / 星签 6 / 牌组 4 / 难度 3）', () => {
   const tables: [ContentKind, readonly { id: string; name: string; desc: string }[]][] = [
     ['joker', JOKERS],
     ['consumable', CONSUMABLES],
     ['boss', BOSSES],
     ['voucher', VOUCHERS],
     ['skipTag', SKIP_TAGS],
+    ['deck', DECKS],
+    ['stake', STAKES],
   ];
 
   it('每条内容在 zh-CN 与 en 下都有非空名称与描述；中文取自内容表（id 稳定不变）', () => {

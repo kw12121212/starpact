@@ -203,15 +203,21 @@ function HelpExamples({ section }: { section: SectionId }) {
     <div className="help-examples" data-testid={`help-examples-${section}`} data-count={items.length}>
       <h4>{t('helpExamplesTitle')}</h4>
       {items.map((ex) => (
-        <details className="help-example" key={ex.id} data-testid={`help-example-${ex.id}`} data-kind={ex.kind}>
+        <details className="help-ex" key={ex.id} data-testid={`help-example-${ex.id}`} data-kind={ex.kind}>
           <summary>
             <span className="help-example-label">{t('helpExampleLabel')}</span>
             <strong>{t(`helpEx.${ex.id}.title` as UiKey)}</strong>
           </summary>
-          <div className="help-example-body">
-            <p>{t(`helpEx.${ex.id}.setup` as UiKey)}</p>
-            <p>{t(`helpEx.${ex.id}.steps` as UiKey)}</p>
-            <p className="help-example-result">{t(`helpEx.${ex.id}.result` as UiKey)}</p>
+          <div className="help-ex-body">
+            <p>
+              <SuitText text={t(`helpEx.${ex.id}.setup` as UiKey)} />
+            </p>
+            <p>
+              <SuitText text={t(`helpEx.${ex.id}.steps` as UiKey)} />
+            </p>
+            <p className="help-ex-result">
+              <SuitText text={t(`helpEx.${ex.id}.result` as UiKey)} />
+            </p>
             <p className="small muted">{t('helpExampleNoOther')}</p>
           </div>
         </details>
@@ -220,7 +226,40 @@ function HelpExamples({ section }: { section: SectionId }) {
   );
 }
 
-const SUIT_OF: Record<string, Suit> = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
+export const SUIT_OF: Record<string, Suit> = { '♠': 'spades', '♥': 'hearts', '♦': 'diamonds', '♣': 'clubs' };
+
+/**
+ * 把含花色符号的文案拆成交替的「文本 | 花色」片段，供展示层用内联 SVG 花色渲染（MUST：深色面板上的花色不得直接输出 Unicode 字符）。
+ * 纯函数、可单测；不含花色的文案原样返回一段。
+ */
+export type SuitTextPart = string | { suit: Suit };
+export function splitSuitText(text: string): SuitTextPart[] {
+  const parts: SuitTextPart[] = [];
+  let buf = '';
+  for (const ch of text) {
+    const suit = SUIT_OF[ch];
+    if (suit) {
+      if (buf) parts.push(buf);
+      buf = '';
+      parts.push({ suit });
+    } else {
+      buf += ch;
+    }
+  }
+  if (buf) parts.push(buf);
+  return parts;
+}
+
+/** 含花色的文案 → 文本与内联 SVG 花色（与牌型示例 HandExample 同一套 SuitGlyph） */
+function SuitText({ text }: { text: string }) {
+  return (
+    <>
+      {splitSuitText(text).map((p, i) =>
+        typeof p === 'string' ? p : <SuitGlyph key={i} suit={p.suit} className={`suit-glyph suit-${p.suit}`} />,
+      )}
+    </>
+  );
+}
 
 /** 示例牌：点数 + 内联 SVG 花色（★ 是星印符号，保留为文本） */
 function HandExample({ text }: { text: string }) {
