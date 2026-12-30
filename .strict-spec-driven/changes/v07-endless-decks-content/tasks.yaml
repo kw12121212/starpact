@@ -37,6 +37,10 @@ sections:
       text: 同步既有单测/夹具与计数断言：契符 38→44（普通 24/少见 14/稀有 6）、星蚀 20→23（常规 18+终局 5）、星仪 32→38（星轨 12/星谕 15/星变 11）、Boss 候选池（底注1=9 / 底注2=16 / 底注3+=18 / 底注9 只常规）、帮助计数 44；i18n 内容全覆盖、原创/禁用词扫描与类型联合同步；检查既有 E2E 断言是否被新行为打破（标题选项区/胜利按钮/帮助列表/计数），只在单测层面同步的注明，必须改 E2E 的最小同步并在发布前完整跑；每项新增/修改 MUST 需求测试带 [req:<spec>#<id>] 引用。基线：npm run typecheck && npm run test:coverage RC=0（50/613，行 94.71%）。
       status: pending
       command: npm run typecheck && npm run test:coverage
+    help-worked-examples:
+      text: 帮助示例内容与数据（ADDED player-experience#v07-help-worked-examples；老板 2026-12-30 追加：帮助不够详细、星契要用实例解释）：集中定义示例数据（输入手牌/契符/星蚀/星仪等与逐步数字/文案），在帮助对应分区渲染「示例 / Example」块（结构：局面或手牌 → 步骤 → 结果；标注无其他修正或列出全部修正）；至少覆盖契符 2 例（星屑：5♣5♦3♠2♥ 一对 20×6=120；王冠留 K♠：20×3=60）、计分与倍率顺序 1 例、星蚀 2 例（读心：恰好 5 张才计分、少于 5 张 0 分且耗 1 次出牌；晶蚀：一对 5♣5♦ 基础减半向上取整 5×1，计分牌 +5+5 → 15×1=15）、星仪 2 例（铸星：5♣ 炽核计分 +30 筹码；星陨：移除 1 张手牌得 $3）、v0.7 机制各 1 例（启程 $8；长夜弃牌 2 次；第 9 底注基础 100,000）；中英双语文案进 i18n 字典、键集合/插值一致；示例数据驱动并由单测用引擎函数（evaluateHand/scoreHand/baseValues 等）复算断言、数量下限与键完整断言；保留全部旧帮助内容/目录与 44 张契符一览；示例可折叠/滚动、简洁结构，手机 390×844 与桌面 1280×800 布局在发布前完整 E2E 核对（本 change 不跑 E2E）；测试引用 [req:player-experience#v07-help-worked-examples]。基线：npm run typecheck && npm run test:unit RC=0（50 文件/613 用例）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
   Testing:
     unit-red-green-evidence:
       text: 先红后绿单元测试证据：每项新需求/修改行为先写可失败测试（实现前真实失败，记录红日志）→实现后通过（绿）；覆盖无尽公式/候选池/状态迁移、牌组/难度组合与存档、新内容逐张效果、i18n/计数/帮助数据、存档兼容与存档码；不跑 E2E（新口径）；红/绿日志写 QA 目录（仓库外，本 change 名）。基线（dev 8d90007）：npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，All files 行 94.71%）。
