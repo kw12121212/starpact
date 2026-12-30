@@ -7,7 +7,7 @@ sections:
   Implementation:
     fix-r01-hand-tools-single-row:
       text: 按 R-01 复现并修复（先红后绿）。① 复现：360×800 与 375 宽、英文，进入对局（含 11 张满契符场景）量 .hand-tools 的 top/size、手牌行顶边、选第一张前后位移（应为 34px）与满契符二排被底栏遮挡量。② 最小修：让选牌前后 .hand-levels-row 都保持单行、工具行高度不变（可收紧 .hand-tools gap/按钮 padding/字号或等价最小方案；保留「×」在手牌工具行 ≥44×44、未选牌时不渲染、hand-levels-open 文案「Hand Levels」、底栏三按钮等宽、既有断言不弱化）。③ 回归测试：补单测/定向 E2E 断言（360/375 英文选牌前后手牌顶边位移 ≤1px / 工具行仍单行；11 张满契符二排可露出不被底栏永久遮挡；360/390/1280 中英无横向溢出、无 <44px 命中区；保留既有 clear-selection 与 Hand Levels 断言）；先红后绿日志写仓库外 QA 目录 qa/starpact-fix-v08-r01-hand-shift/。目标 spec 至少 tests/e2e/v08-layout.spec.ts 及改动到的 spec（如 ux-core、ux-polish-p2），在 build 后定向跑 Playwright。不改 R-02/R-03/N-08；不改玩法/引擎/存档/内容/依赖/版本。完成后 apply 任务 1、只暂存本 change 文件提交并 push 分支。基线（dev d8a4ef1，2026-12-31 实跑）：npm run typecheck && npm run test:coverage RC=0（59 文件 / 775 用例；All files 行覆盖 95.04%）。
-      status: pending
+      status: complete
       command: npm run build && npx playwright test tests/e2e/v08-layout.spec.ts
   Verification:
     fix-r01-final-gate:
