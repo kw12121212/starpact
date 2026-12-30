@@ -4,6 +4,7 @@ import {
   buyCasket,
   buyShopItem,
   claimCashout,
+  continueEndless,
   discardCards,
   leaveShop,
   newRun,
@@ -44,6 +45,10 @@ export interface Actions {
   cancelNewGame(): void;
   continueGame(): void;
   backToTitle(): void;
+  /** 胜利界面：继续无尽 → 第 8 底注后的商店（存档保留并自动保存） */
+  continueEndless(): void;
+  /** 胜利界面：结束本局 → 清理活动存档并回到标题（标题页不再提供「继续」） */
+  endRun(): void;
   /** 放弃本局：清理活动存档并回到标题（标题页不再提供「继续」） */
   abandonRun(): void;
   dismissNotice(): void;
@@ -83,7 +88,8 @@ export interface Actions {
 }
 
 export function isRunOver(run: RunState): boolean {
-  return run.phase === 'victory' || run.phase === 'defeat';
+  // v0.7：胜利界面保留活动存档（可继续无尽 / 刷新恢复），不再视为「已结束」；只有失败才立即清档
+  return run.phase === 'defeat';
 }
 
 export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort = SILENT): Actions {
@@ -94,10 +100,11 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
     if (isRunOver(run)) {
       storage.clear();
       setState({ run, hasSave: false });
-      sfx.play(run.phase === 'victory' ? 'victory' : 'defeat');
+      sfx.play('defeat');
     } else {
       storage.save(run);
       setState({ run, hasSave: true });
+      if (run.phase === 'victory') sfx.play('victory');
     }
   }
 
@@ -185,11 +192,25 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     backToTitle() {
       const current = getState().run;
-      if (current && isRunOver(current)) {
+      // 失败（已清档）与胜利界面（保留档直到玩家选择）：返回标题都清理活动存档，标题页不再提供「继续」
+      if (current && (current.phase === 'victory' || current.phase === 'defeat')) {
+        storage.clear();
         setState({ screen: 'title', run: null, hasSave: false, notice: null, ...CLEAN_PRESENTATION });
         return;
       }
       setState({ screen: 'title', notice: null, ...CLEAN_PRESENTATION });
+    },
+
+    continueEndless() {
+      run((current) => continueEndless(current), 'select');
+    },
+
+    endRun() {
+      // 胜利界面「结束本局」：按既有结束流程回标题并清理活动存档（设置不受影响）
+      const current = getState().run;
+      if (!current || current.phase !== 'victory') return;
+      storage.clear();
+      setState({ screen: 'title', run: null, hasSave: false, notice: null, pendingNewGame: null, loadMessage: null, ...CLEAN_PRESENTATION });
     },
 
     abandonRun() {

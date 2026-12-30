@@ -2,11 +2,16 @@ import { useState } from 'react';
 import type { RunState } from '../../engine/types';
 import { activeBossId, blindReward, targetScore } from '../../engine/bosses';
 import { bossDef } from '../../content/bosses';
-import { MAX_ANTE } from '../../content/constants';
+import { FINAL_ANTE } from '../../content/antes';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { Coin } from './Coin';
 import { useContent, useT, type ContentApi } from '../hooks';
+
+/** 底注显示：1–8 为「n / 8」（通关进度）；无尽（9+）只显示「n」，不出现「9 / 8」这类越界格式 */
+export function anteLabel(ante: number, total: number = FINAL_ANTE): string {
+  return ante > total ? String(ante) : `${ante} / ${total}`;
+}
 
 /** 当前盲注名称：Boss 盲注显示「星蚀 · 名称」，小/大盲注显示盲注名（按当前语言） */
 export function blindName(run: Pick<RunState, 'blindIndex' | 'bossId'>, t: ReturnType<typeof useT>, ct: ContentApi): string {
@@ -34,9 +39,7 @@ export function BlindInfo({ run, compact = false }: BlindInfoProps) {
         <h2 data-testid="blind-name">{blindName(run, t, ct)}</h2>
         <dl className="kv">
           <dt>{t('ante')}</dt>
-          <dd data-testid="ante">
-            {run.ante} / {MAX_ANTE}
-          </dd>
+          <dd data-testid="ante">{anteLabel(run.ante)}</dd>
           {/* 对局页的目标分数由计分面板显示（只留一处）；这里只在选盲页出现 */}
           <div className="kv-target" data-testid="blind-target-row">
             <dt>{t('target')}</dt>

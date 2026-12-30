@@ -15,7 +15,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     endless-mode-ui:
       text: 无尽模式界面与胜利页存档生命周期（ADDED player-experience#v07-endless-ui；MODIFIED player-experience#cashout-and-end-screens、platform-and-save#autosave-and-resume）：胜利界面新增「继续无尽」与「结束本局」按钮（中英双语、≥44×44、键盘可达、不遮挡统计/种子/重开/返回；桌面 1280×800 与手机 390×844 无横向溢出）；进入 victory 时保留活动存档（改 isRunOver/清档时机），失败仍清档；胜利界面刷新/重开恢复到胜利界面；点击继续进入第 8 底注后商店（continueEndless 转移：ante 8/blindIndex 2/phase shop、rollShop/offerVoucher 且 shopCount+1、不重复结算），结束本局/返回标题/新游戏/同种子重开时清档；失败界面不显示继续无尽；底注显示支持 9+（选盲/对局/商店/结算/结局等，Info.tsx 等不显示「9 / 8」这类越界格式）；i18n 新键进 zh-CN/en 字典且键/占位一致；既有顶栏/菜单/帮助/静音不回退；被新按钮/文案影响的既有 E2E 断言评估并记录（必要时最小同步，发布前完整跑）；测试引用 [req:player-experience#v07-endless-ui]、[req:player-experience#cashout-and-end-screens]、[req:platform-and-save#autosave-and-resume]。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     decks-and-stakes-engine:
       text: 牌组与难度规则（ADDED game-rules#starting-decks、#difficulty-stakes；MODIFIED game-rules#run-setup-and-seeded-determinism、#economy-and-settlement）：RunState 增 deckId/stakeId 缺省 base/standard（旧档加载归一化、仍用 starpact:save:v3 信封）；组合函数计算起始星币（基础 $4 + 启程 $4 = $8）、每轮出牌（4 + 回环 1 − 难度、最低 1、银针仍固定 1）、每轮弃牌（3 + 余裕 1 − 长夜 1、最低 1、绝响仍固定 0、回旋券/续战券/行吟/盈手等既有效果照旧）；逆风下小盲/大盲奖励 $2/$3（星蚀 $5、终局 $8 不变）；与牌组/难度叠加规则及全部组合单测、存档码 round-trip、旧档默认值测试；引用 [req:game-rules#starting-decks]、[req:game-rules#difficulty-stakes]、[req:game-rules#run-setup-and-seeded-determinism]、[req:game-rules#economy-and-settlement]。基线：npm run typecheck && npm run test:unit RC=0（50/613）。

@@ -109,6 +109,17 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
       <p className="small" role="status" data-testid="run-end-copy-state" data-state={copyState}>
         {copyState === 'ok' ? t('copySeedOk') : copyState === 'fail' ? t('copySeedFail', { seed: run.seed }) : ''}
       </p>
+      {/* v0.7 无尽：胜利界面同时提供「继续无尽」与「结束本局」；失败界面不显示 */}
+      {won && (
+        <div className="row" data-testid="run-end-endless">
+          <button type="button" className="btn btn-primary" onClick={() => actions.continueEndless()} data-testid="run-end-continue-endless">
+            {t('continueEndless')}
+          </button>
+          <button type="button" className="btn" onClick={() => actions.endRun()} data-testid="run-end-end-run">
+            {t('endRun')}
+          </button>
+        </div>
+      )}
       <div className="row">
         <button type="button" className="btn btn-primary" onClick={() => actions.requestNewGame('')} data-testid="play-again">
           {t('playAgain')}

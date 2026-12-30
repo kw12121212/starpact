@@ -299,6 +299,9 @@ export const UI_EN: Record<UiKey, string> = {
   copySeedOk: 'Seed copied',
   copySeedFail: 'Copy failed, copy it by hand: {seed}',
   restartSeed: 'Restart with this seed',
+  // —— v0.7 endless: victory screen ——
+  continueEndless: 'Continue Endless',
+  endRun: 'End Run',
   // —— v05-ux-polish: help / first-run onboarding ——
   helpScoring: 'Scoring: a hand scores Chips × Mult. The hand level sets the base chips and mult; Sigils, Instruments and card marks add to it.',
   helpHint: 'Hint: beside your hand on the round screen there is a Hint toggle. It lists the hand types you can make and a recommendation (the set with the highest base score), using base values. It is advice only — it never changes your selection, plays a hand or writes to your save, and it respects Eclipse limits such as Mind Read and Blue Chime.',
