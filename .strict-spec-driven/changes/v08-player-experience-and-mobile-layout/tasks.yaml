@@ -1,0 +1,51 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v08-player-experience-and-mobile-layout
+sections:
+  Implementation:
+    v08-css-layout-and-buttons:
+      text: '按铁匠 v0.7.0 玩家试玩报告（qa/starpact-v08-playtest/PLAYTEST-REPORT.md）修手机端布局与按钮：V8-01/02/03/04/05/06/11/12/13/17/18/19/20/22/23/26/28/31/34。① V8-01：src/ui/styles/global.css 所有 dvh/svh/lvh 用法（302/303、410/411、802/803、1052/1053、1516/1517、1980/1981 等）改为「基础规则写等值 vh + 增强规则放进 @supports (height: 100dvh)」；同步修订 tests/unit/viewportUnitsFallback.test.ts 使其符合新 delta-tech 规则（动态单位只能在 @supports 内、基础规则必须有等值 vh；旧写法「同块 vh + 含 var() 的 dvh」样例必须被检查判错），并核对 .round/.modal 等布局回退。② V8-02：帮助示例花色图标选择器覆盖示例正文（.help-ex/.help-ex-body 等实际类名），宽 ≤20px 与文字同高，四花色（尤其黑桃/梅花）在深色底对比 ≥4.5:1，不再出现 252–624px 巨图。③ V8-03：英文 360/390 选中牌后 Play Hand 文字完整居中不溢出（已选计数移出主按钮/按钮组，保留 data-testid=selected-count，底栏三按钮同排等宽等高）。④ V8-04：英文 360/390 设置弹层 BGM/音效滑杆对齐且不出弹层/屏幕。⑤ V8-05/06：商店底栏按钮、标题页底部按钮在 360/390/1280 中英下等高不折行溢出、≥44。⑥ V8-11：离开商店进入选盲页滚回顶部（scrollTop=0），当前盲注/目标可见。⑦ V8-12：对局工具按钮（提示/牌组/牌型等级）与首排手牌间距 ≥12px，计分抬起的牌不覆盖按钮。⑧ V8-13：选盲页英文 390/360 星签说明占满可用宽度、按钮放说明下方整行。⑨ V8-17：360 宽 11 张手牌第三排可滚到底露出、不被底栏永久遮挡、无横向溢出。⑩ V8-18：360 英文 Boss 局底注 1 / 8 不竖折。⑪ V8-19/20：手机选盲/终局 5 个契符同排等宽；360 英文满槽 5 张不横向裁切（或提供可见滑动提示）。⑫ V8-22：手机计分明细右裁有渐隐/项数提示。⑬ V8-23：Lv 标签不被长牌型名拉宽。⑭ V8-26：帮助示例标签「示例 / Example」不竖断。⑮ V8-28：商店去掉压卡片顶边的「已售出」浮标（只留按钮状态）。⑯ V8-31：手机选盲预览统计压一行。⑰ V8-34：360 英文工具行 Deck 44 / 52 不折三行。每项先红后绿（样式/行为单测或既有断言复现失败再修复；红/绿日志写 QA 目录 /home/wx766/Code/game-desk/qa/starpact-v08-player-experience-and-mobile-layout/）；V8-29/30 不做（留后续）；不改引擎/存档/RNG/内容数值/版本。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。'
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    v08-help-onboarding-feedback:
+      text: 修帮助/引导/菜单/反馈问题（V8-07/08/09/10/15/16/24/25/27/32/33）：① V8-07：帮助弹层（手机与桌面）标题栏/关闭按钮 ≥44×44 吸顶，滚动到任意位置仍可见可点，不改变帮助内容/分区/默认展开与焦点锁。② V8-08：选盲页引导 4 步按高亮目标避让（面板不遮挡目标）并每步把目标滚入视口。③ V8-09：引导期间点顶栏帮助「?」不再结束引导（帮助开/关后回到原步骤继续；Esc/跳过/完成既有行为保留）；帮助弹层新增「重看引导」入口（重置引导状态并在选盲页或下次进入选盲页从第 1 步重看；不改存档/RNG）。④ V8-10：失败停留（活动存档已清理）的局内菜单不再显示「进度已自动保存/可随时从标题继续」类文案、不提供空白导出（隐藏或禁用并说明本局已结束）；保留返回标题/重开等出口；进行中与胜利停留保存有效时保存提示与导出保持。⑤ V8-15：开匣页「选择」为主按钮、「跳过」为次要且跳过需二次确认（误点不丢星匣）。⑥ V8-16：选满 5 张不再弹「最多只能选 5 张牌」，仅尝试选第 6 张时提示且约 1.5 秒自动消失；已选牌后操作提示更新/隐藏（不再显示「点击手牌选择」）。⑦ V8-24：结算页主按钮从首帧显示确认/进入商店语义（不先显示快进/Skip），一次点击完成确认并进入商店，保持「必须玩家确认才离开结算」与只结算一次。⑧ V8-25：已选牌后提示文案更新/隐藏。⑨ V8-27：修复引导步骤与正文缺空格（「Step 1 of 4Check…」）；首次对局进入对局页给一句轻量「选牌→出牌」提示，首次出牌后消失、不阻断、不写存档。⑩ V8-32：跳过盲注确认按钮在原位呈现。⑪ V8-33：胜利页按钮按主次清晰分组（继续无尽最突出，结束本局/再来一局/返回标题不混淆），中英/390/1280 不遮挡、≥44。先红后绿单测（选牌上限提示、开匣二次确认、失败停留菜单文案/导出、引导不被「?」结束与重看引导、结算按钮文案/一次确认等）；不改玩法数值/存档/RNG/版本；完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    v08-title-run-options-flow:
+      text: V8-14 标题页牌组/难度选择流程：按老板对 questions.yaml q-title-flow 的拍板执行（当前推荐方案 B：点「新游戏」后先进入牌组+难度选择面板，默认基础+标准，一步确认后开局；有存档仍先走既有覆盖确认；取消/返回不改存档不重开；标题页不再直接展示选项区。若老板拍板 A：保持标题页顺序，仅优化压缩/提示；若 C：把选项区移到新游戏按钮上方并压缩）。实现时保持：4 牌组×3 难度全部可选、默认基础/标准、选择写入存档、旧存档按基础+标准显示、继续按钮摘要含牌组/难度、键盘可达/≥44、无横向溢出；更新受影响的既有 E2E 断言（标题页相关 spec）；先红后绿单测覆盖新流程各路径（无存档/有存档覆盖确认/取消/导入存档）。拍板后先按答案更新本 change 的 delta 规格/任务文本再实现；完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    v08-tests-e2e-and-docs:
+      text: 测试与文档同步：① 为本 change 的新增/修改行为补确定性单测并挂 [req:player-experience#v08-mobile-layout-and-controls]/[req:player-experience#v08-help-onboarding-and-feedback]（及按拍板新增的 V8-14 需求）引用；② 找出被新行为打破的既有 E2E 断言并做最小必要同步（不弱化断言）；对**有改动的 E2E spec** 跑定向 Playwright（`npm run build && npx playwright test <改动的 spec 文件>`；把实际 spec 清单与真实 passed/failed 输出写 QA 目录）；③ README「已知限制与未验证项」里已修的 v0.6 遗留（失败停留菜单、引导「?」、帮助关闭、工具间距）更新/移除，补充 V8-29/30 留后续的说明；help 文案/术语如改动同步 docs/I18N_GLOSSARY.md（若新增界面字符串须进 zh-CN/en 强类型字典，键集合一致、无中英混杂）；不改 YAML 之外 strict 文件（只 apply）。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（head b0474b8）：npm run typecheck && npm run test:unit RC=0（57 文件 / 714 用例；2026-12-30 实跑）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+  Testing:
+    v08-unit-red-green-evidence:
+      text: 红绿与定向 E2E 证据汇总：把每个 V8 编号对应的修复点、先红后绿日志（必须真实先失败再通过；纯文案/样式项可用结构/几何断言或说明）、定向 E2E 结果、受影响 E2E 清单写 /home/wx766/Code/game-desk/qa/starpact-v08-player-experience-and-mobile-layout/RED-GREEN-SUMMARY.md；确认树干净、无未提交内容。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Verification:
+    v08-final-unit-gate:
+      text: 最终门（全部提交后、树干净）：执行 npm ci && npm run typecheck && npm run test:coverage，要求 RC=0、单测用例数 ≥714、All files 行覆盖 ≥95.04% 不降；执行 strict-spec-cli verify v08-player-experience-and-mobile-layout 要求 valid=true、任务全 complete、0 open questions、引用齐全；真实输出写 QA 目录（final-unit-gate.log、verify.log）。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。：npm ci RC=0、typecheck RC=0、test:coverage RC=0（57 文件 / 714 用例、行覆盖 95.04%）。
+      status: pending
+      command: npm ci && npm run typecheck && npm run test:coverage
+    v08-scope-hygiene-scan:
+      text: 卫生与范围扫描（在最终树执行）：在 QA 目录写 scan.sh 并运行——禁用词/对标原名（balat[r]o、小丑[牌]）、本机绝对路径（/ho[m]e/、/Use[r]s/、盘符反斜杠）、产物/签名文件入库、密钥模式、必文档存在、分支白名单（dev|change/v08-player-experience-and-mobile-layout）；要求 DOCS_OK / BRANCH_OK / SCAN_RC=0、退出码 0。并核对范围：git diff dep-base（b0474b8）只含本 change 范围内的 src/测试/文档/strict 文件；不改引擎数值/存档格式/RNG/内容数量与数值/语言范围/依赖/资产；版本仍 0.7.0 / versionCode 7（发布 v0.8.0 时由架构师 bump）；未动 main/tag/Release。结果写 QA 目录（scan.log、scope-diff.log）。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（2026-12-30 实跑）：DOCS_OK / BRANCH_OK / SCAN_RC=0，退出码 0。
+      status: pending
+      command: |-
+        set +e
+        hit=0
+        git grep -qIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
+        git grep -qIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }
+        git ls-files | grep -qE '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
+        git grep -qIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
+        test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && test -f docs/I18N_GLOSSARY.md && echo DOCS_OK || { echo DOCS_MISSING; hit=1; }
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v08-player-experience-and-mobile-layout) echo BRANCH_OK;; *) echo BRANCH_OTHER; hit=1;; esac
+        echo SCAN_RC=$hit
+        exit $hit
+    v08-final-evidence-report:
+      text: 汇总 v0.8 最终证据：对照 proposal/design/delta（player-experience#v08-mobile-layout-and-controls、#v08-help-onboarding-and-feedback、按拍板新增的 V8-14 需求、delta-tech css-viewport-compat#dynamic-viewport-unit-vh-fallback）逐项给出 V8-01~V8-28、V8-31~V8-34 的实现位置、红绿日志、测试/定向 E2E 证据；确认 V8-29/30 留后续并写入 README/说明；确认未越界（不改玩法/引擎/存档/RNG/内容数值/语言/依赖/资产/版本，不动 main/tag/Release）；更新 QA 目录 final-report.md 与文件索引；完成后停报架构师，等待副脑实现评审（Gate 2）、归档合 dev，再进入发布前完整 verify 与铁匠玩家视角复验。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。
+      status: pending
+      command: git status --porcelain && strict-spec-cli verify v08-player-experience-and-mobile-layout

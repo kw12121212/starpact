@@ -1,0 +1,47 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v08-player-experience-and-mobile-layout
+open:
+  - id: q-title-flow
+    question: 标题页的牌组/难度选择是否改为点「新游戏」后再选？
+    context: 铁匠 v0.7.0 试玩 V8-14：当前牌组/难度选项在金色「新游戏」按钮下方，手机 390 页高 957、360 页高 1088，玩家容易直接点「新游戏」而漏掉牌组/难度选择。请老板拍板：A) 保持现状，仅压缩标题页布局/加当前选择提示（成本小、风险低，可能仍漏选）；B) 推荐：点「新游戏」后先弹出/进入牌组+难度选择面板（默认基础+标准，一步确认后开局；有存档仍先确认覆盖；取消不改存档不重开），标题页不再直接显示选项区（成本中-大，改标题流程与相关 E2E）；C) 把选项区移到「新游戏」按钮上方（成本中，标题页更长、顺序变化）。
+    status: open
+    kind: requirement
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only with the requester. A "problem" here means what someone does or suffers today — not a feature that is missing. If the answer names a button, a field, a page, or an endpoint, it is a solution, and the underlying problem is still unstated. What a sufficient answer contains: who is affected, what they do today instead, and how often. Worked example: "every Monday one person spends forty minutes copying order rows into a spreadsheet to send the weekly report". What it changes: this becomes the proposal''s why, and it decides whether the change is worth making.'
+    answer: v0.7.0 玩家模拟试玩（铁匠；qa/starpact-v08-playtest/PLAYTEST-REPORT.md；专用 AVD WebView 91 + Web 390×844/360×800/1280×800、zh/en）发现 34 条体验/布局问题（高 3/中 13/低 12/建议 6、阻塞 0），流程不卡死、无丢档；高优先级：旧安卓内核（WebView 91）对局底栏不贴底且出牌上下跳 92–109px（V8-01，dvh 回退含 var() 在旧内核计算期失效）、帮助示例花色图标被撑成 252–624px 巨图且黑桃对比不足（V8-02）、英文 Play Hand 选牌后文字溢出 7.5px（V8-03）；v0.6 四条已知遗留仍在（失败停留菜单说已保存并可开空白导出、引导点「?」结束引导、手机帮助关闭键滚走、工具按钮距首排手牌 5px）；另有按钮高矮不一、滚动位置、引导遮挡/误结束等。老板 2026-12-30 定 v0.8 方向：让铁匠模拟玩家试玩，再改进玩家体验并修复手机端变形按钮与不合理布局等。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: v0.8.0 中，铁匠试玩报告的问题按本轮范围修复：V8-01~V8-10（含 v0.6 四条遗留）、V8-11~V8-13、V8-15~V8-28、V8-31~V8-34 全部修复并在 390/360 中英与旧内核回退守卫下验证；V8-14 按老板拍板执行；V8-29/30 留后续并在文档/说明中如实列出。验收：受影响单测/定向 E2E 通过 + 发布前完整 npm ci && npm run verify 通过 + 铁匠玩家视角复验手机端无 V8-01/02/03 等回归。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: 老板 2026-12-30 定下 v0.8 方向（玩家体验 + 手机端变形按钮/不合理布局）；铁匠 v0.7.0 玩家试玩报告完成（34 条）；v0.7.0 已发布，v0.8.0 是下一个版本。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: 不改玩法规则、引擎数值、内容数量/数值、存档格式与迁移/存档码兼容、RNG、语言范围（仍 zh-CN + English）、更新策略与平台构建；不新增依赖/位图/远程资源；不做 V8-29（放大手机牌面）与 V8-30（商店信息架构重排）——留后续；不做全站对比度专项审计与真机测试；不改 v0.7 已通过的无尽/牌组难度/内容/帮助示例逻辑（V8-14 按拍板、V8-02 仅修展示样式）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: v0.8 是一条 full-lane change（v08-player-experience-and-mobile-layout，目标版本 v0.8.0），范围 = 试玩报告全部高/中问题（含 v0.6 四条遗留）+ 低成本低/建议项（V8-17~V8-28、V8-31~V8-34，除 V8-29/30）+ V8-14 待老板拍板（推荐方案 B：点「新游戏」后进入牌组/难度选择面板，默认基础+标准，一步确认后开局）；按老板「修复手机端变形按钮、不合理布局 + 改进玩家体验」目标，全部为展示层/交互/文案，不改玩法与数据。
+    status: resolved
+    kind: requirement
+    answered_by: human

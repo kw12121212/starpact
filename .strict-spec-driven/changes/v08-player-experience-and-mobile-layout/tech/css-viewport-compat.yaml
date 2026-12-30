@@ -1,0 +1,21 @@
+schema: strict-spec-driven/delta-tech/v1
+schema_version: 1
+artifact_type: delta_tech
+schema_file: templates/strict-spec-driven/schemas/delta-tech.yaml
+target_standard: css-viewport-compat
+operations:
+  ADDED: {}
+  MODIFIED:
+    dynamic-viewport-unit-vh-fallback:
+      strength: MUST
+      statement: '样式表中使用动态视口单位（dvh/svh/lvh）的规则 MUST 放在 @supports (height: 100dvh)（或等效动态视口特征查询）块内，且同一选择器的基础规则 MUST 在无 @supports 下提供等值的 vh 声明；MUST NOT 依赖「同规则块先写 vh、紧跟写 dvh（尤其值含 var() 的 calc()）」的顺序回退。'
+      rationale: v0.6 的规则允许同块 vh→dvh；v0.8 试玩 V8-01 在专用 AVD WebView 91 实测：calc(100dvh - 16px - var(--top-bar-h)) 使 .round 的 min-height 计算值 0px、底栏悬空 135px 且出牌跳动 92–109px，vh 回退未生效（含 var() 的值在旧内核计算期失效）；@supports 内的 dvh + 基础规则 vh 在 WebView 91 与现代浏览器都正确。
+      enforcement:
+        method: test
+        detail: tests/unit/viewportUnitsFallback.test.ts 解析 src/ui/styles/global.css：动态单位声明只能出现在 @supports 条件（含 100dvh）包裹的规则块内，且同一选择器在基础规则中有等值 vh 声明；旧写法（同块 vh + 含 var() 的 dvh）样例必须被该检查判为问题；随 npm run test:coverage / npm run verify 执行。
+      examples:
+        good:
+          - '基础规则 .round { min-height: calc(100vh - 16px - var(--top-bar-h)); }；增强规则写在 @supports (height: 100dvh) { .round { min-height: calc(100dvh - 16px - var(--top-bar-h)); } }'
+        bad:
+          - '.round { min-height: calc(100vh - 16px - var(--top-bar-h)); min-height: calc(100dvh - 16px - var(--top-bar-h)); } /* 含 var() 时旧内核计算期整条失效、vh 回退无效 */'
+  REMOVED: {}
