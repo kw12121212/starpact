@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-310b42
+  title: 延迟到下一阶段触发的交互要推进到目标阶段断言
+category: testing
+status: active
+created_at: '2026-12-30T16:44:40.605Z'
+updated_at: '2026-12-30T16:44:40.605Z'
+context: v0.8 的 V8-09「重看新手引导」在非选盲页（标题页/对局/商店）点击后只重置 onboardingSeen 并提示「下次进入选盲页显示」，真正弹出要等进入选盲页。
+observation: 实现初版只在当前是选盲页时才调用 replayOnboarding()，非选盲页只写 onboardingSeen:false 并发提示；E2E 也只断言提示条与 onboardingSeen，未进下一次选盲页，导致「非选盲页点重看后引导永不弹出」被 Gate 2 拦截。修复后补了商店→离开商店→选盲页与标题页→继续→选盲页两条端到端断言（旧源码真红）。
+takeaway: 需求/修复涉及「延迟到下一状态/阶段才生效」的行为（下次进入、下回合、刷新后）时，测试必须从触发点推进到目标阶段断言真实结果，不能只断言当前页的提示文案或持久化标记；单元测试也要覆盖状态机从触发到消费的完整路径。
+applies_when: 实现或评审涉及延迟触发、跨阶段/跨界面生效的 UI 状态、引导、提示、设置或存档标记时
+occurrences:
+  - origin: v08-player-experience-and-mobile-layout
+    date: '2026-12-31'
+    evidence: 'HelpDialog.tsx replayOnboardingFromHelp、OnboardingGuide.tsx armed/eligible、tests/e2e/v08-feedback.spec.ts 新用例、副脑 IMPLEMENTATION-REVIEW.md MUST FIX #1、修复提交 666e3e5'

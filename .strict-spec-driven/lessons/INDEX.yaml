@@ -85,6 +85,11 @@ categories:
       status: promoted
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/chromium-has-webview-91-fcc8c6.yaml
+    lesson-310b42:
+      title: 延迟到下一阶段触发的交互要推进到目标阶段断言
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/lesson-310b42.yaml
   ui:
     tmp-v05fix-lesson1-title-txt-b62cc1:
       title: '@/tmp/v05fix/lesson1_title.txt'
