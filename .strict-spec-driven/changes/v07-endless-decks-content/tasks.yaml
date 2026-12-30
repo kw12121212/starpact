@@ -52,7 +52,7 @@ sections:
   Testing:
     unit-red-green-evidence:
       text: 先红后绿单元测试证据：每项新需求/修改行为先写可失败测试（实现前真实失败，记录红日志）→实现后通过（绿）；覆盖无尽公式/候选池/状态迁移、牌组/难度组合与存档、新内容逐张效果、i18n/计数/帮助数据、存档兼容与存档码；不跑 E2E（新口径）；红/绿日志写 QA 目录（仓库外，本 change 名）。基线（dev 956f395）：npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，All files 行 94.71%）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Verification:
     final-unit-gate:
