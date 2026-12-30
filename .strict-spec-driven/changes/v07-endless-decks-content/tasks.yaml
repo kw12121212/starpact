@@ -61,7 +61,7 @@ sections:
       command: npm ci && npm run typecheck && npm run test:coverage
     repo-hygiene-scan:
       text: 公开仓库合规扫描（最终树，不含 E2E，秒级）：禁止对标原名/禁用词、本机绝对路径（/home、/Users、盘符反斜杠）、构建产物与密钥/keystore 入库、必需文档存在、分支为 dev 或 change/v07-endless-decks-content；预期输出 DOCS_OK/BRANCH_OK/SCAN_RC=0 且退出码 0（本任务也校验 README/docs 的 AGENTS/MECHANICS/ART_ASSETS/I18N_GLOSSARY 等文件仍存在）。基线（worktree 当前树实跑）：DOCS_OK、BRANCH_OK、SCAN_RC=0、退出码 0。
-      status: pending
+      status: complete
       command: |-
         set +e
         hit=0
