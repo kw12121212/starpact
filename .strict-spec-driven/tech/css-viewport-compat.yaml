@@ -40,7 +40,7 @@ rules:
     enforcement:
       method: test
       detail: |
-        tests/e2e/fix-v05-sticky.spec.ts 在 360×640、360×800、390×844 × 8/10 张手牌下断言出牌/弃牌/排序按钮不滚动即在视口内、滚到底不遮手牌且页面无横向滚动；并保留 390×844 8 张手牌一屏回归。随 npm run verify 执行。
+        tests/e2e/fix-v05-sticky.spec.ts 在 360×640、360×800、390×844 × 8/10 张手牌下断言出牌/弃牌/排序按钮不滚动即在视口内、滚到底不遮手牌且页面无横向滚动；并保留 390×844 8 张手牌一屏回归。随发布前完整 npm run verify 执行；普通变更不要求运行 E2E（老板 2026-12-30 新口径）。
     examples:
       good:
         - |

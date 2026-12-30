@@ -16,3 +16,7 @@ areas:
       title: 玩家使用星券、跳过盲注与星签并开启牌面匣
       status: draft
       path: .strict-spec-driven/scenes/gameplay/v03-commerce-and-tags.yaml
+    v07-run-options-and-endless:
+      title: 玩家选择牌组/难度并继续无尽
+      status: draft
+      path: .strict-spec-driven/scenes/gameplay/v07-run-options-and-endless.yaml

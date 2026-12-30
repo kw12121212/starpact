@@ -44,6 +44,11 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/lesson-f088f6.yaml
+    lesson-ebb95d:
+      title: 修改跨层状态谓词语义前先全仓排查消费者
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/lesson-ebb95d.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收

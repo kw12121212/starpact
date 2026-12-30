@@ -13,7 +13,7 @@ rules:
     rationale: Android WebView 91 会把 Unicode 花色渲染成忽略 CSS color 的深色 Emoji，v0.5 帮助页示例在深蓝底上偏暗；v0.6 改用现有 SuitGlyph 内联 SVG 并为深色容器提供达标颜色（对 ink-2 与 ink-3 均 ≥4.5:1，桌面与 AVD 实测）。
     enforcement:
       method: test
-      detail: tests/e2e/v06-experience.spec.ts 断言帮助示例花色为 SVG 图形而非原始符号字符、计算色与深色底对比度 ≥4.5:1（zh/en、双视口）；随 npm run verify 执行。
+      detail: tests/e2e/v06-experience.spec.ts 断言帮助示例花色为 SVG 图形而非原始符号字符、计算色与深色底对比度 ≥4.5:1（zh/en、双视口）；随发布前完整 npm run verify 执行；普通变更不要求运行 E2E（老板 2026-12-30 新口径）。
     examples:
       good:
         - SuitGlyph 内联 SVG + 深色容器专用色（对比度 ≥4.5:1）

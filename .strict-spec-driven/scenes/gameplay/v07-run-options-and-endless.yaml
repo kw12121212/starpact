@@ -1,0 +1,61 @@
+schema: strict-spec-driven/scene/v1
+schema_version: 1
+artifact_type: scene
+schema_file: templates/strict-spec-driven/schemas/scene.yaml
+scene:
+  id: v07-run-options-and-endless
+  title: 玩家选择牌组/难度并继续无尽
+area: gameplay
+status: draft
+actors:
+  - name: 玩家
+    role: 在标题页选择牌组与难度档（默认基础/标准），开始新局、游玩至第 8 底注并决定继续无尽或结束本局，或在任意阶段刷新/重开后继续。
+  - name: 游戏系统
+    role: 按牌组与难度修正初始化并运行对局，处理第 8 底注胜利界面、继续无尽进入第 9 底注后的目标成长与星蚀选取，并保存/恢复进度。
+preconditions:
+  - 公开仓库的构建产物已打开（Web、Electron 或 Android 之一）。
+  - 本地存储可用，标题页可开始新局或继续活动存档。
+main_flow:
+  choose-run-options:
+    action: 玩家在标题页选择牌组与难度档（默认基础/标准），可填自定义种子后开始新局；系统按选择初始化起始星币与每轮出牌/弃牌次数并显示所选。
+    covered_by:
+      - spec_id: player-experience
+        requirement_id: v07-run-options-ui
+      - spec_id: game-rules
+        requirement_id: starting-decks
+      - spec_id: game-rules
+        requirement_id: difficulty-stakes
+  play-to-final-boss:
+    action: 玩家用所选牌组与难度档推进到第 8 底注，击败第 8 底注星蚀并领取结算，进入胜利界面；底注 1–8 的基础门槛与星蚀规则不变。
+    covered_by:
+      - spec_id: game-rules
+        requirement_id: blind-and-ante-progression
+      - spec_id: game-rules
+        requirement_id: boss-blind-selection
+  choose-endless-or-end:
+    action: 玩家在胜利界面选择「继续无尽」：进入第 8 底注后的商店（不重复结算），离开商店后进入第 9 底注；底注 9 起基础目标按公式成长、星蚀只从常规星蚀选取、底注继续递增。或选择「结束本局」：按既有流程返回标题并清理活动存档。
+    covered_by:
+      - spec_id: player-experience
+        requirement_id: v07-endless-ui
+      - spec_id: game-rules
+        requirement_id: endless-mode
+      - spec_id: platform-and-save
+        requirement_id: v07-save-compat-and-endless-state
+  resume-endless-run:
+    action: 玩家在无尽对局任意阶段刷新或重开并点击继续；系统恢复同一底注（含 9+）、阶段、牌组与难度档选择。
+    covered_by:
+      - spec_id: platform-and-save
+        requirement_id: v07-save-compat-and-endless-state
+      - spec_id: platform-and-save
+        requirement_id: autosave-and-resume
+exception_flows:
+  interrupted-mid-run:
+    trigger: 在无尽对局或普通对局任意阶段刷新、关闭或重开应用
+    steps:
+      resume:
+        action: 玩家在标题页点击继续；系统按本地存档恢复同一底注（含 9+）、阶段、牌组与难度档，不重置对局
+        covered_by:
+          - spec_id: platform-and-save
+            requirement_id: v07-save-compat-and-endless-state
+          - spec_id: platform-and-save
+            requirement_id: autosave-and-resume

@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-ebb95d
+  title: 修改跨层状态谓词语义前先全仓排查消费者
+category: coding
+status: active
+created_at: '2026-12-30T05:35:25.970Z'
+updated_at: '2026-12-30T05:35:25.970Z'
+context: v0.7 为了让胜利界面可继续无尽，把 isRunOver(victory) 从 true 改为 false；同一谓词被 RunMenu 的 isInRun、App 顶栏与 actions 的 backToTitle 等共用。
+observation: '改 isRunOver 后胜利页被 isInRun 误判为局内，露出局内菜单 ☰/?；从菜单「保存并返回标题」会走 victory 分支清档。副脑实现评审 Gate 2 以 MUST #1/#2 拦截，修复改了 actions.ts/RunMenu.tsx 并补单测后才通过。'
+takeaway: 修改被多处复用的状态谓词（如 isRunOver/isInRun/phase 判断）前，先全仓列出消费者并逐个补回归断言；不同语义（终局页是否有局内菜单、是否需要清档）必须用各自显式谓词表达，同一变更内改完所有调用点。
+applies_when: 修改 isRunOver、isInRun、presentationHoldsRound 等跨层状态/阶段谓词，或修改 victory/defeat 等阶段语义时
+occurrences:
+  - origin: v07-endless-decks-content
+    date: '2026-12-30'
+    evidence: 'RunMenu.tsx L183-193、actions.ts L86-99/L165-173、副脑 IMPLEMENTATION-REVIEW.md MUST #1/#2、修复提交 9724e33'

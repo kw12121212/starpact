@@ -34,7 +34,7 @@ rules:
     rationale: 'Linux 无头 Chromium 与 Android WebView 91 没有英文连字符字典，hyphens: auto 不生效，v0.5 走查发现窄窗口下 Stockpile 被无连字符断成 Stockpil/e；v0.6 在展示层注入 U+00AD 后在 360/390 宽与 1280 桌面实测换行只出现在空格或连字符处。'
     enforcement:
       method: test
-      detail: tests/unit/displayText.test.ts 守卫软连字符只作用于展示层、内容表与存档原文不变；tests/e2e/v06-experience.spec.ts 在 360/390 与 1280、zh/en 下逐词检测无连字符词内断词数量为 0；随 npm run verify 执行。
+      detail: tests/unit/displayText.test.ts 守卫软连字符只作用于展示层、内容表与存档原文不变；tests/e2e/v06-experience.spec.ts 在 360/390 与 1280、zh/en 下逐词检测无连字符词内断词数量为 0；随发布前完整 npm run verify 执行；普通变更不要求运行 E2E（老板 2026-12-30 新口径）。
     examples:
       good:
         - 'Stock\u00ADpile + hyphens: manual; overflow-wrap: normal'
