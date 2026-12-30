@@ -19,7 +19,7 @@ sections:
       command: npm run typecheck && npm run test:unit
     decks-and-stakes-engine:
       text: 牌组与难度规则（ADDED game-rules#starting-decks、#difficulty-stakes；MODIFIED game-rules#run-setup-and-seeded-determinism、#economy-and-settlement）：RunState 增 deckId/stakeId 缺省 base/standard（旧档加载归一化、仍用 starpact:save:v3 信封）；组合函数计算起始星币（基础 $4 + 启程 $4 = $8）、每轮出牌（4 + 回环 1 − 难度、最低 1、银针仍固定 1）、每轮弃牌（3 + 余裕 1 − 长夜 1、最低 1、绝响仍固定 0、回旋券/续战券/行吟/盈手等既有效果照旧）；逆风下小盲/大盲奖励 $2/$3（星蚀 $5、终局 $8 不变）；与牌组/难度叠加规则及全部组合单测、存档码 round-trip、旧档默认值测试；引用 [req:game-rules#starting-decks]、[req:game-rules#difficulty-stakes]、[req:game-rules#run-setup-and-seeded-determinism]、[req:game-rules#economy-and-settlement]。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     decks-and-stakes-ui:
       text: 牌组与难度界面（ADDED player-experience#v07-run-options-ui；ADDED platform-and-save#v07-save-compat-and-endless-state）：标题页新局区加 4 牌组/3 难度选择（默认基础/标准、名称+简短效果说明、≥44×44、键盘可达/可聚焦、选中态可见、zh-CN/en 双字典、1280×800 与 390×844 无溢出/截断/重叠、不遮挡既有新游戏/继续/自定义种子/帮助/存档码/设置）；开始新局把选择写入对局与存档；继续按存档所选恢复并可在标题进度/局内看出所选；旧档显示基础/标准；单测覆盖选择逻辑/持久化/显示与 i18n 键一致。测试引用 [req:player-experience#v07-run-options-ui]、[req:platform-and-save#v07-save-compat-and-endless-state]。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
