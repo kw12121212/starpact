@@ -31,23 +31,23 @@ sections:
       command: npm run typecheck && npm run test:unit
     content-v07-art:
       text: v0.7 新增内容正式位图（ADDED platform-and-save#v07-art-provenance）：老板 2026-12-30 已授权 gflow，为 6 契符/3 星蚀/6 星仪生成 15 张原创位图（256×256 WebP，模型 NARWHAL、原创 prompt、风格一致），逐张替换 content-v07-art-placeholders 的占位图；记录 prompt/模型/media id 或生成文件名/credits/批次前后余额到 docs/ART_ASSETS.md；任何失败/被拦（403 WAF/404/charged:maybe 等）立即停手报 Chief、不自动重试不换参数；不得留占位图/草稿/中间图，最终树不得含占位标识；更新 artManifest 测试（原图 115→130、web 113→128、jokers 44/bosses 23/consumables 38、15 张哈希/登记/对应关系、无占位）与 README/docs 计数；不改既有 113 张图；若 gflow 无法出齐 15 张真图则停报、发布不得带占位图；测试引用 [req:platform-and-save#v07-art-provenance]。基线：npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，行 94.71%）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     content-v07-additions:
       text: v0.7 内容增量（MODIFIED game-rules#joker-content-and-effects、#star-oracle-cards、#star-mutation-cards、#regular-boss-blind-effects、#boss-blind-selection；MODIFIED player-experience#v06-sigil-help-section）：按 delta spec 与 design 清单新增 6 契符（初光/七辰/藏星/双流/异彩/星穹）、3 常规星蚀（叠嶂/红蚀/重枷）、6 星仪（星谕 双刻/凝星/铭星；星变 回星/星铸/星溢）；更新 JokerId/BossId/ConsumableId 类型联合、内容表、引擎钩子（首次有效计分语义、perScored 7、onHeldCard 星印、花色组合、≥2 种牌型、等级≥3、SUIT_DEBUFF 多花色、重枷手牌−2、复合附魔+星印覆盖、回星弃牌+1、星溢 +$4 与随机升级）、i18n 英文名/描述与术语表、帮助 44 张一览与分组 24/14/6；每张新内容效果确定性单测（含与既有内容不冲突）、测试引用新需求 id；不改既有 38/20/32 行为。基线：npm run typecheck && npm run test:coverage RC=0（50/613，All files 行 94.71%）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     docs-and-glossary-sync:
       text: 文档与术语同步：AGENTS.md/README（新测试节奏 + v0.7 无尽/牌组/难度/新增内容/帮助示例说明）、docs/MECHANICS.md（P1 清单把无尽/牌组/难度与新内容标为已实现，不改变既有机制口径）、docs/I18N_GLOSSARY.md（新术语英文：牌组/难度档各名、继续无尽、新内容名等，按术语表口径、无禁用词）、docs/ART_ASSETS.md 统计与批次记录由 art 任务负责（本任务核对 README 的 115→130/113→128、jokers 44/bosses 23/consumables 38 等数字一致）；保留既有文档校验词，不写本机绝对路径/密钥/构建产物；不写禁用词/对标原名。基线：npm run typecheck RC=0。
-      status: pending
+      status: complete
       command: npm run typecheck
     update-existing-tests:
       text: 同步既有单测/夹具与计数断言：契符 38→44（普通 24/少见 14/稀有 6）、星蚀 20→23（常规 18+终局 5）、星仪 32→38（星轨 12/星谕 15/星变 11）、Boss 候选池（底注1=9 / 底注2=16 / 底注3+=18 / 底注9 只常规）、帮助计数 44、信息展示底注 9+、帮助示例数据与 44 张一览；i18n 内容全覆盖、原创/禁用词扫描、类型联合与主规格计数同步；评估受影响的既有 E2E 断言（至少 tests/e2e/v06-help-sigils.spec.ts、v06-help-layout.spec.ts、end.spec.ts、ux-polish-title.spec.ts、ux-core.spec.ts、v06-help-top.spec.ts 等：帮助 38→44、胜利页按钮/存档、标题页新选项区、底注显示），最小必要同步并记录清单（发布前完整跑 E2E，不在本 change 门内运行）；每项新增/修改 MUST 需求测试带 [req:<spec>#<id>] 引用。基线：npm run typecheck && npm run test:coverage RC=0（50/613，行 94.71%）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     help-worked-examples:
       text: 帮助示例内容与数据（ADDED player-experience#v07-help-worked-examples；老板 2026-12-30 追加：帮助不够详细、星契要用实例解释）：集中定义示例数据（输入手牌/契符/星蚀/星仪等与逐步数字/文案），放入既有 7 个帮助分区（不新增分区）：契符示例（星屑：5♣5♦3♠2♥ 一对 20×6=120；王冠留 K♠：20×3=60）放「契符（星契卡）」(sigils) 分区；计分与倍率顺序、星蚀（读心：恰好 5 张才计分、少于 5 张 0 分且耗 1 次出牌；晶蚀：一对 5♣5♦ 基础减半向上取整 5×1，计分牌 +5+5 → 15×1=15）、星仪（铸星：5♣ 炽核计分 +30 筹码；星陨：移除 1 张手牌得 $3）、v0.7 机制（启程 $8；长夜弃牌 2 次；第 9 底注基础 100,000）放「核心循环与计分」(basics) 分区；示例结构「局面/手牌→步骤→结果」并标注无其他修正或列出全部修正；中英双语文案进 i18n 字典、键集合/插值一致；示例数据驱动并由单测用引擎函数（evaluateHand/scoreHand/baseValues 等）复算断言、数量下限与键完整断言；保留全部旧帮助内容/目录与 44 张契符一览；示例可折叠/滚动、简洁结构，手机 390×844 与桌面 1280×800 布局在发布前完整 E2E 核对（本 change 不跑 E2E）；测试引用 [req:player-experience#v07-help-worked-examples]。基线：npm run typecheck && npm run test:unit RC=0（50 文件/613 用例）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
   Testing:
     unit-red-green-evidence:
