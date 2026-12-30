@@ -36,7 +36,7 @@ resolved:
   - id: requirement-interpretation
     question: Which reading of the request is intended, where more than one is possible?
     context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
-    answer: v0.8 是一条 full-lane change（v08-player-experience-and-mobile-layout，目标版本 v0.8.0），范围 = 试玩报告全部高/中问题（含 v0.6 四条遗留）+ 低成本低/建议项（V8-17~V8-28、V8-31~V8-34，除 V8-29/30）+ V8-14 待老板拍板（推荐方案 B：点「新游戏」后进入牌组/难度选择面板，默认基础+标准，一步确认后开局）；按老板「修复手机端变形按钮、不合理布局 + 改进玩家体验」目标，全部为展示层/交互/文案，不改玩法与数据。
+    answer: v0.8 是一条 full-lane change（v08-player-experience-and-mobile-layout，目标版本 v0.8.0），范围 = 试玩报告全部高/中问题（含 v0.6 四条遗留）+ 低成本低/建议项（V8-17~V8-28、V8-31~V8-34，除 V8-29/30）+ V8-14 已按老板 2026-12-30 拍板方案 B 执行（点「新游戏」先进入牌组+难度选择面板，默认基础+标准，一步确认后开局；有存档先确认覆盖；取消不改存档/不重开；标题页不再直接显示选项区）；按老板「修复手机端变形按钮、不合理布局 + 改进玩家体验」目标，全部为展示层/交互/文案，不改玩法与数据。
     status: resolved
     kind: requirement
     answered_by: human
