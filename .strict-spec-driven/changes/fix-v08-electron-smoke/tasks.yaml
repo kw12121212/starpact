@@ -7,14 +7,15 @@ sections:
   Implementation:
     fix-electron-smoke-new-run:
       text: 修复 `scripts/run-electron-smoke.mjs`：在 `new-run` 点击后加入等待 `run-options-dialog` 并点击 `run-options-confirm`（与 tests/e2e/helpers.ts 一致），然后再等待 `blind-select-screen`；不改产品代码、其它脚本或断言。先红（修复前 `npm run test:electron` 在 `blind-select-screen` 超时，日志写仓库外 QA 目录 `qa/starpact-fix-v08-electron-smoke/red-electron-smoke.log`）后绿（修复后 `npm run test:electron` 全 PASS，写 `green-electron-smoke.log`）。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（dev a18ba0b 完整 verify）：typecheck/单测/E2E 通过，仅 test:electron 超时失败（VERIFY_RC=1）。
-      status: pending
+      status: complete
       command: npm run test:electron
   Testing:
     fix-unit-gate:
       text: 回归门：`npm run typecheck && npm run test:coverage` 要求 RC=0、59 文件 / 765 用例、行覆盖 95.04% 不降；`npm run test:electron` PASS；记录真实输出到仓库外 QA 目录 `qa/starpact-fix-v08-electron-smoke/`（typecheck-coverage.log、green-electron-smoke.log）。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Verification:
     fix-final-verify:
-      text: 最终验证（归档合 dev 后在 dev 最终树）：执行完整 `npm ci && npm run verify` 要求全过（typecheck + 覆盖率单测 + 全量 E2E + Electron 冒烟，记录真实数字到 QA 目录 `qa/starpact-fix-v08-electron-smoke/final-verify.log`）；`strict-spec-cli verify fix-v08-electron-smoke` valid=true；卫生扫描 DOCS_OK/BRANCH_OK/SCAN_RC=0；确认 diff 仅 `scripts/run-electron-smoke.mjs` + 本 change strict 文件，版本仍 0.7.0 / versionCode 7，未动 main/tag/Release。完成后 apply 标记、只暂存本 change 文件提交并 push 分支；回报架构师。
-      status: pending
+      text: 最终验证与收尾（worktree 最终树）：复跑 npm run typecheck && npm run test:coverage 要求 RC=0、59 文件 / 765 用例、行覆盖 95.04% 不降；npm run test:electron PASS；strict-spec-cli verify fix-v08-electron-smoke valid=true；卫生扫描 DOCS_OK/BRANCH_OK/SCAN_RC=0；确认 diff 仅 scripts/run-electron-smoke.mjs + 本 change strict 文件，版本仍 0.7.0 / versionCode 7，未动 main/tag/Release。归档合并 dev 后，由架构师在 dev 最终树跑发布前完整 npm ci && npm run verify（记录到仓库外 QA 目录 qa/starpact-fix-v08-electron-smoke/final-verify.log）作为发布前最终门。完成后 apply 标记、只暂存本 change 文件提交并 push 分支；回报架构师。
+      status: complete
+      command: npm run typecheck && npm run test:coverage

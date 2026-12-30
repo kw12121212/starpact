@@ -225,6 +225,9 @@ try {
   await page.getByTestId('seed-toggle').click();
   await page.getByTestId('seed-input').fill(SEED);
   await page.getByTestId('new-run').click();
+  // v0.8（V8-14 方案 B）：新游戏先进入牌组/难度选择面板，确认后才开始新局（与 tests/e2e/helpers.ts 一致）
+  await page.getByTestId('run-options-dialog').waitFor();
+  await page.getByTestId('run-options-confirm').click();
   await page.getByTestId('blind-select-screen').waitFor();
   await page.getByTestId('blind-start').click();
   await page.getByTestId('round-screen').waitFor();
