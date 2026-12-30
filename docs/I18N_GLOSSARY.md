@@ -146,6 +146,6 @@ Joker、Tarot、Planet、Spectral、Voucher、Booster Pack、Glass、Polychrome�
 
 ## 相关测试
 
-- `tests/unit/i18n.test.ts`：字典完整性、占位符一致、英文无中文残留与禁用词、内容 38/32/20/8/6 全覆盖、结构化消息渲染、切换语言不改存档。
+- `tests/unit/i18n.test.ts`：字典完整性、占位符一致、英文无中文残留与禁用词、内容 44/38/23/8/6 全覆盖、结构化消息渲染、切换语言不改存档。
 - `tests/e2e/i18n.spec.ts`：English 下主要界面与更新面板、切换 / 重载持久化、桌面与手机布局无横向溢出。
 - `tests/e2e/ux-core.spec.ts`：v0.5 界面与体验（牌面与契符几何、布局顺序与提示条、局内菜单、手机一屏与桌面首屏、排序与牌组、计分演出、读心预警 / 确认）在桌面与手机、简体中文与 English 下的断言。
