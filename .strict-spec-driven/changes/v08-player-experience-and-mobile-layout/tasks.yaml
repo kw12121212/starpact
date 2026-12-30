@@ -19,7 +19,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     v08-tests-e2e-and-docs:
       text: 测试与文档同步：① 为本 change 的新增/修改行为补确定性单测并挂 [req:...] 引用：player-experience#v08-mobile-layout-and-controls、#v08-help-onboarding-and-feedback、#v07-run-options-ui、#v05-ux-polish-p2-polish、#v05-ux-polish-settlement-recap、#star-casket-open-screen、#v05-ux-polish-help-and-onboarding、#v05-in-run-menu；② 找出被新行为打破的既有 E2E 断言并做最小必要同步（不弱化断言）；对**有改动的 E2E spec** 跑定向 Playwright（`npm run build && npx playwright test <改动的 spec>`)；把实际改动 spec 清单与真实 passed/failed 输出写 QA 目录；受影响的既有 E2E 清单（按当前代码 grep）：改「新游戏」入口/流程触及 11 个 spec——core-loop、i18n、instruments、original、responsive、update、ux-core、ux-polish-help、ux-polish-title、v06-experience、v06-help-top，以及 tests/e2e/helpers.ts；V8-15/16/24 相关触及 pack、vouchers、ux-polish-recap、ux-polish-p2、v06-hand-layout；V8-09/10/21/25/27/32/33 还需按改动点 grep 相关 spec（如 pack-skip、cashout-confirm、selected-count、clear-selection、onboarding、help-dialog、hint、outcome/hold、victory 等），以实际 grep 结果为准确认清单并写入 QA。改动到的每个 spec 都要跑定向 Playwright（`npm run build && npx playwright test <改动的 spec>`），不弱化既有断言；未改到的 spec 不强制跑（发布前完整 verify 兜底）。 ③ README「已知限制与未验证项」里已修的 v0.6 遗留（失败停留菜单、引导「?」、帮助关闭、工具间距）更新/移除，补充 V8-29/30 留后续的说明；help 文案/术语如改动同步 docs/I18N_GLOSSARY.md（新增界面字符串须进 zh-CN/en 强类型字典、键集合一致、无中英混杂）；不改 strict YAML 之外（只 apply）。完成后 apply 标记、只暂存本 change 文件提交并 push 分支。基线（head b0474b8）：npm run typecheck && npm run test:unit RC=0（57 文件 / 714 用例；2026-12-30 实跑）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
   Testing:
     v08-unit-red-green-evidence:
