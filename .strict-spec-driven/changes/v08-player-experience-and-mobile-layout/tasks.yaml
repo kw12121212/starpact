@@ -47,5 +47,5 @@ sections:
         exit $hit
     v08-final-evidence-report:
       text: 汇总 v0.8 最终证据：对照 proposal/design/delta（player-experience#v08-mobile-layout-and-controls、#v08-help-onboarding-and-feedback、MODIFIED v07-run-options-ui、v05-ux-polish-p2-polish、v05-ux-polish-settlement-recap、star-casket-open-screen、v05-ux-polish-help-and-onboarding、v05-in-run-menu，以及 delta-tech css-viewport-compat#dynamic-viewport-unit-vh-fallback）逐项给出 V8-01~V8-28、V8-31~V8-34 的实现位置、红绿日志、测试/定向 E2E 证据；确认 V8-29/30 留后续并写入 README/说明；确认未越界（不改玩法/引擎/存档/RNG/内容数值/语言/依赖/资产/版本，不动 main/tag/Release）；更新仓库外 QA 目录 qa/starpact-v08-player-experience-and-mobile-layout/final-report.md 与文件索引。最后一步：完成所有任务并逐个 apply（含本任务 apply）后，在最终树运行 `strict-spec-cli verify v08-player-experience-and-mobile-layout`，要求 valid=true、任务全部 complete、0 open questions、引用齐全；把真实输出写 verify.log（如因引用/结构失败，把诊断写 QA 并停报架构师）。随后停报架构师，等待副脑实现评审（Gate 2）、归档合 dev，再进入发布前完整 verify 与铁匠玩家视角复验。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。
-      status: pending
+      status: complete
       command: git status --porcelain
