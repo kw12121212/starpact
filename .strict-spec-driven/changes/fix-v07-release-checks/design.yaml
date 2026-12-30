@@ -1,0 +1,18 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: fix-v07-release-checks
+approach:
+  - L1 窄 bugfix，仅展示层：① runSummaryLine(run, locale) 在 run.phase==='blind-select' 时输出与 src/ui/components/SaveCodeDialog.tsx 的 runStageLabel/blindName 一致（小盲注 / 大盲注 / 「星蚀 · <名>」，English Small Blind / Big Blind / Eclipse · <name>），其余阶段与底注/星币/牌组/难度后缀不变；建议抽出无 React 依赖的共享纯函数（如 blindLabel(run, locale)）供 runStageLabel 与 runSummaryLine 共用，避免两套逻辑再次漂移。② displayText.BREAK_POINTS 补 v0.7 新增内容英文名长词，并按 390/360 实测补全（至少 Condense；连同 Dual Etch、Star Engrave、Star Return、Star Cast、Star Surge、First Light、Seven Stars、Star Keeper、Twin Flow、Many Hues、Star Vault、Stacked Ridges、Red Eclipse、Heavy Shackle 中会在窄屏裁切的词）；扩展 displayText.test.ts 守卫覆盖 v0.7 新增契符/星蚀/星仪英文名（门槛沿用并说明，确保被裁词进入守卫）。先写可失败回归测试（旧实现红：选盲摘要为 选择盲注/Choose a Blind、在 390 宽或断点断言失败），修后绿；只跑受影响 spec 定向 E2E。
+decisions:
+  summary-line-blind-name:
+    decision: runSummaryLine 选盲阶段使用盲注名（小盲注 / 大盲注 / 星蚀 · 名称），与 SaveCodeDialog.runStageLabel 的 blindName 语义完全一致；中英同口径；不改其他阶段与后缀。
+    rationale: E2E 与既有 v05 标题层级规格要求继续摘要显示盲注/阶段；既有 runStageLabel 已是正确语义，共享纯函数可杜绝再次漂移。
+  soft-hyphen-v07-names:
+    decision: 在展示层软连字符映射中补齐 v0.7 新增英文名长词，并将守卫扩展到新增内容英文名；不修改内容表原始文案、ID、存档；不改 E2E 断言。
+    rationale: v0.7 新英文名（如 Star Condense）词长未达旧守卫 9 字母门槛，但 390px 下仍被裁切；展示层软连字符是既有 v0.6 方案，最小且不污染数据。
+alternatives: []
+risks:
+  - 若只补 Condense 一个词，其他新增名在 360 宽英文下仍可能被裁切；需按实际内容表与 390/360 宽补齐并让守卫覆盖新增名。
+  - 把盲注名逻辑抽共享函数可能触碰既有 runStageLabel 与相关测试；需保证既有 阶段摘要/存档码显示不变，单测与定向 E2E 覆盖。

@@ -1,0 +1,21 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: fix-v07-release-checks
+sections:
+  Implementation:
+    fix-summary-line-and-soft-hyphens:
+      text: '修复两处展示层回归（先红后绿，走 L1 窄修复）：① 标题继续摘要选盲阶段显示盲注名：现状 dev 1890cc9 的 src/ui/runOptions.ts runSummaryLine 在 blind-select 用 STAGE_KEY→chooseBlind，输出「选择盲注 / Choose a Blind」；应输出与既有 blindName 一致的「小盲注 / 大盲注 / 星蚀 · <名>」（en: Small Blind / Big Blind / Eclipse · <name>），其余阶段及底注/星币/牌组/难度后缀不变。先写/改失败单测（tests/unit/runOptions.test.ts：选盲小盲、大盲、星蚀、中英、其他阶段对照）确认旧实现红，再最小修复（建议抽出无 React 依赖的共享纯函数供 SaveCodeDialog.runStageLabel 与 runSummaryLine 共用）。② 英文名窄屏裁切：dev 完整 E2E 在 390 宽报 instrument-2「Star Condense」名字被裁（tests/e2e/fix-v05-names.spec.ts:115 与 tests/e2e/v06-experience.spec.ts:99）；src/ui/displayText.ts 的 BREAK_POINTS 缺 Condense 等 v0.7 新名长词且 displayText.test 守卫只看 ≥9 字母。先写失败单测（如 Condense 断点断言 + 覆盖 v0.7 新增契符/星蚀/星仪英文名的守卫）确认红，再为 v0.7 新增英文名补展示层软连字符断点（U+00AD，不污染内容表/ID/存档，可逆），确保 390/360 宽下所有契符/星仪名称完整不裁、断行只在空格或软连字符处；不修改任何 E2E spec 断言。完成后：npm run typecheck && npm run test:coverage 全绿（行覆盖 ≥95.04% 不降，用例数 ≥708），把红/绿日志写 QA 目录（/home/wx766/Code/game-desk/qa/starpact-fix-v07-release-checks/）；只暂存本 change 文件提交并 push 分支；回报改动文件、HEAD、测试真实输出与红绿证据。'
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Testing:
+    targeted-e2e-three-specs:
+      text: 受影响 spec 定向 E2E（发布前完整验证前的定向确认）：在最终树跑 `npm run build && npx playwright test tests/e2e/ux-polish-title.spec.ts tests/e2e/fix-v05-names.spec.ts tests/e2e/v06-experience.spec.ts`（desktop+mobile，中英），要求 0 failed；重点：continue-progress 中英各显示小盲注/Small Blind（含牌组/难度后缀）、全部星仪/契符英文名 390/360 宽无裁切且断行合法。记录命令真实输出与统计到 QA 目录；失败立即停报架构师（不改断言）。
+      status: pending
+      command: npm run build && npx playwright test tests/e2e/ux-polish-title.spec.ts tests/e2e/fix-v05-names.spec.ts tests/e2e/v06-experience.spec.ts
+  Verification:
+    scope-and-hygiene-check:
+      text: 收尾自检：git diff vs dev（1890cc9）只含本 change 范围内的展示层与测试文件（src/ui/runOptions.ts、SaveCodeDialog.tsx 如有共享函数抽取、src/ui/displayText.ts、tests/unit/*、可选 tests/e2e 不加改）；不改版本（仍 0.6.0 / versionCode 6）、不改 public 资产/文档/依赖/main/tag；strict-spec-cli verify fix-v07-release-checks 通过；无越界或未提交文件。完成后停报架构师进入评审（本 change 为 L1：实现评审交副脑，不跑全量 E2E，合 dev 后再跑发布前完整 verify）。
+      status: pending
+      command: git status --porcelain && git diff --stat 1890cc9..HEAD

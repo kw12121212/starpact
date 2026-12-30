@@ -1,0 +1,22 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: fix-v07-release-checks
+  status: proposed
+  lane: light
+summary:
+  what:
+    - 修复 v0.7 发布前完整 E2E 暴露的两处展示层回归：① 标题页「继续」按钮的进度摘要在选盲阶段显示当前盲注名（小盲注 / 大盲注 / 星蚀名，中英文与既有继续摘要语义一致），不再显示「选择盲注 / Choose a Blind」；② 为 v0.7 新增英文内容名（星仪 Star Condense 等契符/星蚀/星仪名称）中在窄屏被裁切的长词补齐展示层软连字符断点（U+00AD），并扩展软连字符守卫，使 390/360 宽下名称完整可读、无单词内硬断、无裁切。
+  why:
+    - v0.7 归档合 dev（1890cc9）后发布前完整 npm ci && npm run verify 失败（RC=1）：E2E 557 passed / 6 failed / 53 skipped，Electron 未跑。失败为标题继续摘要阶段名回归（ux-polish-title.spec desktop+mobile、中英共 4 条）与新英文名窄屏裁切（fix-v05-names.spec 与 v06-experience.spec 各 1 条 mobile）。前者违反 player-experience#v05-ux-polish-title-hierarchy（继续显示底注、盲注/阶段与星币）及既有 blindName 语义；后者违反 player-experience#v06-experience-fixes（英文长卡名完整可读、断行只在空格或连字符处）；完整 E2E 是发布 v0.7.0 前的必过门。
+scope:
+  in:
+    - 展示层最小修复：src/ui/runOptions.ts 的 runSummaryLine 在 blind-select 阶段输出与既有 runStageLabel/blindName 一致的盲注名（中英、含星蚀名）；src/ui/displayText.ts 补 v0.7 新增英文名的软连字符断点，并扩展 tests/unit/displayText.test.ts 守卫覆盖 v0.7 新增契符/星蚀/星仪英文名。
+    - 先红后绿单元测试（runSummaryLine 盲注名、新增英文名断点/守卫、软连字符可逆且不污染内容表）与受影响 E2E spec 的定向验证（ux-polish-title、fix-v05-names、v06-experience），证据写 QA 目录。
+    - 归档本 change 合入 dev；合 dev 后重跑发布前完整 npm ci && npm run verify，再进入 v0.7.0 发布流程（升版本与发布另办，不在本 change 内改版本）。
+  out:
+    - 不改玩法/引擎/内容数值/存档/RNG/内容文案/帮助内容/版式；不新增依赖、位图或远程资源；不顺手重构相邻组件；不改既有 E2E 断言（若发现断言本身有误先停报架构师）；不升版本、不发布、不动 main/tag/Release。
+unchanged_behavior:
+  - 标题页继续摘要的底注/星币/牌组/难度后缀与其他阶段（星契商店等）文案不变；既有 9+ 字母英文名软连字符断点、宽屏无残留与断行规则不变；软连字符不污染内容表、ID、存档与存档码；v0.7 及既有单测/功能行为不变；版本仍 0.6.0 / versionCode 6。
