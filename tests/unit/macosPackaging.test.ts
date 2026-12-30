@@ -141,12 +141,16 @@ describe('desktop packages are built locally (v06-local-desktop-builds)', () => 
     expect(doc).not.toMatch(/待本轮|待 .*实测/);
   });
 
-  it('docs/BUILD_MACOS.md gives the Apple Silicon local build and is honest about not having been run on a Mac here', () => {
+  it('docs/BUILD_MACOS.md gives the Apple Silicon local build and records the verified MacBook run', () => {
     const doc = read('docs/BUILD_MACOS.md');
     for (const needle of ['npm ci', 'npm run build', 'npm run electron:build:mac', 'arm64', '.dmg', '.zip', '未签名', '公证', 'Gatekeeper', 'v0.6.0', 'Command Line Tools', 'Apple Developer']) {
       expect(doc, needle).toContain(needle);
     }
-    expect(doc).toMatch(/待 MacBook 实测/);
+    expect(doc).not.toMatch(/待 MacBook 实测|未在 Mac 上实测|尚未在 Mac 上实测/);
+    expect(doc).toMatch(/## 已验证/);
+    for (const needle of ['macOS 27.2.1', 'v24.13.0', 'npm 11.17.0', '125,500,755', '121,458,256', 'aeecbbf0f6bee8cb82a364c14e0cdb8b266294d0ff40ea4a80e7f5cf406cef52', 'a8fff7b8f672a3bd441d299b77ea0b5f0bf0644ac6b4f32d9f8ceaf15818489a']) {
+      expect(doc, needle).toContain(needle);
+    }
     expect(doc).not.toMatch(/--x64/);
     expect(doc).toMatch(/不产更新元数据|不生成更新元数据/);
   });
@@ -156,6 +160,7 @@ describe('desktop packages are built locally (v06-local-desktop-builds)', () => 
     expect(readme).toContain('docs/BUILD_WINDOWS.md');
     expect(readme).toContain('docs/BUILD_MACOS.md');
     expect(readme).toContain('本地构建');
+    expect(readme).not.toMatch(/macOS 文档尚未在 Mac 上实测|等 MacBook 首次构建后补记/);
     expect(readme).toContain('未签名');
     expect(readme).toContain('4 个产品资产');
     expect(readme).toContain('test:updater:win');

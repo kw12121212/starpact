@@ -1,15 +1,15 @@
 # macOS 本地构建（MacBook Apple Silicon，arm64）
 
-从 v0.6.0 起，macOS 桌面包不再由 GitHub Actions 构建，改为在 MacBook 本机构建；**GitHub Release 默认不含 macOS 产物**，只提供本文档。需要 macOS 版本时，按本文档在自己的 MacBook 上构建；构建完成后可以把 arm64 的 dmg / zip 补传到对应 Release（README「发布前核对」有说明）。
+从 v0.6.0 起，macOS 桌面包不再由 GitHub Actions 构建，改为在 MacBook 本机构建；v0.6.0 Release 已补传 MacBook 本地构建的 arm64 dmg / zip，后续版本同样按本文档在 MacBook 本地构建后补传（README「发布前核对」有说明）。构建环境与结果见文末「已验证」。
 
-> **本文档未在 Mac 上实测**（维护机没有 Mac）。步骤按 electron-builder 与 Electron 的常规要求写成，命令与配置和仓库一致；首次按文档构建时请把环境与结果补到文末「已验证」段。标注「待 MacBook 实测」的地方尤其请留意。
+> **本文档已在 MacBook 上实测**（2026-12-29 UTC，macOS 27.2.1 / Apple Silicon arm64 / Node v24.13.0 / npm 11.17.0，详见文末「已验证」）。步骤与仓库配置一致；如遇环境差异请以实际为准并补记。
 
 ## 环境
 
 | 项目 | 要求 |
 |---|---|
 | 机型 | Apple Silicon（M1 / M2 / M3 / M4，arm64）。从 v0.5.0 起只出 arm64，不再提供 Intel x64（Intel Mac 请用 v0.4.0 及更早版本的历史资产） |
-| macOS | 12 Monterey 或更高（待 MacBook 实测） |
+| macOS | 12 Monterey 或更高（实测 macOS 27.2.1，Apple Silicon arm64） |
 | Xcode Command Line Tools | `xcode-select --install`（electron-builder 打 dmg 需要） |
 | Node.js / npm | Node.js 24 LTS 或更高、npm 10 或更高（建议用 nvm 或官方安装包） |
 | 联网 | `npm ci` 要下载依赖与 Electron 二进制，electron-builder 首次会下载 dmg 打包工具 |
@@ -58,9 +58,14 @@
 
 ## 发布
 
-- Release 资产：本地构建完成后可补传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，并同步更新 `SHA256SUMS.txt`（覆盖实际上传的全部产品资产）。不传 x64 产物，不传 Actions 构建产物。
+- Release 资产：本地构建完成后可补传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，并同步更新 `SHA256SUMS.txt`（覆盖实际上传的全部产品资产）；v0.6.0 已补传（见「已验证」）。不传 x64 产物，不传 Actions 构建产物。
 - 未补传时，Release 说明与 README 如实注明「本版未提供 macOS 产物，请按 docs/BUILD_MACOS.md 本地构建」。
 
 ## 已验证
 
-- 待 MacBook 实测：以上环境、命令、产物名与 Gatekeeper 处理方式均未在 Mac 上实跑；首次实测后请在此记录 macOS 版本、Node / npm 版本、日期、产物字节与 SHA-256，并把正文里「待 MacBook 实测」的标注去掉。
+2026-12-29（UTC；本地 2026-12-30 凌晨）在 MacBook 上按本文档的本地构建流程实跑 `v0.6.0`（commit `9946552`）成功：复制本地仓库到独立构建目录（APFS 克隆 `cp -cR`，不改动原 clone）→ 检出 tag `v0.6.0` → `npm ci` → `CSC_IDENTITY_AUTO_DISCOVERY=false npm run electron:build:mac`。
+
+- 环境：macOS 27.2.1（Apple Silicon arm64）、Node v24.13.0、npm 11.17.0、git 2.53.0
+- 产物：`Starpact-0.6.0-macos-arm64.dmg` 125,500,755 字节，SHA-256 `aeecbbf0f6bee8cb82a364c14e0cdb8b266294d0ff40ea4a80e7f5cf406cef52`；`Starpact-0.6.0-macos-arm64.zip` 121,458,256 字节，SHA-256 `a8fff7b8f672a3bd441d299b77ea0b5f0bf0644ac6b4f32d9f8ceaf15818489a`；未产出 x64 产物。
+- 耗时（构建任务记录）：selfcheck 1.1s、git 6.9s、checkout 1.7s、`npm ci` 15.2s、`electron:build:mac` 1240.1s（首次 Electron 下载失败后设 npmmirror 镜像重试成功）、上传 32.1s，总计约 1295s（约 21.6 分钟）。
+- 未在本轮人工验证：Gatekeeper 首次打开提示与右键→打开 / 隐私与安全性「仍要打开」/ `xattr` 去隔离的实际效果、双击 dmg 安装流程、应用长时间游玩。产物未签名、未公证（与上文一致）。
