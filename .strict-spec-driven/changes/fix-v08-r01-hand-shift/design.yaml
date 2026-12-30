@@ -1,0 +1,20 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: fix-v08-r01-hand-shift
+approach:
+  - 先在 360×800 / 375 宽英文（选牌前后）实测 .hand-levels-row、.hand-tools、各按钮宽度与换行情况，确认是 `.hand-levels-row{flex-wrap:wrap}` 下工具组（提示/计数/×/牌组/牌型等级）总宽超出可用宽导致整组换行；再选最小修法让选牌前后该行都保持单行且高度不变（例如窄屏收紧 .hand-tools gap / 按钮内边距 / 字号，或为「×」预留固定槽位并同步压缩其它控件；不动文案与既有断言），最后用几何断言（工具行单行、手牌顶边位移、满契符二排不被底栏遮）锁定并拍照量测。
+decisions:
+  keep-existing-contract:
+    decision: 保留 ux-polish-p2 的「未选牌不渲染 clear-selection（count=0）」与 ux-core 的「hand-levels-open 文案为 Hand Levels」；保留底栏三按钮（V8-03）；不弱化既有断言。
+    rationale: 这些是 v0.8 已通过 Gate 2 的既有契约，R-01 只需消灭换行。
+  no-deferred-items:
+    decision: R-02、R-03、N-08 不在本 change 修，留后续版本；不改引擎/内容/存档/版本。
+    rationale: 铁匠建议放下个版本；R-03 是 v0.7.0 旧问题。
+alternatives:
+  - option: 把「×」移回底栏
+    reason: 会重新引入 V8-03 英文 Play Hand 溢出问题。
+  - option: 英文把 Hand Levels 缩短为 Levels
+    reason: 破坏 ux-core.spec.ts 既有断言与文案一致性；若确属最优需同步改断言并说明，但优先保留文案。
+risks: []

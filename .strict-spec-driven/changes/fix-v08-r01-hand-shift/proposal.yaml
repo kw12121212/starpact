@@ -1,0 +1,20 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: fix-v08-r01-hand-shift
+  status: proposed
+  lane: light
+summary:
+  what:
+    - 修复 v0.8.0 RC2 玩家复验遗留 **R-01（中）**：英文 360/375 宽对局中选第一张牌后，手牌工具行多出「×」放不下，整组换到下一行，手牌下移 34px（v0.7.0 为 0，v0.8 回归）；满契符时第二排手牌还有 22px 被底栏盖住。目标：选牌前后工具行都保持单行、高度不变，手牌顶边位移 ≤1px；满契符二排不被底栏遮挡（可滚到底露出）；中英 360/375/390/1280 无横向溢出、无 <44px 命中区。必须保留：「×」（clear-selection）仍在手牌工具行、≥44×44、未选牌时不渲染（ux-polish-p2 断言 count=0）；`hand-levels-open` 文案仍为「Hand Levels」（ux-core 断言）；底栏仍只有三个等宽按钮（V8-03）。
+  why:
+    - 铁匠 v0.8.0 RC2 复验报告（qa/starpact-v08-player-rereverify/REVERIFY-REPORT.md）§7 R-01：360/375 宽英文选第一张牌时手牌下移 34px（上一个 RC 16.6px、v0.7.0 0px，属 v0.8 回归），连续点牌可能点偏；满契符时第二排 22px 被底栏盖。其余 N-01/N-02/N-04~N-07 已通过复验，R-02/R-03 为低级/旧问题留后续。
+scope:
+  in:
+    - 最小 UI 修复（样式/结构，必要时组件微调）+ 单测/定向 E2E 回归；重出签名 APK 交铁匠定点复验 R-01/N-03；归档合 dev；再跑发布前完整验证。
+  out:
+    - 不做 R-02（引导回退压目标，低）、R-03（选盲页底部星仪被底栏盖 27px，v0.7.0 即有，低）、N-08（360 en 商店底栏两排，建议），均留后续；不改玩法/引擎/存档/RNG/内容数值/语言/依赖/资产；不升版本（仍 0.8.0 / versionCode 8）；不动 main/tag/Release。
+unchanged_behavior:
+  - 已通过的 V8-01（dvh @supports 回退）、V8-03（底栏三按钮等宽等高、× 在工具行）、V8-14 方案 B、N-01 引导面板、N-02 终局页契符等行为保持不变。
