@@ -164,14 +164,16 @@ npm run verify:android   # aapt2 + apksigner 校验包名 / 应用名 / minSdk 2
 
 ## 测试
 
+**测试口径（2026-12-30 起）**：普通变更只跑 `npm run typecheck` + `npm run test:coverage`（typecheck + 单元测试 + 行覆盖率门，不要求新增或运行 E2E）；完整 E2E（Playwright 桌面 1280×800 与手机 390×844）与 Electron 冒烟只在**发布新版本前**于最终发布树跑一次 `npm ci && npm run verify`。既有 E2E 套件保留，被新行为打破的断言在实现时同步更新，发布前完整跑通。
+
 ```bash
-npm run typecheck      # tsc --noEmit
+npm run typecheck      # tsc --noEmit（普通变更的日常门，与 test:coverage 一起跑）
 npm run test:unit      # Vitest 单元测试（引擎、内容、状态、存档、音频、更新）
-npm run test:coverage  # 单元测试 + 行覆盖率门（src/engine、src/content、src/state、src/audio ≥ 80%）
+npm run test:coverage  # 单元测试 + 行覆盖率门（src/engine、src/content、src/state、src/audio ≥ 80%）——普通变更的日常门
 npm run test:e2e       # 构建 + Playwright：桌面 1280×800 与手机 390×844（核心循环、商店与星匣、星仪与改造、星签与跳过、星券与牌面匣、存档与迁移、静音、响应式、终局、原创与美术、更新检查与 Android 应用内更新、v0.5 界面与体验）
 npm run test:electron  # Electron 冒烟（重启续存档）
 npm run test:updater:win # 仅 Windows：更新集成测试（见「自动更新」）
-npm run verify         # typecheck + test:coverage + test:e2e + test:electron
+npm run verify         # typecheck + test:coverage + test:e2e + test:electron ——只在发布新版本前跑
 ```
 
 多语言相关测试：`tests/unit/i18n.test.ts`（字典完整性、占位符一致、禁用词、内容 38/32/20/8/6 全覆盖、结构化消息渲染、切换语言不改存档）、`tests/e2e/i18n.spec.ts`（English 主要界面与更新面板、切换 / 重载持久化、桌面与手机布局无溢出）、Electron 冒烟里的切 English 与重启保持。Playwright 默认 locale 固定为 zh-CN（既有中文回归不随 CI / 系统语言漂移），English 场景显式 `en-US` 或在设置里切换。

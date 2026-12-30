@@ -22,6 +22,7 @@ docs/            MECHANICS.md（机制还原清单）、ART_ASSETS.md（美术�
 
 ## 规则
 
+- 测试口径（老板 2026-12-30 定）：**普通变更只跑 `npm run typecheck` + `npm run test:coverage`**（typecheck + 单元测试 + 行覆盖率门 ≥80% 不降），不要求新增或运行 E2E；**完整 E2E 与 Electron 冒烟只在发布新版本前**于最终发布树跑一次 `npm ci && npm run verify`（typecheck + coverage + E2E + Electron）。既有 E2E 套件保留，被新行为打破的断言在实现时同步更新，发布前完整跑通。
 - 所有对局随机走存档内保存状态的种子 PRNG；同种子同操作序列必须可复现。
 - 名称、文案、美术必须原创；仓库内不得出现对标原版或其它商业游戏的名称、商标、素材链接。公开文档只写「原版 / 对标原版」。
 - 公开仓库：不提交密钥、token、本机绝对路径、个人数据、构建产物（dist、release、node_modules、android/app/build）、签名文件；截图与 APK 也不入库。
@@ -36,10 +37,10 @@ npm ci                 # 安装依赖（Node 24）
 npm run dev            # 本地开发服务器
 npm run build          # 类型检查 + 生产构建（dist/）
 npm run test:unit      # 单元测试
-npm run test:coverage  # 单元测试 + 覆盖率门
+npm run test:coverage  # 单元测试 + 覆盖率门（普通变更的日常验收门：与 typecheck 一起跑）
 npm run test:e2e       # 构建 + Playwright（桌面 / 手机；默认 locale zh-CN，English 场景显式 en-US）
 npm run test:electron  # 构建 Electron 解包应用并做冒烟（无 DISPLAY 自动 xvfb）
-npm run verify         # typecheck + coverage + e2e + electron
+npm run verify         # typecheck + coverage + e2e + electron（只在发布新版本前跑）
 npm run electron:build # Linux AppImage、latest-linux.yml 与解包目录（release/）；electron-builder 一律 --publish never
 npm run android:build  # release 签名 APK（需 JAVA_HOME、ANDROID_HOME 与 4 个 STARPACT_ANDROID_* 签名环境变量，见 README）
 npm run verify:android # aapt2 + apksigner 校验 release APK（包名、版本、非 debuggable、release 证书）
@@ -51,3 +52,4 @@ npm run test:updater:win # 仅 Windows：更新集成测试（见 README「自�
 - 一 change 一 worktree + 短分支；日常开发在 `dev`，正式发布才合 `main`。
 - 只暂存本 change 涉及的文件，禁用 `git add -A`；每完成一项尽快提交。
 - 评审通过前不合并 dev/main、不 archive。
+- 每个实现 / 测试任务的验证命令是 `npm run typecheck && npm run test:unit`（或 `test:coverage`）；E2E 只在发布前的 `npm ci && npm run verify` 里跑。

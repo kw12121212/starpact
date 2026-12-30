@@ -7,7 +7,7 @@ sections:
   Implementation:
     test-cadence-conventions:
       text: 落地老板 2026-12-30 新测试口径在项目约定与文档：更新 AGENTS.md（常用命令/规则：普通变更只跑 typecheck + 单元测试/覆盖率门，不要求新增或运行 E2E；完整 E2E 与 Electron 冒烟只在发布新版本前跑一次 npm ci && npm run verify）与 README（测试/验证章节同步）；核对 .strict-spec-driven/config.yaml 的 rules.test 与 review_evidence 已由架构师用 config-edit 更新（command = npm ci && npm run typecheck && npm run test:coverage）；本 change delta spec 已新增 platform-and-save#verification-cadence 覆盖旧口径；核对仓库内不再有要求每次变更跑 E2E 的断言（与 delta-tech 的 form-row-layout/css/i18n/webview 口径一致）；不改产品逻辑。基线（dev 956f395）：npm run typecheck RC=0；npm run test:unit RC=0（50 文件/613 用例通过）。测试引用 [req:platform-and-save#verification-cadence]。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:unit
     endless-mode-engine:
       text: 无尽模式规则与状态（ADDED game-rules#endless-mode；MODIFIED game-rules#blind-and-ante-progression）：胜利仅在第 8 底注 Boss（ante===8 && blindIndex===2）结算后进入；anteBase 对 ante≥9 返回 50000×2^(ante−8) 整数（9→100000、10→200000…）；bossCandidates 在 ante≥9 只从 18 个常规星蚀按既有最少出场优先选取（不出终局星蚀）；leaveShop 去掉 ante 上限；新增继续无尽状态迁移（victory→第 8 底注后商店→离开商店进第 9 底注；结算收入不重复计算/不重掷）；存档校验接受 ante 为正整数（无上限）、旧档兼容；新增确定性单测覆盖公式/候选池/状态迁移/存档恢复/失败路径并可断言 id，测试含 [req:game-rules#endless-mode] 与 [req:game-rules#blind-and-ante-progression] 引用。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
