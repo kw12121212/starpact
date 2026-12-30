@@ -14,8 +14,8 @@ resolved:
     answered_by: human
   - id: requirement-outcome
     question: What observable difference proves the problem is solved?
-    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
-    answer: v0.7.0 中：① 通关第 8 底注后玩家可以继续无尽（底注继续递增、分数成长，底注 9 起可继续爬升；具体进入方式与成长曲线待老板在开放问题拍板）；② 新局前可选起始牌组与难度档，全部开局可选（具体数量/修正待老板拍板）；③ 增补原创契符/星蚀/星仪内容（数量/范围待老板拍板）；④ 普通变更验收只跑 typecheck + 单元测试与覆盖率门（≥80% 不降）、不要求 E2E，完整 E2E 与 Electron 冒烟只在发布 v0.7.0 前跑一次（npm ci && npm run verify）；⑤ v0.7.0（0.7.0 / Android versionCode 7）在发布前完整验证与铁匠复验通过后按既有授权发布。
+    context: 已按老板 2026-12-30 拍板更新答案。
+    answer: v0.7.0 中：① 通关第 8 底注后玩家可以继续无尽（老板 2026-12-30 已拍板：胜利页提供「继续无尽」/「结束本局」；继续进第 8 底注后商店→第 9 底注；底注 9 起基础目标 50,000×2^(底注−8)、小盲×1/大盲×1.5/星蚀倍率不变、只用常规星蚀）；② 新局前可选 4 牌组（基础/启程 $8/余裕弃牌+1/回环出牌+1）与 3 档难度（标准/逆风 小盲$2大盲$3/长夜再弃牌−1），全部开局可选无需解锁；③ 增补原创内容 +6 契符/+3 星蚀/+6 星仪（44/23/38）并补充帮助 worked examples（星契等用实例讲清触发与计分）；④ 普通变更验收只跑 typecheck + 单元测试与覆盖率门（≥80% 不降）、不要求 E2E，完整 E2E 与 Electron 冒烟只在发布 v0.7.0 前跑一次（npm ci && npm run verify）；⑤ v0.7.0（0.7.0 / Android versionCode 7）在发布前完整验证与铁匠复验通过后按既有授权发布。
     status: resolved
     kind: requirement
     answered_by: human
@@ -28,15 +28,15 @@ resolved:
     answered_by: human
   - id: requirement-non-goals
     question: What must explicitly not change?
-    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
-    answer: 不改既有 1–8 底注公式/终局星蚀规则与胜利条件；不改既有 38 契符/20 星蚀/32 星仪/8 星券/6 星签/6 附魔/3 星印/12 牌型/星匣/商店/计分/种子 RNG 的既有数值与判定（除本 change 明确新增）；不改存档 v3 信封与 v1/v2/v3 兼容、存档码、更新/联网边界、语言范围（zh-CN + English）；不做全局改名；不新增依赖/框架/位图/远程资源；不使用 Game-Anything；不做挑战模式/图鉴解锁/云同步/剩余消耗牌/版本类卡牌/新蜡封；不在本 change 内发布、不动 main/tag/Release；不改 v0.6 及更早历史 Release；不把推荐具体数值当成老板已拍板（开放问题待答）。
+    context: 已按老板 2026-12-30 拍板更新答案。
+    answer: 不改既有 1–8 底注公式/终局星蚀规则与胜利条件；不改既有 38 契符/20 星蚀/32 星仪/8 星券/6 星签/6 附魔/3 星印/12 牌型/星匣/商店/计分/种子 RNG 的既有数值与判定（除本 change 明确新增）；不改存档 v3 信封与 v1/v2/v3 兼容、存档码、更新/联网边界、语言范围（zh-CN + English）；不做全局改名；不新增依赖/框架/远程资源；不使用 Game-Anything；不做挑战模式/图鉴解锁/云同步/剩余消耗牌/版本类卡牌/新蜡封；不在本 change 内发布、不动 main/tag/Release；不改 v0.6 及更早历史 Release。老板 2026-12-30 已拍板 6 条问题全按推荐（A）并追加帮助实例要求；除本 change 明确列出外不扩范围。
     status: resolved
     kind: requirement
     answered_by: human
   - id: requirement-interpretation
     question: Which reading of the request is intended, where more than one is possible?
-    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
-    answer: v0.7 是一条 full-lane change（v07-endless-decks-content，目标版本 v0.7.0）包含三块功能 + 测试口径更新：无尽模式 = 通关第 8 底注后可继续上第 9 底注及以后、底注/分数成长（进入方式与成长曲线待老板在 q-endless-entry/q-endless-scaling 拍板）；牌组与难度 = 新局可选起始牌组与难度档（具体数量/效果待 q-deck-scope/q-stake-scope/q-unlock-model 拍板）；补内容 = 增补原创契符/星蚀/星仪（数量/范围待 q-content-scope 拍板）；测试口径 = 普通变更只跑 typecheck + 单元测试/覆盖率门、完整 E2E+Electron 只在发布前跑一次（此条已由老板明确，立即生效并覆盖旧口径）。若老板对开放问题给出不同选择，按 strict-spec-modify 修订后再实施。
+    context: 已按老板 2026-12-30 拍板更新答案。
+    answer: v0.7 是一条 full-lane change（v07-endless-decks-content，目标版本 v0.7.0）包含三块功能 + 测试口径更新 + 帮助示例：无尽模式 = 通关第 8 底注后胜利页可选继续无尽（第 9 底注起底注/分数成长）或结束本局；牌组与难度 = 新局可选 4 牌组与 3 档难度（全部开局可选）；补内容 = 新增 6 契符/3 星蚀/6 星仪（各配 1 张原创 gflow 位图）；帮助示例 = 契符用实例讲清触发与计分并覆盖计分顺序/星蚀/星仪/新机制；测试口径 = 普通变更只跑 typecheck + 单元测试/覆盖率门、完整 E2E+Electron 只在发布前跑一次（已立即生效并覆盖旧口径）。老板 2026-12-30 已拍板 6 条问题全按推荐（A）并追加帮助实例要求；后续变化走 strict-spec-modify。
     status: resolved
     kind: requirement
     answered_by: human
