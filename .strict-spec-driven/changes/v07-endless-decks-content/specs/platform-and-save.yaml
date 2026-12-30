@@ -43,12 +43,12 @@ operations:
           - THEN: 活动存档按既有规则已清理，不出现可继续的旧对局
     v07-art-provenance:
       strength: MUST
-      statement: v0.7 新增的 6 张契符、3 个星蚀与 6 张星仪 MUST 各有一张新的原创 gflow 位图（256×256 WebP，随仓库离线提供，共 15 张），不得用程序占位图或复用既有图替代；上述 15 张 MUST 全部由 gflow 在本期按原创提示词生成（模型 NARWHAL，风格与既有 gflow 位图一致），并在 docs/ART_ASSETS.md 逐张记录相对路径、用途/页面位置、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额；不得把任何一张记为程序生成占位；不得提交未采用草稿或中间图；既有 113 张已入库 WebP 与已登记记录 MUST 保持不变；README 与 docs/ART_ASSETS.md 统计 MUST 更新为原图 130 张（v0.1 52 + v0.2 36 + v0.3 27 + v0.7 15）、web WebP 128 个（含 jokers 44、bosses 23、consumables 38）；artManifest 测试 MUST 校验上述文件与内容表一一对应及新增 15 张的尺寸/非空/哈希/登记；gflow 调用失败或被拦 MUST 立即停手报 Chief、不自动重试（按 gflow 规则）；运行时美术与其他静态资源 MUST 只加载本地资源，不得请求 gflow；除更新检查/下载与用户确认后打开 Release 页外 MUST 不请求任何外部域名。
+      statement: v0.7 新增的 6 张契符、3 个星蚀与 6 张星仪 MUST 各有一张新的原创 gflow 位图（256×256 WebP，随仓库离线提供，共 15 张），不得复用既有图替代；开发阶段 MAY 先使用清晰可辨识的临时占位图（MUST 明确标注为占位、不得冒充 gflow 成品）以保证开发/单测/帮助/清单不被阻塞，但正式发布前 MUST 将 15 张占位图全部替换为 gflow 原创真图，最终发布树 MUST NOT 含任何占位图、占位标记或程序生成的替身图；gflow 调用已获老板 2026-12-30 授权，失败或被拦 MUST 立即停手报 Chief、不自动重试，若无法出齐 15 张真图则 MUST 阻塞发布并如实报告；上述 15 张 MUST 全部由 gflow 在本期按原创提示词生成（模型 NARWHAL，风格与既有 gflow 位图一致），并在 docs/ART_ASSETS.md 逐张记录（正式图）相对路径、用途/页面位置、原创 prompt、模型、gflow media id 或生成文件名、credits 消耗与批次前后余额（占位阶段可临时标注占位，最终定稿时 MUST 全部替换为正式记录）；不得把任何一张记为程序生成占位；不得提交未采用草稿或中间图；既有 113 张已入库 WebP 与已登记记录 MUST 保持不变；README 与 docs/ART_ASSETS.md 统计 MUST 更新为原图 130 张（v0.1 52 + v0.2 36 + v0.3 27 + v0.7 15）、web WebP 128 个（含 jokers 44、bosses 23、consumables 38）；artManifest 测试 MUST 校验上述文件与内容表一一对应及新增 15 张的尺寸/非空/哈希/登记；gflow 调用失败或被拦 MUST 立即停手报 Chief、不自动重试（按 gflow 规则）；运行时美术与其他静态资源 MUST 只加载本地资源，不得请求 gflow；除更新检查/下载与用户确认后打开 Release 页外 MUST 不请求任何外部域名。
       scenarios:
         v07-new-art-15-files:
-          - GIVEN: v0.7 实现完成后的仓库
+          - GIVEN: v0.7 最终发布前的树
           - WHEN: 检查 public/assets/gen 与 docs/ART_ASSETS.md
-          - THEN: 新增 6 张契符图（jokers/）、3 张星蚀图（bosses/）、6 张星仪图（consumables/），共 15 张 256×256 非空 WebP；每张在 docs/ART_ASSETS.md 有相对路径、用途、原创 prompt、模型、media id/生成文件名、credits 与批次前后余额；无草稿/中间图入库
+          - THEN: 新增 6 张契符图（jokers/）、3 张星蚀图（bosses/）、6 张星仪图（consumables/），共 15 张 256×256 非空 WebP 且全部为 gflow 原创真图（无占位标识）；每张在 docs/ART_ASSETS.md 有相对路径、用途、原创 prompt、模型、media id/生成文件名、credits 与批次前后余额；无草稿/中间图入库
         v07-art-counts-and-mapping:
           - GIVEN: v0.7 实现完成后的仓库
           - WHEN: 运行 artManifest 单元测试
@@ -57,6 +57,14 @@ operations:
           - GIVEN: 生成 15 张新图时
           - WHEN: gflow 调用失败或被 WAF/限流拦截
           - THEN: 立即停手并向 Chief 报告错误原文，不自动重试、不换参数/路径连试；不把失败写成的占位图入库
+        placeholder-allowed-during-dev:
+          - GIVEN: 开发阶段（内容/单测/帮助开发中）
+          - WHEN: 检查 15 张占位图与清单
+          - THEN: 允许存在清晰可辨识的临时占位图并标注为占位/待替换，供内容表/测试/帮助先行通过；该阶段不得把占位图当作正式成品登记
+        no-placeholder-at-release:
+          - GIVEN: 发布前最终树
+          - WHEN: 检查 docs/ART_ASSETS.md、artManifest 测试与 15 张新图
+          - THEN: 不得残留任何占位图或占位标记；15 张均为 gflow 真图且 prompt/模型/media id/credits 记录齐全；缺一张即阻塞发布并报告
   MODIFIED:
     autosave-and-resume:
       strength: MUST
