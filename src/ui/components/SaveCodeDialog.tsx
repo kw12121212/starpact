@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { RunState } from '../../engine/types';
 import { Modal } from './Modal';
-import { blindName } from './Info';
 import { useContent, useT } from '../hooks';
+import { stageName } from '../runOptions';
 
 /** 提交导入的结果：无效 → {ok:false}；有活动存档且待导入码有效 → pending（弹层内二次确认）；否则已直接导入 */
 export type ImportOutcome = { ok: false } | { ok: true; pending: { current: RunState; incoming: RunState } | null };
@@ -16,24 +16,9 @@ export interface SaveCodeDialogProps {
   onConfirmImport?: (text: string) => boolean;
 }
 
-/** 存档进度的一句话阶段：选盲显示当前盲注名，其余按阶段 */
+/** 存档进度的一句话阶段：与标题「继续」摘要共用 runOptions.stageName（选盲显示当前盲注名，其余按阶段） */
 export function runStageLabel(run: RunState, t: ReturnType<typeof useT>, ct: ReturnType<typeof useContent>): string {
-  switch (run.phase) {
-    case 'blind-select':
-      return blindName(run, t, ct);
-    case 'round':
-      return t('phaseRound');
-    case 'cashout':
-      return t('cashout');
-    case 'shop':
-      return t('shop');
-    case 'pack':
-      return t('phasePack');
-    case 'victory':
-      return t('victory');
-    case 'defeat':
-      return t('defeat');
-  }
+  return stageName(run, { ui: (key) => t(key), bossName: (id) => ct.name('boss', id), blindLabel: (kind) => ct.label('blind', kind) });
 }
 
 /** 一份存档的进度摘要：底注、阶段、星币 */

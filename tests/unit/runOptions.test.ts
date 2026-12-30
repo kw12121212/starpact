@@ -11,6 +11,7 @@ import { contentText } from '../../src/i18n/content';
 import { DECKS, STAKES } from '../../src/content/decks';
 import { BOSS_TEXT_EN } from '../../src/i18n/content.en';
 import { DECK_TEXT_EN, STAKE_TEXT_EN } from '../../src/i18n/content.en';
+import { newRun } from '../../src/engine/run';
 import { runSummaryLine } from '../../src/ui/runOptions';
 import { UI_TEXTS } from '../../src/i18n/uiTexts';
 
@@ -112,5 +113,53 @@ describe('标题进度摘要 [req:player-experience#v07-run-options-ui]', () => 
 describe('英文内容字典键集合与类型联合一致 [req:player-experience#v04-localization]', () => {
   it('BOSS_TEXT_EN 覆盖 23 个 BossId', () => {
     expect(Object.keys(BOSS_TEXT_EN)).toHaveLength(23);
+  });
+});
+
+// fix-v07-release-checks：标题「继续」摘要的选盲阶段必须显示盲注名（与 SaveCodeDialog.runStageLabel / blindName 同口径），
+// 不得显示「选择盲注 / Choose a Blind」；其余阶段与底注 / 星币 / 牌组 / 难度后缀不变。
+describe('标题进度摘要 · 选盲阶段显示盲注名 [req:player-experience#v07-run-options-ui]', () => {
+  const base = () => ({ ...newRun('SUMBLIND'), phase: 'blind-select' as const, deckId: 'base' as const, stakeId: 'standard' as const });
+
+  it('小盲注 / 大盲注 / 星蚀 · 名称（zh-CN），且不含「选择盲注」', () => {
+    expect(runSummaryLine({ ...base(), blindIndex: 0 }, 'zh-CN')).toBe('底注 1 · 小盲注 · $ 4 · 基础 · 标准');
+    expect(runSummaryLine({ ...base(), blindIndex: 1 }, 'zh-CN')).toBe('底注 1 · 大盲注 · $ 4 · 基础 · 标准');
+    const eclipse = runSummaryLine({ ...base(), blindIndex: 2, bossId: 'red-eclipse' }, 'zh-CN');
+    expect(eclipse).toBe('底注 1 · 星蚀 · 红蚀 · $ 4 · 基础 · 标准');
+    for (const line of [runSummaryLine({ ...base(), blindIndex: 0 }, 'zh-CN'), eclipse]) expect(line).not.toContain('选择盲注');
+  });
+
+  it('Small Blind / Big Blind / Eclipse · <name>（en），且不含 "Choose a Blind"', () => {
+    expect(runSummaryLine({ ...base(), blindIndex: 0 }, 'en')).toBe('Ante 1 · Small Blind · $4 · Base · Standard');
+    expect(runSummaryLine({ ...base(), blindIndex: 1 }, 'en')).toBe('Ante 1 · Big Blind · $4 · Base · Standard');
+    const eclipse = runSummaryLine({ ...base(), blindIndex: 2, bossId: 'red-eclipse' }, 'en');
+    expect(eclipse).toBe('Ante 1 · Eclipse · Red Eclipse · $4 · Base · Standard');
+    for (const line of [runSummaryLine({ ...base(), blindIndex: 0 }, 'en'), eclipse]) expect(line).not.toContain('Choose a Blind');
+  });
+
+  it('其它阶段不变：对局 / 结算 / 商店 / 开匣 / 胜利 / 失败 用阶段名（中英对照）', () => {
+    const zh = ['round', 'cashout', 'shop', 'pack', 'victory', 'defeat'].map((phase) => runSummaryLine({ ...base(), phase: phase as never }, 'zh-CN'));
+    expect(zh.every((l) => l.startsWith('底注 1 · ') && l.endsWith(' · $ 4 · 基础 · 标准'))).toBe(true);
+    expect(zh[2]).toBe('底注 1 · 星契商店 · $ 4 · 基础 · 标准');
+    const en = ['round', 'cashout', 'shop', 'pack', 'victory', 'defeat'].map((phase) => runSummaryLine({ ...base(), phase: phase as never }, 'en'));
+    expect(en.every((l) => l.startsWith('Ante 1 · ') && l.endsWith(' · $4 · Base · Standard'))).toBe(true);
+  });
+
+  it('与 SaveCodeDialog.runStageLabel 的阶段文案共用同一纯函数（不再各写一份）', async () => {
+    const mod = await import('../../src/ui/runOptions');
+    expect(typeof mod.stageName).toBe('function');
+    expect(mod.stageName({ ...base(), blindIndex: 0 }, mod.stageNameSource('zh-CN'))).toBe('小盲注');
+    expect(mod.stageName({ ...base(), blindIndex: 2, bossId: 'red-eclipse' }, mod.stageNameSource('en'))).toBe('Eclipse · Red Eclipse');
+    expect(mod.stageName({ ...base(), phase: 'shop' }, mod.stageNameSource('zh-CN'))).toBe('星契商店');
+    // 存档码弹层的 runStageLabel 与标题摘要共用同一函数：同一存档两者文案一致
+    const { runStageLabel } = await import('../../src/ui/components/SaveCodeDialog');
+    const { UI_TEXTS } = await import('../../src/i18n/uiTexts');
+    const { contentText, contentLabel } = await import('../../src/i18n/content');
+    const t = ((k: string) => UI_TEXTS['zh-CN'][k as keyof typeof UI_TEXTS['zh-CN']]) as never;
+    const ct = { name: (_k: string, id: string) => contentText('zh-CN', 'boss', id as never).name, label: (_m: string, kind: string) => contentLabel('zh-CN', 'blind', kind) } as never;
+    for (const b of [0, 1, 2] as const) {
+      const run = { ...base(), blindIndex: b, bossId: 'red-eclipse' as const };
+      expect(runSummaryLine(run, 'zh-CN')).toContain(runStageLabel(run as never, t, ct));
+    }
   });
 });
