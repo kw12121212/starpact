@@ -25,6 +25,9 @@
 | 星匣 | Star Caskets | Caskets | 商店里的开匣位 |
 | 星匣类型 | Orbit Casket / Oracle Casket / Mutation Casket / Sigil Casket / Card Casket | — | 代码 id：orbit / oracle / mutation / joker / standard |
 | 星匣尺寸 | Small / Large / Grand | — | 代码 id：small / large / mega |
+| 起始牌组 | Starting Deck（界面短写 Deck） | — | v0.7 新局选项：基础 Base / 启程 Headstart / 余裕 Margin / 回环 Loop（id：base / headstart / margin / loop） |
+| 难度档 | Stake | — | v0.7 新局选项：标准 Standard / 逆风 Headwind / 长夜 Long Night（id：standard / headwind / long-night） |
+| 无尽模式 | Endless | — | 击败第 8 底注星蚀并结算后可继续：底注 9 起基础目标 50,000 × 2^(底注−8) |
 | 附魔（牌面） | Enchantments | — | 见下表 |
 | 星印（牌面） | Star Marks | — | 见下表 |
 
@@ -90,7 +93,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 
 | 中文 | English | 说明 |
 | --- | --- | --- |
-| 契符（星契卡） | Pact Sigils (Sigils) | 帮助里的契符节标题：游戏内 38 张卡叫「契符」，与「星契卡」同指（不做全局改名）；商店仍叫 星契商店 / Starpact Shop |
+| 契符（星契卡） | Pact Sigils (Sigils) | 帮助里的契符节标题：游戏内 44 张卡叫「契符」，与「星契卡」同指（不做全局改名）；商店仍叫 星契商店 / Starpact Shop |
 | 目录 | Contents | 帮助弹层的分区目录：核心循环与计分、12 种牌型、附魔与星印、契符（星契卡）、星币与利息、快捷键、术语速查 |
 | 核心循环与计分 | Core loop and scoring | 帮助首区标题（目标、流程、本手得分 = 筹码 × 倍率） |
 | 继续（过关 / 失败停留） | Continue | 最后一手打完后的停留按钮；只有点它或按 Enter / 空格才进入结算 / 终局，不再自动跳转 |
@@ -101,6 +104,24 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 按基础值，实际以本手计分为准 | Base values only — actual hand score may differ. | 持有契符、星蚀、附魔 / 星印或禁用牌存在时的提示 |
 | 读心：必须打出 5 张才计分；手牌不足 5 张，本手无法得分 | Mind Read: a hand must be exactly 5 cards to score; fewer than 5 in hand, nothing scores. | 读心生效且手牌不足 5 张时提示助手不推荐 |
 | 两行手牌（分开平铺） | two rows of cards | 手机对局页 8 张手牌 4+4 两行、9–11 张自动换行，牌与牌不重叠、每张独立可点；桌面 8 张单行、9–11 张两排 |
+
+## 牌组、难度、无尽与帮助示例（v0.7 新增文案）
+
+对应键见 `src/i18n/uiTexts.*.ts`（`deckSection`、`stakeSection`、`continueEndless`、`endRun`、`helpExample*`、`helpEx.*`）与 `src/i18n/content.en.ts`（`DECK_TEXT_EN`、`STAKE_TEXT_EN`）。
+
+| 中文 | English | 说明 |
+| --- | --- | --- |
+| 继续无尽 | Continue Endless | 胜利界面主按钮：进入第 8 底注后的商店，离开后进第 9 底注 |
+| 结束本局 | End Run | 胜利界面按钮：清理活动存档并回标题 |
+| 示例 | Example（区块标题 Examples） | 帮助里的 worked example 可折叠块：「局面 / 手牌 → 步骤 → 结果」，数字由引擎复算 |
+| 无其他修正 | No other modifiers. | 示例末尾的假设标注 |
+| 已选 | Selected | 选项按钮选中态的读屏文本 |
+
+v0.7 新增内容英文名（内容表中文为唯一来源，英文在 `content.en.ts`，经审校无禁用词）：
+
+- 契符 6：初光 First Light、七辰 Seven Stars、藏星 Star Keeper、双流 Twin Flow、异彩 Many Hues、星穹 Star Vault。
+- 星蚀 3：叠嶂 Stacked Ridges、红蚀 Red Eclipse、重枷 Heavy Shackle。
+- 星仪 6：双刻 Dual Etch、凝星 Star Condense、铭星 Star Engrave（星谕）；回星 Star Return、星铸 Star Cast、星溢 Star Surge（星变）。
 
 ## 牌型（12 个，直白扑克名）
 
