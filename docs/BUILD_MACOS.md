@@ -1,6 +1,6 @@
 # macOS 本地构建（MacBook Apple Silicon，arm64）
 
-从 v0.6.0 起，macOS 桌面包不再由 GitHub Actions 构建，改为在 MacBook 本机构建；v0.6.0 Release 已补传 MacBook 本地构建的 arm64 dmg / zip，后续版本同样按本文档在 MacBook 本地构建后补传（README「发布前核对」有说明）。构建环境与结果见文末「已验证」。
+从 v0.6.0 起，macOS 桌面包不再由 GitHub Actions 构建，改为在 MacBook 本机构建；v0.6.0 与 v0.7.0 Release 已补传 MacBook 本地构建的 arm64 dmg / zip，后续版本同样按本文档在 MacBook 本地构建后补传（README「发布前核对」有说明）。构建环境与结果见文末「已验证」。
 
 > **本文档已在 MacBook 上实测**（2026-12-29 UTC，macOS 27.2.1 / Apple Silicon arm64 / Node v24.13.0 / npm 11.17.0，详见文末「已验证」）。步骤与仓库配置一致；如遇环境差异请以实际为准并补记。
 
@@ -58,7 +58,7 @@
 
 ## 发布
 
-- Release 资产：本地构建完成后可补传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，并同步更新 `SHA256SUMS.txt`（覆盖实际上传的全部产品资产）；v0.6.0 已补传（见「已验证」）。不传 x64 产物，不传 Actions 构建产物。
+- Release 资产：本地构建完成后可补传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，并同步更新 `SHA256SUMS.txt`（覆盖实际上传的全部产品资产）；v0.6.0、v0.7.0 已补传（见「已验证」）。不传 x64 产物，不传 Actions 构建产物。
 - 未补传时，Release 说明与 README 如实注明「本版未提供 macOS 产物，请按 docs/BUILD_MACOS.md 本地构建」。
 
 ## 已验证
@@ -68,4 +68,11 @@
 - 环境：macOS 27.2.1（Apple Silicon arm64）、Node v24.13.0、npm 11.17.0、git 2.53.0
 - 产物：`Starpact-0.6.0-macos-arm64.dmg` 125,500,755 字节，SHA-256 `aeecbbf0f6bee8cb82a364c14e0cdb8b266294d0ff40ea4a80e7f5cf406cef52`；`Starpact-0.6.0-macos-arm64.zip` 121,458,256 字节，SHA-256 `a8fff7b8f672a3bd441d299b77ea0b5f0bf0644ac6b4f32d9f8ceaf15818489a`；未产出 x64 产物。
 - 耗时（构建任务记录）：selfcheck 1.1s、git 6.9s、checkout 1.7s、`npm ci` 15.2s、`electron:build:mac` 1240.1s（首次 Electron 下载失败后设 npmmirror 镜像重试成功）、上传 32.1s，总计约 1295s（约 21.6 分钟）。
+- 未在本轮人工验证：Gatekeeper 首次打开提示与右键→打开 / 隐私与安全性「仍要打开」/ `xattr` 去隔离的实际效果、双击 dmg 安装流程、应用长时间游玩。产物未签名、未公证（与上文一致）。
+
+2026-12-30（UTC 11:14–11:26；本地 19:14–19:26）在 MacBook 上按本文档再次实跑 `v0.7.0`（commit `25eb930`）成功（ref `v0.7.0`；构建源 reuse-copy，未改动原 clone）：
+
+- 环境：macOS 27.2.1（Apple Silicon arm64）、Node v24.13.0、npm 11.17.0、git 2.53.0
+- 产物：`Starpact-0.7.0-macos-arm64.dmg` 125,728,726 字节，SHA-256 `f31b9f95c3343c1176c3dfe93ebc5d70e554aaf054979f617f397351e1a3fd12`；`Starpact-0.7.0-macos-arm64.zip` 121,648,851 字节，SHA-256 `ff27c1a752b6f169844d6ba158d5e5d08d3940a8d5df4200c3ca55704e820986`；未产出 x64 产物。
+- 耗时（构建任务记录，job `j-20261230-110002-d7647b`）：selfcheck 0.9s、git 19.9s、checkout 1.6s、`npm ci` 6.5s（npm 缓存生效）、`electron:build:mac` 638.0s（首次直连 GitHub 下载 Electron 45.8.2 在 600s 后超时，带 npmmirror Electron 镜像重试一次后约 2 秒完成下载与解压）、上传 59.0s、done 1.8s，总计约 723.8s。
 - 未在本轮人工验证：Gatekeeper 首次打开提示与右键→打开 / 隐私与安全性「仍要打开」/ `xattr` 去隔离的实际效果、双击 dmg 安装流程、应用长时间游玩。产物未签名、未公证（与上文一致）。
