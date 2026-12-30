@@ -17,5 +17,5 @@ sections:
   Verification:
     fix-final-unit-gate:
       text: 最终门（全部任务完成并提交后、树干净）：执行 `npm ci && npm run typecheck && npm run test:coverage` 要求 RC=0、用例数 ≥765、All files 行覆盖 ≥95.04% 不降；真实输出写 `qa/starpact-fix-v08-reverify/final-unit-gate.log`；全部任务 apply 后跑 `strict-spec-cli verify fix-v08-reverify` 要求 valid=true、3/3、0 open，写 `verify.log`；卫生扫描（禁用词/绝对路径/产物/密钥/文档/分支 dev|change/fix-v08-reverify）要求 DOCS_OK/BRANCH_OK/SCAN_RC=0；核对 `git diff 6f2c39a..HEAD --stat` 仅 src/ui + 测试 + 本 change strict 文件、版本仍 0.8.0 / versionCode 8、未动 main/tag/Release。完成后 apply 标记、只暂存本 change 文件提交并 push 分支；回报架构师。
-      status: pending
+      status: complete
       command: npm ci && npm run typecheck && npm run test:coverage
