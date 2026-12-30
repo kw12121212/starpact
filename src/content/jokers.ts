@@ -15,7 +15,7 @@ export const RARITY_NAME: Record<Rarity, string> = {
   rare: '稀有',
 };
 
-/** 38 张原创契符：普通 21 / 少见 12 / 稀有 5 */
+/** 44 张原创契符：普通 24 / 少见 14 / 稀有 6（v0.7 新增 6 张） */
 export const JOKERS: readonly JokerDef[] = [
   // 普通
   { id: 'stardust', name: '星屑', rarity: 'common', cost: 2, desc: '+4 倍率。' },
@@ -112,6 +112,10 @@ export const JOKERS: readonly JokerDef[] = [
   { id: 'inscription', name: '铭印', rarity: 'common', cost: 5, desc: '每张带星印的计分牌，+4 倍率。' },
   { id: 'short-chapter', name: '短章', rarity: 'common', cost: 5, desc: '打出的牌不超过 2 张时，+60 筹码。' },
   { id: 'dawn-dew', name: '朝露', rarity: 'common', cost: 6, desc: '本回合首次有效计分的出牌，+10 倍率。' },
+  // 普通（v0.7 新增）
+  { id: 'first-light', name: '初光', rarity: 'common', cost: 4, desc: '本回合首次有效计分的出牌，+30 筹码。' },
+  { id: 'seven-star', name: '七辰', rarity: 'common', cost: 4, desc: '每张计分的点数 7 牌，+40 筹码。' },
+  { id: 'star-keeper', name: '藏星', rarity: 'common', cost: 5, desc: '留牌阶段，每张带星印的留牌 +5 倍率。' },
   // 少见
   { id: 'echo', name: '回响', rarity: 'uncommon', cost: 7, desc: '本回合此前已打出同名牌型时，倍率 ×3。' },
   {
@@ -168,6 +172,9 @@ export const JOKERS: readonly JokerDef[] = [
   { id: 'star-weave', name: '织星', rarity: 'uncommon', cost: 7, desc: '本回合此前已打出至少 2 种不同牌型时，倍率 ×2。' },
   { id: 'lone-stake', name: '孤注', rarity: 'uncommon', cost: 7, desc: '打出的牌恰好 1 张时，倍率 ×4。' },
   { id: 'star-interest', name: '星利', rarity: 'uncommon', cost: 6, desc: '进入结算时若持有至少 $10，获得 $2。' },
+  // 少见（v0.7 新增）
+  { id: 'twin-flow', name: '双流', rarity: 'uncommon', cost: 6, desc: '打出的牌同时含红桃与方片时，倍率 ×2（万华视为任一花色）。' },
+  { id: 'many-hues', name: '异彩', rarity: 'uncommon', cost: 6, desc: '本回合此前已打出至少 2 种不同牌型时，+40 筹码。' },
   // 稀有
   { id: 'corona', name: '日冕', rarity: 'rare', cost: 8, desc: '打出的牌型含一对时，倍率 ×2。' },
   { id: 'eclipse', name: '蚀', rarity: 'rare', cost: 8, desc: '打出的牌型含三条时，倍率 ×3。' },
@@ -187,6 +194,8 @@ export const JOKERS: readonly JokerDef[] = [
   },
   // 稀有（v0.3 新增）
   { id: 'resonance', name: '共鸣', rarity: 'rare', cost: 8, desc: '打出的牌型当前等级至少 3 时，倍率 ×3。' },
+  // 稀有（v0.7 新增）
+  { id: 'star-vault', name: '星穹', rarity: 'rare', cost: 8, desc: '打出的牌型当前等级至少 3 时，+50 倍率。' },
 ];
 
 const JOKER_BY_ID = new Map(JOKERS.map((j) => [j.id, j]));

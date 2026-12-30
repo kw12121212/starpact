@@ -30,12 +30,12 @@ function scoreWith(id: JokerId, played: string, extra: Partial<ScoreContext> = {
 }
 
 describe('契符内容表', () => {
-  it('38 张：普通 21 / 少见 12 / 稀有 5，id 唯一', () => {
-    expect(JOKERS).toHaveLength(38);
+  it('44 张：普通 24 / 少见 14 / 稀有 6，id 唯一', () => {
+    expect(JOKERS).toHaveLength(44);
     const byRarity = { common: 0, uncommon: 0, rare: 0 };
     for (const j of JOKERS) byRarity[j.rarity] += 1;
-    expect(byRarity).toEqual({ common: 21, uncommon: 12, rare: 5 });
-    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(38);
+    expect(byRarity).toEqual({ common: 24, uncommon: 14, rare: 6 });
+    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(44);
   });
 
   it('买价与售价', () => {
@@ -48,6 +48,7 @@ describe('契符内容表', () => {
       echo: 7, 'night-veil': 7, fourfold: 5, byway: 5, mayhem: 6, hoard: 6, 'nine-sky': 6,
       'flower-vase': 7, minstrel: 6, 'star-weave': 7, 'lone-stake': 7, 'star-interest': 6,
       corona: 8, eclipse: 8, crown: 8, reprise: 8, resonance: 8,
+      'first-light': 4, 'seven-star': 4, 'star-keeper': 5, 'twin-flow': 6, 'many-hues': 6, 'star-vault': 8,
     });
     expect(sellPrice(jokerDef('gravel'))).toBe(1);
     expect(sellPrice(jokerDef('corona'))).toBe(4);
@@ -63,7 +64,7 @@ describe('契符内容表', () => {
   });
 });
 
-describe('38 张契符逐张生效', () => {
+describe('44 张契符逐张生效', () => {
   const cases: Record<JokerId, () => void> = {
     stardust: () => expect(scoreWith('stardust', '5c 5d 3s 2h')).toMatchObject({ mult: 6 }),
     gravel: () => expect(scoreWith('gravel', '5c 5d 3s 2h')).toMatchObject({ chips: 70 }),
@@ -113,6 +114,14 @@ describe('38 张契符逐张生效', () => {
     'lone-stake': () => expect(scoreWith('lone-stake', '5c')).toMatchObject({ mult: 4 }),
     'star-interest': () => expect(JOKER_HOOKS['star-interest']).toEqual({}),
     resonance: () => expect(scoreWith('resonance', '5c 5d')).toMatchObject({ mult: 2 }),
+    // v0.7 新增 6 张
+    'first-light': () => expect(scoreWith('first-light', '5c 5d')).toMatchObject({ chips: 50 }),
+    'seven-star': () => expect(scoreWith('seven-star', '7c 7h 3s')).toMatchObject({ chips: 104 }), // 一对基础 10，只计两张 7：(7+40)×2
+    'star-keeper': () =>
+      expect(scoreWith('star-keeper', '5c 5d', { held: [{ uid: 9, rank: 9, suit: 'clubs', ed: 'frost-mark' }] })).toMatchObject({ mult: 7 }),
+    'twin-flow': () => expect(scoreWith('twin-flow', '5h 5d')).toMatchObject({ mult: 4 }),
+    'many-hues': () => expect(scoreWith('many-hues', '5c 5d', { handTypesThisRound: ['high-card', 'flush'] })).toMatchObject({ chips: 60 }),
+    'star-vault': () => expect(scoreWith('star-vault', '5c 5d', { handLevels: { ...initialHandLevels(), pair: 3 } })).toMatchObject({ mult: 54 }), // Lv3 一对 ×4，+50
   };
 
   // 每张契符一个用例

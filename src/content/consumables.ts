@@ -56,6 +56,10 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   { id: 'star-fall', kind: 'oracle', name: '星陨', cost: 3, desc: '选择 1 张手牌：从牌组移除并获得 $3。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
   { id: 'guide-star', kind: 'oracle', name: '引航', cost: 4, desc: '随机使 1 个牌型等级 +1。', targets: null, roundOnly: false, hand: null },
   { id: 'mirror-shade', kind: 'oracle', name: '镜影', cost: 5, desc: '选择 1 张手牌：复制一张同点数同花色、无附魔无星印的副本加入牌组，置于抽牌堆末尾。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  // 星谕（v0.7 新增）
+  { id: 'dual-etch', kind: 'oracle', name: '双刻', cost: 4, desc: '选择 1 张手牌：附魔覆盖为流彩、星印覆盖为霜印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'star-condense', kind: 'oracle', name: '凝星', cost: 3, desc: '选择 1 张手牌：附魔覆盖为炽核、星印覆盖为虹印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'star-engrave', kind: 'oracle', name: '铭星', cost: 4, desc: '选择 1–2 张手牌：星印覆盖为焰印。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
   // —— 星变 ——
   { id: 'myriad-form', kind: 'mutation', name: '万象', cost: 5, desc: '选择 1–2 张手牌：附魔覆盖为万华，并各随机获得霜印、焰印、虹印之一。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
   { id: 'star-cluster', kind: 'mutation', name: '星群', cost: 5, desc: '随机使 2 个不同牌型等级各 +1。', targets: null, roundOnly: false, hand: null },
@@ -65,6 +69,10 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   { id: 'bounty', kind: 'mutation', name: '丰饶', cost: 5, desc: '获得 $6。', targets: null, roundOnly: false, hand: null },
   { id: 'time-extend', kind: 'mutation', name: '续时', cost: 5, desc: '仅对局中：本回合剩余出牌次数 +1。', targets: null, roundOnly: true, hand: null },
   { id: 'star-mantle', kind: 'mutation', name: '星衣', cost: 5, desc: '选择 1–3 张手牌：各随机获得霜印、焰印、虹印之一。', targets: { min: 1, max: 3 }, roundOnly: false, hand: null },
+  // 星变（v0.7 新增）
+  { id: 'star-return', kind: 'mutation', name: '回星', cost: 5, desc: '仅对局中：本回合剩余弃牌次数 +1（绝响下不可使用）。', targets: null, roundOnly: true, hand: null },
+  { id: 'star-cast', kind: 'mutation', name: '星铸', cost: 5, desc: '选择 1 张手牌：附魔覆盖为岁金、星印覆盖为虹印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'star-surge', kind: 'mutation', name: '星溢', cost: 5, desc: '获得 $4，并随机使 1 个牌型等级 +1。', targets: null, roundOnly: false, hand: null },
 ];
 
 const BY_ID = new Map<ConsumableId, ConsumableDef>(CONSUMABLES.map((c) => [c.id, c]));

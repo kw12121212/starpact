@@ -46,7 +46,9 @@ export type HandLevels = Record<HandTypeId, number>;
 export type ConsumableId =
   | 'lone-star' | 'twin-birth' | 'co-shine' | 'tri-star' | 'flow-order' | 'even-glow' | 'full-hall' | 'four-signs' | 'silver-river' | 'five-lights' | 'canopy' | 'sky-vault'
   | 'forge-star' | 'spark-flame' | 'melt-form' | 'night-watch' | 'gather-gold' | 'split-crystal' | 'frost-etch' | 'flame-etch' | 'rainbow-etch' | 'star-fall' | 'guide-star' | 'mirror-shade'
-  | 'myriad-form' | 'star-cluster' | 'void-return' | 'quench-star' | 'spirit-gather' | 'bounty' | 'time-extend' | 'star-mantle';
+  | 'myriad-form' | 'star-cluster' | 'void-return' | 'quench-star' | 'spirit-gather' | 'bounty' | 'time-extend' | 'star-mantle'
+  // v0.7
+  | 'dual-etch' | 'star-condense' | 'star-engrave' | 'star-return' | 'star-cast' | 'star-surge';
 
 /** 8 张星券（永久优惠券，每张全局只能获得一次） */
 export type VoucherId =
@@ -116,7 +118,14 @@ export type JokerId =
   | 'star-weave'
   | 'lone-stake'
   | 'star-interest'
-  | 'resonance';
+  | 'resonance'
+  // v0.7
+  | 'first-light'
+  | 'seven-star'
+  | 'star-keeper'
+  | 'twin-flow'
+  | 'many-hues'
+  | 'star-vault';
 
 export type BossId =
   | 'grapple'

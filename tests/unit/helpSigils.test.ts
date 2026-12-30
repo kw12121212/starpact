@@ -1,4 +1,4 @@
-// v06 · 帮助「契符（星契卡）」节的数据：38 张全部列出、按稀有度 21/12/5、双语数据齐全、文案键集合与插值一致、
+// v06 · 帮助「契符（星契卡）」节的数据：44 张全部列出、按稀有度 24/14/6（v0.7 起）、双语数据齐全、文案键集合与插值一致、
 // 规则说明引用的数字（槽位、售价）与引擎 / 内容表一致——派生而非手抄。
 import { describe, expect, it } from 'vitest';
 import { JOKERS, sellPrice } from '../../src/content/jokers';
@@ -14,12 +14,12 @@ const placeholders = (s: string): string[] => (s.match(/\{[a-z]+\}/g) ?? []).sor
 const countBy = (r: string): number => JOKERS.filter((j) => j.rarity === r).length;
 
 describe('help · Pact Sigils section data', () => {
-  it('lists all 38 Sigils grouped by rarity 21 / 12 / 5', () => {
-    expect(JOKERS).toHaveLength(38);
-    expect(countBy('common')).toBe(21);
-    expect(countBy('uncommon')).toBe(12);
-    expect(countBy('rare')).toBe(5);
-    expect(new Set(JOKERS.map((j) => j.id)).size, 'ids unique').toBe(38);
+  it('lists all 44 Sigils grouped by rarity 24 / 14 / 6', () => {
+    expect(JOKERS).toHaveLength(44);
+    expect(countBy('common')).toBe(24);
+    expect(countBy('uncommon')).toBe(14);
+    expect(countBy('rare')).toBe(6);
+    expect(new Set(JOKERS.map((j) => j.id)).size, 'ids unique').toBe(44);
   });
 
   it('every Sigil has a name and effect text in zh-CN and English', () => {

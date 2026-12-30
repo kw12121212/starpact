@@ -329,9 +329,8 @@ describe('仓库里的位图', () => {
       ].sort(),
     );
     expect(caskets).toEqual(['joker', 'mutation', 'oracle', 'orbit', 'standard'].map((k) => `${k}.webp`).sort());
-    // 占位阶段：6 张星仪占位图对应的 v0.7 星仪尚未进内容表（content-v07-additions 任务补齐）；真图 32 张与内容表一一对应
-    const realConsumables = consumables.filter((f) => !isPlaceholder(`consumables/${f}`));
-    expect(new Set(realConsumables.map((f) => f.replace(/\.webp$/, '')))).toEqual(new Set(CONSUMABLES.map((c) => c.id)));
+    // 占位阶段：38 个文件（32 真图 + 6 占位）与内容表 38 条一一对应；content-v07-art 替换后仍为 38 对 38
+    expect(new Set(consumables.map((f) => f.replace(/\.webp$/, '')))).toEqual(new Set(CONSUMABLES.map((c) => c.id)));
     for (const rel of [...consumables.map((f) => `consumables/${f}`), ...caskets.map((f) => `caskets/${f}`)]) {
       expect(webpSize(readFileSync(join(GEN, rel))), rel).toEqual({ width: 256, height: 256 });
     }

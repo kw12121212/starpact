@@ -51,6 +51,7 @@ export const MESSAGE_ZH = {
   'instrument.not-owned': '没有这张星仪',
   'instrument.targets-round-only': '需要选择手牌的星仪只能在对局中使用',
   'instrument.mute-rite': '封仪：对局阶段不能使用星仪',
+  'instrument.star-return-echo': '回星：绝响生效时不能使用（弃牌固定为 0）',
   'instrument.use-phase': '当前阶段不能使用星仪',
   'instrument.round-only': '这张星仪只能在对局中使用',
   'instrument.deck-min': '牌组至少要保留 1 张牌',

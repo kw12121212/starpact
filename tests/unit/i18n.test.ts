@@ -256,7 +256,7 @@ describe('createI18n：默认语言、切换与持久化', () => {
   });
 });
 
-describe('内容字典完整性（契符 38 / 星仪 32 / 星蚀 20 / 星券 8 / 星签 6）', () => {
+describe('内容字典完整性（契符 44 / 星仪 38 / 星蚀 23 / 星券 8 / 星签 6）', () => {
   const tables: [ContentKind, readonly { id: string; name: string; desc: string }[]][] = [
     ['joker', JOKERS],
     ['consumable', CONSUMABLES],
@@ -266,8 +266,8 @@ describe('内容字典完整性（契符 38 / 星仪 32 / 星蚀 20 / 星券 8 /
   ];
 
   it('每条内容在 zh-CN 与 en 下都有非空名称与描述；中文取自内容表（id 稳定不变）', () => {
-    expect(JOKERS).toHaveLength(38);
-    expect(CONSUMABLES).toHaveLength(32);
+    expect(JOKERS).toHaveLength(44);
+    expect(CONSUMABLES).toHaveLength(38);
     expect(BOSSES).toHaveLength(23);
     expect(VOUCHERS).toHaveLength(8);
     expect(SKIP_TAGS).toHaveLength(6);

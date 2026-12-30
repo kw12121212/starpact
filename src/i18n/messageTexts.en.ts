@@ -51,6 +51,7 @@ export const MESSAGE_EN: Record<MessageKey, string> = {
   'instrument.not-owned': 'You do not own that Instrument',
   'instrument.targets-round-only': 'An Instrument that targets cards can only be used during a round',
   'instrument.mute-rite': 'Mute Rite: Instruments cannot be used during the round',
+  'instrument.star-return-echo': 'Star Return: cannot be used under Silent Echo (Discards are fixed at 0)',
   'instrument.use-phase': 'Instruments cannot be used in this phase',
   'instrument.round-only': 'This Instrument can only be used during a round',
   'instrument.deck-min': 'The deck must keep at least 1 card',

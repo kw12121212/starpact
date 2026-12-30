@@ -89,7 +89,7 @@ export const RANK_WORD_EN: Record<number, string> = {
   14: 'Ace',
 };
 
-/** 38 张契符（Pact Sigils） */
+/** 44 张契符（Pact Sigils） */
 export const JOKER_TEXT_EN: Record<JokerId, ContentText> = {
   stardust: { name: 'Stardust', desc: '+4 Mult.' },
   gravel: { name: 'Gravel', desc: '+50 Chips.' },
@@ -129,9 +129,16 @@ export const JOKER_TEXT_EN: Record<JokerId, ContentText> = {
   crown: { name: 'Crown', desc: 'In the held-card step, each King in hand gives Mult \u00d71.5.' },
   reprise: { name: 'Reprise', desc: 'The first scoring card triggers 2 extra times.' },
   resonance: { name: 'Resonance', desc: 'Mult \u00d73 if the played hand type is at least Level 3.' },
+  // v0.7
+  'first-light': { name: 'First Light', desc: '+30 Chips on the first scoring hand of this round.' },
+  'seven-star': { name: 'Seven Stars', desc: '+40 Chips for each scoring 7.' },
+  'star-keeper': { name: 'Star Keeper', desc: 'In the held-card step, each held card with a star mark gives +5 Mult.' },
+  'twin-flow': { name: 'Twin Flow', desc: 'Mult \u00d72 if the played hand contains both Hearts and Diamonds (Myriad counts as any suit).' },
+  'many-hues': { name: 'Many Hues', desc: '+40 Chips if at least 2 different hand types were already played this round.' },
+  'star-vault': { name: 'Star Vault', desc: '+50 Mult if the played hand type is at least Level 3.' },
 };
 
-/** 32 张星仪（Astral Instruments）：星轨 Orbit · 星谕 Oracle · 星变 Mutation */
+/** 38 张星仪（Astral Instruments）：星轨 Orbit · 星谕 Oracle · 星变 Mutation */
 export const CONSUMABLE_TEXT_EN: Record<ConsumableId, ContentText> = {
   'lone-star': { name: 'Lone Star', desc: 'High Card Level +1.' },
   'twin-birth': { name: 'Twin Birth', desc: 'Pair Level +1.' },
@@ -171,6 +178,13 @@ export const CONSUMABLE_TEXT_EN: Record<ConsumableId, ContentText> = {
   bounty: { name: 'Bounty', desc: 'Gain $6.' },
   'time-extend': { name: 'Time Extend', desc: 'During a round only: gain 1 extra Hand this round.' },
   'star-mantle': { name: 'Star Mantle', desc: 'Select 1\u20133 cards from your hand: each gains a random Frost, Flame or Prism Mark.' },
+  // v0.7
+  'dual-etch': { name: 'Dual Etch', desc: 'Select 1 card from your hand: its enchantment becomes Flow Tint and its star mark becomes Frost Mark.' },
+  'star-condense': { name: 'Star Condense', desc: 'Select 1 card from your hand: its enchantment becomes Ember Core and its star mark becomes Prism Mark.' },
+  'star-engrave': { name: 'Star Engrave', desc: 'Select 1\u20132 cards from your hand: their star marks become Flame Mark.' },
+  'star-return': { name: 'Star Return', desc: 'During a round only: gain 1 extra Discard this round (cannot be used under Silent Echo).' },
+  'star-cast': { name: 'Star Cast', desc: 'Select 1 card from your hand: its enchantment becomes Gilded and its star mark becomes Prism Mark.' },
+  'star-surge': { name: 'Star Surge', desc: 'Gain $4 and a random hand type gains Level +1.' },
 };
 
 /** 23 个星蚀（Star Eclipses） */

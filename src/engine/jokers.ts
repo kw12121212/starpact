@@ -196,6 +196,39 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
       if (ctx.handLevel >= 3) acc.xmult(jokerSource(j), 3);
     },
   },
+  // —— v0.7 新增 ——
+  // 初光：本回合首次有效计分出牌 +30 筹码（被读心拒绝的出牌不计入牌型记录，也不消耗首次机会——同朝露）
+  'first-light': {
+    independent: (acc, ctx, j) => {
+      if (ctx.handTypesThisRound.length === 0) acc.addChips(jokerSource(j), 30);
+    },
+  },
+  // 七辰：每张计分的点数 7 牌 +40 筹码
+  'seven-star': perScored((c) => c.rank === 7, (acc, source) => acc.addChips(source, 40)),
+  // 藏星：留牌阶段每张带星印的留牌 +5 倍率
+  'star-keeper': {
+    onHeldCard: (acc, card, _ctx, j) => {
+      if (card.ed !== undefined && card.ed !== null) acc.addMult(jokerSource(j), 5);
+    },
+  },
+  // 双流：打出的牌同时含红桃与方片 ×2（万华视为任一花色，与花器同口径）
+  'twin-flow': {
+    independent: (acc, ctx, j) => {
+      if (ctx.played.some((c) => hasSuit(c, 'hearts')) && ctx.played.some((c) => hasSuit(c, 'diamonds'))) acc.xmult(jokerSource(j), 2);
+    },
+  },
+  // 异彩：本回合此前已打出至少 2 种不同牌型 +40 筹码
+  'many-hues': {
+    independent: (acc, ctx, j) => {
+      if (new Set(ctx.handTypesThisRound).size >= 2) acc.addChips(jokerSource(j), 40);
+    },
+  },
+  // 星穹：本手牌型当前等级 ≥3 +50 倍率
+  'star-vault': {
+    independent: (acc, ctx, j) => {
+      if (ctx.handLevel >= 3) acc.addMult(jokerSource(j), 50);
+    },
+  },
 };
 
 export interface ScoreFlags {

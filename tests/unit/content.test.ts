@@ -12,12 +12,12 @@ import {
 } from '../../src/content/constants';
 
 describe('契符内容', () => {
-  it('38 张：普通 21 / 少见 12 / 稀有 5，id 唯一，价格 2–8，售价 = max(1, floor(买价/2))', () => {
-    expect(JOKERS).toHaveLength(38);
+  it('44 张：普通 24 / 少见 14 / 稀有 6，id 唯一，价格 2–8，售价 = max(1, floor(买价/2))', () => {
+    expect(JOKERS).toHaveLength(44);
     const byRarity = { common: 0, uncommon: 0, rare: 0 };
     for (const j of JOKERS) byRarity[j.rarity] += 1;
-    expect(byRarity).toEqual({ common: 21, uncommon: 12, rare: 5 });
-    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(38);
+    expect(byRarity).toEqual({ common: 24, uncommon: 14, rare: 6 });
+    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(44);
     for (const j of JOKERS) {
       expect(j.cost).toBeGreaterThanOrEqual(2);
       expect(j.cost).toBeLessThanOrEqual(8);

@@ -56,10 +56,15 @@ const TARGET_PHASE_REASON: Message = msg('instrument.targets-round-only');
 /** 封仪：对局阶段不能使用星仪（选盲阶段仍可使用，出售不受影响） */
 export const MUTE_RITE_REASON: Message = msg('instrument.mute-rite');
 
+/** 回星：绝响生效时拒绝使用（不消耗星仪） */
+export const STAR_RETURN_ECHO_REASON: Message = msg('instrument.star-return-echo');
+
 /** 星仪是否能在当前阶段使用（不含目标校验）；不可用时返回原因。bossId 为当前进行中的星蚀（封仪只在 Boss 盲注生效） */
 export function consumableUsableInPhase(def: ConsumableDef, phase: RunState['phase'], bossId: BossId | null = null): Message | null {
   if (!USE_PHASES.includes(phase)) return msg('instrument.use-phase');
   if (bossId === 'mute-rite' && phase === 'round') return MUTE_RITE_REASON;
+  // 回星：绝响生效时拒绝使用且不消耗（弃牌固定为 0，+1 无意义）
+  if (def.id === 'star-return' && bossId === 'silent-echo' && phase === 'round') return STAR_RETURN_ECHO_REASON;
   if (def.roundOnly && phase !== 'round') return msg('instrument.round-only');
   // 需要手牌目标的星仪只能在对局中使用。商店/选盲常残留上一轮的手牌，
   // 所以在这里就拦下并说明原因，而不是等玩家选够目标才报错
@@ -155,6 +160,19 @@ export function applyConsumableEffect(s: RunState, def: ConsumableDef, targets: 
       return { ...s, money: s.money + 6 };
     case 'time-extend':
       return { ...s, handsLeft: s.handsLeft + 1 };
+    // —— v0.7 新增 ——
+    case 'dual-etch':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'flow-tint', ed: 'frost-mark' }));
+    case 'star-condense':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'ember-core', ed: 'rainbow-mark' }));
+    case 'star-engrave':
+      return modCards(s, targets, setEd('flame-mark'));
+    case 'star-return':
+      return { ...s, discardsLeft: s.discardsLeft + 1 };
+    case 'star-cast':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'gold-year', ed: 'rainbow-mark' }));
+    case 'star-surge':
+      return { ...levelUpHand(s, rng.pick(HAND_TYPE_IDS)), money: s.money + 4 };
     case 'spirit-gather': {
       // 自身稍后被移除：先把随机星轨放进移除后的第一个空槽
       // 自身随后被移除，所以这里追加不会超槽
