@@ -1,0 +1,21 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: fix-v08-electron-smoke
+  status: proposed
+  lane: light
+summary:
+  what:
+    - 修复 v0.8 发布前完整验证暴露的 Electron 冒烟脚本未适配 V8-14 新局流程：`scripts/run-electron-smoke.mjs` 在英文标题页点「新游戏」后须先等待牌组/难度选择面板（`run-options-dialog`）并点击确认（`run-options-confirm`），再进入后续选盲/对局流程，而不是点完新游戏直接等待 `blind-select-screen`。
+  why:
+    - dev a18ba0b 发布前完整 `npm ci && npm run verify`：typecheck/单测（59 文件/765 用例、行覆盖 95.04%）与 E2E（614 passed / 0 failed / 70 skipped）全部通过，但 `test:electron` 在切 English 后点「新游戏」等待 `blind-select-screen` 超时 30s（VERIFY_RC=1，日志 `qa/starpact-v08-player-experience-and-mobile-layout/dev-full-verify.log`）；脚本未随 v0.8 V8-14 方案 B 更新，属 v0.8 遗漏的受影响测试脚本。
+scope:
+  in:
+    - '`scripts/run-electron-smoke.mjs` 最小修复（点「新游戏」后等 `run-options-dialog`、点 `run-options-confirm`，与 `tests/e2e/helpers.ts` 的 startNewRun 一致），并复跑 `npm run test:electron` 与发布前完整 `npm ci && npm run verify`。'
+    - 归档本修复 change 合 dev。
+  out:
+    - 不改产品行为/UI/存档/RNG/内容/依赖/资产；不改其它脚本或测试断言；不升版本、不发布、不动 main/tag/Release。
+unchanged_behavior:
+  - v0.8 产品功能、标题页牌组/难度面板、所有既有 E2E 与单元测试、覆盖率不变；版本仍 0.7.0 / versionCode 7；Electron 冒烟其余步骤（标题页、更新检查、切语言、重启续档、APPIMAGE 回归）保持。

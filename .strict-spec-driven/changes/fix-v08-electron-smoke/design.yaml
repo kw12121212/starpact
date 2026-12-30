@@ -1,0 +1,14 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: fix-v08-electron-smoke
+approach:
+  - L1 窄修复（仅测试脚本）：在 `scripts/run-electron-smoke.mjs` 的 `await page.getByTestId('new-run').click();` 之后、`await page.getByTestId('blind-select-screen').waitFor();` 之前，加入 `await page.getByTestId('run-options-dialog').waitFor();` 与 `await page.getByTestId('run-options-confirm').click();`（与 `tests/e2e/helpers.ts` 的 startNewRun 一致；仅改脚本）。先复现红（当前 dev 树/修复前运行 `npm run test:electron` 在等待 blind-select-screen 超时）；修复后 `npm run test:electron` 全 PASS；归档合 dev 后在 dev 最终树重跑完整 `npm ci && npm run verify`。
+decisions:
+  electron-smoke-run-options-confirm:
+    decision: 只在脚本「新游戏」路径补「等面板 + 点确认」两步；其余断言与流程不变。
+    rationale: V8-14 方案 B 改变了标题页新游戏流程，E2E helpers 已更新而本脚本遗漏；最小补一步即可与真实用户流程一致。
+alternatives: []
+risks:
+  - Electron 冒烟依赖本机 Electron 打包与窗口，修复后必须实际跑通 `npm run test:electron`；不改产品代码，无产品回归风险。
