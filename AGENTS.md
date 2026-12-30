@@ -26,7 +26,7 @@ docs/            MECHANICS.md（机制还原清单）、ART_ASSETS.md（美术�
 - 所有对局随机走存档内保存状态的种子 PRNG；同种子同操作序列必须可复现。
 - 名称、文案、美术必须原创；仓库内不得出现对标原版或其它商业游戏的名称、商标、素材链接。公开文档只写「原版 / 对标原版」。
 - 公开仓库：不提交密钥、token、本机绝对路径、个人数据、构建产物（dist、release、node_modules、android/app/build）、签名文件；截图与 APK 也不入库。
-- 位图美术只用 gflow 生成的原创图，记录在 `docs/ART_ASSETS.md`（文件、用途、prompt、模型、media id、credits）；未采用废稿不入库。全部 115 张关键位图均为 gflow 原图（v0.1.0 52 + v0.2 36 + v0.3 27），仓库内不保留任何非 gflow 生成的位图。
+- 位图美术只用 gflow 生成的原创图，记录在 `docs/ART_ASSETS.md`（文件、用途、prompt、模型、media id、credits）；未采用废稿不入库。全部 130 张关键位图均为 gflow 原图（v0.1.0 52 + v0.2 36 + v0.3 27 + v0.7 15），仓库内不保留任何非 gflow 生成的位图。
 - 不使用任何外部游戏框架或 Game-Anything 的模板 / CLI / 代码。
 - 多语言：游戏内只支持简体中文（zh-CN，默认与回退）与 English；界面文案只写在 `src/i18n/` 的字典里（两种语言键集合一致，由 `tests/unit/i18n.test.ts` 守卫），内容名称 / 描述按稳定 id 取词；引擎、状态、存储层不得产出句子，只返回结构化消息 `{ key, params }`（`src/i18n/messageCore.ts`），界面按当前语言渲染。英文术语以 `docs/I18N_GLOSSARY.md` 为准，面向玩家的英文不得出现对标原版名称与术语表列出的禁用词；不引入第三方 i18n 框架或远程翻译。
 
