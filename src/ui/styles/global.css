@@ -62,7 +62,15 @@ body::before {
 
 #root {
   min-height: 100vh;
-  min-height: 100dvh;
+}
+
+/* 动态视口单位（dvh）只能放在 @supports (height: 100dvh) 里，并以等值 vh 作基础规则：旧 Android WebView（Chromium < 108）
+   不认识 dvh，含 var() 的值要到计算期才作废，会把同一规则块里的 vh 回退一起作废（v0.8 V8-01：底栏悬空 135px、出牌上下跳）。
+   全表写法由 tests/unit/viewportUnitsFallback.test.ts 守卫；@supports 必须与基础规则同在一个 @media 内。 */
+@supports (height: 100dvh) {
+  #root {
+    min-height: 100dvh;
+  }
 }
 
 button {
@@ -80,11 +88,16 @@ h3 {
 .app {
   --top-bar-h: 52px;
   min-height: 100vh;
-  min-height: 100dvh;
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
   padding: 12px;
+}
+
+@supports (height: 100dvh) {
+  .app {
+    min-height: 100dvh;
+  }
 }
 
 /* —— 顶栏：各主屏常显的静音开关（及局内菜单入口）在文档流里，不悬浮压住提示条的「×」 —— */
@@ -300,7 +313,6 @@ h3 {
 /* —— 标题页 —— */
 .title {
   min-height: calc(100vh - 24px - var(--top-bar-h));
-  min-height: calc(100dvh - 24px - var(--top-bar-h));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -308,6 +320,12 @@ h3 {
   gap: 20px;
   text-align: center;
   padding: 24px 12px;
+}
+
+@supports (height: 100dvh) {
+  .title {
+    min-height: calc(100dvh - 24px - var(--top-bar-h));
+  }
 }
 
 .title-logo {
@@ -345,6 +363,27 @@ html[lang='en'] .title .en {
 
 .title-menu .btn {
   width: 100%;
+}
+
+/* v0.8（V8-06）：标题页底部四个入口（导出 / 导入 / 帮助 / 设置）等宽等高的网格，文案不折行——
+   原先是 flex 行，英文长文案折行后四个按钮高矮不一（390 en：62 / 62 / 46 / 44） */
+.title-links {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 8px;
+}
+
+.title-links .btn {
+  white-space: nowrap;
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+@media (max-width: 900px) {
+  .title-links {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .seed-field {
@@ -406,9 +445,8 @@ html[lang='en'] .title .en {
   width: min(480px, 100%);
   /* 标题页是居中排版：弹层正文一律左对齐，不继承页面的 text-align */
   text-align: left;
-  /* 旧 Android WebView（Chromium < 108）不认识 dvh，会丢弃整条声明：先给 vh 回退，再由后置的 dvh 覆盖 */
+  /* 旧 Android WebView（Chromium < 108）不认识 dvh：这里只写 vh，dvh 版在下方 @supports 里（见文件开头说明） */
   max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
   overflow-y: auto;
   background: var(--ink-2);
   border: 1px solid var(--brass);
@@ -417,6 +455,12 @@ html[lang='en'] .title .en {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+@supports (height: 100dvh) {
+  .modal {
+    max-height: calc(100dvh - 32px);
+  }
 }
 
 .modal h2 {
@@ -800,7 +844,12 @@ html[lang='en'] .title .en {
   grid-template-rows: auto 1fr auto;
   gap: 12px;
   min-height: calc(100vh - 24px - var(--top-bar-h));
-  min-height: calc(100dvh - 24px - var(--top-bar-h));
+}
+
+@supports (height: 100dvh) {
+  .round {
+    min-height: calc(100dvh - 24px - var(--top-bar-h));
+  }
 }
 
 .round-left {
@@ -1050,12 +1099,17 @@ html[lang='en'] .title .en {
 /* —— 选盲 / 结算 / 商店 / 终局 —— */
 .center-page {
   min-height: calc(100vh - 24px - var(--top-bar-h));
-  min-height: calc(100dvh - 24px - var(--top-bar-h));
   display: flex;
   flex-direction: column;
   gap: 12px;
   max-width: 760px;
   margin: 0 auto;
+}
+
+@supports (height: 100dvh) {
+  .center-page {
+    min-height: calc(100dvh - 24px - var(--top-bar-h));
+  }
 }
 
 .center-page h1 {
@@ -1514,7 +1568,12 @@ html[lang='en'] .title .en {
     flex-direction: column;
     gap: 8px;
     min-height: 100vh;
-    min-height: 100dvh;
+  }
+
+  @supports (height: 100dvh) {
+    .round {
+      min-height: 100dvh;
+    }
   }
 
   .round-left,
@@ -1752,20 +1811,8 @@ html[lang='en'] .title .en {
   .round-bottom > * + *, .round > * + * { margin-top: 8px; }
 }
 
-/* —— 星仪 / 星匣图（36 张 gflow 生成，1:1）—— */
-.sold-tag {
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 1px 8px;
-  border-radius: 8px;
-  background: var(--muted);
-  color: var(--ink);
-  font-size: 12px;
-  white-space: nowrap;
-  z-index: 1;
-}
+/* —— 星仪 / 星匣图（36 张 gflow 生成，1:1）——
+   v0.8（V8-28）：不再有压在卡片顶边的「已售出」浮标（.sold-tag）——已售只由按钮的禁用文案与 data-sold 表示 */
 
 .pack-art {
   flex: 0 0 auto;
@@ -1978,7 +2025,12 @@ html[lang='en'] .title .en {
   .round {
     gap: 6px;
     min-height: calc(100vh - 16px - var(--top-bar-h));
-    min-height: calc(100dvh - 16px - var(--top-bar-h));
+  }
+
+  @supports (height: 100dvh) {
+    .round {
+      min-height: calc(100dvh - 16px - var(--top-bar-h));
+    }
   }
 
   .round .round-bottom {
@@ -2446,6 +2498,7 @@ html[lang='en'] .title .en {
     padding: 8px;
     padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
     gap: 8px;
+    align-items: stretch; /* v0.8（V8-05）：同一行按钮等高（Reroll 曾折成两行高出 12px） */
     background: var(--ink);
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -2455,6 +2508,7 @@ html[lang='en'] .title .en {
   .blind-actions .btn,
   .shop-actions .btn {
     flex: 1 1 0;
+    white-space: nowrap; /* v0.8（V8-05）：按钮文案不折行 */
   }
 
   .blind-actions .btn-primary,
@@ -2632,11 +2686,7 @@ html[lang='en'] .title .en {
 .pack-options > .shop-card:nth-child(4) { animation-delay: 120ms; }
 .pack-options > .shop-card:nth-child(5) { animation-delay: 160ms; }
 
-/* 已售标签、星蚀生效、胜负反馈（胜利带金色光晕并放大，失败下沉进入，二者明显不同） */
-.sold-tag {
-  animation: fade-in var(--motion-ms) ease-out both;
-}
-
+/* 星蚀生效、胜负反馈（胜利带金色光晕并放大，失败下沉进入，二者明显不同） */
 .boss-panel[data-active="true"] {
   animation: eclipse-in calc(var(--motion-ms) * 2) ease-out both;
 }
@@ -2846,31 +2896,41 @@ html[lang='en'] .title .en {
 /* —— v06：帮助示例的花色用内联 SVG（不用 Unicode ♠/♣：Android 会渲染成忽略 CSS 颜色的 Emoji）——
    深色容器（帮助示例、牌组查看）上的花色变量提到对 --ink-2 / --ink-3 均 ≥4.5:1；牌面浅底仍用原值 */
 .help-example,
+.help-ex,
 [data-testid='deck-view'] {
   --club: #2fb894;
   --heart: #f4705f;
+  /* v0.8（V8-02）：黑桃在深色示例底上用亮色（牌面用的 --spade 偏暗，且 .suit-spades 默认取牌面墨色 --card-ink） */
+  --spade: #a9aff0;
 }
 
-.help-example .suit-glyph {
+/* v0.8（V8-02）：尺寸 / 颜色规则同时覆盖 worked examples 的 .help-ex（正文类名是 .help-ex-body）——
+   原先只写了 .help-example，示例里的花色 SVG 没有尺寸约束，被撑成 252–624px */
+.help-example .suit-glyph,
+.help-ex .suit-glyph {
   width: 12px;
   height: 12px;
   vertical-align: -1px;
   margin-left: 1px;
 }
 
-.help-example .suit-glyph.suit-spades {
+.help-example .suit-glyph.suit-spades,
+.help-ex .suit-glyph.suit-spades {
   color: var(--spade);
 }
 
-.help-example .suit-glyph.suit-hearts {
+.help-example .suit-glyph.suit-hearts,
+.help-ex .suit-glyph.suit-hearts {
   color: var(--heart);
 }
 
-.help-example .suit-glyph.suit-diamonds {
+.help-example .suit-glyph.suit-diamonds,
+.help-ex .suit-glyph.suit-diamonds {
   color: var(--diamond);
 }
 
-.help-example .suit-glyph.suit-clubs {
+.help-example .suit-glyph.suit-clubs,
+.help-ex .suit-glyph.suit-clubs {
   color: var(--club);
 }
 
@@ -3132,6 +3192,29 @@ html[lang='en'] .title .en {
   width: 140px;
   height: 44px;
   flex: 0 0 auto;
+}
+
+/* v0.8（V8-04）：手机上两行音频设置用同一套两列网格——标签列定宽（两行的滑杆起点对齐，英文 Music / Sound Effects
+   宽度不同曾错开 19px），控件列 minmax(0, 1fr) 可收缩、滑杆 min-width: 0（360 英文滑杆曾超出弹层 30px） */
+@media (max-width: 900px) {
+  .audio-row {
+    display: grid;
+    grid-template-columns: 132px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+
+  .audio-controls {
+    min-width: 0;
+    justify-content: flex-end;
+  }
+
+  .audio-range {
+    flex: 1 1 80px;
+    min-width: 0;
+    width: auto;
+    max-width: 140px;
+  }
 }
 
 .icon-btn .speaker-icon {
@@ -3499,23 +3582,8 @@ html[lang='en'] .title .en {
   }
 }
 
-/* 手机：操作栏出现「× 取消选中」时按钮收窄内边距，英文长文案也不被截断（has-clear 类由 Round 给，不用 :has()） */
-@media (max-width: 900px) {
-  .actions.has-clear .btn {
-    padding-left: 8px;
-    padding-right: 8px;
-  }
-
-  .actions .clear-selection {
-    width: 44px;
-    padding: 0;
-  }
-}
-
-.round .actions .clear-selection,
-.actions .clear-selection {
-  flex: 0 0 44px;
-}
+/* v0.8（V8-03）：「× 取消选中」移到手牌工具行（.hand-tools，紧挨 .selected-count），底栏始终只有出牌 / 弃牌 / 排序三个等宽按钮；
+   英文 360 / 390 选牌后 Play Hand 不再被第四个按钮挤窄而溢出。原来给底栏第四个按钮用的 has-clear 类随之移除。 */
 
 /* —— v06：手牌分开、点得准 —— 手机：去掉叠放，按张数换行平铺（8 张 4+4；9–10 张 5+4 / 5+5；11 张 6+5），
    行距 8px、选中上移 5px（< 行距，任意两张不相交）；并按分带目标回收高度，保住 390×844 一屏与底栏吸底。
@@ -3786,6 +3854,9 @@ html[lang='en'] .title .en {
 .help-example-label {
   font-size: 12px;
   color: var(--gold, #c9a24a);
+  /* v0.8（V8-26）：「示例 / Example」标签不参与折行（summary 是 overflow-wrap: anywhere，曾把它竖着断成 Exa/mpl/e） */
+  white-space: nowrap;
+  flex: none;
 }
 .help-ex-body {
   padding: 0 12px 10px 28px;
@@ -3796,4 +3867,100 @@ html[lang='en'] .title .en {
 }
 .help-ex-result {
   font-weight: 600;
+}
+
+/* —— v0.8：玩家试玩（铁匠 v0.7.0 报告）后的手机端布局与按钮修复 ——
+   说明：这里只放展示层样式；真实几何由 tests/e2e/v08-layout.spec.ts 在 360 / 390 / 1280 下测量。 */
+
+/* V8-34：手牌 / 牌堆计数各自不换行（360 英文「Deck 44 / 52」曾被挤成三行）；
+   工具行放不下时整组换到下一行，而不是把左侧计数压窄 */
+.hand-meta > span {
+  white-space: nowrap;
+}
+
+.hand-levels-row {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+
+/* V8-22：计分明细外包一层，手机上右侧被裁时压一条渐隐（不挡点击；不溢出时渐隐落在右侧留白上） */
+.breakdown-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  /* V8-12：工具行（提示 / 牌组 / 牌型等级）与首排手牌间距 ≥12px——选中上移 5px 的牌与计分抬起 的牌都不再压到按钮 */
+  .round .hand-levels-row {
+    padding: 0 0 12px;
+  }
+
+  /* V8-23：Lv 标签不随网格列（牌型名）拉伸 */
+  .round .hand-eval-row .hand-level {
+    justify-self: start;
+  }
+
+  /* V8-22：明细右侧渐隐 */
+  .breakdown-wrap::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 24px;
+    background-image: linear-gradient(to right, transparent, var(--ink-2));
+    pointer-events: none;
+  }
+
+  .breakdown-wrap .breakdown {
+    padding-right: 16px;
+  }
+
+  /* V8-13 / V8-32：星签行里「跳过」按钮所在的确认组独占说明下方整行——说明占满可用宽度，
+     进入确认态时按钮留在原位（同一个元素），提示与取消排在它后面 */
+  .tag-row .confirm-group {
+    flex: 1 0 100%;
+  }
+
+  /* V8-18：底注「1 / 8」等取值不折行（360 英文 Boss 局长星蚀名曾把它挤成三行） */
+  .blind-info .kv dd {
+    white-space: nowrap;
+  }
+
+  /* V8-31：选盲页「手牌上限 / 出牌 / 弃牌」预览三组同排一行 */
+  [data-testid='round-preview'] .kv {
+    grid-template-columns: auto 1fr auto 1fr auto 1fr;
+    gap: 0 8px;
+  }
+
+  [data-testid='round-preview'] .kv dd {
+    white-space: nowrap;
+  }
+
+  /* V8-19 / V8-20：契符槽同排等宽——卡片 / 空槽按可用宽度等分（5–6 槽在 360 宽都放得下，不再第 5 个换行或右侧被裁），
+     上限仍是手机卡宽 68px；空槽收紧高度的规则（.joker-row.empty .jslot）不受影响 */
+  .joker-row {
+    flex-wrap: nowrap;
+    justify-content: center;
+  }
+
+  .joker-row .jcard,
+  .joker-row .jslot {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+    max-width: 68px;
+  }
+}
+
+/* V8-17：360 宽 11 张手牌两排放下（6 + 5），不再有被吸底操作栏挡住的第三排。
+   可用宽 = 360 − 应用内边距 16 = 344：牌宽 52px（仍 ≥44 可点）+ 列间距 3px → 6×52 + 5×3 = 327 ≤ 344 */
+@media (max-width: 360px) {
+  .round .hand-row[data-count='11'] {
+    column-gap: 3px;
+  }
+
+  .round .hand-row[data-count='11'] .pcard {
+    width: 52px;
+  }
 }

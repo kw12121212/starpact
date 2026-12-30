@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useLayoutEffect, type CSSProperties } from 'react';
 import { AppProvider, useApp, useT } from './hooks';
 import { Notice } from './components/Notice';
 import { TitleScreen } from './screens/Title';
@@ -17,10 +17,17 @@ import { HelpDialog } from './components/HelpDialog';
 import { OPEN_HELP } from './hotkeys';
 import { OnboardingGuide } from './components/OnboardingGuide';
 import { useGlobalHotkeys } from './hotkeys';
+import { screenScrollKey } from './screenScroll';
 
 function Game() {
   const { state, actions } = useApp();
   const run = state.run;
+  // v0.8（V8-11）：切屏（标题 ↔ 局内、阶段之间，如离开商店进入选盲页）滚回顶部，当前盲注 / 目标可见；
+  // 同一阶段内键不变，不打断玩家当前滚动。用 layout effect：先于首局引导（passive effect）把目标滚入视口
+  const scrollKey = screenScrollKey(state);
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [scrollKey]);
   if (state.screen === 'game' && run) {
     // 出牌演出快照挂在阶段路由之上：过关 / 失败的最后一手先在对局页演完并停留
     if (presentationHoldsRound(state.presentation, run)) return <RoundScreen state={state} actions={actions} />;

@@ -134,7 +134,8 @@ export function TitleScreen({ state, actions }: ScreenProps) {
             </div>
           )}
         </div>
-        <div className="row">
+        {/* v0.8（V8-06）：四个入口等宽等高（桌面 4 列、手机 2×2），文案不折行 */}
+        <div className="row title-links">
           <button type="button" className="btn btn-ghost btn-small" onClick={openExport} disabled={!state.hasSave} data-testid="export-save">
             {t('exportSave')}
           </button>

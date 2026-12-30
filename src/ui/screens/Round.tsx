@@ -247,7 +247,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     return card ? isCardDebuffed(card, boss, run.playedThisAnte, run.shadowFrondActive) : false;
   };
 
-  // 操作栏是否带「× 取消选中」：与按钮渲染同一条件，用于 has-clear 类（不用 :has()，WebView 91 不支持）
+  // 是否显示「× 取消选中」（v0.8 起放在手牌工具行，与按钮渲染同一条件）
   const hasClear = selection.length > 0 && !pres;
   return (
     <div
@@ -325,6 +325,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
               </div>
             </div>
           </div>
+          <div className="breakdown-wrap">
           <div className="breakdown hand-eval-breakdown" data-testid="breakdown">
             {last?.rejected && <span className="contrib debuffed">{t('rejected')}</span>}
             {last &&
@@ -335,6 +336,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                 </span>
               ))}
             {!last && <span className="small muted">{t('selectCards')}</span>}
+          </div>
           </div>
         </section>
         {/* 提示面板（v06）：固定浮层、不占文档流，挂在顶栏下方，避开手牌高亮区与吸底操作栏 */}
@@ -410,6 +412,23 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             <span className="small num selected-count" data-testid="selected-count" aria-label={t('selectedCount', { n: selection.length, max: MAX_PLAY })}>
               {selection.length}/{MAX_PLAY}
             </span>
+            {/* v0.8（V8-03）：一键取消选中放在工具行、紧挨已选计数——底栏始终只有出牌 / 弃牌 / 排序三个等宽按钮，
+                英文 360 / 390 选牌后 Play Hand 不再被挤窄而溢出。仍是 44px 圆形图标按钮（.icon-btn），不增加行高 */}
+            {hasClear && (
+              <button
+                type="button"
+                className="btn icon-btn clear-selection"
+                onClick={() => {
+                  setSelected([]);
+                  sfx('select');
+                }}
+                aria-label={t('clearSelection')}
+                title={t('clearSelection')}
+                data-testid="clear-selection"
+              >
+                ×
+              </button>
+            )}
             <DeckViewButton run={run} />
             <HandLevelsButton run={run} />
           </span>
@@ -476,7 +495,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             </button>
           </div>
         ) : (
-        <div className={`actions${hasClear ? ' has-clear' : ''}`}>
+        <div className="actions">
           {/* 读心预警：操作栏里的一个 flex 项——桌面独占一行（出牌按钮正上方），手机占用排序按钮的位置（同一行，不占高度） */}
           {mindReadFew && !mindReadConfirm && (
             <div className="mind-read-warning" role="alert" data-testid="mind-read-warning">
@@ -512,22 +531,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
           >
             {sortText}
           </button>
-          {/* 一键取消全部选中：只在有选中时出现的 44px 图标按钮，放在操作栏里不增加行高 */}
-          {hasClear && (
-            <button
-              type="button"
-              className="btn icon-btn clear-selection"
-              onClick={() => {
-                setSelected([]);
-                sfx('select');
-              }}
-              aria-label={t('clearSelection')}
-              title={t('clearSelection')}
-              data-testid="clear-selection"
-            >
-              ×
-            </button>
-          )}
         </div>
         )}
       </section>

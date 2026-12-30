@@ -253,7 +253,6 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           const kindLabel = isJoker ? null : consumableKind(item.consumableId!);
           return (
             <div className="shop-card" key={slot} data-testid={`shop-slot-${slot}`} data-sold={item.sold ? 'true' : 'false'}>
-              {item.sold && <span className="sold-tag">{t('sold')}</span>}
               {isJoker ? (
                 <JokerCardView joker={{ uid: -1 - slot, id: item.jokerId!, disabled: false, faceDown: false }} interactive={false} />
               ) : (
@@ -311,7 +310,6 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           return (
             <div className="shop-card" key={slot} data-testid={`casket-slot-${slot}`} data-sold={casket.sold ? 'true' : 'false'}>
               <img className="pack-art" src={ART.casket(casket.type)} alt="" data-testid={`casket-art-${slot}`} data-casket-type={casket.type} />
-              {casket.sold && <span className="sold-tag">{t('sold')}</span>}
               <div className="info">
                 <strong>{label}</strong>
                 <span className="desc">
