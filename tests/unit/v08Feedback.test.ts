@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createTwoStepConfirm, type ConfirmTimers } from '../../src/ui/confirmStep';
 import { cashoutPrimaryAction } from '../../src/ui/cashoutView';
-import { onboardingPanelTop, onboardingScrollDelta } from '../../src/ui/onboardingLayout';
+import { NO_INSETS, onboardingPanelTop, onboardingScrollDelta, onboardingTopEdge } from '../../src/ui/onboardingLayout';
 import { runMenuSaveActive } from '../../src/ui/runMenuView';
 import { LIMIT_HINT_MS, limitHintVisible, showsSelectCardsPlaceholder } from '../../src/ui/selectionHint';
 import { MOBILE, declsOf, findRules } from './cssParse';
@@ -52,7 +52,8 @@ describe('V8-25 已选牌后操作区提示更新 / 隐藏', () => {
   });
 
   it('Round.tsx 用它决定占位提示', () => {
-    expect(src('ui/screens/Round.tsx')).toMatch(/showsSelectCardsPlaceholder\(selection\.length, !!last\) &&/);
+    // fix-v08-reverify N-03 后占位文字在常驻的提示行里按三元切换（选牌后换成不换行空格保留行高）
+    expect(src('ui/screens/Round.tsx')).toMatch(/showsSelectCardsPlaceholder\(selection\.length, !!last\) \?/);
   });
 });
 
@@ -244,5 +245,71 @@ describe('V8-33 胜利页按钮按主次分组', () => {
     const group = end.slice(secondary, end.indexOf('</div>', end.indexOf('data-testid="back-title"')));
     for (const id of ['play-again', 'run-end-restart-seed', 'back-title', 'run-end-copy-seed']) expect(group, id).toContain(`data-testid="${id}"`);
     expect(end).toMatch(/className="btn btn-primary" onClick=\{\(\) => actions\.continueEndless\(\)\} data-testid="run-end-continue-endless"/);
+  });
+});
+
+// [req:player-experience#v05-ux-polish-help-and-onboarding] [req:player-experience#v08-help-onboarding-and-feedback]
+// [req:player-experience#v05-in-run-menu] [req:player-experience#v05-ux-polish-p2-polish]
+// fix-v08-reverify：铁匠 v0.8.0 RC 玩家视角复验（qa/starpact-v08-player-reverify/REVERIFY-REPORT.md）N-01 / N-04 / N-07 的纯逻辑与结构守卫。
+describe('fix-v08-reverify · N-01 手机引导面板不出视口，目标不被吸底操作栏盖住', () => {
+  it('onboardingTopEdge：顶栏已滚出屏幕（底边为负）时面板顶部起点取 0，不为负', () => {
+    expect(onboardingTopEdge(-103)).toBe(0);
+    expect(onboardingTopEdge(-246)).toBe(0);
+    expect(onboardingTopEdge(0)).toBe(0);
+    expect(onboardingTopEdge(56.4)).toBe(56);
+    expect(onboardingTopEdge(72)).toBe(72);
+  });
+
+  it('onboardingScrollDelta：目标压在吸底操作栏下面时也要滚上来（扣掉底栏后在可用区域居中）', () => {
+    const insets = { top: 0, bottom: 120 };
+    // 目标 690–750 在 800 高的视口内、却落在 120 高的吸底栏下：可用区 0–680 → 期望 top = (680 − 60) / 2 = 310 → 向下滚 380
+    expect(onboardingScrollDelta({ top: 690, bottom: 750 }, null, 800, insets)).toBe(380);
+    expect(onboardingScrollDelta({ top: 690, bottom: 750 }, null, 800), '不扣底栏就看不出被盖住').toBe(0);
+    // 面板贴顶 0–100、目标 40–100 被面板挡：可用区 100–680 → 期望 top = 100 + (580 − 60) / 2 = 360 → 向上滚 320
+    expect(onboardingScrollDelta({ top: 40, bottom: 100 }, { top: 0, bottom: 100 }, 800, insets)).toBe(-320);
+    // 目标完整落在可用区内 → 0；顶部有吸顶元素时同理
+    expect(onboardingScrollDelta({ top: 300, bottom: 360 }, null, 800, insets)).toBe(0);
+    // 目标 40–100 钻到 56 高的吸顶元素下面：可用区 56–800 → 期望 top = 56 + (744 − 60) / 2 = 398 → 向上滚 358
+    expect(onboardingScrollDelta({ top: 40, bottom: 100 }, null, 800, { top: 56, bottom: 0 }), '目标钻到顶栏下面 → 滚下来').toBe(-358);
+  });
+
+  it('onboardingPanelTop：放到目标正下方时不能落进吸底操作栏占掉的底部区域', () => {
+    const insets = { top: 0, bottom: 120 };
+    // 目标 100–680 被贴顶面板挡住，正下方 688 + 100 = 788 > 800 − 120 − 12 = 668 → 仍贴顶，交给滚动
+    expect(onboardingPanelTop({ top: 100, bottom: 680 }, 100, 800, 56, insets)).toEqual({ pos: 'top', top: 56 });
+    // 没有吸底栏时放得下（既有行为不变）
+    expect(onboardingPanelTop({ top: 100, bottom: 680 }, 100, 800, 56)).toEqual({ pos: 'below', top: 688 });
+    expect(onboardingPanelTop({ top: 100, bottom: 680 }, 100, 800, 56, NO_INSETS)).toEqual({ pos: 'below', top: 688 });
+    // 顶部有吸顶元素：面板不放到它上面
+    expect(onboardingPanelTop({ top: 300, bottom: 360 }, 100, 800, 8, { top: 56, bottom: 0 })).toEqual({ pos: 'top', top: 56 });
+  });
+
+  it('OnboardingGuide.tsx：面板顶部起点经 onboardingTopEdge（不为负）；每步把吸底操作栏占的高度传给定位与滚动修正；目标自己在底栏里时不扣', () => {
+    const guide = src('ui/components/OnboardingGuide.tsx');
+    expect(guide).toContain('onboardingTopEdge(');
+    expect(guide, '顶栏底边不再直接当面板起点').not.toMatch(/const barBottom = document\.querySelector\('\.top-bar'\)/);
+    expect(guide).toMatch(/onboardingPanelTop\(target\.getBoundingClientRect\(\), panelHeight, vh, barBottom \+ PANEL_GAP, insets\)/);
+    expect(guide).toMatch(/onboardingScrollDelta\(tr, span, vh, insets\)/);
+    expect(guide).toMatch(/target\.closest\('\.blind-actions'\) \? NO_INSETS :/);
+    // 只对 fixed / sticky 的底栏计入：桌面在文档流里的 .blind-actions 不算
+    expect(guide).toMatch(/pos !== 'fixed' && pos !== 'sticky'/);
+  });
+});
+
+describe('fix-v08-reverify · N-04 首次对局提示 / N-07 失败停留菜单', () => {
+  it('N-04 Round.tsx：首次提示放在手牌上方的明细提示行里（不再是压手牌的固定浮层），选牌后即隐藏', () => {
+    const round = src('ui/screens/Round.tsx');
+    expect(round).toMatch(/data-testid="breakdown"[\s\S]{0,1600}data-testid="first-hand-tip"/);
+    expect(round).toMatch(/firstTip && selection\.length === 0/);
+    expect(round, '主栏之外的固定浮层已移除').not.toMatch(/\{firstTip && !pres && \(/);
+    const tip = declsOf(css, '.first-hand-tip');
+    expect(tip, '需要 .first-hand-tip 规则').toBeDefined();
+    expect(tip!['position'], '不再是固定浮层').toBeUndefined();
+    expect(tip!['pointer-events']).toBe('none');
+  });
+
+  it('N-07 RunMenu.tsx：失败停留（无活动存档）不渲染「放弃本局」，进行中 / 胜利停留保留', () => {
+    const menu = src('ui/components/RunMenu.tsx');
+    expect(menu).toMatch(/\{saveActive && \(\s*<button[\s\S]{0,240}data-testid="run-menu-abandon"/);
   });
 });

@@ -29,6 +29,10 @@ const BREAK_POINTS: Readonly<Record<string, string>> = {
   Resonance: `Reso${SOFT_HYPHEN}nance`,
   Lingering: `Lin${SOFT_HYPHEN}ger${SOFT_HYPHEN}ing`,
   Returning: `Re${SOFT_HYPHEN}turn${SOFT_HYPHEN}ing`,
+  // fix-v08-reverify N-06：360 英文 5 契符同排时卡宽只有 ~60px，名字条放不下「Cadence」整词（铁匠实测超出 5.8px）；Ca·dence 是合法断点。
+  // 无头 Chromium 的系统字体下超出的换成「Short Chapter」的 Chapter，一并补上（chap·ter）
+  Cadence: `Cad${SOFT_HYPHEN}ence`,
+  Chapter: `Chap${SOFT_HYPHEN}ter`,
 };
 
 /** 给名字里的长英文单词注入软连字符（按空格分词，其它词原样） */

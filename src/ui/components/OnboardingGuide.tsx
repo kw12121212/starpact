@@ -1,8 +1,20 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { loadSettings, patchSettings } from '../../platform/settings';
 import { modalOpen } from '../hotkeys';
-import { PANEL_GAP, onboardingPanelTop, onboardingScrollDelta, type PanelPos } from '../onboardingLayout';
+import { NO_INSETS, PANEL_GAP, onboardingPanelTop, onboardingScrollDelta, onboardingTopEdge, type PanelPos, type ViewportInsets } from '../onboardingLayout';
 import { useApp, useT } from '../hooks';
+
+/**
+ * 吸底操作栏（fixed / sticky 贴在视口底部）占掉的视口高度（fix-v08-reverify N-01）：目标与面板都不该落进这块区域。
+ * 桌面上 .blind-actions 在文档流里（position: static）不算。
+ */
+function stickyBottomInset(selector: string, viewportHeight: number): number {
+  const bar = document.querySelector<HTMLElement>(selector);
+  if (!bar) return 0;
+  const pos = getComputedStyle(bar).position;
+  if (pos !== 'fixed' && pos !== 'sticky') return 0;
+  return Math.max(0, Math.round(viewportHeight - bar.getBoundingClientRect().top));
+}
 
 /** 引导的触发方式：none 不出现；new 首次玩家从标题页开始新局（只在底注 1 小盲）；replay 从帮助「重看引导」（任何选盲页） */
 type Arm = 'none' | 'new' | 'replay';
@@ -88,7 +100,9 @@ export function OnboardingGuide() {
   }, [replayTick]);
 
   // 高亮当前步骤的目标区域，并让面板避让目标（v0.8 V8-08）：
-  // 手机上面板默认贴顶栏下方，目标会被挡住时放到目标正下方（绝不放到底部——那里是「开始对局」）；再把目标滚进视口
+  // 手机上面板默认贴顶栏下方，目标会被挡住时放到目标正下方（绝不放到底部——那里是「开始对局」）；再把目标滚进视口。
+  // fix-v08-reverify N-01：① 顶栏滚出屏幕后面板起点不为负（否则整块跑到视口上方）；② 滚动修正扣掉吸底操作栏的高度，
+  // 目标（比如中文第 3 步的契符空槽）不再被底栏盖住；目标自己就在底栏里（第 4 步「开始对局」）时不用让位
   useEffect(() => {
     if (!open) return;
     const els = STEPS[step]!.targets.flatMap((id) => Array.from(document.querySelectorAll(`[data-testid="${id}"]`)));
@@ -100,9 +114,10 @@ export function OnboardingGuide() {
       const vh = window.innerHeight;
       const panelEl = document.querySelector('.onboarding-panel');
       const panelHeight = panelEl?.getBoundingClientRect().height || 110;
+      const insets: ViewportInsets = target.closest('.blind-actions') ? NO_INSETS : { top: 0, bottom: stickyBottomInset('.blind-actions', vh) };
       if (window.matchMedia('(max-width: 900px)').matches) {
-        const barBottom = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 0;
-        setPlacement(onboardingPanelTop(target.getBoundingClientRect(), panelHeight, vh, Math.round(barBottom) + PANEL_GAP));
+        const barBottom = onboardingTopEdge(document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 0);
+        setPlacement(onboardingPanelTop(target.getBoundingClientRect(), panelHeight, vh, barBottom + PANEL_GAP, insets));
       } else setPlacement(null);
       // 等面板按新位置渲染后再量，算出还需要的滚动量
       raf = requestAnimationFrame(() => {
@@ -110,7 +125,7 @@ export function OnboardingGuide() {
         const panel = panelEl ? panelEl.getBoundingClientRect() : null;
         const tr = target.getBoundingClientRect();
         const span = panel ? { top: panel.top - PANEL_GAP, bottom: panel.bottom + PANEL_GAP } : null;
-        const delta = onboardingScrollDelta(tr, span, vh);
+        const delta = onboardingScrollDelta(tr, span, vh, insets);
         if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'smooth' });
       });
     }

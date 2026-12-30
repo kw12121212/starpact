@@ -1,13 +1,19 @@
 // [req:player-experience#v08-mobile-layout-and-controls]
+// [req:player-experience#v05-ux-polish-help-and-onboarding] [req:player-experience#v08-help-onboarding-and-feedback]
 // v0.8-player-experience-and-mobile-layout · 任务 1：手机端布局与按钮修复的真实几何验证（铁匠 v0.7.0 试玩报告 V8-01…V8-34）。
 // 单测（tests/unit/v08Layout.test.ts）守的是「规则 / 结构存在」；这里在 390×844、360×800、1280×800 与中英下量宽高、溢出、遮挡、对比度。
 // V8-01（旧 WebView 91 的 dvh 回退）无法在现代 Chromium 复现：这里只验现代内核下底栏贴底且出牌前后不跳，回退写法由单测守卫。
+// fix-v08-reverify：铁匠 v0.8.0 RC 复验（qa/starpact-v08-player-reverify/REVERIFY-REPORT.md）N-01 / N-02 / N-03 / N-04 / N-06 的真实几何。
 import { expect, test, type Page } from '@playwright/test';
 import { newRun } from '../../src/engine/run';
-import { HAND, bossRound, freshRound, openWithSave, shopState, shopWith, withHand, withJokers } from './helpers';
+import { HAND, bossRound, cardEl, freshRound, nearlyDefeated, openWithSave, openWithSettings, shopState, shopWith, startNewRun, withHand, withJokers } from './helpers';
 
 type Box = { x: number; y: number; w: number; h: number };
 const FULL = ['stardust', 'gravel', 'twin-star', 'tri-glow', 'prism'] as const;
+/** 铁匠复验用的 5 张契符（含 360 英文放不下的长名 Even Cadence） */
+const CADENCE_FIVE = ['short-chapter', 'star-interest', 'eclipse', 'even-cadence', 'ember-heart'] as const;
+/** 终局页用的 5 张契符：对「单出一张 2」完全不加筹码 / 倍率（否则差一手就败的局面会被打成过关，进不了终局页），且都是中文短名（N-02 的竖条正是短名被压扁） */
+const END_FIVE = ['coffer', 'hoard', 'star-interest', 'byway', 'flower-vase'] as const;
 const HAND11 = `${HAND} 7-spades 8-hearts A-spades`;
 const FOUR = '5-clubs 5-diamonds 5-spades 5-hearts 9-clubs 2-clubs J-diamonds 3-hearts';
 const mobile = (name: string) => name !== 'mobile';
@@ -339,6 +345,131 @@ test.describe('v0.8 · 帮助示例', () => {
     for (const l of labels) {
       expect(l.h, '「示例 / Example」标签不竖断').toBeLessThanOrEqual(24);
       expect(l.w, '「示例」两字至少 24px 宽（竖断时只有 12px）').toBeGreaterThanOrEqual(23);
+    }
+  });
+});
+
+const overlaps = (a: Box, b: Box) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+test.describe('fix-v08-reverify · 铁匠 v0.8.0 RC 复验（N-01 / N-02 / N-03 / N-04 / N-06）', () => {
+  test('N-01：首次引导 4 步，面板始终完整在视口内、不遮挡目标；目标可见且不被吸底操作栏盖住（360 / 390 / 412 × 中英）', async ({ browser }, testInfo) => {
+    test.skip(mobile(testInfo.project.name));
+    const targets = ['blind-info', 'skip-tag-panel', 'owned-jokers', 'blind-start'];
+    for (const locale of ['zh-CN', 'en'] as const) {
+      for (const [width, height] of [
+        [360, 800],
+        [390, 844],
+        [412, 843],
+      ] as const) {
+        // 每组都是一个全新玩家：新开上下文（沿用本项目的触控 / 移动端设置），不带上一组的存档与设置
+        // （在页面里清 localStorage 不够：上一局会在页面卸载时把存档写回去，「新游戏」就先弹覆盖确认，而有存档时不布置引导）
+        const use = testInfo.project.use;
+        const context = await browser.newContext({
+          viewport: { width, height },
+          hasTouch: use.hasTouch ?? false,
+          isMobile: use.isMobile ?? false,
+          deviceScaleFactor: use.deviceScaleFactor ?? 1,
+        });
+        const page = await context.newPage();
+        try {
+          await openWithSettings(page, { locale, onboardingSeen: false });
+          await page.getByTestId('title-screen').waitFor();
+          await startNewRun(page);
+          const guide = page.getByTestId('onboarding');
+          await guide.waitFor();
+          for (let i = 0; i < 4; i++) {
+            await expect(guide).toHaveAttribute('data-step', String(i + 1));
+            const label = `${locale} ${width}×${height} 第 ${i + 1} 步`;
+            // 面板换位 + 平滑滚动需要一点时间：轮询到「面板在视口内、不遮挡目标、目标可见且不被底栏盖」为止
+            await expect
+              .poll(
+                async () => {
+                  const g = await box(page, '.onboarding-panel');
+                  const t = await box(page, `[data-testid="${targets[i]!}"]`);
+                  if (!g || !t) return 'missing';
+                  if (g.y < -0.5) return `面板跑到视口上方（top ${g.y.toFixed(1)}）`;
+                  if (g.y + g.h > height + 0.5) return `面板跑到视口下方（bottom ${(g.y + g.h).toFixed(1)}）`;
+                  if (overlaps(g, t)) return `面板遮挡 ${targets[i]}`;
+                  if (t.y < -0.5) return `目标在视口上方（${t.y.toFixed(1)}）`;
+                  if (t.y + t.h > height + 1) return '目标在视口下方';
+                  // 「开始对局」自己就在吸底操作栏里；其余目标不得被底栏盖住
+                  const bar = await box(page, '.blind-actions');
+                  if (bar && targets[i] !== 'blind-start' && overlaps(t, bar)) return `目标被吸底操作栏盖住（${targets[i]}）`;
+                  return 'ok';
+                },
+                { timeout: 5000, message: `${label}：面板在视口内、不遮挡目标、目标可见且不被底栏盖` },
+              )
+              .toBe('ok');
+            if (i < 3) await page.getByTestId('onboarding-next').click();
+          }
+        } finally {
+          await context.close();
+        }
+      }
+    }
+  });
+
+  test('N-02：中文手机终局页 5 个契符等分同排、单张 ≥60px、名字横排（390 / 360）', async ({ page }, testInfo) => {
+    test.skip(mobile(testInfo.project.name));
+    for (const width of [390, 360]) {
+      await viewport(page, width, 844);
+      await openWithSave(page, withJokers(nearlyDefeated(), [...END_FIVE]));
+      await page.getByTestId('continue-run').click();
+      await page.getByTestId('round-screen').waitFor();
+      await cardEl(page, '2-clubs').click();
+      await page.getByTestId('play-hand').click();
+      await page.getByTestId('outcome-continue').click();
+      await page.getByTestId('run-end').waitFor();
+      const cards = await boxes(page, '[data-testid="run-end-jokers"] .jcard');
+      expect(cards, `${width}: 终局页 5 张契符`).toHaveLength(5);
+      expect(rowTops(cards).length, `${width}: 同一排`).toBe(1);
+      for (const c of cards) {
+        // 390 下 5 张各约 63px；360 下可用宽度小、等分约 57px（竖条时只有 ~30px）
+        expect(c.w, `${width}: 单张按可用宽度等分（不再挤成 30px 竖条）`).toBeGreaterThanOrEqual(width === 360 ? 56 : 60);
+        expect(Math.abs(c.w - cards[0]!.w), `${width}: 等宽`).toBeLessThanOrEqual(1);
+        expect(c.x + c.w, `${width}: 不出屏`).toBeLessThanOrEqual(width + 0.5);
+      }
+      // 名字横排：名字条至少两个汉字宽（竖条时一行只有一个字）
+      const names = await page.locator('[data-testid="run-end-jokers"] .jname').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().width));
+      for (const w of names) expect(w, `${width}: 名字横排`).toBeGreaterThanOrEqual(24);
+    }
+  });
+
+  test('N-03 / N-04：360 英文 11 张手牌两排时，首次对局提示在手牌上方的提示行里、不压任何一张牌', async ({ page }, testInfo) => {
+    test.skip(mobile(testInfo.project.name));
+    await viewport(page, 360, 800);
+    await openWithSettings(page, { locale: 'en' });
+    await enter(page, withHand(freshRound(), HAND11));
+    const tip = page.getByTestId('first-hand-tip');
+    await expect(tip).toBeVisible();
+    const tb = (await box(page, '[data-testid="first-hand-tip"]'))!;
+    const cards = await boxes(page, '[data-testid="hand"] .pcard');
+    expect(cards.length, '前置：11 张两排').toBe(11);
+    expect(rowTops(cards).length, '前置：两排').toBe(2);
+    for (const c of cards) expect(overlaps(tb, c), `提示条不压手牌（${c.x.toFixed(0)},${c.y.toFixed(0)}）`).toBe(false);
+  });
+
+  test('N-06：360 英文 5 契符（含 Even Cadence）名字不超出卡片、不硬断', async ({ page }, testInfo) => {
+    test.skip(mobile(testInfo.project.name));
+    await viewport(page, 360, 800);
+    await openWithSettings(page, { locale: 'en' });
+    await enter(page, withJokers(newRun('E2ESEED'), [...CADENCE_FIVE]), 'blind-select-screen');
+    const geo = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('.panel-jokers .jcard')).map((card) => {
+        const name = card.querySelector<HTMLElement>('.jname')!;
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        const text = range.getBoundingClientRect();
+        const c = card.getBoundingClientRect();
+        return { id: card.dataset.testid ?? '', text: (name.textContent ?? '').replace(/\u00AD/g, '').replace(/\s+/g, ' ').trim(), overRight: text.right - c.right, overLeft: c.left - text.left, clipped: name.scrollWidth > name.clientWidth + 1 };
+      }),
+    );
+    expect(geo.map((g) => g.id)).toContain('joker-4');
+    expect(geo.find((g) => g.id === 'joker-4')!.text, 'Even Cadence 在场').toBe('Even Cadence');
+    for (const g of geo) {
+      expect(g.overRight, `${g.id}: 名字不超出卡片右边`).toBeLessThanOrEqual(0.5);
+      expect(g.overLeft, `${g.id}: 名字不超出卡片左边`).toBeLessThanOrEqual(0.5);
+      expect(g.clipped, `${g.id}: 名字条自身不横向溢出`).toBe(false);
     }
   });
 });

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MOBILE, composite, contrastRatio, declsOf, findRules, hexToRgb, parseRgba, rootVars, stripComments } from './cssParse';
 import { screenScrollKey } from '../../src/ui/screenScroll';
+import { softHyphens, stripSoftHyphens } from '../../src/ui/displayText';
 
 const css = readFileSync('src/ui/styles/global.css', 'utf8');
 const src = (p: string) => readFileSync(`src/${p}`, 'utf8');
@@ -222,5 +223,48 @@ describe('V8-34 360 英文工具行「Deck 44 / 52」不折行', () => {
     const meta = declsOf(css, '.hand-meta', MOBILE)!;
     expect(meta['flex-direction']).toBe('column');
     expect(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left']).toBe('6px');
+  });
+});
+
+// [req:player-experience#v08-mobile-layout-and-controls] [req:player-experience#v08-help-onboarding-and-feedback]
+// fix-v08-reverify：铁匠 v0.8.0 RC 玩家视角复验（qa/starpact-v08-player-reverify/REVERIFY-REPORT.md）N-02 / N-03 / N-05 / N-06 的样式与结构守卫。
+// 单测环境没有布局引擎：这里守「让实测问题消失的那条规则 / 结构确实存在」；真实几何见 tests/e2e/v08-layout.spec.ts 的 fix-v08-reverify 用例。
+describe('fix-v08-reverify · 铁匠复验的样式 / 结构修复', () => {
+  it('N-02 手机：终局页 .run-end-jokers 宽度 100%，契符按可用宽度等分、不再随内容收缩挤成竖条；桌面不变', () => {
+    const rules = findRules(css, { selector: '.run-end-jokers', parents: MOBILE });
+    expect(rules, '需要手机 @media 下的 .run-end-jokers 规则').toHaveLength(1);
+    expect(rules[0]!.decls['width']).toBe('100%');
+    const desktop = declsOf(css, '.run-end-jokers');
+    expect(desktop, '桌面规则保留').toBeDefined();
+    expect(desktop!['width'], '桌面不改宽度').toBeUndefined();
+  });
+
+  it('N-03 / N-04：没出过牌时明细提示行始终占一行高（占位文字隐藏也不塌陷）；首次提示是该行里不可点的文字', () => {
+    const round = src('ui/screens/Round.tsx');
+    expect(round).toMatch(/\{!last && \(\s*<span className="small muted hand-eval-slot"/);
+    expect(round, '隐藏占位文字时用不换行空格保留行高').toContain("'\\u00a0'");
+    const tip = declsOf(css, '.first-hand-tip');
+    expect(tip, '需要 .first-hand-tip 规则').toBeDefined();
+    expect(tip!['position'], '不再是固定浮层').toBeUndefined();
+    expect(tip!['pointer-events']).toBe('none');
+    // 读心少选态（390×844 英文满配本就贴着一屏）从块间距 / 牌型区内边距 / 工具行上边距里把保留的这一行让出来
+    const few = ".round[data-mind-read='few']";
+    expect(declsOf(css, few, MOBILE)!['gap']).toBe('4px');
+    expect(declsOf(css, `${few} .hand-eval`, MOBILE)!['padding-top']).toBe('2px');
+    expect(declsOf(css, `${few} .hand-levels-row`, MOBILE)!['margin-top']).toBe('2px');
+  });
+
+  it('N-05 帮助弹层去掉顶部内边距：吸顶的标题条贴住弹层顶边，上方不再露缝', () => {
+    expect(declsOf(css, '.help-overlay .modal')!['padding-top']).toBe('0');
+    const head = declsOf(css, '.help-overlay .modal > .modal-head')!;
+    expect(head['position']).toBe('sticky');
+    expect(head['top']).toBe('0');
+    expect(head['margin'], '顶部负外边距去掉，随弹层顶部内边距一起归零').toMatch(/^0 /);
+    expect(head['padding'], '标题条自带 16px 顶部内边距').toBe('16px 16px 8px');  });
+
+  it('N-06：「Cadence」有软连字符断点——360 英文窄卡里可在词内合法断行，不超出卡片；宽屏不可见、文本比对仍是全名', () => {
+    expect(softHyphens('Even Cadence')).toBe(`Even Cad\u00ADence`);
+    expect(softHyphens('Odd Cadence')).toBe(`Odd Cad\u00ADence`);
+    expect(stripSoftHyphens(softHyphens('Even Cadence'))).toBe('Even Cadence');
   });
 });

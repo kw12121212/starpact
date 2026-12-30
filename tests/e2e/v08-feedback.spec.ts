@@ -29,7 +29,8 @@ const overlap = (a: { x: number; y: number; width: number; height: number }, b: 
 test.describe('v0.8 · 对局页反馈', () => {
   test('V8-16 / V8-25：选满 5 张不提示、占位提示隐藏；点第 6 张才轻提示并在 ~1.5 秒消失', async ({ page }) => {
     await enter(page, withHand(freshRound(), HAND));
-    await expect(page.getByTestId('breakdown')).toContainText('点击手牌选择');
+    // fix-v08-reverify N-04：第一手还没出牌时，提示行显示的是首次对局提示（不再是「点击手牌选择」）
+    await expect(page.getByTestId('first-hand-tip')).toBeVisible();
     const five = ['5-clubs', '5-diamonds', '3-spades', '2-hearts', '9-clubs'];
     for (const f of five) await cardEl(page, f).click();
     await expect(page.getByTestId('selected-count')).toHaveText('5/5');
@@ -42,18 +43,30 @@ test.describe('v0.8 · 对局页反馈', () => {
     await expect(page.getByTestId('selection-hint'), '提示期间与之后都不占文档流、不阻断').toHaveCount(0);
   });
 
-  test('V8-27：首次对局有一句「选牌 → 出牌」轻提示，不阻断，首次出牌后消失', async ({ page }, testInfo) => {
-    test.skip(mobile(testInfo.project.name));
+  test('V8-27 / N-03 / N-04：首次对局提示在手牌上方的提示行里、不压牌；选第一张牌后即隐藏且整排手牌不上移；首次出牌后由上一手明细替代，不写存档 / 设置', async ({ page }) => {
     await enter(page, withHand(freshRound(), HAND));
     const tip = page.getByTestId('first-hand-tip');
     await expect(tip).toBeVisible();
     expect(await tip.evaluate((el) => getComputedStyle(el).pointerEvents), '不可点、不阻断').toBe('none');
+    // N-04：提示条不压任何一张手牌（桌面 1280 与手机 390）
+    const tb = (await tip.boundingBox())!;
+    const cards = await page.locator('[data-testid="hand"] .pcard').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, width: r.width, height: r.height }; }));
+    for (const c of cards) expect(overlap(tb, c), '提示条不压手牌').toBe(false);
+    // 手牌行（容器）的顶边：选中的牌会抬起 5px，所以量容器不量单张
+    const rowTop = () => page.evaluate(() => Math.round(document.querySelector('[data-testid="hand"]')!.getBoundingClientRect().top * 10) / 10);
+    const before = await rowTop();
     // 下方手牌仍可点（提示不拦截）
     await cardEl(page, '5-clubs').click();
     await expect(page.getByTestId('selected-count')).toHaveText('1/5');
+    await expect(tip, 'N-04：选牌后即隐藏').toHaveCount(0);
+    // N-03：提示文字消失后那一行不塌陷，整排手牌不上移
+    const after = await rowTop();
+    expect(Math.abs(after - before), `选第一张牌时手牌行不上移（${before} → ${after}）`).toBeLessThanOrEqual(1);
+    await expect(page.getByTestId('breakdown'), '已选牌后不再提示「点击手牌选择」').not.toContainText('点击手牌选择');
     await cardEl(page, '5-diamonds').click();
     await page.getByTestId('play-hand').click();
-    await expect(tip).toHaveCount(0);
+    await expect(page.getByTestId('outcome-banner').or(page.locator('[data-testid="last-score"]')).first()).toBeVisible();
+    await expect(tip, '首次出牌后不再出现').toHaveCount(0);
     // 引导状态不进对局存档、不进设置
     const save = await page.evaluate(() => JSON.parse(localStorage.getItem('starpact:save:v3') ?? '{}'));
     expect(JSON.stringify(save)).not.toContain('firstHandTip');
@@ -126,17 +139,19 @@ test.describe('v0.8 · 商店开匣 / 结算 / 失败停留菜单', () => {
     await expect(page.getByTestId('run-menu-back-title'), '返回按钮不再写「保存并返回标题」').toHaveText('返回标题');
     await expect(page.getByTestId('run-menu-export')).toBeDisabled();
     await expect(page.getByTestId('run-menu-export')).toContainText('本局已结束');
+    await expect(page.getByTestId('run-menu-abandon'), 'N-07：本局已结束，不再提供「放弃本局」').toHaveCount(0);
     await page.getByTestId('run-menu-back-title').click();
     await page.getByTestId('title-screen').waitFor();
     await expect(page.getByTestId('continue-run'), '失败局没有可继续的存档').toHaveCount(0);
   });
 
-  test('V8-10：进行中与胜利停留（存档有效）的菜单返回按钮仍是「保存并返回标题」，导出可用、提示已自动保存', async ({ page }) => {
+  test('V8-10 / N-07：进行中与胜利停留（存档有效）的菜单返回按钮仍是「保存并返回标题」，导出可用、提示已自动保存、「放弃本局」保留', async ({ page }) => {
     await enter(page, withHand(freshRound(), HAND));
     await page.getByTestId('run-menu-open').click();
     await expect(page.getByTestId('run-menu-back-title')).toHaveText('保存并返回标题');
     await expect(page.getByTestId('run-menu-export')).toBeEnabled();
     await expect(page.getByTestId('run-menu-back-title-hint')).toContainText('已自动保存');
+    await expect(page.getByTestId('run-menu-abandon'), '进行中：放弃本局保留').toBeVisible();
     await page.getByTestId('run-menu-resume').click();
     await expect(page.getByTestId('run-menu')).toHaveCount(0);
     // 胜利停留（最后一手的演出快照还挂着，活动存档保留）：同样保持保存类文案
@@ -151,6 +166,7 @@ test.describe('v0.8 · 商店开匣 / 结算 / 失败停留菜单', () => {
     await expect(page.getByTestId('run-menu-back-title')).toHaveText('保存并返回标题');
     await expect(page.getByTestId('run-menu-export')).toBeEnabled();
     await expect(page.getByTestId('run-menu-back-title-hint')).toContainText('已自动保存');
+    await expect(page.getByTestId('run-menu-abandon'), '胜利停留：放弃本局保留').toBeVisible();
   });
 });
 
@@ -187,6 +203,33 @@ test.describe('v0.8 · 帮助与引导', () => {
     await expect(page.getByTestId('title-screen')).toBeVisible();
   });
 
+  test('N-05：手机帮助弹层滚到任意位置，吸顶的标题条贴住弹层顶边、上方不露缝', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile');
+    await page.goto('/');
+    await page.getByTestId('title-screen').waitFor();
+    await page.getByTestId('help-open').click();
+    await page.getByTestId('help-dialog').waitFor();
+    await page.evaluate(() => document.querySelectorAll('details.help-ex').forEach((d) => d.setAttribute('open', '')));
+    await page.evaluate(() => {
+      const modal = document.querySelector('[data-testid="help-dialog"] .modal')!;
+      modal.scrollTop = modal.scrollHeight;
+    });
+    await page.waitForTimeout(150);
+    const scrolled = await page.locator('[data-testid="help-dialog"] .modal').evaluate((el) => el.scrollTop);
+    expect(scrolled, '前置：手机上整个弹层在滚动').toBeGreaterThan(0);
+    const head = (await page.locator('[data-testid="help-dialog"] .modal-head').boundingBox())!;
+    const modal = (await page.locator('[data-testid="help-dialog"] .modal').boundingBox())!;
+    expect(head.y - modal.y, '标题条贴住弹层顶边（只差 1px 边框）').toBeLessThanOrEqual(1.5);
+    expect(head.x - modal.x, '标题条铺满弹层宽度（含左右内边距）').toBeLessThanOrEqual(1.5);
+    // 标题条上沿到弹层上沿之间没有正文露出来：弹层顶部那一点命中的是标题条自己
+    const hitTop = await page.evaluate(() => {
+      const modal = document.querySelector('[data-testid="help-dialog"] .modal')!.getBoundingClientRect();
+      const at = document.elementFromPoint(modal.left + modal.width / 2, modal.top + 3);
+      return at?.closest('.modal-head') !== null;
+    });
+    expect(hitTop, '弹层顶部露出来的是标题条，不是正文').toBe(true);
+  });
+
   test('V8-08 / V8-27：引导 4 步面板不遮挡讲解目标，步骤与正文有间隔', async ({ page }, testInfo) => {
     await startFirstRun(page);
     const guide = page.getByTestId('onboarding');
@@ -194,7 +237,8 @@ test.describe('v0.8 · 帮助与引导', () => {
     for (let i = 0; i < 4; i++) {
       await expect(guide).toHaveAttribute('data-step', String(i + 1));
       const target = page.getByTestId(targets[i]!);
-      // 面板换位 + 平滑滚动需要一点时间（全量跑机器负载高时更久）：轮询到「不遮挡且目标完整在视口内」为止
+      // 面板换位 + 平滑滚动需要一点时间（全量跑机器负载高时更久）：轮询到「面板在视口内、不遮挡、目标完整可见且不被吸底操作栏盖住」为止
+      // fix-v08-reverify N-01：原断言只看「不遮挡 + 目标在视口内」，面板自己跑到视口外（顶栏滚出屏后 top 为负）时也算过
       const vh = page.viewportSize()!.height;
       await expect
         .poll(
@@ -202,12 +246,18 @@ test.describe('v0.8 · 帮助与引导', () => {
             const g = await guide.boundingBox();
             const t = await target.boundingBox();
             if (!g || !t) return 'missing';
+            if (g.y < -0.5) return `panel above viewport ${g.y}`;
+            if (g.y + g.height > vh + 0.5) return `panel below viewport ${g.y + g.height}`;
             if (overlap(g, t)) return `overlap ${targets[i]}`;
             if (t.y < -0.5) return `above viewport ${t.y}`;
             if (t.y + t.height > vh + 1) return `below viewport ${t.y + t.height}`;
+            if (targets[i] !== 'blind-start') {
+              const bar = await page.locator('.blind-actions').boundingBox();
+              if (bar && overlap(t, bar)) return `target under bottom bar ${targets[i]}`;
+            }
             return 'ok';
           },
-          { timeout: 5000, message: `第 ${i + 1} 步：面板不遮挡 ${targets[i]} 且目标在视口内` },
+          { timeout: 5000, message: `第 ${i + 1} 步：面板在视口内、不遮挡 ${targets[i]}，目标可见且不被底栏盖住` },
         )
         .toBe('ok');
       if (i < 3) await page.getByTestId('onboarding-next').click();

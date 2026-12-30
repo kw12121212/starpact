@@ -2316,11 +2316,16 @@ html[lang='en'] .title .en {
 
   /* 确认条比一排按钮高：读心状态下各块间距收 1px、操作栏少留上内边距——页面仍不出一屏 */
   .round[data-mind-read='few'] {
-    gap: 5px;
+    gap: 4px; /* fix-v08-reverify N-03：原 5px——明细提示行选牌后不再塌陷（多占一行高），这里再收 1px */
+  }
+  /* fix-v08-reverify N-03：读心少选态在 390×844 英文满配下本就贴着一屏，保留的提示行（一行高）从牌型区内边距与工具行上边距里让出来 */
+  .round[data-mind-read='few'] .hand-eval {
+    padding-top: 2px;
+    padding-bottom: 2px;
   }
 
   .round[data-mind-read='few'] .hand-levels-row {
-    margin-top: 4px;
+    margin-top: 2px; /* fix-v08-reverify N-03：原 4px */
   }
 
   .round[data-mind-read='few'] .round-bottom {
@@ -3068,6 +3073,8 @@ html[lang='en'] .title .en {
 
 .help-overlay .modal {
   width: min(880px, 100%);
+  /* fix-v08-reverify N-05：顶部内边距归零、由吸顶的标题条自带——否则手机上整层滚动时标题条停在弹层顶边下方 16px，正文从缝里露出来 */
+  padding-top: 0;
 }
 
 .help-content section:focus {
@@ -3971,6 +3978,12 @@ html[lang='en'] .title .en {
     width: auto;
     max-width: 68px;
   }
+
+  /* fix-v08-reverify N-02：终局页的契符行在居中列布局里宽度随内容收缩，V8-19 的等分（flex-basis 0）让它被压成 ~30px 竖条
+     （中文短名、每局结束都会看到）；行宽撑满后 5 张按可用宽度等分、单张恢复到 60px+ */
+  .run-end-jokers {
+    width: 100%;
+  }
 }
 
 /* V8-17：360 宽 11 张手牌两排放下（6 + 5），不再有被吸底操作栏挡住的第三排。
@@ -3986,12 +3999,13 @@ html[lang='en'] .title .en {
 }
 
 /* —— v0.8 任务 2：帮助 / 引导 / 反馈 —— */
-/* V8-07：帮助弹层整体滚动（手机）时，标题与关闭键（.icon-btn 44×44）吸顶；铺满弹层宽度并带底色，盖住滚到下面的内容 */
+/* V8-07：帮助弹层整体滚动（手机）时，标题与关闭键（.icon-btn 44×44）吸顶；铺满弹层宽度并带底色，盖住滚到下面的内容。
+   fix-v08-reverify N-05：弹层顶部内边距已归零，这里的顶部负外边距随之去掉——吸顶时贴住弹层顶边（原先会停在内边距下面，上方露 16px 缝） */
 .help-overlay .modal > .modal-head {
   position: sticky;
   top: 0;
   z-index: 2;
-  margin: -16px -16px 0;
+  margin: 0 -16px 0;
   padding: 16px 16px 8px;
   background: var(--ink-2);
 }
@@ -4021,24 +4035,12 @@ html[lang='en'] .title .en {
   font-size: 13px;
 }
 
-/* V8-27：首次对局的轻提示——与选满提示同款的固定浮层（不占文档流，满配一屏不受影响），不可点、不阻断 */
+/* V8-27 / fix-v08-reverify N-04：首次对局的轻提示——放在手牌上方的明细提示行里（占那一行的既有高度，见 N-03），
+   不可点、不阻断；不再用固定浮层（原先压住桌面 2–3 张、手机第二排手牌的下部） */
 .first-hand-tip {
-  position: fixed;
-  left: 50%;
-  bottom: 96px;
-  transform: translateX(-50%);
-  z-index: 43;
-  max-width: calc(100vw - 24px);
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: var(--ink-2);
-  border: 1px solid var(--line);
-  color: var(--star);
-  font-size: 14px;
-  text-align: center;
-  white-space: nowrap;
   pointer-events: none;
-  animation: fade-in var(--motion-ms) ease-out both;
+  color: var(--brass-2);
+  font-weight: 600;
 }
 
 /* V8-33：终局页次级按钮组与主操作组之间留一点距离 */

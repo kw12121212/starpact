@@ -356,7 +356,22 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                 </span>
               ))}
             {/* v0.8（V8-25）：已选牌后不再提示「点击手牌选择」 */}
-            {showsSelectCardsPlaceholder(selection.length, !!last) && <span className="small muted">{t('selectCards')}</span>}
+            {/* fix-v08-reverify N-03：没出过牌时这一行始终占一行高——占位文字隐藏后行不塌陷，选第一张牌时整排手牌不再上移 17px */}
+            {!last && (
+              <span className="small muted hand-eval-slot">
+                {firstTip && selection.length === 0 ? (
+                  // v0.8（V8-27）/ N-04：首次对局的一句轻提示（会话内存态）——放在手牌上方的这一行里，不可点、不阻断、不压牌；
+                  // 选牌后即隐藏，首次出牌后由上一手明细替代
+                  <span className="first-hand-tip" role="status" data-testid="first-hand-tip">
+                    {t('firstHandTip')}
+                  </span>
+                ) : showsSelectCardsPlaceholder(selection.length, !!last) ? (
+                  t('selectCards')
+                ) : (
+                  '\u00a0'
+                )}
+              </span>
+            )}
           </div>
           </div>
         </section>
@@ -561,13 +576,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
         )}
       </section>
       </main>
-
-      {/* v0.8（V8-27）：首次对局的一句轻提示（会话内存态）——固定浮层、不可点、不阻断；放在主栏之外，不参与主栏的几何 */}
-      {firstTip && !pres && (
-        <div className="first-hand-tip" role="status" data-testid="first-hand-tip">
-          {t('firstHandTip')}
-        </div>
-      )}
 
       {open && (
         <JokerDetail

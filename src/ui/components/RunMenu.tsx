@@ -176,9 +176,12 @@ export function RunMenu({ actions, view, onNavigate, onClose, saveActive }: {
         <p className="small muted" data-testid="run-menu-back-title-hint">
           {saveActive ? t('menuBackTitleHint') : t('menuEndedHint')}
         </p>
-        <button type="button" className="btn btn-danger" onClick={() => onNavigate('abandon')} data-testid="run-menu-abandon">
-          {t('menuAbandon')}
-        </button>
+        {/* fix-v08-reverify N-07：失败停留（存档已清理、本局已结束）没有可放弃的本局——不再提供「放弃本局」；进行中 / 胜利停留保留 */}
+        {saveActive && (
+          <button type="button" className="btn btn-danger" onClick={() => onNavigate('abandon')} data-testid="run-menu-abandon">
+            {t('menuAbandon')}
+          </button>
+        )}
       </div>
     </Modal>
   );
