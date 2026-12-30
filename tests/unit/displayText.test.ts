@@ -9,6 +9,7 @@ import { UI_EN } from '../../src/i18n/uiTexts.en';
 
 const SOFT = '\u00AD';
 
+// [req:player-experience#v06-experience-fixes]
 describe('display text · soft hyphens', () => {
   it('inserts U+00AD into the known long words only, and stripping restores the original', () => {
     expect(softHyphens('Stockpile')).toBe(`Stock${SOFT}pile`);
@@ -27,6 +28,7 @@ describe('display text · soft hyphens', () => {
     for (const w of long) expect(softHyphens(w), `${w} 需要软连字符断点`).toContain(SOFT);
   });
 
+  // [req:player-experience#v05-ux-polish-help-and-onboarding]
   it('the first-run guide step no longer points left in either language', () => {
     expect(UI_ZH.onboardingShort1).not.toContain('左边');
     expect(UI_EN.onboardingShort1).not.toMatch(/on the left/i);

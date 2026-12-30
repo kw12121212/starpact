@@ -387,6 +387,7 @@ describe('v0.3 换图批（27 张，gflow 原图）', () => {
   });
 });
 
+// [req:platform-and-save#v07-art-provenance]
 describe('v0.7 新增批（15 张，gflow 原图，替换开发期占位图）', () => {
   it('15 张都在仓库里、非空、256×256、sha256 与替换后真图一致，清单逐张记为 NARWHAL / 1050→1050 / credits 0、media id 一致', () => {
     expect(V7_FILES).toHaveLength(15);

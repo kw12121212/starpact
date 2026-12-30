@@ -118,6 +118,7 @@ function sfxOscillators(name: SfxName): MockContext {
   return ctx;
 }
 
+// [req:player-experience#v05-ux-polish-audio-controls]
 describe('设置 starpact:settings:v1', () => {
   it('默认声音开启；读取已保存的静音；损坏或非法时回退为开启且不抛错', () => {
     expect(loadSettings(null).muted).toBe(false);
