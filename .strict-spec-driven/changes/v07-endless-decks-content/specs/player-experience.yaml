@@ -1,0 +1,57 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: player-experience
+operations:
+  ADDED:
+    v07-run-options-ui:
+      strength: MUST
+      statement: 标题页的新局区 MUST 提供牌组与难度档选择：至少 4 个牌组（基础、启程、余裕、回环）与至少 3 档难度（标准、逆风、长夜），默认选中基础牌组与标准难度；每个选项 MUST 显示名称与简短效果说明（中英双语、来自 i18n 字典），可点击选择且可点区域 ≥44×44、键盘可达/可聚焦，当前选中状态可见；选择区 MUST 在桌面 1280×800 与手机 390×844、zh-CN 与 English 下不横向溢出、不截断名称/说明、不与既有的新游戏、继续、自定义种子、帮助、存档码、设置等入口重叠或遮挡；既有自定义种子入口与继续按钮行为保持不变；开始新游戏时 MUST 将所选牌组与难度写入对局并随存档保存；继续已有存档时 MUST 按存档内所选恢复（标题进度/局内菜单或等价格式可看出所选牌组与难度）；旧存档按基础牌组与标准难度显示；新局覆盖活动存档的既有确认流程保持不变。
+      scenarios:
+        title-shows-deck-and-stake-options:
+          - GIVEN: 打开标题页（无存档/有存档，zh-CN 与 English，桌面 1280×800 与手机 390×844）
+          - WHEN: 查看新局区并点击选择项
+          - THEN: 4 个牌组与 3 档难度均可见、有名称与效果说明、默认基础/标准；选中态清晰、可点区 ≥44×44、可键盘聚焦；无横向溢出/截断/重叠；既有新游戏/继续/种子/帮助/存档码/设置入口仍可用且不被遮挡
+        new-run-carries-selection:
+          - GIVEN: 选择启程牌组与长夜难度档
+          - WHEN: 点击新游戏开始并进入对局
+          - THEN: 对局按所选生效（起始星币 $8、每轮弃牌 2 次、小盲/大盲奖励 $2/$3），存档保存所选牌组与难度
+        continue-restores-selection:
+          - GIVEN: 选择任意牌组与难度档进入并推进后刷新
+          - WHEN: 点击继续
+          - THEN: 按存档所选牌组与难度恢复；标题或局内可看出当前牌组与难度；旧存档显示基础牌组与标准难度
+    v07-endless-ui:
+      strength: MUST
+      statement: 胜利界面（击败第 8 底注星蚀并结算后）MUST 提供「继续无尽」与「结束本局」两个按钮（中英双语、可点区 ≥44×44、键盘可达、不遮挡既有统计/种子/重开/返回按钮；桌面 1280×800 与手机 390×844 下可见/可达且无横向溢出）；「继续无尽」MUST 按 endless-mode 进入第 8 底注后的商店（不重复结算、不改写已结算收入）；「结束本局」MUST 按既有结束流程回到标题并清理活动存档；失败界面 MUST NOT 显示「继续无尽」；底注显示 MUST 支持 9 及以上（选盲、对局、商店、结算、结局等所有显示底注的位置不截断不溢出）；进入无尽后局内顶栏/菜单保持既有帮助、菜单、静音等入口与状态，不回归。
+      scenarios:
+        victory-offers-continue-and-end:
+          - GIVEN: 击败第 8 底注星蚀并领取结算，处于胜利界面（zh-CN 与 English、桌面与手机）
+          - WHEN: 查看界面并点击继续无尽/结束本局
+          - THEN: 同时显示两个按钮且 ≥44×44、不遮挡统计/种子/重开/返回；点击继续进入第 8 底注后的商店且星币不重复结算；点击结束回到标题并清理活动存档
+        endless-ante-label:
+          - GIVEN: 进入第 9 底注及以后
+          - WHEN: 查看选盲/对局/商店/结算界面的底注显示
+          - THEN: 正确显示底注 9、10 等数字，无截断/溢出；帮助/菜单/静音等局内入口行为不变
+        defeat-no-continue:
+          - GIVEN: 失败进入失败界面
+          - WHEN: 查看按钮
+          - THEN: 不显示继续无尽按钮；既有重开/返回按钮保持
+  MODIFIED:
+    v06-sigil-help-section:
+      strength: MUST
+      statement: 帮助 MUST 提供「契符（星契卡）」独立分区：中文标题含「契符（星契卡）」并在首句说明游戏内 44 张卡叫「契符」、与「星契卡」同指；英文标题为 Pact Sigils (Sigils) 并说明同指，商店名为 Starpact Shop（按现有 uiTexts.en 与 I18N_GLOSSARY 术语）；内容按引擎实际口径 MUST 覆盖：是什么、如何获得（商店商品位与契符星匣等）、槽位与上限（基础 5，广契券提高上限、星券影响）、稀有度（普通/少见/稀有）、触发计分（被动；计分牌/留牌/独立契符阶段按持有顺序从左到右结算；禁用跳过、翻面仍生效；回合末收入类按引擎）、如何出售（商店出售、两段确认、买价一半最低 $1）、与附魔/星印（牌面改造）、星仪（一次性道具）、星券（永久升级）的区别；MUST 列出全部 44 张契符：按稀有度分组（普通 24 / 少见 14 / 稀有 6），每张显示名称与效果文本，数据由内容表按当前语言派生，可滚动，zh-CN 与 English 完整一致；不做全局改名（游戏内仍叫「契符」、商店仍叫「星契商店」/ Starpact Shop）。
+      scenarios:
+        sigil-section-covers-rules:
+          - GIVEN: 帮助弹层，zh-CN 或 English
+          - WHEN: 查看契符分区
+          - THEN: 标题含契符（星契卡）/Pact Sigils 与同指说明，并包含是什么/获得方式/槽位上限（基础 5 与广契券 6）/稀有度/触发计分/出售规则/与附魔星印星仪星券区别的说明文本
+        all-38-sigils-listed-by-rarity:
+          - GIVEN: 帮助的契符分区
+          - WHEN: 查看一览
+          - THEN: 共 44 行，按普通 24/少见 14/稀有 6 三组，每条有名称与效果（如 星屑 +4 倍率、Stardust +4 Mult），可滚动到末尾；中英文均无缺项、无未翻译 key
+        sigil-help-bilingual-no-renaming:
+          - GIVEN: zh-CN 与 English
+          - WHEN: 打开帮助与商店/对局界面对照
+          - THEN: 契符节双语完整；游戏内 44 张卡与商店命名保持「契符」「星契商店」/术语表英文口径，未做全局改名；无禁用词/对标原名
+  REMOVED: {}

@@ -1,0 +1,45 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: platform-and-save
+operations:
+  ADDED:
+    verification-cadence:
+      strength: MUST
+      statement: 普通变更的验收门 MUST 只要求 typecheck + 单元测试与覆盖率门（npm run typecheck 与 npm run test:coverage；行覆盖率门槛 ≥80%、统计范围不缩），MUST NOT 要求在每个变更或实现任务中新增或运行 E2E；完整 E2E（Playwright 桌面 1280×800 与手机 390×844）与 Electron 冒烟 MUST 只在发布新版本前于最终发布树运行一次，发布前 MUST 执行 npm ci && npm run verify（含 typecheck、覆盖率单测、Web 生产构建、E2E、Electron 冒烟）并全部通过；本规则覆盖旧口径（旧口径要求每个变更运行完整 verify）。既有 E2E 套件 MUST 保留并在发布前完整运行；本 change 新增行为由确定性单元测试覆盖。
+      scenarios:
+        unit-only-change-gate:
+          - GIVEN: 一个普通变更完成实现并准备评审/归档
+          - WHEN: 运行 npm run typecheck && npm run test:coverage
+          - THEN: 退出码 0，行覆盖率不低于门槛（≥80%）；不需要运行 E2E 或 Electron 冒烟；评审/归档按此证据通过
+        full-verify-only-before-release:
+          - GIVEN: 准备发布新版本
+          - WHEN: 在最终发布树运行 npm ci && npm run verify
+          - THEN: typecheck、覆盖率单测、Web 生产构建、Playwright 桌面与手机视口 E2E、Electron 冒烟全部通过（退出码 0）后才可发布
+        existing-e2e-suite-retained:
+          - GIVEN: 发布前完整验证
+          - WHEN: 运行 npm run test:e2e
+          - THEN: 既有 E2E 套件（桌面与手机、zh-CN/English）全部运行；被新行为影响而更新的断言必须通过，不因新口径删除套件
+    v07-save-compat-and-endless-state:
+      strength: MUST
+      statement: v0.7 的对局存档 MUST 额外保存所选牌组、难度档与无尽进度（底注可为 9 及以上的正整数），并保持 starpact:save:v3 信封与键 starpact:save:v3（备份键 starpact:save:v3:backup）、既有 v1/v2/v3 迁移与存档码导入导出兼容；无牌组/难度字段的旧存档与旧存档码 MUST 按基础牌组、标准难度加载且不得拒绝；存档码导出/导入 round-trip MUST 保留牌组、难度档与底注（含 9+）；胜利界面选择继续无尽后的状态 MUST 自动保存并可在刷新/重开后精确恢复；失败或结束本局 MUST 按既有规则清理活动存档。
+      scenarios:
+        old-save-defaults-deck-stake:
+          - GIVEN: 加载无牌组/难度字段的 v3（或迁移得到的）存档
+          - WHEN: 继续游戏并查看牌组/难度
+          - THEN: 按基础牌组与标准难度继续，不拒绝加载；起始/当前数值与新存档一致
+        save-deck-stake-roundtrip:
+          - GIVEN: 选择启程牌组与长夜难度档推进若干阶段
+          - WHEN: 导出存档码后导入并继续
+          - THEN: 恢复同一牌组、难度档、底注与阶段，数值一致
+        endless-state-saved:
+          - GIVEN: 在第 9 底注或更高底注的对局中（如商店）
+          - WHEN: 刷新/重开并继续
+          - THEN: 恢复同一底注（>8）与阶段、商店/手牌等状态，不回到标题或重置
+        end-clears-active-save:
+          - GIVEN: 胜利或失败后结束对局（含选择结束本局）
+          - WHEN: 重开应用/查看标题
+          - THEN: 活动存档按既有规则已清理，不出现可继续的旧对局
+  MODIFIED: {}
+  REMOVED: {}

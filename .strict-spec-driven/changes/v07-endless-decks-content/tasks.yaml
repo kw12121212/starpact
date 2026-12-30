@@ -1,0 +1,49 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v07-endless-decks-content
+sections:
+  Implementation:
+    test-cadence-conventions:
+      text: 落地老板 2026-12-30 新测试口径在项目约定与文档：更新 AGENTS.md（常用命令/规则：普通变更只跑 typecheck + 单元测试/覆盖率门，不要求新增或运行 E2E；完整 E2E 与 Electron 冒烟只在发布新版本前跑一次 npm ci && npm run verify）与 README（测试/验证章节同步）；核对 .strict-spec-driven/config.yaml 的 rules.test 与 review_evidence 已由架构师用 config-edit 更新（command = npm ci && npm run typecheck && npm run test:coverage），确认仓库内不再有要求每次变更跑 E2E 的断言；不改产品逻辑。基线（dev 8d90007）：npm run typecheck RC=0；npm run test:unit RC=0（50 文件/613 用例通过）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    endless-mode-engine:
+      text: 无尽模式规则与状态（ADDED game-rules#endless-mode；MODIFIED game-rules#blind-and-ante-progression）：胜利仅在第 8 底注 Boss（ante===8 && blindIndex===2）结算后进入；anteBase 对 ante≥9 返回 50000×2^(ante−8) 整数（9→100000、10→200000…）；bossCandidates 在 ante≥9 只从 18 个常规星蚀按既有最少出场优先选取（不出终局星蚀）；leaveShop 去掉 ante 上限；新增继续无尽状态迁移（victory→第 8 底注后商店→离开商店进第 9 底注；结算收入不重复计算/不重掷）；存档校验接受 ante 为正整数（无上限）、旧档兼容；新增确定性单测覆盖公式/候选池/状态迁移/存档恢复/失败路径并可断言 id，测试含 [req:game-rules#endless-mode] 与 [req:game-rules#blind-and-ante-progression] 引用。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    endless-mode-ui:
+      text: 无尽模式界面（ADDED player-experience#v07-endless-ui）：胜利界面新增「继续无尽」与「结束本局」按钮（中英双语、≥44×44、键盘可达、不遮挡统计/种子/重开/返回；桌面 1280×800 与手机 390×844 无横向溢出）；继续进入第 8 底注后商店，结束按既有流程回标题并清理存档；失败界面不显示继续无尽；底注显示支持 9+（选盲/对局/商店/结算/结局等）；i18n 新键进 zh-CN/en 字典且键/占位一致；既有顶栏/菜单/帮助/静音不回退；被新按钮/文案影响的既有 E2E 断言评估并记录（必要时最小同步，发布前完整跑）；单测引用 [req:player-experience#v07-endless-ui]。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    decks-and-stakes-engine:
+      text: 牌组与难度规则（ADDED game-rules#starting-decks、#difficulty-stakes；MODIFIED game-rules#run-setup-and-seeded-determinism、#economy-and-settlement）：RunState 增 deckId/stakeId 缺省 base/standard（旧档加载归一化、仍用 starpact:save:v3 信封）；组合函数计算起始星币（基础 $4 + 启程 $4 = $8）、每轮出牌（4 + 回环 1 − 难度、最低 1、银针仍固定 1）、每轮弃牌（3 + 余裕 1 − 长夜 1、最低 1、绝响仍固定 0、回旋券/续战券/行吟/盈手等既有效果照旧）；逆风下小盲/大盲奖励 $2/$3（星蚀 $5、终局 $8 不变）；与牌组/难度叠加规则及全部组合单测、存档码 round-trip、旧档默认值测试；引用 [req:game-rules#starting-decks]、[req:game-rules#difficulty-stakes]、[req:game-rules#run-setup-and-seeded-determinism]、[req:game-rules#economy-and-settlement]。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    decks-and-stakes-ui:
+      text: 牌组与难度界面（ADDED player-experience#v07-run-options-ui；ADDED platform-and-save#v07-save-compat-and-endless-state）：标题页新局区加 4 牌组/3 难度选择（默认基础/标准、名称+简短效果说明、≥44×44、键盘可达/可聚焦、选中态可见、zh-CN/en 双字典、1280×800 与 390×844 无溢出/截断/重叠、不遮挡既有新游戏/继续/自定义种子/帮助/存档码/设置）；开始新局把选择写入对局与存档；继续按存档所选恢复并可在标题进度/局内看出所选；旧档显示基础/标准；单测覆盖选择逻辑/持久化/显示与 i18n 键一致。基线：npm run typecheck && npm run test:unit RC=0（50/613）。
+      status: pending
+      command: npm run typecheck && npm run test:unit
+    content-v07-additions:
+      text: v0.7 内容增量（MODIFIED game-rules#joker-content-and-effects、#star-oracle-cards、#star-mutation-cards、#regular-boss-blind-effects、#boss-blind-selection；MODIFIED player-experience#v06-sigil-help-section）：按 delta spec 与 design 清单新增 6 契符（初光/七辰/藏星/双流/异彩/星穹）、3 常规星蚀（叠嶂/红蚀/重枷）、6 星仪（星谕 双刻/凝星/铭星；星变 回星/星铸/星溢）；更新 JokerId/BossId/ConsumableId 类型联合、内容表、引擎钩子（首次有效计分语义、perScored 7、onHeldCard 星印、花色组合、≥2 种牌型、等级≥3、SUIT_DEBUFF 多花色、重枷手牌−2、复合附魔+星印覆盖、回星弃牌+1、星溢 +$4 与随机升级）、i18n 英文名/描述与术语表、帮助 44 张一览与分组 24/14/6；每张新内容效果确定性单测（含与既有内容不冲突）、测试引用新需求 id；不改既有 38/20/32 行为。基线：npm run typecheck && npm run test:coverage RC=0（50/613，All files 行 94.71%）。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    docs-and-glossary-sync:
+      text: 文档与术语同步：AGENTS.md/README（新测试节奏 + v0.7 无尽/牌组/难度/新增内容说明）、docs/MECHANICS.md（P1 清单把无尽/牌组/难度与新内容标为已实现，不改变既有机制口径）、docs/I18N_GLOSSARY.md（新术语英文：牌组/难度档各名、继续无尽、新内容名等，按术语表口径、无禁用词）；保留既有文档校验词，不写本机绝对路径/密钥/构建产物；不写禁用词/对标原名。基线：npm run typecheck RC=0。
+      status: pending
+      command: npm run typecheck
+    update-existing-tests:
+      text: 同步既有单测/夹具与计数断言：契符 38→44（普通 24/少见 14/稀有 6）、星蚀 20→23（常规 18+终局 5）、星仪 32→38（星轨 12/星谕 15/星变 11）、Boss 候选池（底注1=9 / 底注2=16 / 底注3+=18 / 底注9 只常规）、帮助计数 44；i18n 内容全覆盖、原创/禁用词扫描与类型联合同步；检查既有 E2E 断言是否被新行为打破（标题选项区/胜利按钮/帮助列表/计数），只在单测层面同步的注明，必须改 E2E 的最小同步并在发布前完整跑；每项新增/修改 MUST 需求测试带 [req:<spec>#<id>] 引用。基线：npm run typecheck && npm run test:coverage RC=0（50/613，行 94.71%）。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Testing:
+    unit-red-green-evidence:
+      text: 先红后绿单元测试证据：每项新需求/修改行为先写可失败测试（实现前真实失败，记录红日志）→实现后通过（绿）；覆盖无尽公式/候选池/状态迁移、牌组/难度组合与存档、新内容逐张效果、i18n/计数/帮助数据、存档兼容与存档码；不跑 E2E（新口径）；红/绿日志写 QA 目录（仓库外，本 change 名）。基线（dev 8d90007）：npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，All files 行 94.71%）。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Verification:
+    final-unit-gate:
+      text: 最终树（全部改动已提交、工作树干净）执行 npm ci && npm run typecheck && npm run test:coverage 必须 RC=0（typecheck + 单元测试 + 覆盖率门 line ≥80% 不降；本 change 不要求/不运行 E2E 与 Electron 冒烟，按新口径留给发布前完整验证）；记录单测文件/用例数、覆盖率到 QA 目录；strict-spec-cli verify v07-endless-decks-content 通过（无 open questions、任务完成、引用齐全）；范围核对只动本 change 文件、不改 main/tag/Release、不升版本。基线（dev 8d90007）：npm ci && npm run typecheck && npm run test:coverage RC=0（50 文件/613 用例，All files 行 94.71%）。
+      status: pending
+      command: npm ci && npm run typecheck && npm run test:coverage

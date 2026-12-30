@@ -1,0 +1,72 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v07-endless-decks-content
+open:
+  - id: q-endless-entry
+    question: 通关第 8 底注后，如何进入无尽模式？
+    context: 需要老板拍板。A) 胜利界面保留并新增「继续无尽」与「结束本局」按钮；选继续 → 进入第 8 底注后的商店 → 离开商店后进入第 9 底注（推荐：保留通关仪式感，玩家可自选继续或停下；成本低：改胜利页 + 一个状态迁移 + 存档恢复）；B) 击败第 8 底注 Boss 后跳过胜利页、自动进入第 9 底注（成本更低，但通关瞬间被跳过、无法在 8 底注停下，需调整既有胜利页与 E2E）；C) 标题页新局勾选「无尽挑战」，前 8 底注照旧、通关后自动接第 9 底注（多选项与状态，成本较高，失败/胜利流程需分支）。风险：A 多一个胜利页交互；B 最省事但体验弱；C 增加选择器与状态分支。默认建议 A（已按 A 写进 proposal，若改选按 strict-spec-modify 修订）。
+    status: open
+    kind: requirement
+  - id: q-endless-scaling
+    question: 第 9 底注起的目标分数如何成长，星蚀候选怎么选？
+    context: 需要老板拍板。A) 每底注基础目标 = 50,000 × 2^(底注−8)：第 9 底注 100,000、10 底注 200,000、11 底注 400,000……；小盲 ×1、大盲 ×1.5、星蚀沿用各自倍率；第 9 底注起星蚀只从 18 个常规星蚀中选（推荐：整数、简单、无上限、可测；风险是后期可能偏高，可按实跑调倍率）；B) 每底注 ×1.5（第 9 底注 80,000、10 底注 128,000……取整规则需定；成长更缓，但取整与实现复杂）；C) 自定义前几档或公式（成本按公式而定）。无论选哪项，建议第 9 底注起不再出现 5 个终局星蚀（终局星蚀只属底注 8）；如希望继续出现终局星蚀请说明。
+    status: open
+    kind: requirement
+  - id: q-deck-scope
+    question: 牌组做几套、各自效果是什么，是否全部开局可选？
+    context: 需要老板拍板。A) 4 个牌组（基础 + 3 新增）：基础（现状无修正）、启程（起始星币 $8，即 +$4）、余裕（每轮弃牌次数 +1：3→4）、回环（每轮出牌次数 +1：4→5）；全部开局可选、无需解锁（推荐；每加一个牌组约多 0.5 人日实现 + 单测/双语文案/双视口验收；风险小，均为现有字段）；B) 只做 2 个（基础 + 启程；成本最低，玩法变化少）；C) 6 个以上或包含改牌面/换牌组构成等创意（请给效果；约每个 +0.5–1 人日，风险中高，需更多平衡与测试）。命名若老板有偏好可指定。
+    status: open
+    kind: requirement
+  - id: q-stake-scope
+    question: 难度档做几档、修正是什么，是否全部开局可选？
+    context: 需要老板拍板。A) 3 档：标准（无修正）、逆风（小盲注与大盲注基础奖励各 −$1：小盲 $2、大盲 $3；星蚀/终局奖励不变）、长夜（含逆风修正，另每轮弃牌 −1：基础 3→2）；全部开局可选、无需解锁（推荐；数值小、与现有 Boss/星券/牌组修正可叠加测试；风险：长夜 + 余裕牌组叠加时弃牌回到 3，需明确最低 1）；B) 2 档（标准 + 逆风；成本最低，难度变化有限）；C) 4 档（再加一档，如目标分数 +25% 或商店 +$1 等，请指定；成本更高，需额外改引擎与测试）。所有档位叠加规则建议：弃牌 = 3 + 牌组修正 − 难度修正，最低 1；出牌同理；是否按逆风→长夜逐档叠加请确认。
+    status: open
+    kind: requirement
+  - id: q-content-scope
+    question: v0.7 补内容做多少、具体范围是什么？
+    context: 需要老板拍板。A) 轻量增补：契符 +6（普通 初光/七辰/藏星、少见 双流/异彩、稀有 星穹 → 44 张：普通 24/少见 14/稀有 6）；星蚀 +3 常规（叠嶂：目标分数 ×3；红蚀：所有红色花色（红桃+方片）禁用；重枷：手牌上限 −2 → 常规 18 + 终局 5 = 23）；星仪 +6（星谕 双刻/凝星/铭星、星变 回星/星铸/星溢 → 38 张：星轨 12/星谕 15/星变 11）（推荐；每个约需内容表+i18n+效果单测，合计约 2–3 人日；风险中；效果清单已写进 proposal/design，如要换效果请说明）；B) 只做 1–2 类（如 +4 契符 +2 星蚀；成本约一半）；C) 本轮不补内容，专注无尽 + 牌组/难度（内容留到 v0.8；成本最低，但少一块）；D) 更多（请给数量/方向；成本按项增加）。
+    status: open
+    kind: requirement
+  - id: q-unlock-model
+    question: 牌组与难度档是否全部开局可选，还是需要解锁？
+    context: 需要老板拍板。A) 全部开局可选、无需解锁（推荐：无额外存档/统计/图鉴系统，成本最低，玩家可直接体验新牌组/难度；与当前标题页新局流程兼容）；B) 需要达成条件逐步解锁（需新增解锁进度存档、条件判定、解锁提示、图鉴/统计等；成本约 2–3 人日，且改动存档与标题页；v0.7 不建议）。默认建议 A。
+    status: open
+    kind: requirement
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only with the requester. A "problem" here means what someone does or suffers today — not a feature that is missing. If the answer names a button, a field, a page, or an endpoint, it is a solution, and the underlying problem is still unstated. What a sufficient answer contains: who is affected, what they do today instead, and how often. Worked example: "every Monday one person spends forty minutes copying order rows into a spreadsheet to send the weekly report". What it changes: this becomes the proposal''s why, and it decides whether the change is worth making.'
+    answer: 当前 v0.6.0 对局在击败第 8 底注星蚀并结算后即结束（胜利界面后只能重开/回标题），无法继续挑战更高底注与分数成长；新局只有一套基础牌组和固定难度（不能选牌组/难度档），重复游玩变化少；契符 38 / 星蚀 20 / 星仪 32 的内容量有限。老板 2026-12-29 接受 v0.7 方向，2026-12-30 明确「继续 0.7」；同时老板 2026-12-30 定下新测试规则：普通变更不再要求 e2e 测试、单元测试覆盖即可，完整 e2e 测试只在发布新版本之前。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Why this is asked: without a success condition, nobody can tell afterwards whether the change worked. "Observable" means someone outside the system can check it without reading the code. What a sufficient answer contains: what a person will see, or no longer have to do, once this is done. Worked example: "the report is in the manager''s inbox on Monday morning without anyone assembling it". What it changes: this becomes the delta spec''s scenarios and the acceptance evidence at review time.'
+    answer: v0.7.0 中：① 通关第 8 底注后玩家可以继续无尽（底注继续递增、分数成长，底注 9 起可继续爬升；具体进入方式与成长曲线待老板在开放问题拍板）；② 新局前可选起始牌组与难度档，全部开局可选（具体数量/修正待老板拍板）；③ 增补原创契符/星蚀/星仪内容（数量/范围待老板拍板）；④ 普通变更验收只跑 typecheck + 单元测试与覆盖率门（≥80% 不降）、不要求 E2E，完整 E2E 与 Electron 冒烟只在发布 v0.7.0 前跑一次（npm ci && npm run verify）；⑤ v0.7.0（0.7.0 / Android versionCode 7）在发布前完整验证与铁匠复验通过后按既有授权发布。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: work that nothing forced is the work most often thrown away later. This question catches a request that sounds reasonable but has no real driver behind it. What a sufficient answer contains: the concrete event, deadline, incident, or cost that made this surface now, or an honest statement that nothing did. Worked example: "the report was missed last month and it was raised with the team". What it changes: a change with no trigger is a candidate for deferral, and the answer is weighed at review before archive.'
+    answer: v0.6.0 已发布且 macOS 实跑补传完成（2026-12-30）；老板 2026-12-30 说「继续 0.7」并当场定下「普通变更不再要求 e2e 测试，而是单元测试覆盖就行，完整 e2e 测试是在发布新版本之前」；v0.7 方向（优先无尽模式、其次牌组与难度、再补内容）在 v0.6 期间已由老板接受、Chief 记录，等 v0.6 发布后做方案。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. A "non-goal" is something the change must leave alone even though it sits close to the work. What a sufficient answer contains: the behavior, setting, or output that must survive untouched, and who relies on it. Worked example: "do not change the saved filters — several people rely on their own". What it changes: these become the proposal''s unchanged_behavior items, which review checks the finished result against.'
+    answer: 不改既有 1–8 底注公式/终局星蚀规则与胜利条件；不改既有 38 契符/20 星蚀/32 星仪/8 星券/6 星签/6 附魔/3 星印/12 牌型/星匣/商店/计分/种子 RNG 的既有数值与判定（除本 change 明确新增）；不改存档 v3 信封与 v1/v2/v3 兼容、存档码、更新/联网边界、语言范围（zh-CN + English）；不做全局改名；不新增依赖/框架/位图/远程资源；不使用 Game-Anything；不做挑战模式/图鉴解锁/云同步/剩余消耗牌/版本类卡牌/新蜡封；不在本 change 内发布、不动 main/tag/Release；不改 v0.6 及更早历史 Release；不把推荐具体数值当成老板已拍板（开放问题待答）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one is possible?
+    context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
+    answer: v0.7 是一条 full-lane change（v07-endless-decks-content，目标版本 v0.7.0）包含三块功能 + 测试口径更新：无尽模式 = 通关第 8 底注后可继续上第 9 底注及以后、底注/分数成长（进入方式与成长曲线待老板在 q-endless-entry/q-endless-scaling 拍板）；牌组与难度 = 新局可选起始牌组与难度档（具体数量/效果待 q-deck-scope/q-stake-scope/q-unlock-model 拍板）；补内容 = 增补原创契符/星蚀/星仪（数量/范围待 q-content-scope 拍板）；测试口径 = 普通变更只跑 typecheck + 单元测试/覆盖率门、完整 E2E+Electron 只在发布前跑一次（此条已由老板明确，立即生效并覆盖旧口径）。若老板对开放问题给出不同选择，按 strict-spec-modify 修订后再实施。
+    status: resolved
+    kind: requirement
+    answered_by: human
