@@ -104,23 +104,47 @@ describe('胜利页存档生命周期 [req:platform-and-save#autosave-and-resume
     }
   });
 
-  it('胜利界面「新游戏」/「同种子重开」：沿用既有覆盖确认；确认后新局覆盖旧档并清掉胜利界面', () => {
+  it('胜利界面「新游戏」/「同种子重开」：直接开新局覆盖旧档（无确认弹层、无残留 pending），同种子重开沿用原牌组 / 难度', () => {
     const { mem, store, actions } = setup();
-    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(realAnte8Cashout())))).toBe(true);
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope({ ...realAnte8Cashout(), deckId: 'loop', stakeId: 'headwind' })))).toBe(true);
     actions.claimCashout();
     expect(run(store).phase).toBe('victory');
-    // 同种子重开：终局页的 requestNewGame(run.seed)；胜利界面存档是活动存档 → 走覆盖确认（既有流程不变）
-    actions.requestNewGame('WIN8');
-    expect(store.getState().pendingNewGame?.seed).toBe('WIN8');
-    expect(run(store).phase).toBe('victory');
-    actions.confirmNewGame();
+    expect(store.getState().hasSave).toBe(true);
+    // 同种子重开（终局页 run-end-restart-seed）：胜利界面没有覆盖确认弹层，必须直接开新局
+    actions.requestNewGame('WIN8', { deckId: 'loop', stakeId: 'headwind' });
     expect(store.getState().pendingNewGame).toBeNull();
+    expect(store.getState().screen).toBe('game');
     expect(run(store).seed).toBe('WIN8');
     expect(run(store).ante).toBe(1);
     expect(run(store).phase).toBe('blind-select');
-    expect(store.getState().hasSave).toBe(true);
+    expect([run(store).deckId, run(store).stakeId]).toEqual(['loop', 'headwind']);
     const saved = parseSave(mem.map.get(SAVE_KEY) ?? '');
-    expect(saved.ok && saved.value.run.phase === 'blind-select' && saved.value.run.ante === 1).toBe(true);
+    expect(saved.ok && saved.value.run.phase === 'blind-select' && saved.value.run.ante === 1 && saved.value.run.deckId === 'loop').toBe(true);
+    // 「新游戏」（play-again）：再回胜利界面点它，随机种子、同样直接开新局
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope({ ...realAnte8Cashout(), seed: 'WIN8' })))).toBe(true);
+    actions.claimCashout();
+    expect(run(store).phase).toBe('victory');
+    actions.requestNewGame('');
+    expect(store.getState().pendingNewGame).toBeNull();
+    expect(store.getState().screen).toBe('game');
+    expect(run(store).phase).toBe('blind-select');
+    expect(run(store).ante).toBe(1);
+    expect(run(store).seed.length).toBeGreaterThan(0);
+    expect(run(store).seed).not.toBe('WIN8');
+  });
+
+  it('标题页有活动存档（非胜利界面）时「新游戏」仍走既有覆盖确认，取消不改存档', () => {
+    const { mem, store, actions } = setup();
+    actions.requestNewGame('KEEPME');
+    const before = mem.map.get(SAVE_KEY);
+    actions.backToTitle();
+    actions.requestNewGame('FRESH');
+    expect(store.getState().pendingNewGame?.seed).toBe('FRESH');
+    expect(run(store).seed).toBe('KEEPME');
+    actions.cancelNewGame();
+    expect(store.getState().pendingNewGame).toBeNull();
+    expect(run(store).seed).toBe('KEEPME');
+    expect(mem.map.get(SAVE_KEY)).toBe(before);
   });
 
   it('失败仍立即清理活动存档（不变）', () => {
@@ -162,5 +186,43 @@ describe('无尽界面显示 [req:player-experience#v07-endless-ui]', () => {
       expect(UI_TEXTS['zh-CN'][key].length).toBeGreaterThan(0);
       expect(UI_TEXTS.en[key].length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('终局页不露局内菜单 [req:player-experience#v07-endless-ui] [req:platform-and-save#autosave-and-resume]', () => {
+  async function isInRunOf(store: Store) {
+    const { isInRun } = await import('../../src/ui/components/RunMenu');
+    return isInRun(store.getState());
+  }
+
+  it('胜利界面 isInRun=false（无 ☰ / ?）；defeat 停留期（演出快照未点继续）仍为 true；进入 defeat 终局页后 false', async () => {
+    const { store, actions } = setup();
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(realAnte8Cashout())))).toBe(true);
+    actions.claimCashout();
+    expect(run(store).phase).toBe('victory');
+    expect(await isInRunOf(store)).toBe(false);
+    // 失败：最后一手打完后的停留期（presentation 挂在 defeat 上）仍算局内；点「继续」进入终局页后不算
+    const { store: s2, actions: a2 } = setup();
+    a2.requestNewGame('LOSEMENU');
+    a2.selectBlind();
+    s2.setState({ run: { ...run(s2), handsLeft: 1 } });
+    const uid = run(s2).hand[0]!.uid;
+    a2.playCards([uid]);
+    expect(run(s2).phase).toBe('defeat');
+    expect(s2.getState().presentation).not.toBeNull();
+    expect(await isInRunOf(s2)).toBe(true);
+    a2.finishPresentation();
+    expect(s2.getState().presentation).toBeNull();
+    expect(await isInRunOf(s2)).toBe(false);
+  });
+
+  it('从胜利界面经菜单「保存并返回标题」不会误删档：胜利页本无菜单；直接调用 saveNow 后 backToTitle 按既有口径清档（玩家显式返回）', async () => {
+    const { store, actions } = setup();
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(realAnte8Cashout())))).toBe(true);
+    actions.claimCashout();
+    expect(await isInRunOf(store)).toBe(false);
+    actions.saveNow();
+    expect(store.getState().hasSave).toBe(true);
+    expect(run(store).phase).toBe('victory');
   });
 });

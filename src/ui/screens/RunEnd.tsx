@@ -102,7 +102,7 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
         >
           {t('copySeed')}
         </button>
-        <button type="button" className="btn" onClick={() => actions.requestNewGame(run.seed)} data-testid="run-end-restart-seed">
+        <button type="button" className="btn" onClick={() => actions.requestNewGame(run.seed, { deckId: run.deckId, stakeId: run.stakeId })} data-testid="run-end-restart-seed">
           {t('restartSeed')}
         </button>
       </div>

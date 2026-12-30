@@ -187,5 +187,8 @@ export function RunMenu({ actions, view, onNavigate, onClose }: {
  */
 export function isInRun(state: AppState): boolean {
   if (state.screen !== 'game' || state.run === null) return false;
+  // 终局页（胜利 / 失败）没有局内菜单：胜利界面自 v0.7 起保留活动存档，isRunOver(victory) 为 false，
+  // 不能再靠 isRunOver 判断「是否局内」；只有过关 / 失败最后一手的演出快照仍挂着时（玩家还没点「继续」）才算局内
+  if (state.run.phase === 'victory' || state.run.phase === 'defeat') return presentationHoldsRound(state.presentation, state.run);
   return presentationHoldsRound(state.presentation, state.run) || !isRunOver(state.run);
 }

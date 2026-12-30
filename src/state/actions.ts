@@ -164,6 +164,13 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     requestNewGame(seedInput, options) {
       const seed = normalizeSeed(seedInput ?? '') || generateSeed();
+      const current = getState().run;
+      // 胜利界面的存档是活动存档，但终局页没有覆盖确认弹层（只有标题页有）：此处直接覆盖开新局，
+      // 否则「新游戏」/「同种子重开」会只设 pendingNewGame 而无弹层可确认（死按钮）
+      if (getState().screen === 'game' && current?.phase === 'victory') {
+        startFresh(seed, options);
+        return;
+      }
       if (getState().hasSave) {
         setState({ pendingNewGame: options ? { seed, options } : { seed }, notice: null });
         return;
@@ -196,10 +203,10 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
       // 失败（已清档）与胜利界面（保留档直到玩家选择）：返回标题都清理活动存档，标题页不再提供「继续」
       if (current && (current.phase === 'victory' || current.phase === 'defeat')) {
         storage.clear();
-        setState({ screen: 'title', run: null, hasSave: false, notice: null, ...CLEAN_PRESENTATION });
+        setState({ screen: 'title', run: null, hasSave: false, notice: null, pendingNewGame: null, loadMessage: null, ...CLEAN_PRESENTATION });
         return;
       }
-      setState({ screen: 'title', notice: null, ...CLEAN_PRESENTATION });
+      setState({ screen: 'title', notice: null, pendingNewGame: null, ...CLEAN_PRESENTATION });
     },
 
     continueEndless() {
