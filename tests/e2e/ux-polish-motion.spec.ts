@@ -48,7 +48,10 @@ test.describe('v05-ux-polish · motion', () => {
     await expectAnimation(page, 'page-in');
     await page.getByTestId('shop-buy-0').click();
     await expectAnimation(page, 'coin-pulse');
-    await expectAnimation(page, 'fade-in'); // 已售标签
+    // v0.8（V8-28）：不再有「已售出」浮标（原先这里断言它的 fade-in）；已售只由禁用的购买按钮表示
+    await expect(page.getByTestId('shop-slot-0')).toHaveAttribute('data-sold', 'true');
+    await expect(page.getByTestId('shop-slot-0').locator('.sold-tag')).toHaveCount(0);
+    await expect(page.getByTestId('shop-buy-0')).toBeDisabled();
     // 开匣：选项翻入
     await page.getByTestId('casket-buy-0').click();
     await page.getByTestId('pack-options').waitFor();

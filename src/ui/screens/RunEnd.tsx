@@ -76,7 +76,7 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
       <section className="panel run-end-extra">
         <div className="small muted">{t('finalSigils')}</div>
         {run.jokers.length > 0 ? (
-          <div className="joker-row run-end-jokers" data-testid="run-end-jokers" role="list">
+          <div className="joker-row run-end-jokers" data-testid="run-end-jokers" role="list" data-slots={run.jokers.length}>
             {run.jokers.map((j) => (
               <JokerCardView key={j.uid} joker={j} interactive={false} />
             ))}

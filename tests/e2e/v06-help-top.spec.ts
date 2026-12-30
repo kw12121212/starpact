@@ -4,6 +4,7 @@
 //（1280×800、390×844、360 窄宽、中英文）；L 牌型等级保留。
 import { expect, test, type Page } from '@playwright/test';
 import { SEED, cashoutState, freshRound, muteToggleCovering, openWithSave, shopState } from './helpers';
+import { startNewRun } from './helpers';
 import { hitAtCenter, overlapOf } from './ux-core-helpers';
 import { confirmTwoStep } from './ux-polish-helpers';
 import { newRun } from '../../src/engine/run';
@@ -155,7 +156,7 @@ test.describe('v06 · top-bar help entry', () => {
   test('first-run guide: a brand-new game (no save, guide not seen) shows the guide and the three buttons leave it alone', async ({ page }, testInfo) => {
     const narrow = testInfo.project.name === 'mobile';
     await page.goto('/');
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     await page.getByTestId('onboarding').waitFor();
     for (const id of BUTTONS) expect(await overlapOf(page, id, 'onboarding'), `${id} 不压引导面板`).toBe(0);

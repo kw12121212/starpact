@@ -1,3 +1,4 @@
+// [req:player-experience#v08-mobile-layout-and-controls]
 // v0.8-player-experience-and-mobile-layout · 任务 1：手机端布局与按钮修复的真实几何验证（铁匠 v0.7.0 试玩报告 V8-01…V8-34）。
 // 单测（tests/unit/v08Layout.test.ts）守的是「规则 / 结构存在」；这里在 390×844、360×800、1280×800 与中英下量宽高、溢出、遮挡、对比度。
 // V8-01（旧 WebView 91 的 dvh 回退）无法在现代 Chromium 复现：这里只验现代内核下底栏贴底且出牌前后不跳，回退写法由单测守卫。
@@ -242,7 +243,7 @@ test.describe('v0.8 · 选盲页 / 商店 / 标题页 / 设置', () => {
     expect(title!.y).toBeLessThanOrEqual(page.viewportSize()!.height);
   });
 
-  test('V8-06：标题页底部四个入口等宽等高、不折行、不出屏（中英）', async ({ page }, testInfo) => {
+  test('V8-06：标题页底部四个入口 2×2 等宽等高、不折行、不出屏、文字不截断（中英）', async ({ page }, testInfo) => {
     for (const width of testInfo.project.name === 'desktop' ? [1280] : [390, 360]) {
       await viewport(page, width, testInfo.project.name === 'desktop' ? 800 : 844);
       await page.goto('/');
@@ -255,14 +256,14 @@ test.describe('v0.8 · 选盲页 / 商店 / 标题页 / 设置', () => {
         expect(b!.h, `${width}: 不折行`).toBeLessThanOrEqual(50);
         expect(b!.h).toBeGreaterThanOrEqual(44);
         expect(b!.x + b!.w, `${width}: 不出屏`).toBeLessThanOrEqual(width + 0.5);
+        const clipped = await page.getByTestId(ids[bs.indexOf(b)]!).evaluate((el) => el.scrollWidth > el.clientWidth + 1);
+        expect(clipped, `${width}: 文字不截断`).toBe(false);
       }
-      if (testInfo.project.name === 'desktop') for (const b of bs) expect(Math.abs(b!.w - bs[0]!.w), '桌面 4 列等宽').toBeLessThanOrEqual(1);
-      else {
-        // 手机 2×2：同一列等宽
-        expect(Math.abs(bs[0]!.w - bs[2]!.w)).toBeLessThanOrEqual(1);
-        expect(Math.abs(bs[1]!.w - bs[3]!.w)).toBeLessThanOrEqual(1);
-        expect(new Set(bs.map((b) => Math.round(b!.y))).size, '两行').toBe(2);
-      }
+      // 2×2（标题菜单任何视口都是 360px 宽）：同一列等宽、两行
+      expect(Math.abs(bs[0]!.w - bs[2]!.w), `${width}: 同列等宽`).toBeLessThanOrEqual(1);
+      expect(Math.abs(bs[1]!.w - bs[3]!.w), `${width}: 同列等宽`).toBeLessThanOrEqual(1);
+      expect(Math.abs(bs[0]!.w - bs[1]!.w), `${width}: 两列等宽`).toBeLessThanOrEqual(1);
+      expect(new Set(bs.map((b) => Math.round(b!.y))).size, `${width}: 两行`).toBe(2);
     }
   });
 

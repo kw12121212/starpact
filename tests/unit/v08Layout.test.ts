@@ -1,3 +1,4 @@
+// [req:player-experience#v08-mobile-layout-and-controls]
 // v0.8 任务 1：手机端布局与按钮修复的样式 / 结构守卫（V8-02…V8-34 中纯样式或组件结构项）。
 // 单测环境没有布局引擎，这里断言的是「让实测问题消失的那条规则 / 结构确实存在且口径正确」；
 // 真实几何（宽高、溢出、遮挡）由 tests/e2e/v08-layout.spec.ts 在 360 / 390 / 1280 下测量。
@@ -89,14 +90,15 @@ describe('V8-05 / V8-06 商店底栏与标题页底部按钮等高、不折行',
     expect(declsOf(css, '.shop-actions .btn', MOBILE)!['white-space']).toBe('nowrap');
   });
 
-  it('V8-06 标题页底部四个入口是等宽等高的网格（桌面 4 列、手机 2×2），文字不折行', () => {
+  it('V8-06 标题页底部四个入口是等宽等高的 2×2 网格（标题菜单任何视口都是 360px 宽），文字不折行', () => {
     expect(src('ui/screens/Title.tsx')).toMatch(/className="row title-links"/);
     const base = declsOf(css, '.title-links');
     expect(base!['display']).toBe('grid');
-    expect(base!['grid-template-columns']).toBe('repeat(4, minmax(0, 1fr))');
+    expect(base!['grid-template-columns']).toBe('repeat(2, minmax(0, 1fr))');
     expect(base!['align-items']).toBe('stretch');
-    expect(declsOf(css, '.title-links', MOBILE)!['grid-template-columns']).toBe('repeat(2, minmax(0, 1fr))');
     expect(declsOf(css, '.title-links .btn')!['white-space']).toBe('nowrap');
+    // 英文「Export Save Code」在 2 列（约 176px）里放得下；4 列（84px）会截断
+    expect(base!['grid-template-columns']).not.toContain('repeat(4');
   });
 });
 
@@ -118,11 +120,14 @@ describe('V8-11 离开商店进入选盲页滚回顶部', () => {
 });
 
 describe('V8-12 对局工具行与首排手牌间距 ≥12px（选中 / 计分抬起的牌不压按钮）', () => {
-  it('手机：.round .hand-levels-row 底部留 12px', () => {
-    // 该规则在两个 @media 块里都出现（order / padding），取后声明的那条（最终生效）
-    const rules = findRules(css, { selector: '.round .hand-levels-row', parents: MOBILE });
-    const last = rules[rules.length - 1]!;
-    expect(last.decls['padding']).toBe('0 0 12px');
+  it('手机：手牌行顶部留 12px（放在手牌行而不是工具行：工具行保持 44px 的分带上限）', () => {
+    for (const sel of ['.round .hand-row', '.round .hand-row.stacked']) {
+      const rules = findRules(css, { selector: sel, parents: MOBILE });
+      expect(rules.at(-1)!.decls['padding-top'], sel).toBe('12px');
+    }
+    // 工具行自身不再额外加内边距
+    const tools = findRules(css, { selector: '.round .hand-levels-row', parents: MOBILE });
+    for (const r of tools) expect(r.decls['padding'] ?? '0', '工具行 padding').not.toMatch(/12px/);
   });
 });
 
@@ -150,14 +155,16 @@ describe('V8-18 360 英文 Boss 局底注「1 / 8」不竖折', () => {
 
 describe('V8-19 / V8-20 手机契符槽同排等宽，360 英文满槽不被裁', () => {
   it('手机：.joker-row 不换行、卡片 / 槽按可用宽度等分（flex: 1 1 0 + min-width: 0），上限 68px', () => {
-    expect(declsOf(css, '.joker-row', MOBILE)!['flex-wrap']).toBe('nowrap');
-    for (const sel of ['.joker-row .jcard', '.joker-row .jslot']) {
+    expect(declsOf(css, ".joker-row:not([data-slots='6'])", MOBILE)!['flex-wrap']).toBe('nowrap');
+    for (const sel of [".joker-row:not([data-slots='6']) .jcard", ".joker-row:not([data-slots='6']) .jslot"]) {
       const d = declsOf(css, sel, MOBILE)!;
       expect(d, sel).toBeDefined();
       expect(d['flex'], sel).toBe('1 1 0');
       expect(d['min-width'], sel).toBe('0');
       expect(d['max-width'], sel).toBe('68px');
     }
+    // 6 槽（广契券）不套用：行上带 data-slots（JokerRow 给 limit），CSS 按它排除
+    expect(src('ui/components/JokerRow.tsx')).toContain('data-slots={limit}');
   });
 });
 
@@ -211,5 +218,9 @@ describe('V8-34 360 英文工具行「Deck 44 / 52」不折行', () => {
   it('手牌 / 牌堆计数各自不换行，工具行可换行到下一行而不是把计数挤成三行', () => {
     expect(declsOf(css, '.hand-meta > span')!['white-space']).toBe('nowrap');
     expect(findRules(css, { selector: '.hand-levels-row' }).at(-1)!.decls['flex-wrap']).toBe('wrap');
+    // 手机：两个计数上下各占一行（整组保持一行高），工具按钮收紧内边距，390 英文选牌后仍是一行
+    const meta = declsOf(css, '.hand-meta', MOBILE)!;
+    expect(meta['flex-direction']).toBe('column');
+    expect(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left']).toBe('6px');
   });
 });

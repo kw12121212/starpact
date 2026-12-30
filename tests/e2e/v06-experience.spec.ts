@@ -7,6 +7,7 @@ import { CONSUMABLES } from '../../src/content/consumables';
 import { JOKERS } from '../../src/content/jokers';
 import { CONSUMABLE_TEXT_EN, JOKER_TEXT_EN } from '../../src/i18n/content.en';
 import { freshRound, openWithSave } from './helpers';
+import { startNewRun } from './helpers';
 
 async function openHelp(page: Page): Promise<void> {
   await page.goto('/');
@@ -82,7 +83,7 @@ for (const locale of ['zh-CN', 'en'] as const) {
 
     test('③ the first-run guide step 1 matches the layout (no "left")', async ({ page }) => {
       await page.goto('/');
-      await page.getByTestId('new-run').click();
+      await startNewRun(page);
       await page.getByTestId('blind-select-screen').waitFor();
       await page.getByTestId('onboarding').waitFor();
       const text = (await page.getByTestId('onboarding-text').innerText()).replace(/\s+/g, ' ');

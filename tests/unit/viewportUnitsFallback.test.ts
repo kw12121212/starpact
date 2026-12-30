@@ -1,3 +1,4 @@
+// [req:player-experience#v08-mobile-layout-and-controls]
 // 旧 Android WebView（Chromium < 108）不支持 dvh/svh/lvh 这类动态视口单位。v0.4 曾把写法定成「同一规则块先写 vh 回退、紧跟写 dvh」，
 // 但 v0.8 试玩（V8-01，专用 AVD WebView 91）实测：值里含 var() 时（如 calc(100dvh - 16px - var(--top-bar-h))），旧内核解析阶段不丢弃
 // 这条声明、到计算期才作废，并把同块的 vh 回退一起作废——.round 的 min-height 计算值成了 0px，底栏悬空 135px、出牌上下跳 92–109px。

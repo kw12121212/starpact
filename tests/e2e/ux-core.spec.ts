@@ -38,6 +38,7 @@ import {
   withHand,
 } from './ux-core-helpers';
 import { freshRound, SEED } from './helpers';
+import { startNewRun } from './helpers';
 import { withInstruments } from './helpers';
 import { confirmTwoStep } from './ux-polish-helpers';
 
@@ -184,7 +185,8 @@ test.describe('v05-ux-core · layout order, notice and copy defects', () => {
     test.expect(text.split('开匣中').length - 1).toBe(1);
     await test.expect(page.getByTestId('pack-blocked-reason')).toBeVisible();
     await test.expect(page.locator('[data-testid="pack-hint"]')).toHaveCount(0);
-    test.expect(await visiblePrimaryButtons(page)).toEqual(['跳过']);
+    // v0.8（V8-15）：开匣页「选择」是主按钮（每个选项一个），「跳过」降为次要按钮且需二次确认
+    test.expect(await visiblePrimaryButtons(page)).toEqual(['选择', '选择', '选择']);
   });
 
   test('disabled buttons and their reasons keep at least 4.5:1 contrast; discards exhausted copy', async ({ page }) => {
@@ -1398,7 +1400,7 @@ test.describe('v05-ux-core · scoring and outcome presentation', () => {
     // v05-ux-polish：自定义种子默认收起，先展开
     await page.getByTestId('seed-toggle').click();
     await page.getByTestId('seed-input').fill('FRESH1');
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     await page.getByTestId('blind-start').click();
     await page.getByTestId('round-screen').waitFor();

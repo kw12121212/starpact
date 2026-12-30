@@ -1,13 +1,16 @@
+// [req:player-experience#v08-help-onboarding-and-feedback] [req:player-experience#v05-ux-polish-p2-polish]
+// [req:player-experience#v05-ux-polish-settlement-recap] [req:player-experience#star-casket-open-screen]
+// [req:player-experience#v05-ux-polish-help-and-onboarding] [req:player-experience#v05-in-run-menu]
 // v0.8 任务 2：帮助 / 引导 / 菜单 / 反馈语义守卫（V8-07/08/09/10/15/16/21/24/25/27/32/33）。
 // 纯逻辑用假时间直接验证；组件行为以「源码结构 + 纯函数被真实调用」守卫，真实交互见 tests/e2e/v08-feedback.spec.ts。
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createTwoStepConfirm, type ConfirmTimers } from '../../src/ui/confirmStep';
 import { cashoutPrimaryAction } from '../../src/ui/cashoutView';
-import { onboardingPanelPos, onboardingScrollDelta } from '../../src/ui/onboardingLayout';
+import { onboardingPanelTop, onboardingScrollDelta } from '../../src/ui/onboardingLayout';
 import { runMenuSaveActive } from '../../src/ui/runMenuView';
 import { LIMIT_HINT_MS, limitHintVisible, showsSelectCardsPlaceholder } from '../../src/ui/selectionHint';
-import { MOBILE, declsOf } from './cssParse';
+import { MOBILE, declsOf, findRules } from './cssParse';
 
 const css = readFileSync('src/ui/styles/global.css', 'utf8');
 const src = (p: string) => readFileSync(`src/${p}`, 'utf8');
@@ -164,10 +167,15 @@ describe('V8-07 帮助弹层标题 / 关闭键吸顶（≥44×44）', () => {
 });
 
 describe('V8-08 引导面板避让高亮目标并滚入视口', () => {
-  it('onboardingPanelPos：目标在上半屏 → 面板到底部；否则到顶部', () => {
-    expect(onboardingPanelPos(200, 800)).toBe('bottom');
-    expect(onboardingPanelPos(600, 800)).toBe('top');
-    expect(onboardingPanelPos(400, 800)).toBe('top');
+  it('onboardingPanelTop（手机）：目标会被贴顶面板挡住 → 面板放到目标正下方；放不下仍贴顶；不被挡住 → 贴顶', () => {
+    // 顶栏下 56px 起贴顶，面板 100 高：占 56–156。目标 60–120 被挡 → 放到 120 + 8 = 128
+    expect(onboardingPanelTop({ top: 60, bottom: 120 }, 100, 800, 56)).toEqual({ pos: 'below', top: 128 });
+    // 目标在下方 300–360，不被挡 → 贴顶
+    expect(onboardingPanelTop({ top: 300, bottom: 360 }, 100, 800, 56)).toEqual({ pos: 'top', top: 56 });
+    // 目标很高（60–760）：正下方放不下（768 + 100 > 788）→ 仍贴顶，交给滚动
+    expect(onboardingPanelTop({ top: 60, bottom: 760 }, 100, 800, 56)).toEqual({ pos: 'top', top: 56 });
+    // 被挡且刚好放得下：目标 100–680 → 正下方 688 + 100 = 788 ≤ 800 − 12
+    expect(onboardingPanelTop({ top: 100, bottom: 680 }, 100, 800, 56)).toEqual({ pos: 'below', top: 688 });
   });
 
   it('onboardingScrollDelta：可见且不与面板相交 → 0；被面板挡住 → 滚到空出区域居中；出视口 → 滚到屏幕居中', () => {
@@ -181,12 +189,13 @@ describe('V8-08 引导面板避让高亮目标并滚入视口', () => {
     expect(onboardingScrollDelta({ top: 300, bottom: 360 }, null, 800)).toBe(0);
   });
 
-  it('OnboardingGuide.tsx：每步按目标位置选择面板位置并滚动（data-pos）', () => {
+  it('OnboardingGuide.tsx：手机每步按目标位置给面板内联 top（贴顶或目标正下方）并滚动；手机不再有「放到底部」的样式', () => {
     const guide = src('ui/components/OnboardingGuide.tsx');
-    expect(guide).toContain('onboardingPanelPos(');
+    expect(guide).toContain('onboardingPanelTop(');
     expect(guide).toContain('onboardingScrollDelta(');
-    expect(guide).toContain('data-pos={pos}');
-    expect(declsOf(css, '.onboarding-panel[data-pos=\'bottom\']', MOBILE)!['top']).toBe('auto');
+    expect(guide).toContain("style={placement ? { top: placement.top, bottom: 'auto' } : undefined}");
+    expect(findRules(css, { selector: ".onboarding-panel[data-pos='bottom']", parents: MOBILE }), '手机不放底部（那里是「开始对局」）').toHaveLength(0);
+    expect(declsOf(css, ".onboarding-panel[data-pos='top']")!['top']).toBe('12px');
     expect(declsOf(css, '.onboarding-panel[data-pos=\'top\']')!['top']).toBe('12px');
   });
 });

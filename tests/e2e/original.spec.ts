@@ -2,6 +2,7 @@
 import { expect, test, type Page } from './fixtures';
 import { RELEASES_LATEST_URL } from './fixtures';
 import { freshRound, openWithSave, openWithSettings, shopState, watchExternalRequests } from './helpers';
+import { startNewRun } from './helpers';
 
 /** 更新检查只会访问这一个地址（公共 fixture 已 mock，不产生真实外网请求） */
 const isUpdateCheck = (url: string): boolean => url.startsWith(RELEASES_LATEST_URL);
@@ -29,7 +30,7 @@ test.describe('original presentation', () => {
     // v05-ux-polish：自定义种子默认收起，先展开
     await page.getByTestId('seed-toggle').click();
     await page.getByTestId('seed-input').fill('ORIGINAL');
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     await expect(page.getByTestId('boss-name')).not.toHaveText('');
     await expect(page.getByTestId('boss-desc')).toContainText(/。$/);
@@ -80,7 +81,7 @@ test.describe('original presentation', () => {
     page.on('request', (req) => all.push(req.url()));
     await openWithSettings(page, { muted: false, autoUpdateCheck: false });
     await page.getByTestId('title-screen').waitFor();
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     await page.getByTestId('blind-start').click();
     await page.getByTestId('round-screen').waitFor();

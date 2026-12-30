@@ -1,16 +1,25 @@
-/** 引导面板的位置：顶栏下方（手机）/ 顶部（桌面），或底部 */
-export type PanelPos = 'top' | 'bottom';
+/** 引导面板的位置：贴顶（手机：顶栏下方；桌面不用）或在目标正下方（手机）；桌面固定在底部 */
+export type PanelPos = 'top' | 'below';
 export interface VerticalSpan {
   top: number;
   bottom: number;
 }
 
+/** 面板与目标 / 视口边缘之间留的间距 */
+export const PANEL_GAP = 8;
+
 /**
- * 引导面板避让高亮目标（v0.8 V8-08）：目标在屏幕上半部 → 面板放到底部，否则放到顶部。
- * 固定定位的面板不占文档流，选与目标相反的一侧最不容易遮挡。
+ * 手机上面板的纵向位置（v0.8 V8-08）：默认贴在顶栏下方（defaultTop）；目标会被这个位置的面板挡住时，
+ * 面板改放到目标正下方（top = 目标底边 + 间距）；放不下（面板超出视口）就仍贴顶，由滚动把目标让开。
+ * 手机不把面板放到底部——底部是「开始对局」，引导不得压住它（v05 既有口径）。
  */
-export function onboardingPanelPos(targetCenterY: number, viewportHeight: number): PanelPos {
-  return targetCenterY < viewportHeight / 2 ? 'bottom' : 'top';
+export function onboardingPanelTop(target: VerticalSpan, panelHeight: number, viewportHeight: number, defaultTop: number): { pos: PanelPos; top: number } {
+  const covered = target.top < defaultTop + panelHeight + PANEL_GAP && target.bottom > defaultTop - PANEL_GAP;
+  if (covered) {
+    const below = target.bottom + PANEL_GAP;
+    if (below + panelHeight <= viewportHeight - 12) return { pos: 'below', top: below };
+  }
+  return { pos: 'top', top: defaultTop };
 }
 
 /**

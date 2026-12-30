@@ -11,6 +11,7 @@ import {
   nearlyDefeated,
   openWithSave,
   shopState,
+  startNewRun,
 } from './helpers';
 
 test.describe('responsive', () => {
@@ -24,7 +25,7 @@ test.describe('responsive', () => {
     await expectReadableText(page, 'title');
     covered.push({ screen: 'title', under: await muteToggleCovering(page) });
 
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     await expectNoHorizontalOverflow(page, 'blind-select');
     await expectTapTargets(page, 'blind-select');

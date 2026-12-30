@@ -14,9 +14,10 @@ test.describe('v05-ux-polish · cash-out recap', () => {
     await openWithSave(page, { ...cashoutState(['stardust']), money: 12 });
     await page.getByTestId('continue-run').click();
     await page.getByTestId('cashout-screen').waitFor();
-    // 逐行：刚进入时还没全部出现，主按钮先是「快进」（可点）
+    // 逐行：刚进入时还没全部出现；v0.8（V8-24）起主按钮文案始终是「确认并进入商店」，此时点击只补完显示（data-action=reveal）
     expect(Number(await page.getByTestId('cashout-screen').getAttribute('data-rows-shown'))).toBeLessThan(4);
-    await expect(page.getByTestId('cashout-confirm')).toHaveText('快进');
+    await expect(page.getByTestId('cashout-confirm')).toHaveText('确认并进入商店');
+    await expect(page.getByTestId('cashout-confirm')).toHaveAttribute('data-action', 'reveal');
     await expect(page.getByTestId('cashout-confirm')).toBeEnabled();
     await expect(page.getByTestId('cashout-interest-note')).toHaveText('每满 $5 +$1，上限 $5');
     expect(await savedMoney(page)).toBe(12);
@@ -28,6 +29,7 @@ test.describe('v05-ux-polish · cash-out recap', () => {
     await expect(page.getByTestId('cashout-interest')).toHaveText('+$2');
     await expect(page.getByTestId('cashout-confirm')).toBeEnabled();
     await expect(page.getByTestId('cashout-confirm')).toHaveText('确认并进入商店');
+    await expect(page.getByTestId('cashout-confirm')).toHaveAttribute('data-action', 'claim');
     expect(await savedMoney(page)).toBe(12);
     const total = Number((await page.getByTestId('cashout-total').innerText()).replace(/\D/g, ''));
     await page.getByTestId('cashout-confirm').click();
@@ -40,10 +42,12 @@ test.describe('v05-ux-polish · cash-out recap', () => {
     await page.getByTestId('continue-run').click();
     await page.getByTestId('cashout-screen').waitFor();
     expect(Number(await page.getByTestId('cashout-screen').getAttribute('data-rows-shown'))).toBeLessThan(4);
-    // 点「快进」：立即全部显出，星币不变
+    // 逐行未完时点主按钮（v0.8：文案已是「确认并进入商店」，此时只补完显示）：立即全部显出，星币不变
     await page.getByTestId('cashout-confirm').click();
     await expect(page.getByTestId('cashout-screen')).toHaveAttribute('data-rows-shown', '4', { timeout: 200 });
     await expect(page.getByTestId('cashout-confirm')).toHaveText('确认并进入商店');
+    await expect(page.getByTestId('cashout-confirm')).toHaveAttribute('data-action', 'claim');
+    await expect(page.getByTestId('cashout-screen')).toBeVisible(); // 第一下不离开、不入账
     expect(await savedMoney(page)).toBe(12);
     const total = Number((await page.getByTestId('cashout-total').innerText()).replace(/\D/g, ''));
     // 焦点在按钮上按 Enter：按钮自己响应（入账），全局快进不抢、不双触发

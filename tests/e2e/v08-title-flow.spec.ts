@@ -1,3 +1,4 @@
+// [req:player-experience#v07-run-options-ui]
 // v0.8-player-experience-and-mobile-layout · 任务 3：V8-14 标题页牌组 / 难度选择流程（老板拍板方案 B，MODIFIED v07-run-options-ui）。
 // 标题页不再直接显示选项区；「新游戏」先开面板（默认基础 + 标准）；确认开局；有存档先走既有覆盖确认（取消留面板）；取消不改存档；
 // 自定义种子留在标题页并带入；首局引导只在确认开局后触发；终局页重开直接开局。390 / 360 / 1280、zh / en。

@@ -44,14 +44,19 @@ test.describe('v05-ux-polish · P2 polish', () => {
     const playBefore = await boxOf(page, 'play-hand');
     await cardEl(page, faces[4]!).click();
     await expect(page.getByTestId('selected-count')).toHaveText('5/5');
+    // v0.8（V8-16）：选满 5 张本身不提示；已选满再点第 6 张才给轻提示
+    await expect(page.getByTestId('selection-hint')).toHaveCount(0);
+    await cardEl(page, 'J-diamonds').click();
     await expect(page.getByTestId('selection-hint')).toBeVisible();
     await expect(page.getByTestId('selection-hint')).toContainText('5');
+    await expect(page.getByTestId('selected-count')).toHaveText('5/5');
     // 轻提示不占文档流：出牌按钮几何不变
     expect(await boxOf(page, 'play-hand')).toEqual(playBefore);
     const vw = page.viewportSize()!.width;
     const hint = await boxOf(page, 'selection-hint');
     expect(hint.x).toBeGreaterThanOrEqual(0);
     expect(hint.x + hint.width).toBeLessThanOrEqual(vw);
+    await expect(page.getByTestId('selection-hint')).toHaveCount(0, { timeout: 2500 }); // 约 1.5 秒自动消失
     await page.getByTestId('clear-selection').click();
     await expect(page.getByTestId('selected-count')).toHaveText('0/5');
     await expect(page.getByTestId('selection-hint')).toHaveCount(0);
@@ -261,7 +266,7 @@ async function maxLoadAfterPlay(page: Page): Promise<void> {
   for (let i = 0; i < 5; i++) await cards.nth(i).click();
   await expect(page.getByTestId('selected-count')).toHaveText('5/5');
   await expect(page.getByTestId('clear-selection')).toBeVisible();
-  await expect(page.getByTestId('selection-hint')).toBeVisible();
+  await expect(page.getByTestId('selection-hint')).toHaveCount(0); // v0.8（V8-16）：选满不提示
   let s = await fold(page);
   expect(s.scrollHeight, '选满 5 张：首屏不纵向滚动').toBeLessThanOrEqual(s.innerHeight);
   expect(s.scrollWidth, '选满 5 张：无横向滚动').toBeLessThanOrEqual(s.innerWidth);

@@ -2,6 +2,7 @@
 // 完成或跳过后不再出现、有存档 / 老玩家不弹、状态写在设置里；中英文。
 import { expect, test, type Page } from './fixtures';
 import { freshRound, openWithSave, readSettings } from './helpers';
+import { startNewRun } from './helpers';
 import { newRun } from '../../src/engine/run';
 
 const saved = (page: Page) => page.evaluate(() => localStorage.getItem('starpact:save:v3'));
@@ -84,7 +85,7 @@ test.describe('v05-ux-polish · first-run onboarding', () => {
   test('a first-time player gets a 4-step guide when starting a new game; finishing stores it and it never returns', async ({ page }, testInfo) => {
     await page.goto('/');
     await page.getByTestId('title-screen').waitFor();
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     const guide = page.getByTestId('onboarding');
     await expect(guide).toBeVisible();
@@ -121,7 +122,7 @@ test.describe('v05-ux-polish · first-run onboarding', () => {
     await page.getByTestId('run-menu-open').click();
     await page.getByTestId('run-menu-back-title').click();
     await page.getByTestId('title-screen').waitFor();
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('confirm-new-game').click();
     await page.getByTestId('blind-select-screen').waitFor();
     await expect(page.getByTestId('onboarding')).toHaveCount(0);
@@ -130,7 +131,7 @@ test.describe('v05-ux-polish · first-run onboarding', () => {
   test('skipping (or Esc) ends the guide at once and also counts as seen', async ({ page }) => {
     await page.goto('/');
     await page.getByTestId('title-screen').waitFor();
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     await page.getByTestId('onboarding-next').click();
     await page.getByTestId('onboarding-skip').click();
@@ -145,7 +146,7 @@ test.describe('v05-ux-polish · first-run onboarding', () => {
     await page.evaluate(() => localStorage.clear());
     await page.reload();
     await page.getByTestId('title-screen').waitFor();
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await expect(page.getByTestId('onboarding')).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('onboarding')).toHaveCount(0);
@@ -161,7 +162,7 @@ test.describe('v05-ux-polish · first-run onboarding', () => {
     await page.getByTestId('run-menu-back-title').click();
     await page.getByTestId('title-screen').waitFor();
     // 有活动存档时开始新游戏：确认覆盖后也不弹引导
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('confirm-new-game').click();
     await page.getByTestId('blind-select-screen').waitFor();
     await expect(page.getByTestId('onboarding')).toHaveCount(0);
@@ -181,7 +182,7 @@ test.describe('v05-ux-polish · help and onboarding (English)', () => {
     expect(/[\u4e00-\u9fff]/.test(await page.getByTestId('help-dialog').innerText())).toBe(false);
     await page.keyboard.press('Escape');
     await expect(page.getByTestId('help-dialog')).toHaveCount(0);
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await expect(page.getByTestId('onboarding')).toBeVisible();
     await expect(page.getByTestId('onboarding-next')).toHaveText('Next');
     expect(/[\u4e00-\u9fff]/.test(await page.getByTestId('onboarding').innerText())).toBe(false);
@@ -193,7 +194,7 @@ test.describe('v05-ux-polish · first-run onboarding (English)', () => {
   test('every step reads in full on desktop and mobile: no truncated text, the start button stays reachable', async ({ page }, testInfo) => {
     await page.goto('/');
     await page.getByTestId('title-screen').waitFor();
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     const guide = page.getByTestId('onboarding');
     await expect(guide).toBeVisible();

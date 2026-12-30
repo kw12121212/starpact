@@ -1,6 +1,7 @@
 // 核心循环：新游戏 → 选盲 → 出牌/弃牌 → 达到门槛 → 结算 → 商店
 import { expect, test } from './fixtures';
 import { claimCashoutUi, freshRound, openWithSave, cardEl } from './helpers';
+import { startNewRun } from './helpers';
 
 test.describe('core loop', () => {
   test('new game, blind select, play and discard through the UI', async ({ page }) => {
@@ -8,7 +9,7 @@ test.describe('core loop', () => {
     // v05-ux-polish：自定义种子默认收起，先展开
     await page.getByTestId('seed-toggle').click();
     await page.getByTestId('seed-input').fill('STAR42');
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('blind-select-screen').waitFor();
     await expect(page.getByTestId('ante')).toHaveText('1 / 8');
     await expect(page.getByTestId('blind-name')).toHaveText('小盲注');

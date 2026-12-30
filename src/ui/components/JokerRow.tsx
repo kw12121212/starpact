@@ -93,8 +93,9 @@ export function JokerRow({ jokers, limit, canAdjust, onOpen, highlightId = null 
   const t = useT();
   const ct = useContent();
   const empties = Math.max(0, limit - jokers.length);
+  // data-slots（v0.8 V8-19/20）：手机上 ≤5 槽同排等宽；6 槽（广契券）按原样换行，免得每张只有 45px 放不下名字
   return (
-    <div className={`joker-row${jokers.length === 0 ? ' empty' : ''}`} role="group" aria-label={t('jokers')} data-testid="joker-row">
+    <div className={`joker-row${jokers.length === 0 ? ' empty' : ''}`} role="group" aria-label={t('jokers')} data-testid="joker-row" data-slots={limit}>
       {jokers.map((j) => {
         const card = <JokerCardView key={j.uid} joker={j} onClick={() => onOpen(j.uid)} interactive={canAdjust && !j.faceDown} scoring={j.id === highlightId} />;
         // 快览（可打开详情的契符）：悬停 / 聚焦时显示名称、稀有度、效果与售价

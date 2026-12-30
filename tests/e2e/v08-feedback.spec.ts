@@ -1,6 +1,9 @@
+// [req:player-experience#v08-help-onboarding-and-feedback] [req:player-experience#v05-ux-polish-p2-polish]
+// [req:player-experience#v05-ux-polish-settlement-recap] [req:player-experience#star-casket-open-screen]
+// [req:player-experience#v05-ux-polish-help-and-onboarding] [req:player-experience#v05-in-run-menu]
 // v0.8-player-experience-and-mobile-layout · 任务 2：帮助 / 引导 / 菜单 / 反馈的真实行为验证（V8-07/08/09/10/15/16/21/24/25/27/33）。
 import { expect, test, type Page } from '@playwright/test';
-import { cardEl, cashoutState, claimCashoutUi, freshRound, nearlyDefeated, nearlyVictorious, openWithSave, readSettings, shopWith, withHand } from './helpers';
+import { cardEl, cashoutState, claimCashoutUi, freshRound, nearlyDefeated, nearlyVictorious, openWithSave, readSettings, shopWith, startNewRun, withHand } from './helpers';
 import { HAND } from './helpers';
 
 const mobile = (name: string) => name !== 'mobile';
@@ -11,11 +14,11 @@ async function enter(page: Page, run: ReturnType<typeof freshRound>, screen = 'r
   await page.getByTestId(screen).waitFor();
 }
 
-/** 首次玩家：新游戏 → 选盲页出现引导 */
+/** 首次玩家：新游戏（v0.8：先开牌组 / 难度面板，确认开局）→ 选盲页出现引导 */
 async function startFirstRun(page: Page): Promise<void> {
   await page.goto('/');
   await page.getByTestId('title-screen').waitFor();
-  await page.getByTestId('new-run').click();
+  await startNewRun(page);
   await page.getByTestId('blind-select-screen').waitFor();
   await page.getByTestId('onboarding').waitFor();
 }
@@ -167,14 +170,23 @@ test.describe('v0.8 · 帮助与引导', () => {
     const targets = ['blind-info', 'skip-tag-panel', 'owned-jokers', 'blind-start'];
     for (let i = 0; i < 4; i++) {
       await expect(guide).toHaveAttribute('data-step', String(i + 1));
-      await page.waitForTimeout(450); // 等面板换位与平滑滚动
-      const g = (await guide.boundingBox())!;
       const target = page.getByTestId(targets[i]!);
-      await target.scrollIntoViewIfNeeded();
-      const t = (await target.boundingBox())!;
-      expect(overlap(g, t), `第 ${i + 1} 步：面板不遮挡 ${targets[i]}`).toBe(false);
-      expect(t.y, '目标在视口内（上）').toBeGreaterThanOrEqual(0);
-      expect(t.y + t.height, '目标在视口内（下）').toBeLessThanOrEqual(page.viewportSize()!.height + 1);
+      // 面板换位 + 平滑滚动需要一点时间（全量跑机器负载高时更久）：轮询到「不遮挡且目标完整在视口内」为止
+      const vh = page.viewportSize()!.height;
+      await expect
+        .poll(
+          async () => {
+            const g = await guide.boundingBox();
+            const t = await target.boundingBox();
+            if (!g || !t) return 'missing';
+            if (overlap(g, t)) return `overlap ${targets[i]}`;
+            if (t.y < -0.5) return `above viewport ${t.y}`;
+            if (t.y + t.height > vh + 1) return `below viewport ${t.y + t.height}`;
+            return 'ok';
+          },
+          { timeout: 5000, message: `第 ${i + 1} 步：面板不遮挡 ${targets[i]} 且目标在视口内` },
+        )
+        .toBe('ok');
       if (i < 3) await page.getByTestId('onboarding-next').click();
     }
     if (testInfo.project.name === 'mobile') {

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { loadSettings, patchSettings } from '../../platform/settings';
 import { modalOpen } from '../hotkeys';
-import { onboardingPanelPos, onboardingScrollDelta, type PanelPos } from '../onboardingLayout';
+import { PANEL_GAP, onboardingPanelTop, onboardingScrollDelta, type PanelPos } from '../onboardingLayout';
 import { useApp, useT } from '../hooks';
 
 /** 引导的触发方式：none 不出现；new 首次玩家从标题页开始新局（只在底注 1 小盲）；replay 从帮助「重看引导」（任何选盲页） */
@@ -34,8 +34,6 @@ const STEPS = [
 ] as const;
 
 const HIGHLIGHT_CLASS = 'onboarding-highlight';
-/** 面板与目标之间至少留的间距 */
-const PANEL_GAP = 12;
 
 /**
  * 首局引导（v05-ux-polish）：首次玩家（无活动存档、引导未完成 / 跳过）开始新局进入选盲页时出现，
@@ -49,7 +47,8 @@ export function OnboardingGuide() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [finished, setFinished] = useState(false);
-  const [pos, setPos] = useState<PanelPos>('top');
+  // 手机：面板的纵向位置（贴顶或目标正下方）；桌面固定在底部（null）
+  const [placement, setPlacement] = useState<{ pos: PanelPos; top: number } | null>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const run = state.run;
   const eligible =
@@ -88,7 +87,8 @@ export function OnboardingGuide() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [replayTick]);
 
-  // 高亮当前步骤的目标区域，并让面板避让目标（v0.8 V8-08）
+  // 高亮当前步骤的目标区域，并让面板避让目标（v0.8 V8-08）：
+  // 手机上面板默认贴顶栏下方，目标会被挡住时放到目标正下方（绝不放到底部——那里是「开始对局」）；再把目标滚进视口
   useEffect(() => {
     if (!open) return;
     const els = STEPS[step]!.targets.flatMap((id) => Array.from(document.querySelectorAll(`[data-testid="${id}"]`)));
@@ -97,10 +97,13 @@ export function OnboardingGuide() {
     const target = els[0];
     let raf = 0;
     if (target) {
-      const r = target.getBoundingClientRect();
       const vh = window.innerHeight;
-      const nextPos = onboardingPanelPos((r.top + r.bottom) / 2, vh);
-      setPos(nextPos);
+      const panelEl = document.querySelector('.onboarding-panel');
+      const panelHeight = panelEl?.getBoundingClientRect().height || 110;
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        const barBottom = document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 0;
+        setPlacement(onboardingPanelTop(target.getBoundingClientRect(), panelHeight, vh, Math.round(barBottom) + PANEL_GAP));
+      } else setPlacement(null);
       // 等面板按新位置渲染后再量，算出还需要的滚动量
       raf = requestAnimationFrame(() => {
         const panelEl = document.querySelector('.onboarding-panel');
@@ -156,7 +159,15 @@ export function OnboardingGuide() {
   if (!open) return null;
   const last = step === STEPS.length - 1;
   return (
-    <div className="onboarding-panel" role="dialog" aria-label={t('onboardingTitle')} data-testid="onboarding" data-step={step + 1} data-pos={pos}>
+    <div
+      className="onboarding-panel"
+      role="dialog"
+      aria-label={t('onboardingTitle')}
+      data-testid="onboarding"
+      data-step={step + 1}
+      data-pos={placement?.pos ?? 'bottom'}
+      style={placement ? { top: placement.top, bottom: 'auto' } : undefined}
+    >
       <div className="row-between onboarding-head">
         <strong>{t('onboardingTitle')}</strong>
         <span className="small muted" data-testid="onboarding-step">

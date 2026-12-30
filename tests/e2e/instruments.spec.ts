@@ -2,6 +2,7 @@
 import { text } from './messageText';
 import { expect, test, type Page } from './fixtures';
 import { cardEl, cashoutState, claimCashoutUi, freshRound, openWithSave, shopState, shopWith, withInstruments, withMods } from './helpers';
+import { startNewRun } from './helpers';
 import { confirmTwoStep } from './ux-polish-helpers';
 import { leaveShop } from '../../src/engine/run';
 import { encodeSaveCode, decodeSaveCode } from '../../src/platform/saveCode';
@@ -179,7 +180,7 @@ test.describe('音频与设置', () => {
     await page.getByTestId('mute-toggle').click();
     await expect(page.getByTestId('mute-toggle')).toHaveAttribute('aria-pressed', 'false');
     await page.getByTestId('mute-toggle').click();
-    await page.getByTestId('new-run').click();
+    await startNewRun(page);
     await page.getByTestId('confirm-new-game').click();
     await expect(page.getByTestId('blind-select-screen')).toBeVisible();
     expect(await storedMuted(page), '新游戏不改动静音设置').toBe(true);

@@ -365,11 +365,12 @@ html[lang='en'] .title .en {
   width: 100%;
 }
 
-/* v0.8（V8-06）：标题页底部四个入口（导出 / 导入 / 帮助 / 设置）等宽等高的网格，文案不折行——
-   原先是 flex 行，英文长文案折行后四个按钮高矮不一（390 en：62 / 62 / 46 / 44） */
+/* v0.8（V8-06）：标题页底部四个入口（导出 / 导入 / 帮助 / 设置）等宽等高的 2×2 网格，文案不折行——
+   原先是 flex 行，英文长文案折行后四个按钮高矮不一（390 en：62 / 62 / 46 / 44）；
+   标题菜单在任何视口都只有 360px 宽，4 列每列不足 84px 放不下「Export Save Code」，所以统一 2×2 */
 .title-links {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: stretch;
   gap: 8px;
 }
@@ -378,12 +379,6 @@ html[lang='en'] .title .en {
   white-space: nowrap;
   padding-left: 6px;
   padding-right: 6px;
-}
-
-@media (max-width: 900px) {
-  .title-links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 }
 
 .seed-field {
@@ -2023,7 +2018,8 @@ html[lang='en'] .title .en {
  * 每块各自压成紧凑单行；手牌 ≤8 张叠放（每张露出 ≥44px 可点、全部同屏可见），9–11 张双行平铺。 */
 @media (max-width: 900px) {
   .round {
-    gap: 6px;
+    /* v0.8：块间距 6 → 5px，给工具行下方的 12px 间距（V8-12）腾出高度，满配 390×844 仍一屏 */
+    gap: 5px;
     min-height: calc(100vh - 16px - var(--top-bar-h));
   }
 
@@ -2036,8 +2032,8 @@ html[lang='en'] .title .en {
   .round .round-bottom {
     order: 9;
     margin-top: auto;
-    padding: 6px 0;
-    padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+    padding: 4px 0; /* v0.8：6 → 4px，同上 */
+    padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
   }
 
   /* 对局里的目标分数只留在计分面板 */
@@ -2507,8 +2503,11 @@ html[lang='en'] .title .en {
 
   .blind-actions .btn,
   .shop-actions .btn {
-    flex: 1 1 0;
-    white-space: nowrap; /* v0.8（V8-05）：按钮文案不折行 */
+    flex: 1 1 auto; /* v0.8（V8-05）：按内容分配宽度——文案不折行（nowrap）也不被截断，仍等高（stretch） */
+    min-width: max-content;
+    padding-left: 10px;
+    padding-right: 10px;
+    white-space: nowrap;
   }
 
   .blind-actions .btn-primary,
@@ -3684,7 +3683,7 @@ html[lang='en'] .title .en {
   .round .hand-row.stacked {
     flex-wrap: wrap;
     gap: 8px;
-    padding: 2px 0 0; /* 上方留 2px：选中上移 5px 的第一行牌仍不会压到工具行 */
+    padding: 0; /* v0.8：与工具行的 ≥12px 间距改由 .hand-levels-row 的 padding-bottom 提供（V8-12） */
     overflow: visible;
     justify-content: center;
   }
@@ -3890,9 +3889,29 @@ html[lang='en'] .title .en {
 }
 
 @media (max-width: 900px) {
-  /* V8-12：工具行（提示 / 牌组 / 牌型等级）与首排手牌间距 ≥12px——选中上移 5px 的牌与计分抬起 的牌都不再压到按钮 */
-  .round .hand-levels-row {
-    padding: 0 0 12px;
+  /* V8-34：手牌 / 牌堆两个计数上下各占一行（都不折行），工具按钮收紧内边距——
+     390 英文选牌后（含「×」）整行仍放得下、保持 44px 高；360 英文放不下时整组按钮换到下一行 */
+  .hand-meta {
+    flex: 0 0 auto;
+    flex-direction: column;
+    gap: 0;
+    line-height: 1.25;
+  }
+
+  .hand-tools {
+    gap: 6px;
+  }
+
+  .hand-tools .btn:not(.icon-btn) {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
+
+  /* V8-12：工具行（提示 / 牌组 / 牌型等级）与首排手牌间距 ≥12px——选中上移 5px 的牌与计分抬起的牌都不再压到按钮。
+     间距放在手牌行的上内边距而不是工具行里：工具行保持 44px（v06 分带上限），总高度不变 */
+  .round .hand-row,
+  .round .hand-row.stacked {
+    padding-top: 12px;
   }
 
   /* V8-23：Lv 标签不随网格列（牌型名）拉伸 */
@@ -3939,13 +3958,14 @@ html[lang='en'] .title .en {
 
   /* V8-19 / V8-20：契符槽同排等宽——卡片 / 空槽按可用宽度等分（5–6 槽在 360 宽都放得下，不再第 5 个换行或右侧被裁），
      上限仍是手机卡宽 68px；空槽收紧高度的规则（.joker-row.empty .jslot）不受影响 */
-  .joker-row {
+  /* 6 槽（广契券）不套用：360 / 390 下每张只有 45–50px，名字放不下，仍按原样换行 */
+  .joker-row:not([data-slots='6']) {
     flex-wrap: nowrap;
     justify-content: center;
   }
 
-  .joker-row .jcard,
-  .joker-row .jslot {
+  .joker-row:not([data-slots='6']) .jcard,
+  .joker-row:not([data-slots='6']) .jslot {
     flex: 1 1 0;
     min-width: 0;
     width: auto;
@@ -3981,20 +4001,17 @@ html[lang='en'] .title .en {
   margin-right: 6px;
 }
 
-/* V8-08：面板位置随高亮目标切换（OnboardingGuide 按目标在上 / 下半屏给 data-pos）：默认顶部，目标在上半屏时放到底部 */
+/* V8-08：手机上面板的纵向位置由 OnboardingGuide 按目标位置内联给出（贴顶栏下方，或目标正下方；不放到底部——那里是「开始对局」） */
 .onboarding-panel[data-pos='top'] {
   top: 12px;
   bottom: auto;
 }
 
 @media (max-width: 900px) {
-  .onboarding-panel[data-pos='top'] {
-    top: calc(var(--top-bar-h) + 8px);
-  }
-
-  .onboarding-panel[data-pos='bottom'] {
-    top: auto;
-    bottom: 12px;
+  /* top 由组件内联给出（贴顶栏下方或目标正下方），这里只保证不贴底 */
+  .onboarding-panel[data-pos='top'],
+  .onboarding-panel[data-pos='below'] {
+    bottom: auto;
   }
 }
 
@@ -4004,10 +4021,24 @@ html[lang='en'] .title .en {
   font-size: 13px;
 }
 
-/* V8-27：首次对局的轻提示：手牌上方一行，不可点、不阻断 */
+/* V8-27：首次对局的轻提示——与选满提示同款的固定浮层（不占文档流，满配一屏不受影响），不可点、不阻断 */
 .first-hand-tip {
+  position: fixed;
+  left: 50%;
+  bottom: 96px;
+  transform: translateX(-50%);
+  z-index: 43;
+  max-width: calc(100vw - 24px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  color: var(--star);
+  font-size: 14px;
   text-align: center;
+  white-space: nowrap;
   pointer-events: none;
+  animation: fade-in var(--motion-ms) ease-out both;
 }
 
 /* V8-33：终局页次级按钮组与主操作组之间留一点距离 */

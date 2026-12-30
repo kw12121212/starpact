@@ -169,6 +169,10 @@ test.describe('standard casket', () => {
     await expect(page.getByTestId('pack-leave-blocked')).toHaveCount(0);
     await expect(page.getByTestId('pack-blocked-reason')).toBeVisible();
     await expectLayoutOk(page, 'pack-skip');
+    // v0.8（V8-15）：跳过需二次确认——第一次只进入确认态，再点才跳过
+    await page.getByTestId('pack-skip').click();
+    await expect(page.getByTestId('pack-skip-cancel')).toBeVisible();
+    await expect(page.getByTestId('pack-screen')).toBeVisible();
     await page.getByTestId('pack-skip').click();
     await page.getByTestId('shop-screen').waitFor();
     expect((await savedRun(page)).deck.length).toBe(deckBefore);

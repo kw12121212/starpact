@@ -35,7 +35,11 @@ test.describe('商店与星匣', () => {
     await page.getByTestId('continue-run').click();
     await page.getByTestId('shop-buy-0').click();
     await expect(page.getByTestId('shop-slot-0')).toHaveAttribute('data-sold', 'true');
-    await expect(page.getByTestId('shop-slot-0').locator('.sold-tag')).toHaveText('已售出');
+    // v0.8（V8-28）：不再有压卡片顶边的「已售出」浮标，已售只由 data-sold 与禁用的购买按钮表示
+    await expect(page.getByTestId('shop-slot-0')).toHaveAttribute('data-sold', 'true');
+    await expect(page.getByTestId('shop-slot-0').locator('.sold-tag')).toHaveCount(0);
+    await expect(page.getByTestId('shop-buy-0')).toBeDisabled();
+    await expect(page.getByTestId('shop-buy-0')).toHaveText('已售出');
     const before = await moneyOf(page);
     const namesBefore = await page.locator('[data-testid^="shop-slot-"] strong, [data-testid^="casket-slot-"] strong').allInnerTexts();
     await page.getByTestId('reroll-shop').click();
@@ -104,6 +108,10 @@ test.describe('商店与星匣', () => {
     await expect(page.getByTestId('pack-screen').locator('h1')).toHaveText('星谕匣（大）');
     expect(await optionNames(page)).toEqual(names);
     expect(await moneyOf(page)).toBe(money);
+    // v0.8（V8-15）：跳过是次要按钮且需二次确认——第一次只进入确认态（仍在开匣页），再点才跳过
+    await page.getByTestId('pack-skip').click();
+    await expect(page.getByTestId('pack-skip-cancel')).toBeVisible();
+    await expect(page.getByTestId('pack-screen')).toBeVisible();
     await page.getByTestId('pack-skip').click();
     await expect(page.getByTestId('shop-screen')).toBeVisible();
     await expect(page.getByTestId('instrument-slots')).toHaveText('0 / 2');

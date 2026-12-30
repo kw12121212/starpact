@@ -465,12 +465,6 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             {t('maxSelected')}
           </div>
         )}
-        {/* v0.8（V8-27）：首次对局的一句轻提示（会话内存态），不可点、不阻断 */}
-        {firstTip && !pres && (
-          <div className="first-hand-tip small muted" role="status" data-testid="first-hand-tip">
-            {t('firstHandTip')}
-          </div>
-        )}
         {pres ? (
           <div className="hand-row stacked played-row" data-testid="played-row" role="group" aria-label={t('playedCards')}>
             {pres.played.map((c) => {
@@ -567,6 +561,13 @@ export function RoundScreen({ state, actions }: ScreenProps) {
         )}
       </section>
       </main>
+
+      {/* v0.8（V8-27）：首次对局的一句轻提示（会话内存态）——固定浮层、不可点、不阻断；放在主栏之外，不参与主栏的几何 */}
+      {firstTip && !pres && (
+        <div className="first-hand-tip" role="status" data-testid="first-hand-tip">
+          {t('firstHandTip')}
+        </div>
+      )}
 
       {open && (
         <JokerDetail
