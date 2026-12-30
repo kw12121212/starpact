@@ -24,7 +24,7 @@ sections:
   Testing:
     v08-unit-red-green-evidence:
       text: 红绿与定向 E2E 证据汇总：把每个 V8 编号对应的修复点、先红后绿日志（必须真实先失败再通过；纯文案/样式项可用结构/几何断言或说明）、定向 E2E 结果、受影响 E2E 清单写 仓库外 QA 目录 qa/starpact-v08-player-experience-and-mobile-layout/RED-GREEN-SUMMARY.md；确认树干净、无未提交内容。基线（dev b0474b8，2026-12-30 实跑）：npm run typecheck && npm run test:coverage RC=0（57 文件 / 714 用例；All files 行覆盖 95.04%）。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Verification:
     v08-final-unit-gate:
