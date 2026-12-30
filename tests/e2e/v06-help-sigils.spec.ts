@@ -1,5 +1,5 @@
-// v06-player-feedback · 任务 2：帮助新增「契符（星契卡）」节与全部 38 张一览（ADDED v06-sigil-help-section）。
-// zh-CN / English × 1280×800 / 390×844：节标题、同指句、38 行（从内容表派生）、抽检名称 + 效果、稀有度分组 21/12/5、可滚动到末尾。
+// v06-player-feedback · 任务 2：帮助新增「契符（星契卡）」节与全部契符一览（ADDED v06-sigil-help-section）。
+// zh-CN / English × 1280×800 / 390×844：节标题、同指句、全部行（从内容表派生；v0.7 起 44 行）、抽检名称 + 效果、稀有度分组 24/14/6、可滚动到末尾。
 import { expect, test, type Page } from '@playwright/test';
 
 const SECTION = 'help-sigils';
@@ -17,14 +17,14 @@ const expects: Record<string, { title: string; alias: string[]; stardust: string
     alias: ['星契卡', '同指', '星契商店'],
     stardust: ['星屑', '+4 倍率'],
     groups: ['普通', '少见', '稀有'],
-    rarityLine: ['普通 21 张', '少见 12 张', '稀有 5 张', '共 38 张'],
+    rarityLine: ['普通 24 张', '少见 14 张', '稀有 6 张', '共 44 张'],
   },
   en: {
     title: 'Pact Sigils (Sigils)',
     alias: ['Pact Sigils', 'same cards', 'Starpact Shop'],
     stardust: ['Stardust', '+4 Mult'],
     groups: ['Common', 'Uncommon', 'Rare'],
-    rarityLine: ['21 Common', '12 Uncommon', '5 Rare', '38 in all'],
+    rarityLine: ['24 Common', '14 Uncommon', '6 Rare', '44 in all'],
   },
 };
 
@@ -32,7 +32,7 @@ for (const locale of ['zh-CN', 'en'] as const) {
   test.describe(`v06 · help sigil section (${locale})`, () => {
     test.use({ locale: locale === 'en' ? 'en-US' : 'zh-CN' });
 
-    test('the Pact Sigils section explains the rules and lists all 38 Sigils by rarity', async ({ page }, testInfo) => {
+    test('the Pact Sigils section explains the rules and lists all 44 Sigils by rarity', async ({ page }, testInfo) => {
       const e = expects[locale]!;
       await openHelp(page);
       const section = page.getByTestId(SECTION);
@@ -43,8 +43,8 @@ for (const locale of ['zh-CN', 'en'] as const) {
       await expect(page.getByTestId('help-basics')).toBeVisible();
       await expect(page.getByTestId('help-hands')).toBeVisible();
       await expect(page.getByTestId('help-glossary')).toBeVisible();
-      // 38 行，全部有名称与效果
-      await expect(rows(page)).toHaveCount(38);
+      // 44 行（v0.7 起），全部有名称与效果
+      await expect(rows(page)).toHaveCount(44);
       const blank = await rows(page).evaluateAll((els) => els.filter((el) => {
         const name = (el.querySelector('.sigil-name')?.textContent ?? '').trim();
         const desc = (el.querySelector('.sigil-desc')?.textContent ?? '').trim();
@@ -54,19 +54,19 @@ for (const locale of ['zh-CN', 'en'] as const) {
       // 抽检：星屑 +4 倍率 / Stardust +4 Mult
       const stardust = (await page.locator('[data-sigil="stardust"]').innerText()).replace(/\s+/g, ' ');
       for (const word of e.stardust) expect(stardust, stardust).toContain(word);
-      // 分组：普通 21 / 少见 12 / 稀有 5
+      // 分组：普通 24 / 少见 14 / 稀有 6
       const groups = page.locator('[data-testid="help-sigil-list"] [data-rarity]');
       await expect(groups).toHaveCount(3);
       await expect(groups.nth(0)).toHaveAttribute('data-rarity', 'common');
-      await expect(groups.nth(0)).toHaveAttribute('data-count', '21');
+      await expect(groups.nth(0)).toHaveAttribute('data-count', '24');
       await expect(groups.nth(1)).toHaveAttribute('data-rarity', 'uncommon');
-      await expect(groups.nth(1)).toHaveAttribute('data-count', '12');
+      await expect(groups.nth(1)).toHaveAttribute('data-count', '14');
       await expect(groups.nth(2)).toHaveAttribute('data-rarity', 'rare');
-      await expect(groups.nth(2)).toHaveAttribute('data-count', '5');
+      await expect(groups.nth(2)).toHaveAttribute('data-count', '6');
       for (const [i, label] of e.groups.entries()) await expect(groups.nth(i).locator('h5')).toContainText(label);
-      expect(await groups.nth(0).locator('[data-sigil]').count()).toBe(21);
-      expect(await groups.nth(1).locator('[data-sigil]').count()).toBe(12);
-      expect(await groups.nth(2).locator('[data-sigil]').count()).toBe(5);
+      expect(await groups.nth(0).locator('[data-sigil]').count()).toBe(24);
+      expect(await groups.nth(1).locator('[data-sigil]').count()).toBe(14);
+      expect(await groups.nth(2).locator('[data-sigil]').count()).toBe(6);
       const rarityLine = (await page.getByTestId('help-sigil-rarity-line').innerText()).replace(/\s+/g, ' ');
       for (const word of e.rarityLine) expect(rarityLine, rarityLine).toContain(word);
       if (process.env.SP_SHOT_DIR) {
