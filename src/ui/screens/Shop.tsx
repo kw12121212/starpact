@@ -18,6 +18,8 @@ import { rankLabel } from '../../engine/cards';
 import { casketLabel, casketTitle } from '../../i18n/content';
 import { cardMarkShort } from '../../i18n/cardMarks';
 import { useContent, useI18n, useT } from '../hooks';
+import { useTwoStepConfirm } from '../useTwoStepConfirm';
+import { CONFIRM_WINDOW_MS } from '../confirmStep';
 import type { ScreenProps } from './Title';
 
 const jokerRarity = (id: JokerId): string => jokerDef(id).rarity;
@@ -141,6 +143,8 @@ export function ShopScreen({ state, actions }: ScreenProps) {
   const price = rerollPrice(run.jokers, shop, run.vouchers);
   const jokersFull = run.jokers.length >= run.jokerLimit;
   const instrumentsFull = run.instruments.length >= run.instrumentLimit;
+  // 开匣「跳过」的两段确认（v0.8 V8-15）：第一次点只进入待确认，再点才跳过；取消不丢星匣
+  const packSkip = useTwoStepConfirm();
 
   // 开匣阶段：展示星匣与选项，阻断商店操作
   if (run.phase === 'pack' && shop.pack) {
@@ -168,7 +172,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                     {' · '}
                     {option.ed ? ct.label('edition', option.ed) : t('noEdition')}
                   </span>
-                  <button type="button" className="btn btn-small" onClick={() => actions.pickPackOption(i)}>
+                  <button type="button" className="btn btn-primary btn-small" onClick={() => actions.pickPackOption(i)}>
                     {t('select')}
                   </button>
                 </div>
@@ -184,7 +188,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                     </span>
                   </strong>
                   <span className="desc">{ct.desc('joker', option.jokerId)}</span>
-                  <button type="button" className="btn btn-small" onClick={() => actions.pickPackOption(i)}>
+                  <button type="button" className="btn btn-primary btn-small" onClick={() => actions.pickPackOption(i)}>
                     {t('select')}
                   </button>
                 </div>
@@ -200,7 +204,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                     </span>
                   </strong>
                   <span className="desc">{ct.desc('consumable', option.consumableId)}</span>
-                  <button type="button" className="btn btn-small" onClick={() => actions.pickPackOption(i)}>
+                  <button type="button" className="btn btn-primary btn-small" onClick={() => actions.pickPackOption(i)}>
                     {t('select')}
                   </button>
                 </div>
@@ -208,10 +212,28 @@ export function ShopScreen({ state, actions }: ScreenProps) {
             ),
           )}
         </div>
-        <div className="row wrap">
-          <button type="button" className="btn btn-primary" onClick={() => actions.skipPack()} data-testid="pack-skip">
-            {t('skip')}
+        {/* v0.8（V8-15）：「选择」是主按钮、「跳过」是次要按钮且要二次确认（同跳过盲注的两段确认） */}
+        <div className="row wrap confirm-group">
+          <button
+            type="button"
+            className={`btn${packSkip.pending ? ' btn-danger confirm-active' : ''}`}
+            onClick={() => {
+              if (packSkip.confirm()) actions.skipPack();
+            }}
+            data-testid="pack-skip"
+          >
+            {packSkip.pending ? t('confirmSkip') : t('skip')}
           </button>
+          {packSkip.pending && (
+            <>
+              <span className="small muted confirm-hint" data-testid="pack-skip-hint">
+                {t('confirmSkipPackHint', { s: (CONFIRM_WINDOW_MS / 1000).toFixed(1) })}
+              </span>
+              <button type="button" className="btn" onClick={() => packSkip.reset()} data-testid="pack-skip-cancel">
+                {t('cancel')}
+              </button>
+            </>
+          )}
           {/* v05-ux-polish：开匣期间不渲染禁用的「重摇」「离开商店」；阻断说明在下方，动作层仍拒绝这些操作 */}
         </div>
         <p className="small" style={{ color: 'var(--danger)' }} data-testid="pack-blocked-reason">

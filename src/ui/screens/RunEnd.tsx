@@ -91,25 +91,8 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
           <span className="muted"> · {ct.desc('boss', run.bossId)}</span>
         </div>
       </section>
-      <div className="row wrap">
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            void copyText(run.seed).then((ok) => setCopyState(ok ? 'ok' : 'fail'));
-          }}
-          data-testid="run-end-copy-seed"
-        >
-          {t('copySeed')}
-        </button>
-        <button type="button" className="btn" onClick={() => actions.requestNewGame(run.seed, { deckId: run.deckId, stakeId: run.stakeId })} data-testid="run-end-restart-seed">
-          {t('restartSeed')}
-        </button>
-      </div>
-      <p className="small" role="status" data-testid="run-end-copy-state" data-state={copyState}>
-        {copyState === 'ok' ? t('copySeedOk') : copyState === 'fail' ? t('copySeedFail', { seed: run.seed }) : ''}
-      </p>
-      {/* v0.7 无尽：胜利界面同时提供「继续无尽」与「结束本局」；失败界面不显示 */}
+      {/* v0.8（V8-33）：按主次分组——胜利页「继续无尽」是唯一主按钮（与「结束本局」一组）；
+          其余入口（再来一局 / 同种子重开 / 返回标题 / 复制种子）归次级组，排在后面，不与主操作混淆 */}
       {won && (
         <div className="row" data-testid="run-end-endless">
           <button type="button" className="btn btn-primary" onClick={() => actions.continueEndless()} data-testid="run-end-continue-endless">
@@ -120,15 +103,31 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
           </button>
         </div>
       )}
-      <div className="row">
-        {/* 胜利页唯一金色主按钮是「继续无尽」；失败页「再来一局」仍是主按钮（既有） */}
+      <div className="row wrap run-end-secondary" data-testid="run-end-secondary">
+        {/* 失败页「再来一局」是主按钮（既有）；胜利页主按钮只有「继续无尽」 */}
         <button type="button" className={won ? 'btn' : 'btn btn-primary'} onClick={() => actions.requestNewGame('')} data-testid="play-again">
           {t('playAgain')}
+        </button>
+        <button type="button" className="btn" onClick={() => actions.requestNewGame(run.seed, { deckId: run.deckId, stakeId: run.stakeId })} data-testid="run-end-restart-seed">
+          {t('restartSeed')}
         </button>
         <button type="button" className="btn" onClick={() => actions.backToTitle()} data-testid="back-title">
           {t('backToTitle')}
         </button>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            void copyText(run.seed).then((ok) => setCopyState(ok ? 'ok' : 'fail'));
+          }}
+          data-testid="run-end-copy-seed"
+        >
+          {t('copySeed')}
+        </button>
       </div>
+      <p className="small" role="status" data-testid="run-end-copy-state" data-state={copyState}>
+        {copyState === 'ok' ? t('copySeedOk') : copyState === 'fail' ? t('copySeedFail', { seed: run.seed }) : ''}
+      </p>
     </div>
   );
 }

@@ -11,6 +11,7 @@ export const MESSAGE_EN: Record<MessageKey, string> = {
   'joker.busy-sell': 'Scoring in progress: Sigils cannot be sold right now',
   'joker.busy-reorder': 'Scoring in progress: Sigils cannot be reordered right now',
   'skip.success': 'Skipped: {tag} — {message}',
+  'onboarding.reset-later': 'Tutorial reset — it will show the next time you reach blind select',
   // —— selection / phases ——
   'select.select-range': 'Select {min}\u2013{max} cards',
   'select.invalid': 'Invalid card selection',

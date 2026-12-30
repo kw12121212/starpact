@@ -29,6 +29,9 @@ import type { Store } from './store';
 import { deriveHandPresentation } from './presentation';
 import type { SfxName } from '../audio/synth';
 import { contentRef, msg } from '../i18n/messageCore';
+// 类型只从 messageCore 的构造器推导：状态层不依赖渲染与字典（tests/unit/i18n.test.ts 守卫）
+type NoticeKey = Parameters<typeof msg>[0];
+type NoticeParams = Parameters<typeof msg>[1];
 
 /** 音效端口：动作层只报告「发生了什么」，由音频模块决定怎么响 */
 export interface SfxPort {
@@ -53,6 +56,8 @@ export interface Actions {
   /** 放弃本局：清理活动存档并回到标题（标题页不再提供「继续」） */
   abandonRun(): void;
   dismissNotice(): void;
+  /** 界面层直接给一条提示（v0.8 V8-09：帮助里「重看引导」在非选盲页时的短提示） */
+  showNotice(key: NoticeKey, params?: NoticeParams): void;
   setBusy(busy: boolean): void;
   selectBlind(): void;
   /** 跳过当前小盲注/大盲注：结算星签并直接进入下一盲注 */
@@ -229,6 +234,9 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 
     dismissNotice() {
       setState({ notice: null });
+    },
+    showNotice(key, params) {
+      setState({ notice: msg(key, params) });
     },
 
     setBusy(busy) {

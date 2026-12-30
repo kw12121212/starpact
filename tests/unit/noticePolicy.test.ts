@@ -100,3 +100,15 @@ describe('error notices at the action layer (real commands, in-memory store)', (
     expect(noticeRole(notice!).role).toBe('status');
   });
 });
+
+describe('界面层直接给提示 [req:v08-help-onboarding-and-feedback]', () => {
+  it('showNotice 把结构化消息放进 notice（v0.8 V8-09：帮助里「重看引导」的短提示），dismissNotice 清掉；该提示 3 秒自动消失', () => {
+    const { store, actions } = setup();
+    actions.showNotice('onboarding.reset-later');
+    expect(store.getState().notice).toEqual(msg('onboarding.reset-later'));
+    expect(isTransientNotice(store.getState().notice), '短提示自动消失').toBe(true);
+    expect(noticeRole(store.getState().notice!).role).toBe('status');
+    actions.dismissNotice();
+    expect(store.getState().notice).toBeNull();
+  });
+});

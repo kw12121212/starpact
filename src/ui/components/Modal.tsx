@@ -87,7 +87,7 @@ export function Modal({ title, onClose, children, testId, className }: ModalProp
     <ModalCloseContext.Provider value={close}>
       <div className={`overlay${className ? ` ${className}` : ''}`} onClick={close} data-testid={testId}>
         <div className="modal" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box} onClick={(e) => e.stopPropagation()}>
-          <div className="row-between">
+          <div className="row-between modal-head">
             <h2>{title}</h2>
             <button type="button" className="icon-btn" onClick={close} aria-label={t('close')} data-testid="modal-close">
               ×

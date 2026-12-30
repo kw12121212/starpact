@@ -88,6 +88,7 @@ function Shell() {
             aria-label={t('helpEntry')}
             title={t('helpEntry')}
             data-testid="help-top"
+            data-help-trigger="true"
             onClick={() => window.dispatchEvent(new Event(OPEN_HELP))}
           >
             <span aria-hidden="true">?</span>
@@ -97,7 +98,7 @@ function Shell() {
       </header>
       <Notice message={state.notice} run={state.run} onDismiss={() => actions.dismissNotice()} />
       {inRun && menu.view !== null && (
-        <RunMenu actions={actions} view={menu.view} onNavigate={menu.setView} onClose={menu.closeMenu} />
+        <RunMenu actions={actions} view={menu.view} onNavigate={menu.setView} onClose={menu.closeMenu} saveActive={state.run?.phase !== 'defeat'} />
       )}
       <ModalGhostLayer />
       <HelpDialog />

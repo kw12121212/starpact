@@ -103,11 +103,13 @@ export function RunMenuButton({ open, onOpen, buttonRef }: { open: boolean; onOp
  * 同一时间只显示一个弹层（主菜单 / 设置 / 导出 / 放弃确认）；打开、关闭与切换面板都不改对局状态。
  * 放弃本局走 actions.abandonRun（清理活动存档并回标题）；保存回标题只是 saveNow + backToTitle。
  */
-export function RunMenu({ actions, view, onNavigate, onClose }: {
+export function RunMenu({ actions, view, onNavigate, onClose, saveActive }: {
   actions: Actions;
   view: RunMenuPanel;
   onNavigate: (view: RunMenuPanel) => void;
   onClose: () => void;
+  /** 是否有有效的活动存档（v0.8 V8-10）：失败停留时为 false——没有可导出 / 可继续的进度 */
+  saveActive: boolean;
 }) {
   const t = useT();
   const [exportCode, setExportCode] = useState<string | null>(null);
@@ -149,20 +151,22 @@ export function RunMenu({ actions, view, onNavigate, onClose }: {
         <button
           type="button"
           className="btn"
+          disabled={!saveActive}
           onClick={() => {
             setExportCode(actions.exportSaveCode());
             onNavigate('export');
           }}
           data-testid="run-menu-export"
         >
-          {t('exportSave')}
+          {saveActive ? t('exportSave') : t('exportSaveEnded')}
         </button>
         <button
           type="button"
           className="btn"
           onClick={() => {
             // 进度随每步操作自动保存；这里再落一次盘后回标题，标题页「继续」可完整复原
-            actions.saveNow();
+            // 失败停留（v0.8 V8-10）：存档已清理，不再落盘，只回标题
+            if (saveActive) actions.saveNow();
             actions.backToTitle();
           }}
           data-testid="run-menu-back-title"
@@ -170,7 +174,7 @@ export function RunMenu({ actions, view, onNavigate, onClose }: {
           {t('menuBackTitle')}
         </button>
         <p className="small muted" data-testid="run-menu-back-title-hint">
-          {t('menuBackTitleHint')}
+          {saveActive ? t('menuBackTitleHint') : t('menuEndedHint')}
         </p>
         <button type="button" className="btn btn-danger" onClick={() => onNavigate('abandon')} data-testid="run-menu-abandon">
           {t('menuAbandon')}

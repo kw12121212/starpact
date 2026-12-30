@@ -4,7 +4,7 @@
 import type { Message } from '../i18n/messageCore';
 
 /** 会自动消失的成功类提示；其余（错误 / 拒绝）保留到玩家关闭或操作成功 */
-export const TRANSIENT_KEYS: ReadonlySet<string> = new Set(['skip.success', 'save.import-ok', 'save.import-ok-migrated']);
+export const TRANSIENT_KEYS: ReadonlySet<string> = new Set(['skip.success', 'save.import-ok', 'save.import-ok-migrated', 'onboarding.reset-later']);
 export const AUTO_DISMISS_MS = 3000;
 
 /** 普通提示（成功类）才自动消失；错误不自动消失 */

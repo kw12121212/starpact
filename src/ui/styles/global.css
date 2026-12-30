@@ -3964,3 +3964,53 @@ html[lang='en'] .title .en {
     width: 52px;
   }
 }
+
+/* —— v0.8 任务 2：帮助 / 引导 / 反馈 —— */
+/* V8-07：帮助弹层整体滚动（手机）时，标题与关闭键（.icon-btn 44×44）吸顶；铺满弹层宽度并带底色，盖住滚到下面的内容 */
+.help-overlay .modal > .modal-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: -16px -16px 0;
+  padding: 16px 16px 8px;
+  background: var(--ink-2);
+}
+
+/* V8-27：引导面板里「第 i / n 步」与正文之间留出间隔（两个 span 相邻，没有空格会粘成「Step 1 of 4Check…」） */
+.ob-step {
+  margin-right: 6px;
+}
+
+/* V8-08：面板位置随高亮目标切换（OnboardingGuide 按目标在上 / 下半屏给 data-pos）：默认顶部，目标在上半屏时放到底部 */
+.onboarding-panel[data-pos='top'] {
+  top: 12px;
+  bottom: auto;
+}
+
+@media (max-width: 900px) {
+  .onboarding-panel[data-pos='top'] {
+    top: calc(var(--top-bar-h) + 8px);
+  }
+
+  .onboarding-panel[data-pos='bottom'] {
+    top: auto;
+    bottom: 12px;
+  }
+}
+
+/* V8-21：提示面板首行的当前分 / 目标 / 还差 */
+.hint-score {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+/* V8-27：首次对局的轻提示：手牌上方一行，不可点、不阻断 */
+.first-hand-tip {
+  text-align: center;
+  pointer-events: none;
+}
+
+/* V8-33：终局页次级按钮组与主操作组之间留一点距离 */
+.run-end-secondary {
+  margin-top: 4px;
+}

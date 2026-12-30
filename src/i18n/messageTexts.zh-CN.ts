@@ -11,6 +11,7 @@ export const MESSAGE_ZH = {
   'joker.busy-sell': '计分进行中，暂不能出售契符',
   'joker.busy-reorder': '计分进行中，暂不能调整契符顺序',
   'skip.success': '跳过成功：{tag}，{message}',
+  'onboarding.reset-later': '已重置引导，下次进入选盲页时显示',
   // —— 选牌 / 阶段 ——
   'select.select-range': '请选择 {min}–{max} 张牌',
   'select.invalid': '所选牌非法',

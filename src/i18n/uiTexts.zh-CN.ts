@@ -288,6 +288,13 @@ export const UI_ZH = {
   interestNote: '每满 ${per} +$1，上限 ${cap}',
   interestNoteCharter: '每满 ${per} +$1，上限 ${cap}（余息券）',
   cashoutSkip: '快进',
+  // —— v0.8：帮助 / 引导 / 菜单 / 反馈 ——
+  firstHandTip: '点几张手牌，再点「出牌」',
+  hintScoreGap: '当前 {score} / 目标 {target}，还差 {diff} 分',
+  menuEndedHint: '本局已结束，没有可继续的进度；可以返回标题或重开一局。',
+  exportSaveEnded: '导出存档码（本局已结束）',
+  helpReplayOnboarding: '重看新手引导',
+  confirmSkipPackHint: '再次点击确认跳过这个星匣；{s} 秒内未确认自动取消。',
   defeatGap: '本局得分 {score} / 目标 {target}，差 {gap}',
   finalSigils: '最终契符',
   noSigils: '（本局没有契符）',

@@ -1,0 +1,205 @@
+// v0.8 任务 2：帮助 / 引导 / 菜单 / 反馈语义守卫（V8-07/08/09/10/15/16/21/24/25/27/32/33）。
+// 纯逻辑用假时间直接验证；组件行为以「源码结构 + 纯函数被真实调用」守卫，真实交互见 tests/e2e/v08-feedback.spec.ts。
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { createTwoStepConfirm, type ConfirmTimers } from '../../src/ui/confirmStep';
+import { cashoutPrimaryAction } from '../../src/ui/cashoutView';
+import { onboardingPanelPos, onboardingScrollDelta } from '../../src/ui/onboardingLayout';
+import { runMenuSaveActive } from '../../src/ui/runMenuView';
+import { LIMIT_HINT_MS, limitHintVisible, showsSelectCardsPlaceholder } from '../../src/ui/selectionHint';
+import { MOBILE, declsOf } from './cssParse';
+
+const css = readFileSync('src/ui/styles/global.css', 'utf8');
+const src = (p: string) => readFileSync(`src/${p}`, 'utf8');
+
+describe('V8-16 选满 5 张不提示，第 6 张才轻提示且约 1.5 秒消失', () => {
+  it('limitHintVisible：选满时没有尝试动作不提示；尝试后 1.5s 内提示；超时消失；没选满不提示', () => {
+    expect(limitHintVisible(5, 5, null, 0)).toBe(false);
+    expect(limitHintVisible(5, 5, 1000, 1000)).toBe(true);
+    expect(limitHintVisible(5, 5, 1000, 1000 + LIMIT_HINT_MS - 1)).toBe(true);
+    expect(limitHintVisible(5, 5, 1000, 1000 + LIMIT_HINT_MS)).toBe(false);
+    expect(limitHintVisible(4, 5, 1000, 1000)).toBe(false);
+    expect(LIMIT_HINT_MS).toBe(1500);
+  });
+
+  it('Round.tsx：选满提示不再按「已选 ≥ 上限」常驻，而是记下尝试时刻并用 limitHintVisible', () => {
+    const round = src('ui/screens/Round.tsx');
+    expect(round).not.toMatch(/selection\.length >= MAX_PLAY && \(/);
+    expect(round).toContain('limitHintVisible(');
+    expect(round).toContain('setLimitHintAt(Date.now())');
+  });
+});
+
+describe('V8-25 已选牌后操作区提示更新 / 隐藏', () => {
+  it('showsSelectCardsPlaceholder：只在没出过牌且一张没选时显示「点击手牌选择」', () => {
+    expect(showsSelectCardsPlaceholder(0, false)).toBe(true);
+    expect(showsSelectCardsPlaceholder(1, false)).toBe(false);
+    expect(showsSelectCardsPlaceholder(5, false)).toBe(false);
+    expect(showsSelectCardsPlaceholder(0, true)).toBe(false);
+  });
+
+  it('Round.tsx 用它决定占位提示', () => {
+    expect(src('ui/screens/Round.tsx')).toMatch(/showsSelectCardsPlaceholder\(selection\.length, !!last\) &&/);
+  });
+});
+
+describe('V8-15 开匣：「选择」主按钮、「跳过」次要且需二次确认', () => {
+  it('两段确认：第一次点跳过只进入待确认，再点才执行（纯逻辑复用 confirmStep）', () => {
+    let now = 0;
+    let pending: boolean | null = null;
+    const timers: ConfirmTimers = {
+      setTimeout: (fn, ms) => {
+        timersQueue.push({ fn, at: now + ms });
+        return timersQueue.length;
+      },
+      clear: () => undefined,
+    };
+    const timersQueue: Array<{ fn: () => void; at: number }> = [];
+    const ctrl = createTwoStepConfirm((p) => (pending = p), timers);
+    expect(ctrl.request()).toBe(false);
+    expect(pending).toBe(true);
+    expect(ctrl.request()).toBe(true);
+    expect(pending).toBe(false);
+  });
+
+  it('Shop.tsx：三个「选择」是 btn-primary，跳过是次要按钮并经 useTwoStepConfirm，待确认时有取消', () => {
+    const shop = src('ui/screens/Shop.tsx');
+    expect(shop.match(/className="btn btn-primary btn-small" onClick=\{\(\) => actions\.pickPackOption\(i\)\}/g)).toHaveLength(3);
+    expect(shop).toMatch(/if \(packSkip\.confirm\(\)\) actions\.skipPack\(\);[\s\S]{0,120}data-testid="pack-skip"/);
+    expect(shop).toContain("' btn-danger confirm-active'");
+    expect(shop).toContain('data-testid="pack-skip-cancel"');
+    expect(shop).not.toContain('className="btn btn-primary" onClick={() => actions.skipPack()}');
+  });
+});
+
+describe('V8-10 失败停留：局内菜单不再显示已保存提示、不提供空白导出', () => {
+  it('runMenuSaveActive：失败（存档已清）为 false，进行中与胜利停留为 true', () => {
+    expect(runMenuSaveActive('defeat')).toBe(false);
+    for (const p of ['blind-select', 'round', 'cashout', 'shop', 'pack', 'victory']) expect(runMenuSaveActive(p), p).toBe(true);
+  });
+
+  it('RunMenu.tsx：无活动存档时导出禁用并说明、提示文案换成本局已结束、返回标题不再落盘；App 按阶段传入', () => {
+    const menu = src('ui/components/RunMenu.tsx');
+    expect(menu).toContain('saveActive: boolean');
+    expect(menu).toContain('disabled={!saveActive}');
+    expect(menu).toContain("t('exportSaveEnded')");
+    expect(menu).toContain("t('menuEndedHint')");
+    expect(menu).toMatch(/if \(saveActive\) actions\.saveNow\(\);/);
+    expect(src('ui/App.tsx')).toContain('saveActive={state.run?.phase !== \'defeat\'}');
+  });
+});
+
+describe('V8-09 引导中点「?」不结束引导；帮助提供「重看引导」', () => {
+  it('OnboardingGuide.tsx：帮助入口的按下与帮助打开期间的按下 / Esc 都不算跳过', () => {
+    const guide = src('ui/components/OnboardingGuide.tsx');
+    expect(guide).toContain("closest('[data-help-trigger]')");
+    expect(guide).toContain(".help-overlay");
+    expect(guide).toMatch(/if \(e\.key === 'Escape' && !modalOpen\(\)\) finish\(\);/);
+    expect(src('ui/App.tsx')).toMatch(/data-testid="help-top"\s+data-help-trigger/);
+  });
+
+  it('重看引导：重置 onboardingSeen；选盲页立即重开、非选盲页给短提示（两路都在 HelpDialog 里）', () => {
+    const help = src('ui/components/HelpDialog.tsx');
+    expect(help).toContain('data-testid="help-replay-onboarding"');
+    expect(help).toContain("patchSettings({ onboardingSeen: false })");
+    expect(help).toMatch(/state\.run\?\.phase === 'blind-select'[\s\S]*replayOnboarding\(\)/);
+    expect(help).toContain("actions.showNotice('onboarding.reset-later')");
+    expect(src('ui/components/OnboardingGuide.tsx')).toContain('export function replayOnboarding()');
+  });
+});
+
+describe('V8-24 结算主按钮始终是「确认」文案，第一下只补完动画', () => {
+  it('cashoutPrimaryAction：未显示完 → reveal（只补完），显示完 → claim（入账）', () => {
+    expect(cashoutPrimaryAction(0, 4)).toBe('reveal');
+    expect(cashoutPrimaryAction(3, 4)).toBe('reveal');
+    expect(cashoutPrimaryAction(4, 4)).toBe('claim');
+  });
+
+  it('CashOut.tsx：按钮文案不再出现「快进」，点击按 cashoutPrimaryAction 分流', () => {
+    const cash = src('ui/screens/CashOut.tsx');
+    expect(cash).not.toMatch(/\? t\('cashoutSkip'\)/);
+    expect(cash).toContain('cashoutPrimaryAction(shown, rows.length)');
+    expect(cash).toMatch(/if \(action === 'claim'\) actions\.claimCashout\(\);\s*else skip\(\);/);
+  });
+});
+
+describe('V8-21 提示面板内显示当前分 / 目标 / 还差 N 分', () => {
+  it('Round.tsx 提示面板首行是分差（含 targetScore）', () => {
+    const round = src('ui/screens/Round.tsx');
+    expect(round).toMatch(/data-testid="hint-score-gap"[\s\S]{0,200}t\('hintScoreGap', \{ score: run\.roundScore, target: targetScore\(run\), diff:/);
+    const i = round.indexOf('data-testid="hint-panel"');
+    const j = round.indexOf('data-testid="hint-score-gap"');
+    expect(j).toBeGreaterThan(i);
+    expect(j - i).toBeLessThan(400);
+  });
+});
+
+describe('V8-27 引导步骤与正文间隔；首次对局轻提示（会话内存）', () => {
+  it('引导面板：步骤与正文之间有空格 / 间距', () => {
+    const guide = src('ui/components/OnboardingGuide.tsx');
+    expect(guide).toMatch(/<\/span>\s*\{' '\}\s*<span className="ob-long">/);
+    expect(declsOf(css, '.ob-step')!['margin-right']).toBe('6px');
+  });
+
+  it('Round.tsx：首次对局提示只在会话内出现一次、首次出牌后消失、不写存档 / 设置', () => {
+    const round = src('ui/screens/Round.tsx');
+    expect(round).toContain("data-testid=\"first-hand-tip\"");
+    expect(round).toMatch(/let firstHandTipDone = false;/);
+    expect(round).toMatch(/if \(run\.stats\.handsPlayed > 0 \|\| presForTip\) \{\s*firstHandTipDone = true;/);
+    expect(round).not.toMatch(/patchSettings|storage\./);
+  });
+});
+
+describe('V8-07 帮助弹层标题 / 关闭键吸顶（≥44×44）', () => {
+  it('Modal 头部有 modal-head 类；帮助弹层里它 sticky 且铺满弹层宽度、带底色', () => {
+    expect(src('ui/components/Modal.tsx')).toContain('className="row-between modal-head"');
+    const head = declsOf(css, '.help-overlay .modal > .modal-head');
+    expect(head, '需要 .help-overlay .modal > .modal-head 规则').toBeDefined();
+    expect(head!['position']).toBe('sticky');
+    expect(head!['top']).toBe('0');
+    expect(head!['z-index']).toBe('2');
+    expect(head!['background']).toBe('var(--ink-2)');
+    expect(declsOf(css, '.icon-btn')!['width']).toBe('var(--tap)');
+  });
+});
+
+describe('V8-08 引导面板避让高亮目标并滚入视口', () => {
+  it('onboardingPanelPos：目标在上半屏 → 面板到底部；否则到顶部', () => {
+    expect(onboardingPanelPos(200, 800)).toBe('bottom');
+    expect(onboardingPanelPos(600, 800)).toBe('top');
+    expect(onboardingPanelPos(400, 800)).toBe('top');
+  });
+
+  it('onboardingScrollDelta：可见且不与面板相交 → 0；被面板挡住 → 滚到空出区域居中；出视口 → 滚到屏幕居中', () => {
+    expect(onboardingScrollDelta({ top: 300, bottom: 360 }, { top: 0, bottom: 100 }, 800)).toBe(0);
+    // 面板在顶部 0–100，目标 40–100 被挡：空出区域 100–800，目标 60 高 → 期望 top = 100 + (700-60)/2 = 420 → delta = 40 - 420 = -380
+    expect(onboardingScrollDelta({ top: 40, bottom: 100 }, { top: 0, bottom: 100 }, 800)).toBe(-380);
+    // 面板在底部 700–800，目标 690–750 被挡：空出区域 0–700 → 期望 top = (700-60)/2 = 320 → delta = 690 - 320 = 370
+    expect(onboardingScrollDelta({ top: 690, bottom: 750 }, { top: 700, bottom: 800 }, 800)).toBe(370);
+    // 出视口（底部 900 > 800）：无面板 → 滚到居中：期望 top = (800-60)/2 = 370 → delta = 840 - 370 = 470
+    expect(onboardingScrollDelta({ top: 840, bottom: 900 }, null, 800)).toBe(470);
+    expect(onboardingScrollDelta({ top: 300, bottom: 360 }, null, 800)).toBe(0);
+  });
+
+  it('OnboardingGuide.tsx：每步按目标位置选择面板位置并滚动（data-pos）', () => {
+    const guide = src('ui/components/OnboardingGuide.tsx');
+    expect(guide).toContain('onboardingPanelPos(');
+    expect(guide).toContain('onboardingScrollDelta(');
+    expect(guide).toContain('data-pos={pos}');
+    expect(declsOf(css, '.onboarding-panel[data-pos=\'bottom\']', MOBILE)!['top']).toBe('auto');
+    expect(declsOf(css, '.onboarding-panel[data-pos=\'top\']')!['top']).toBe('12px');
+  });
+});
+
+describe('V8-33 胜利页按钮按主次分组', () => {
+  it('RunEnd.tsx：继续无尽（主按钮）与结束本局在前；再来一局 / 同种子重开 / 返回标题 / 复制种子归入次级组', () => {
+    const end = src('ui/screens/RunEnd.tsx');
+    const endless = end.indexOf('data-testid="run-end-endless"');
+    const secondary = end.indexOf('data-testid="run-end-secondary"');
+    expect(endless).toBeGreaterThan(0);
+    expect(secondary).toBeGreaterThan(endless);
+    const group = end.slice(secondary, end.indexOf('</div>', end.indexOf('data-testid="back-title"')));
+    for (const id of ['play-again', 'run-end-restart-seed', 'back-title', 'run-end-copy-seed']) expect(group, id).toContain(`data-testid="${id}"`);
+    expect(end).toMatch(/className="btn btn-primary" onClick=\{\(\) => actions\.continueEndless\(\)\} data-testid="run-end-continue-endless"/);
+  });
+});

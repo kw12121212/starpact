@@ -292,6 +292,13 @@ export const UI_EN: Record<UiKey, string> = {
   interestNote: '+$1 per full ${per}, up to ${cap}',
   interestNoteCharter: '+$1 per full ${per}, up to ${cap} (Charter)',
   cashoutSkip: 'Skip',
+  // —— v0.8: help / onboarding / menu / feedback ——
+  firstHandTip: 'Tap a few cards, then tap Play Hand',
+  hintScoreGap: 'Score {score} / target {target}, {diff} to go',
+  menuEndedHint: 'This run is over — there is no progress to continue. Back to the title screen or start a new run.',
+  exportSaveEnded: 'Export Save Code (run over)',
+  helpReplayOnboarding: 'Replay Tutorial',
+  confirmSkipPackHint: 'Click again to skip this casket; cancels automatically in {s}s.',
   defeatGap: 'Round score {score} of {target}, {gap} short',
   finalSigils: 'Final Sigils',
   noSigils: '(no Sigils this run)',

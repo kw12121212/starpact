@@ -1,11 +1,29 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { loadSettings, patchSettings } from '../../platform/settings';
+import { modalOpen } from '../hotkeys';
+import { onboardingPanelPos, onboardingScrollDelta, type PanelPos } from '../onboardingLayout';
 import { useApp, useT } from '../hooks';
 
+/** 引导的触发方式：none 不出现；new 首次玩家从标题页开始新局（只在底注 1 小盲）；replay 从帮助「重看引导」（任何选盲页） */
+type Arm = 'none' | 'new' | 'replay';
+let armed: Arm = 'none';
 /** 「开始新游戏」时由标题页设置：只对没有活动存档的首次玩家生效（读一次即清） */
-let armed = false;
 export function armOnboarding(): void {
-  armed = true;
+  armed = 'new';
+}
+const replayListeners = new Set<() => void>();
+let replayNonce = 0;
+function emitReplay(): void {
+  replayNonce += 1;
+  for (const l of replayListeners) l();
+}
+/**
+ * 重看引导（v0.8 V8-09，帮助弹层入口）：重置后，当前在选盲页就立即从第 1 步显示；
+ * 不在选盲页则下次进入选盲页时显示。只改设置里的 onboardingSeen 与这里的内存标记，不碰存档 / RNG。
+ */
+export function replayOnboarding(): void {
+  armed = 'replay';
+  emitReplay();
 }
 
 const STEPS = [
@@ -16,11 +34,14 @@ const STEPS = [
 ] as const;
 
 const HIGHLIGHT_CLASS = 'onboarding-highlight';
+/** 面板与目标之间至少留的间距 */
+const PANEL_GAP = 12;
 
 /**
  * 首局引导（v05-ux-polish）：首次玩家（无活动存档、引导未完成 / 跳过）开始新局进入选盲页时出现，
- * 3–5 步、每步可跳过（上一步 / 下一步 / 跳过，Esc 也算跳过），高亮关键区域，不阻断页面操作、不强制任何动作。
+ * 4 步、每步可跳过（跳过，Esc 也算跳过），高亮关键区域，不阻断页面操作、不强制任何动作。
  * 完成或跳过后把 onboardingSeen 增量写进设置；不进对局存档、不碰 RNG / 结算。
+ * v0.8（V8-08 / V8-09 / V8-27）：面板按高亮目标的位置避让并把目标滚入视口；引导中点顶栏「?」或按 Esc 关帮助都不结束引导。
  */
 export function OnboardingGuide() {
   const { state } = useApp();
@@ -28,20 +49,20 @@ export function OnboardingGuide() {
   const [open, setOpen] = useState(false);
   const [step, setStep] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [pos, setPos] = useState<PanelPos>('top');
   const nextRef = useRef<HTMLButtonElement>(null);
   const run = state.run;
   const eligible =
-    armed &&
+    armed !== 'none' &&
     state.screen === 'game' &&
     run !== null &&
     run.phase === 'blind-select' &&
-    run.ante === 1 &&
-    run.blindIndex === 0 &&
+    (armed === 'replay' || (run.ante === 1 && run.blindIndex === 0)) &&
     !finished;
 
   useEffect(() => {
     if (!eligible) return;
-    armed = false;
+    armed = 'none';
     // 老玩家（引导已看过 / 跳过）不再出现
     if (loadSettings().onboardingSeen) {
       setFinished(true);
@@ -52,13 +73,46 @@ export function OnboardingGuide() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eligible]);
 
-  // 高亮当前步骤的目标区域
+  // 「重看引导」通过外部标记通知：nonce 变化就重置完成态，交回 eligible 效果重新打开；若此时正开着引导，直接回到第 1 步
+  const replayTick = useSyncExternalStore(
+    (cb) => {
+      replayListeners.add(cb);
+      return () => replayListeners.delete(cb);
+    },
+    () => replayNonce,
+  );
+  useEffect(() => {
+    if (replayTick === 0) return;
+    setFinished(false);
+    setStep(0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [replayTick]);
+
+  // 高亮当前步骤的目标区域，并让面板避让目标（v0.8 V8-08）
   useEffect(() => {
     if (!open) return;
     const els = STEPS[step]!.targets.flatMap((id) => Array.from(document.querySelectorAll(`[data-testid="${id}"]`)));
     for (const el of els) el.classList.add(HIGHLIGHT_CLASS);
     nextRef.current?.focus({ preventScroll: true });
+    const target = els[0];
+    let raf = 0;
+    if (target) {
+      const r = target.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const nextPos = onboardingPanelPos((r.top + r.bottom) / 2, vh);
+      setPos(nextPos);
+      // 等面板按新位置渲染后再量，算出还需要的滚动量
+      raf = requestAnimationFrame(() => {
+        const panelEl = document.querySelector('.onboarding-panel');
+        const panel = panelEl ? panelEl.getBoundingClientRect() : null;
+        const tr = target.getBoundingClientRect();
+        const span = panel ? { top: panel.top - PANEL_GAP, bottom: panel.bottom + PANEL_GAP } : null;
+        const delta = onboardingScrollDelta(tr, span, vh);
+        if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'smooth' });
+      });
+    }
     return () => {
+      cancelAnimationFrame(raf);
       for (const el of els) el.classList.remove(HIGHLIGHT_CLASS);
     };
   }, [open, step]);
@@ -72,11 +126,15 @@ export function OnboardingGuide() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent): void => {
-      if (e.key === 'Escape') finish();
+      // 帮助等弹层打开时 Esc 归弹层（v0.8 V8-09），引导留在原步骤
+      if (e.key === 'Escape' && !modalOpen()) finish();
     };
-    // 面板外的任何按下都算跳过：不阻断页面操作
+    // 面板外的任何按下都算跳过：不阻断页面操作；
+    // 例外（v0.8 V8-09）：打开帮助的入口（顶栏「?」）与帮助弹层里的按下不算——帮助开 / 关后回到原步骤继续
     const onPointerDown = (e: PointerEvent): void => {
-      const target = e.target as Node | null;
+      const target = e.target as Element | null;
+      if (target instanceof Element && target.closest('[data-help-trigger]')) return;
+      if (document.querySelector('.help-overlay')) return;
       if (target && !e.composedPath().some((n) => n instanceof Element && n.classList?.contains('onboarding-panel'))) finish();
     };
     window.addEventListener('keydown', onKey);
@@ -98,7 +156,7 @@ export function OnboardingGuide() {
   if (!open) return null;
   const last = step === STEPS.length - 1;
   return (
-    <div className="onboarding-panel" role="dialog" aria-label={t('onboardingTitle')} data-testid="onboarding" data-step={step + 1}>
+    <div className="onboarding-panel" role="dialog" aria-label={t('onboardingTitle')} data-testid="onboarding" data-step={step + 1} data-pos={pos}>
       <div className="row-between onboarding-head">
         <strong>{t('onboardingTitle')}</strong>
         <span className="small muted" data-testid="onboarding-step">
@@ -107,7 +165,7 @@ export function OnboardingGuide() {
       </div>
       <div className="onboarding-body">
       <p data-testid="onboarding-text">
-        <span className="ob-step small muted">{t('onboardingStep', { i: step + 1, n: STEPS.length })}</span>
+        <span className="ob-step small muted">{t('onboardingStep', { i: step + 1, n: STEPS.length })}</span>{' '}
         <span className="ob-long">{t(STEPS[step]!.text)}</span>
         <span className="ob-short">{t(STEPS[step]!.short)}</span>
       </p>

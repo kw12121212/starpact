@@ -8,6 +8,7 @@ import { useReducedMotion } from '../useMotionPrefs';
 import { useContent, useT } from '../hooks';
 import { focusContext, modalOpen } from '../hotkeys';
 import type { ScreenProps } from './Title';
+import { cashoutPrimaryAction } from '../cashoutView';
 
 /** 结算各项逐行出现的节奏 */
 const ROW_MS = 260;
@@ -160,13 +161,20 @@ export function CashOutScreen({ state, actions }: ScreenProps) {
           {t('withReason', { text: t('money'), reason: `$${run.money} → $${run.money + cashout.total}` })}
         </p>
       </section>
+      {/* v0.8（V8-24）：按钮从首帧就是「确认并进入商店」语义；逐行没显示完时，第一下只补完全部收入显示（不改金额、不入账、不离开），
+          补完后再点才入账进入商店 */}
       <button
         type="button"
         className="btn btn-primary"
-        onClick={() => (done ? actions.claimCashout() : skip())}
+        onClick={() => {
+          const action = cashoutPrimaryAction(shown, rows.length);
+          if (action === 'claim') actions.claimCashout();
+          else skip();
+        }}
         data-testid="cashout-confirm"
+        data-action={cashoutPrimaryAction(shown, rows.length)}
       >
-        {done ? (final ? t('cashoutConfirmFinal') : t('confirmCashout')) : t('cashoutSkip')}
+        {final ? t('cashoutConfirmFinal') : t('confirmCashout')}
       </button>
     </div>
   );

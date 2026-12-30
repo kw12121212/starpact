@@ -22,13 +22,19 @@ import { useHandSort } from '../useHandSort';
 import { modalOpen, registerRoundHotkeys, type RoundHotkeys } from '../hotkeys';
 import { useReducedMotion, useScoreSpeed } from '../useMotionPrefs';
 import { useAudio, useContent, useI18n, useT } from '../hooks';
+import { LIMIT_HINT_MS, limitHintVisible, showsSelectCardsPlaceholder } from '../selectionHint';
 import type { ScreenProps } from './Title';
 
 /** 过关 / 失败最后一手：演出后无限停留，点「继续」或（无弹层、焦点不在控件上时）按 Enter / 空格才进入下一阶段 */
+/** 首次对局的「选牌 → 出牌」轻提示只在本次界面会话里出现一次（v0.8 V8-27）：内存态，不写存档 / 设置 */
+let firstHandTipDone = false;
 
 export function RoundScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
   const [selected, setSelected] = useState<number[]>([]);
+  // 已选满时又尝试选牌（第 6 张）的时刻：轻提示显示 1.5 秒（v0.8 V8-16）
+  const [limitHintAt, setLimitHintAt] = useState<number | null>(null);
+  const [firstTip, setFirstTip] = useState(() => !firstHandTipDone);
   const [openUid, setOpenUid] = useState<number | null>(null);
   const [openInst, setOpenInst] = useState<number | null>(null);
   // 读心确认态（纯界面瞬态）：不足 5 张时第一次点「出牌」只进入确认，不结算
@@ -64,6 +70,20 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   useEffect(() => {
     setSelected((sel) => sel.filter((uid) => run.hand.some((c) => c.uid === uid)));
   }, [run.hand]);
+  // 选牌上限轻提示到时自动消失
+  useEffect(() => {
+    if (limitHintAt === null) return;
+    const id = window.setTimeout(() => setLimitHintAt(null), LIMIT_HINT_MS);
+    return () => window.clearTimeout(id);
+  }, [limitHintAt]);
+  // 首次对局提示：第一次出牌（或已有出牌记录的存档）后消失，本会话不再出现
+  const presForTip = state.presentation;
+  useEffect(() => {
+    if (run.stats.handsPlayed > 0 || presForTip) {
+      firstHandTipDone = true;
+      setFirstTip(false);
+    }
+  }, [run.stats.handsPlayed, presForTip]);
 
   // —— 出牌演出：快照（打出的牌 + 旧总分）由 store 挂在阶段路由之上，这里逐条贡献推进 ——
   const total = last && !last.rejected ? last.contributions.length : 0;
@@ -137,9 +157,10 @@ export function RoundScreen({ state, actions }: ScreenProps) {
     sfx('select');
     setSelected((sel) => {
       if (sel.includes(uid)) return sel.filter((x) => x !== uid);
-      // 选满：固定浮层的轻提示（selection-hint）已在显示同一句话，这里只给声音反馈
+      // 选满：v0.8（V8-16）选满本身不提示；这里记下「又尝试选牌」的时刻，轻提示显示 1.5 秒，并给声音反馈
       if (sel.length >= maxExtra) {
         sfx('invalid');
+        setLimitHintAt(Date.now());
         return sel;
       }
       return [...sel, uid];
@@ -335,13 +356,18 @@ export function RoundScreen({ state, actions }: ScreenProps) {
                   {contributionLabel(locale, c)} {c.kind === 'xmult' ? `×${c.value}` : `+${c.value}`}
                 </span>
               ))}
-            {!last && <span className="small muted">{t('selectCards')}</span>}
+            {/* v0.8（V8-25）：已选牌后不再提示「点击手牌选择」 */}
+            {showsSelectCardsPlaceholder(selection.length, !!last) && <span className="small muted">{t('selectCards')}</span>}
           </div>
           </div>
         </section>
         {/* 提示面板（v06）：固定浮层、不占文档流，挂在顶栏下方，避开手牌高亮区与吸底操作栏 */}
         {hint && (
           <div className="hint-panel" data-testid="hint-panel" role="region" aria-label={t('hintTitle')}>
+            {/* v0.8（V8-21）：面板是浮层、会盖住计分区——当前累计分 / 目标 / 还差 N 分在面板里再给一遍 */}
+            <p className="small num hint-score" data-testid="hint-score-gap">
+              {t('hintScoreGap', { score: run.roundScore, target: targetScore(run), diff: Math.max(0, targetScore(run) - run.roundScore) })}
+            </p>
             <div className="row-between">
               <strong>{t('hintTitle')}</strong>
               <button type="button" className="icon-btn" onClick={() => setHintOpen(false)} aria-label={t('close')} data-testid="hint-close">
@@ -433,10 +459,16 @@ export function RoundScreen({ state, actions }: ScreenProps) {
             <HandLevelsButton run={run} />
           </span>
         </div>
-        {/* 选满 5 张的轻提示：固定浮层，不占文档流 */}
-        {!pres && selection.length >= MAX_PLAY && (
+        {/* v0.8（V8-16）：选满 5 张不提示；已选满又尝试选牌时，轻提示固定浮层 1.5 秒、不占文档流 */}
+        {!pres && limitHintVisible(selection.length, MAX_PLAY, limitHintAt, limitHintAt ?? 0) && (
           <div className="select-hint" role="status" data-testid="selection-hint">
             {t('maxSelected')}
+          </div>
+        )}
+        {/* v0.8（V8-27）：首次对局的一句轻提示（会话内存态），不可点、不阻断 */}
+        {firstTip && !pres && (
+          <div className="first-hand-tip small muted" role="status" data-testid="first-hand-tip">
+            {t('firstHandTip')}
           </div>
         )}
         {pres ? (
