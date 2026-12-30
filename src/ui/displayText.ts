@@ -7,6 +7,19 @@ const SOFT_HYPHEN = '\u00AD';
 const BREAK_POINTS: Readonly<Record<string, string>> = {
   // v0.7 牌组 / 难度英文名（≥9 字母需断点；Headwind 8 字母一并加，避免窄列硬拆）
   Headstart: `Head${SOFT_HYPHEN}start`,
+  // fix-v07-release-checks：390 宽下「Star Condense」被裁——两词各 <9 字母但并排放不下；守卫扩到 ≥8 字母后补齐全部内容英文名
+  Condense: `Con${SOFT_HYPHEN}dense`,
+  // 7 字母的 v0.7 新名也补断点，360 宽下「Star Engrave」「Heavy Shackle」可断行
+  Engrave: `En${SOFT_HYPHEN}grave`,
+  Shackle: `Shack${SOFT_HYPHEN}le`,
+  Eclipse: `E${SOFT_HYPHEN}clipse`,
+  Amethyst: `Am${SOFT_HYPHEN}ethyst`,
+  Colossus: `Co${SOFT_HYPHEN}los${SOFT_HYPHEN}sus`,
+  Fourfold: `Four${SOFT_HYPHEN}fold`,
+  Interest: `In${SOFT_HYPHEN}ter${SOFT_HYPHEN}est`,
+  Minstrel: `Min${SOFT_HYPHEN}strel`,
+  Stardust: `Star${SOFT_HYPHEN}dust`,
+  Withered: `With${SOFT_HYPHEN}ered`,
   Headwind: `Head${SOFT_HYPHEN}wind`,
   Standard: `Stan${SOFT_HYPHEN}dard`,
   Inscription: `In${SOFT_HYPHEN}scrip${SOFT_HYPHEN}tion`,

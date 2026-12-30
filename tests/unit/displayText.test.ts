@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { softHyphens, stripSoftHyphens } from '../../src/ui/displayText';
 import { JOKERS } from '../../src/content/jokers';
 import { CONSUMABLES } from '../../src/content/consumables';
-import { CONSUMABLE_TEXT_EN, DECK_TEXT_EN, JOKER_TEXT_EN, STAKE_TEXT_EN } from '../../src/i18n/content.en';
+import { BOSS_TEXT_EN, CONSUMABLE_TEXT_EN, DECK_TEXT_EN, JOKER_TEXT_EN, STAKE_TEXT_EN } from '../../src/i18n/content.en';
+import { BOSSES } from '../../src/content/bosses';
 import { UI_ZH } from '../../src/i18n/uiTexts.zh-CN';
 import { UI_EN } from '../../src/i18n/uiTexts.en';
 
@@ -19,6 +20,27 @@ describe('display text · soft hyphens', () => {
       expect(softHyphens(word), word).toContain(SOFT);
       expect(stripSoftHyphens(softHyphens(word)), word).toBe(word);
     }
+  });
+
+  // fix-v07-release-checks：390 宽下「Star Condense」被裁——两词各 <9 字母但并排放不下；守卫扩到 ≥8 字母且覆盖全部内容英文名
+  it('v0.7 new English names: every word of 8+ letters has a break point (Condense / Engrave / Shackle / Eclipse / Headstart ...)', () => {
+    for (const w of ['Condense', 'Engrave', 'Shackle', 'Eclipse', 'Headstart', 'Headwind', 'Standard', 'Inscription', 'Afterglow', 'Stockpile', 'Resonance']) {
+      expect(softHyphens(w), w).toContain(SOFT);
+      expect(stripSoftHyphens(softHyphens(w)), w).toBe(w);
+    }
+  });
+
+  it('every English Sigil / Instrument / Eclipse / Deck / Stake name word of 8+ letters has a break point (guard for new content)', () => {
+    const names = [
+      ...JOKERS.map((j) => JOKER_TEXT_EN[j.id as keyof typeof JOKER_TEXT_EN].name),
+      ...CONSUMABLES.map((c) => CONSUMABLE_TEXT_EN[c.id as keyof typeof CONSUMABLE_TEXT_EN].name),
+      ...BOSSES.map((b) => BOSS_TEXT_EN[b.id as keyof typeof BOSS_TEXT_EN].name),
+      ...Object.values(DECK_TEXT_EN).map((d) => d.name),
+      ...Object.values(STAKE_TEXT_EN).map((d) => d.name),
+    ];
+    const long = [...new Set(names.flatMap((n) => n.split(' ')))].filter((w) => /^[A-Za-z]{8,}$/.test(w));
+    expect(long).toContain('Condense');
+    for (const w of long) expect(softHyphens(w), `${w} 需要软连字符断点`).toContain(SOFT);
   });
 
   it('every English Sigil / Instrument name word of 9+ letters has a break point (guard for new content)', () => {
