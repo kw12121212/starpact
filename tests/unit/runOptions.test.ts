@@ -12,7 +12,8 @@ import { DECKS, STAKES } from '../../src/content/decks';
 import { BOSS_TEXT_EN } from '../../src/i18n/content.en';
 import { DECK_TEXT_EN, STAKE_TEXT_EN } from '../../src/i18n/content.en';
 import { newRun } from '../../src/engine/run';
-import { runSummaryLine } from '../../src/ui/runOptions';
+import { DEFAULT_RUN_OPTIONS, runSummaryLine } from '../../src/ui/runOptions';
+import { readFileSync } from 'node:fs';
 import { UI_TEXTS } from '../../src/i18n/uiTexts';
 
 function memory(): StorageLike & { map: Map<string, string> } {
@@ -161,5 +162,55 @@ describe('标题进度摘要 · 选盲阶段显示盲注名 [req:player-experien
       const run = { ...base(), blindIndex: b, bossId: 'red-eclipse' as const };
       expect(runSummaryLine(run, 'zh-CN')).toContain(runStageLabel(run as never, t, ct));
     }
+  });
+});
+
+describe('V8-14 标题页牌组 / 难度选择流程（方案 B）[req:player-experience#v07-run-options-ui]', () => {
+  const title = readFileSync('src/ui/screens/Title.tsx', 'utf8');
+  const end = readFileSync('src/ui/screens/RunEnd.tsx', 'utf8');
+
+  it('标题页不再直接铺选项区：run-options 只出现在「新游戏」打开的面板（run-options-dialog）里，面板有取消 / 开始', () => {
+    const dialog = title.indexOf('testId="run-options-dialog"');
+    const section = title.indexOf('data-testid="run-options"');
+    expect(dialog, '需要牌组 + 难度选择面板').toBeGreaterThan(0);
+    expect(section).toBeGreaterThan(dialog);
+    expect(section, '选项区在面板内').toBeLessThan(title.indexOf('data-testid="run-options-confirm"'));
+    expect(title).toContain('data-testid="run-options-cancel"');
+    // 标题页菜单（title-menu）里没有选项区
+    const menu = title.indexOf('className="title-menu"');
+    expect(title.slice(menu, menu + 2600)).not.toContain('data-testid="run-options"');
+  });
+
+  it('「新游戏」只打开面板、不直接开局；首局引导只在面板确认开局时、且无活动存档时 arm', () => {
+    const newRun_ = title.indexOf('data-testid="new-run"');
+    const before = title.lastIndexOf('<button', newRun_);
+    expect(title.slice(before, title.indexOf('</button>', newRun_))).toContain('setOptionsOpen(true)');
+    expect(title.slice(before, title.indexOf('</button>', newRun_))).not.toContain('requestNewGame');
+    expect(title.match(/armOnboarding\(\);/g)).toHaveLength(1);
+    const arm = title.indexOf('armOnboarding();');
+    const confirm = title.indexOf('data-testid="run-options-confirm"');
+    expect(title.lastIndexOf('onClick={startFromOptions}', confirm), '确认按钮走 startFromOptions').toBeGreaterThan(title.lastIndexOf('startFromOptions = () =>', confirm));
+    expect(title.slice(title.indexOf('const startFromOptions'), arm)).toContain('if (!state.hasSave)');
+  });
+
+  it('有活动存档时覆盖确认取消后回到面板：面板按「打开且没有待确认的覆盖」渲染，取消不改存档不开局', () => {
+    expect(title).toContain('{optionsOpen && !state.pendingNewGame && (');
+    const { store, actions } = setup();
+    actions.requestNewGame('KEEPME');
+    actions.selectBlind();
+    const before = JSON.stringify(run(store));
+    actions.requestNewGame('OTHER', { deckId: 'headstart', stakeId: 'long-night' });
+    expect(store.getState().pendingNewGame).toMatchObject({ seed: 'OTHER', options: { deckId: 'headstart', stakeId: 'long-night' } });
+    actions.cancelNewGame();
+    expect(store.getState().pendingNewGame).toBeNull();
+    expect(JSON.stringify(run(store)), '取消：对局与存档不变').toBe(before);
+    expect(store.getState().hasSave).toBe(true);
+  });
+
+  it('默认基础 + 标准；终局页「再来一局」「同种子重开」直接开局、不弹选择面板', () => {
+    expect(DEFAULT_RUN_OPTIONS).toEqual({ deckId: 'base', stakeId: 'standard' });
+    expect(end).toContain("onClick={() => actions.requestNewGame('')} data-testid=\"play-again\"");
+    expect(end).toContain("actions.requestNewGame(run.seed, { deckId: run.deckId, stakeId: run.stakeId })");
+    expect(end).not.toContain('run-options');
   });
 });

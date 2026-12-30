@@ -8,7 +8,7 @@ import { SettingsDialog } from '../components/SettingsDialog';
 import { hasNewerRelease } from '../updateView';
 import { OPEN_HELP } from '../hotkeys';
 import { armOnboarding } from '../components/OnboardingGuide';
-import { deckRows, runSummaryLine, stakeRows, type RunOptions, type OptionRow } from '../runOptions';
+import { DEFAULT_RUN_OPTIONS, deckRows, runSummaryLine, stakeRows, type RunOptions, type OptionRow } from '../runOptions';
 import { softHyphens } from '../displayText';
 
 export interface ScreenProps {
@@ -22,8 +22,10 @@ export function TitleScreen({ state, actions }: ScreenProps) {
   const [exportCode, setExportCode] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [seedOpen, setSeedOpen] = useState(false);
-  // v0.7 新局选项：起始牌组 / 难度（默认基础 / 标准；开始新局时带入对局与存档）
-  const [runOptions, setRunOptions] = useState<RunOptions>({ deckId: 'base', stakeId: 'standard' });
+  // v0.7 新局选项：起始牌组 / 难度（默认基础 / 标准；开始新局时带入对局与存档）。
+  // v0.8（V8-14，老板拍板方案 B）：选项不再直接铺在标题页，点「新游戏」先进入选择面板，确认后才开局
+  const [runOptions, setRunOptions] = useState<RunOptions>(DEFAULT_RUN_OPTIONS);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const t = useT();
   const m = useMessage();
   const { locale } = useI18n();
@@ -37,6 +39,12 @@ export function TitleScreen({ state, actions }: ScreenProps) {
   const openExport = () => {
     setExportCode(actions.exportSaveCode());
     setSaveDialog('export');
+  };
+  // 面板里「开始新游戏」：无活动存档直接开局（首次玩家此时才 arm 首局引导）；有存档则先弹既有的覆盖确认，
+  // 覆盖确认取消后回到面板（pendingNewGame 清空、面板重新显示，选择保留），不开局不改存档
+  const startFromOptions = () => {
+    if (!state.hasSave) armOnboarding();
+    actions.requestNewGame(seed, runOptions);
   };
 
   return (
@@ -76,34 +84,13 @@ export function TitleScreen({ state, actions }: ScreenProps) {
         <button
           type="button"
           className={state.hasSave ? 'btn' : 'btn btn-primary'}
-          onClick={() => {
-            // 首次玩家（无活动存档）开始新局时进入轻量引导；老玩家不弹
-            if (!state.hasSave) armOnboarding();
-            actions.requestNewGame(seed, runOptions);
-          }}
+          aria-haspopup="dialog"
+          aria-expanded={optionsOpen}
+          onClick={() => setOptionsOpen(true)}
           data-testid="new-run"
         >
           {t('newGame')}
         </button>
-        {/* v0.7：起始牌组 / 难度。两组 radiogroup，每项 ≥44×44、可键盘聚焦、选中态可见 */}
-        <section className="run-options" aria-label={t('runOptionsTitle')} data-testid="run-options">
-          <OptionGroup
-            label={t('deckSection')}
-            rows={deckRows(locale)}
-            value={runOptions.deckId}
-            testPrefix="deck"
-            t={t}
-            onChange={(id) => setRunOptions((v) => ({ ...v, deckId: id as RunOptions['deckId'] }))}
-          />
-          <OptionGroup
-            label={t('stakeSection')}
-            rows={stakeRows(locale)}
-            value={runOptions.stakeId}
-            testPrefix="stake"
-            t={t}
-            onChange={(id) => setRunOptions((v) => ({ ...v, stakeId: id as RunOptions['stakeId'] }))}
-          />
-        </section>
         {/* 自定义种子是高级选项：默认收起，不抢占主流程 */}
         <div className="seed-advanced">
           <button
@@ -152,6 +139,40 @@ export function TitleScreen({ state, actions }: ScreenProps) {
       </div>
 
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
+
+      {/* v0.8（V8-14）：牌组 + 难度选择面板。覆盖确认出现期间先不渲染它（同一时间只有一个弹层、焦点锁不冲突），
+          覆盖确认取消后 pendingNewGame 清空、面板回来，选择仍在 */}
+      {optionsOpen && !state.pendingNewGame && (
+        <Modal title={t('runOptionsTitle')} onClose={() => setOptionsOpen(false)} testId="run-options-dialog">
+          {/* v0.7：起始牌组 / 难度。两组 radiogroup，每项 ≥44×44、可键盘聚焦、选中态可见 */}
+          <section className="run-options" aria-label={t('runOptionsTitle')} data-testid="run-options">
+            <OptionGroup
+              label={t('deckSection')}
+              rows={deckRows(locale)}
+              value={runOptions.deckId}
+              testPrefix="deck"
+              t={t}
+              onChange={(id) => setRunOptions((v) => ({ ...v, deckId: id as RunOptions['deckId'] }))}
+            />
+            <OptionGroup
+              label={t('stakeSection')}
+              rows={stakeRows(locale)}
+              value={runOptions.stakeId}
+              testPrefix="stake"
+              t={t}
+              onChange={(id) => setRunOptions((v) => ({ ...v, stakeId: id as RunOptions['stakeId'] }))}
+            />
+          </section>
+          <div className="row">
+            <button type="button" className="btn" onClick={() => setOptionsOpen(false)} data-testid="run-options-cancel">
+              {t('cancel')}
+            </button>
+            <button type="button" className="btn btn-primary" onClick={startFromOptions} data-testid="run-options-confirm">
+              {t('startNew')}
+            </button>
+          </div>
+        </Modal>
+      )}
 
       {state.pendingNewGame && (
         <Modal title={t('overwriteTitle')} onClose={() => actions.cancelNewGame()} testId="overwrite-confirm">

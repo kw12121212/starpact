@@ -357,3 +357,15 @@ export function nearlyVictorious(): RunState {
   if (!r.ok) throw new Error(text(r.reason));
   return withHand({ ...r.state, roundScore: targetScore(r.state) - 1, forcedCardUid: null }, HAND);
 }
+
+/**
+ * v0.8（V8-14，方案 B）：标题页「新游戏」先打开牌组 / 难度选择面板，点「开始新游戏」才开局。
+ * 有活动存档时随后还会弹既有的覆盖确认（confirm-new-game），由调用方按场景处理。
+ */
+export async function startNewRun(page: Page, options?: { deckId?: string; stakeId?: string }): Promise<void> {
+  await page.getByTestId('new-run').click();
+  await page.getByTestId('run-options-dialog').waitFor();
+  if (options?.deckId) await page.getByTestId(`run-option-deck-${options.deckId}`).click();
+  if (options?.stakeId) await page.getByTestId(`run-option-stake-${options.stakeId}`).click();
+  await page.getByTestId('run-options-confirm').click();
+}
