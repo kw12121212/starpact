@@ -3,12 +3,7 @@ schema_version: 1
 artifact_type: question_list
 schema_file: templates/strict-spec-driven/schemas/question-list.yaml
 change: v08-player-experience-and-mobile-layout
-open:
-  - id: q-title-flow
-    question: 标题页的牌组/难度选择是否改为点「新游戏」后再选？
-    context: 铁匠 v0.7.0 试玩 V8-14：当前牌组/难度选项在金色「新游戏」按钮下方，手机 390 页高 957、360 页高 1088，玩家容易直接点「新游戏」而漏掉牌组/难度选择。请老板拍板：A) 保持现状，仅压缩标题页布局/加当前选择提示（成本小、风险低，可能仍漏选）；B) 推荐：点「新游戏」后先弹出/进入牌组+难度选择面板（默认基础+标准，一步确认后开局；有存档仍先确认覆盖；取消不改存档不重开），标题页不再直接显示选项区（成本中-大，改标题流程与相关 E2E）；C) 把选项区移到「新游戏」按钮上方（成本中，标题页更长、顺序变化）。
-    status: open
-    kind: requirement
+open: []
 resolved:
   - id: requirement-problem
     question: What is concretely going wrong today, and for whom?
@@ -42,6 +37,13 @@ resolved:
     question: Which reading of the request is intended, where more than one is possible?
     context: 'Why this is asked: a short request usually admits several readings, and building the wrong one is indistinguishable from building nothing. What a sufficient answer contains: the reading that is meant, stated plainly enough to rule the others out — or a statement that only one reading exists and what it is. Worked example: "export means the version sent to the manager, not the one I read myself". What it changes: this fixes the scope boundary before any code is written, and settles disputes about what was asked for.'
     answer: v0.8 是一条 full-lane change（v08-player-experience-and-mobile-layout，目标版本 v0.8.0），范围 = 试玩报告全部高/中问题（含 v0.6 四条遗留）+ 低成本低/建议项（V8-17~V8-28、V8-31~V8-34，除 V8-29/30）+ V8-14 待老板拍板（推荐方案 B：点「新游戏」后进入牌组/难度选择面板，默认基础+标准，一步确认后开局）；按老板「修复手机端变形按钮、不合理布局 + 改进玩家体验」目标，全部为展示层/交互/文案，不改玩法与数据。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: q-title-flow
+    question: 标题页的牌组/难度选择是否改为点「新游戏」后再选？
+    context: 铁匠 v0.7.0 试玩 V8-14：当前牌组/难度选项在金色「新游戏」按钮下方，手机 390 页高 957、360 页高 1088，玩家容易直接点「新游戏」而漏掉牌组/难度选择。请老板拍板：A) 保持现状，仅压缩标题页布局/加当前选择提示（成本小、风险低，可能仍漏选）；B) 推荐：点「新游戏」后先弹出/进入牌组+难度选择面板（默认基础+标准，一步确认后开局；有存档仍先确认覆盖；取消不改存档不重开），标题页不再直接显示选项区（成本中-大，改标题流程与相关 E2E）；C) 把选项区移到「新游戏」按钮上方（成本中，标题页更长、顺序变化）。
+    answer: 老板 2026-12-30 拍板：选 B——点「新游戏」后先进入牌组+难度选择面板（默认基础+标准，一步确认后开局；有存档仍先确认覆盖；取消不改存档/不重开），标题页不再直接显示选项区。
     status: resolved
     kind: requirement
     answered_by: human
