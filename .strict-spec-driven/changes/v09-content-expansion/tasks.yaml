@@ -27,7 +27,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     content-v09-art-gflow:
       text: 28 张 gflow 原创图（后 gflow；按老板拍板口径）：按既有风格与原创提示词逐张调用 gflow（模型 NARWHAL）生成 16 契符 + 4 星蚀 + 8 星仪共 28 张 256×256 WebP 原图（public/assets/gen/{jokers,bosses,consumables}/<id>.webp），替换全部占位图并移除占位标记/占位脚本/占位记录；docs/ART_ASSETS.md 逐张登记相对路径、用途/页面、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额；统计更新为原图 158 张（v0.1 52 + v0.2 36 + v0.3 27 + v0.7 15 + v0.9 28）、web WebP 156 个（jokers 60 / bosses 27 / consumables 46）；tests/unit/artManifest.test.ts 恢复最终严格口径（禁占位措辞；28 张尺寸/非空/哈希/媒体 id/登记与内容表一一对应；既有 130 张原图、128 个 WebP 与登记不变）。gflow 调用失败或被 WAF/限流拦截：立即停手、把错误原文与已生成进度报 Chief，不自动重试、不换参数/路径连试；未出齐 28 张不得以占位图发布（阻塞发布并按老板决定缩减或延期）。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Testing:
     content-v09-red-green-evidence:
