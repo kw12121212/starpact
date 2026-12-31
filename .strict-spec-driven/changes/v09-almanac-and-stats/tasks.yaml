@@ -28,7 +28,7 @@ sections:
   Testing:
     almanac-red-green-evidence:
       text: 先红后绿证据：汇总每个实现任务测试先失败（在旧实现/未实现时真实运行并记录红日志）后通过（实现后绿日志）的证据到仓库外 /home/wx766/Code/game-desk/qa/starpact-v09-almanac-and-stats/（含命令、退出码、用例数、行覆盖、定向 E2E 结果、无测试弱化核对）；覆盖模型/存储/事件/UI 与 E2E；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Verification:
     almanac-final-gate:
