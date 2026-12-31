@@ -49,6 +49,11 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/lesson-ebb95d.yaml
+    lesson-d672a2:
+      title: 状态函数按副本执行时随机数必须每目标只掷一次
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/lesson-d672a2.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收

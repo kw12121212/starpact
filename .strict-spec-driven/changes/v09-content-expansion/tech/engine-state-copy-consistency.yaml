@@ -1,0 +1,24 @@
+schema: strict-spec-driven/delta-tech/v1
+schema_version: 1
+artifact_type: delta_tech
+schema_file: templates/strict-spec-driven/schemas/delta-tech.yaml
+target_standard: engine-state-copy-consistency
+standard:
+  title: 引擎多副本状态与随机数
+  category: coding
+operations:
+  ADDED:
+    random-draw-once-per-logical-target:
+      strength: MUST
+      statement: 状态修改辅助函数遍历同一逻辑实体的多份物理副本（如同一张牌在牌组、手牌、抽牌堆、弃牌堆的副本）时，随机数 MUST 在按副本执行的回调之外、按每个逻辑目标只抽取一次，并把同一随机结果写入该目标的全部副本；MUST NOT 在副本回调内调用随机源。随机类单元测试 MUST 核对全部副本结果一致、随机数消耗次数与按玩家点选顺序的预期一致（含最终 rngState 或等价状态），不得只断言结果属于允许集合。
+      rationale: v0.9 内容 change 的流衣/铁衣以及既有万象/星衣在 modCards 的副本回调内调用 randomEdition：同一张牌在手牌与牌组各掷一次，实测 404/600 两边星印不同，下一轮洗牌后玩家看到的星印改变；Gate 1 与 Gate 2 首轮均因测试只查「三种星印之一」而漏过。修复为每个目标先掷一次再写入全部副本，随机放回回调/顺序反转/固定值/只写手牌四个变异均被新测试杀死。
+      enforcement:
+        method: test
+        detail: tests/unit/mutationEdition.test.ts 覆盖四张随机星印星变（万象/星衣/流衣/铁衣）的牌组/手牌/抽牌堆/弃牌堆一致、每目标恰好 1 个随机数、rngState 期望、点选顺序、多种子覆盖三种星印、洗牌与存档后保持；随机类改动据此比对所有副本与 RNG 状态，而不是只查取值范围。
+      examples:
+        good:
+          - for (const uid of targets) cur = modCards(cur, [uid], setEd(randomEdition(rng))); // 每目标掷一次，把同一个值写入全部副本
+        bad:
+          - 'for (const uid of targets) cur = modCards(cur, [uid], (c) => ({ ...c, ed: randomEdition(rng) })); // 回调按副本执行，每份副本各掷一次'
+  MODIFIED: {}
+  REMOVED: {}

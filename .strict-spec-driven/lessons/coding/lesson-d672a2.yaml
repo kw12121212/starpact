@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-d672a2
+  title: 状态函数按副本执行时随机数必须每目标只掷一次
+category: coding
+status: active
+created_at: '2026-12-31T14:17:12.335Z'
+updated_at: '2026-12-31T14:17:12.335Z'
+context: v0.9 内容 change 实现流衣/铁衣的随机星印并修复共享 modCards 缺陷期间。
+observation: modCards 对牌组、手牌、抽牌堆、弃牌堆中同一 uid 的每份副本各调用一次回调；在回调里 randomEdition(rng) 导致同一张牌手牌与牌组星印不同（404/600），下一轮洗牌后变化。原测试只查结果属于三种星印之一，Gate 1 与 Gate 2 首轮均漏过。修法为每目标先掷一次再写入全部副本，并补副本一致、随机数消耗与 rngState 顺序测试。
+takeaway: 共享状态修改函数若按副本调用回调，随机数必须在回调外按逻辑目标只掷一次并同步全部副本；随机类测试必须比对副本一致性、随机数消耗次数与顺序（rngState），不能只查「值在集合内」。
+applies_when: 编写或评审会修改同一实体多份副本的状态函数，或为随机效果编写单测/变异测试时
+occurrences:
+  - origin: v09-content-expansion
+    date: '2026-12-31'
+    evidence: Gate 2 IMPLEMENTATION-REVIEW.md M-1；commit 46038c7；tests/unit/mutationEdition.test.ts（25 条）；变异 A/B/C 全被抓住（impl/TASK-FIX-M1-EVIDENCE.md）
