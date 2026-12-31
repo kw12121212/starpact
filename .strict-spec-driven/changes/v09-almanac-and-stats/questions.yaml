@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v09-almanac-and-stats
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only in the requester''s words and roadmap detail. Sufficient answer: who is affected, what they cannot do now, and the evidence it is real.'
+    answer: v0.9 内容已到 60 契符 / 27 星蚀 / 46 星仪，但游戏没有图鉴与统计入口，玩家看不到已见过的内容集合、胜场、最高底注、最近几局与常用契符；缺少长期收集与回看目标（v0.9.0 里程碑第二项）。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Sufficient answer: user-visible outcome, acceptance checks and metrics. Must stay testable and within the change boundary.'
+    answer: 标题页有「图鉴 / 统计」入口，打开可滚动弹层显示胜场、最高常规底注、无尽最高层数、常用契符前 5、最近几局、已见契符/星仪/星蚀/牌组/难度及已见条目；已见按显示记录、统计按结算/胜利/终局记录、只存本机独立键、可二次确认重置且不影响玩法/存档/设置；中英与 360/390/1280 无溢出、控件 ≥44×44；单测与定向 E2E 通过。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: the change is only justifiable if waiting has a cost or dependency ordering forces it.'
+    answer: v09-content-expansion 已归档合 dev，完整内容集合（60/27/46）已就绪；按里程碑推荐顺序现在进入第二项 v09-almanac-and-stats（老板 2026-12-31 已接受 v0.9 建议并拍板图鉴/统计口径）。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-non-goals
+    question: What is explicitly out of scope?
+    context: 'Sufficient answer: what must not change and what this change must not absorb; boundary statements.'
+    answer: 不改玩法/引擎/RNG/结算/Boss/内容数值与既有 60/27/46 内容；不新增内容/美术/音效/帮助分区；不改 starpact:save:v3（含迁移/存档码）与 starpact:settings:v1；不做云同步/账号/解锁/成就/图鉴导出；不修手机端收尾项与按钮文字专项；不升版本/不做发布/不改 main/tag。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-interpretation
+    question: How should the request be read where more than one reading is possible?
+    context: 'Sufficient answer: the decided reading and the boundary it implies. If the reading is not settled, leave the question open instead of guessing.'
+    answer: 按老板 2026-12-31 拍板口径：已见=任意界面以内容条目显示过即记（含商店/开匣/帮助/图鉴/持有与详情/选盲/新局选项）；胜场=通关第 8 底注并领取结算的次数（每局至多一次）；最高常规底注与无尽最高层数分开（后者按进入无尽后的最高底注−8，第9底注=1层）；常用契符=携带进入结算的场次计数降序前 5（同场同 id 只计一次，并列按内容表顺序）；最近几局=最多 5 条新在前，失败/通关结束本局时记录；重置=二次确认并只清图鉴/统计；只存本机。未由拍板指定的小细节（最近几局上限/排序、字段、空态与存储校验）见 design 决策。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap

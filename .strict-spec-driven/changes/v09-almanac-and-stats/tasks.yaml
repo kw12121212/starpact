@@ -1,0 +1,57 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v09-almanac-and-stats
+sections:
+  Implementation:
+    almanac-model-and-storage:
+      text: 实现图鉴/统计纯数据模型与本地存储（先红后绿，测试挂 [req:platform-and-save#v09-almanac-local-persistence] 与 [req:player-experience#v09-almanac-and-stats] 引用）：① 新增 src/engine/almanac.ts：空数据/类型、读取归一化与校验、recordSeen(kind,ids)、recordSettlement(jokerIds)、observeRun/胜利/失败/结束事件的纯 reducer、重置与选择器（五类已见计数、常用契符前 5 含内容表顺序破平、最近几局最多 5 条新在前）；严格按 design decisions independent-almanac-store、seen-display-hooks、stats-event-definitions、storage-validation-and-reset（version:1、seen 只保留当前内容 id 去重按内容表顺序、highestAnte 0–8、highestEndless 层数、jokerSettlements 非负整数、recentRuns 字段 seed/deckId/stakeId/won/ante/blindsBeaten/bestHandScore）。② 新增 src/platform/almanac.ts：键 starpact:almanac:v1 的 load/save/clear（可注入 backend；解析+归一化；读写/删除抛错静默、读取不回写、其它键不动）。③ 单测 tests/unit/almanac.test.ts 与 almanacStorage.test.ts：覆盖全部口径/边界（损坏 JSON、未知版本、非法字段、未知 id、重复 id、top5 并列、最近 5 条截断、结算去重、胜场一次、无尽层数、存储抛错、键隔离、重置后刷新为空）；红日志先写仓库外 QA 目录。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    almanac-events-integration:
+      text: 把 almanac 事件接入动作与 AppProvider（只读端口，不改变任何动作返回值/RNG/存档）：① src/state/actions.ts 的 createActions 增加可选 almanac 端口（默认无操作）；成功动作/状态转换处上报：round→cashout 进入结算（对持有的去重 joker id 各计一次）、进入 victory 计胜场一次、进入 defeat / 通关后结束本局/返回标题/开始新局记录最近对局（每局一次）、观测 run 状态更新最高常规底注与无尽最高层数；中途返回标题保留存档与 abandonRun 不记最近对局；重载/重复返回/覆盖不重复计。② src/ui/hooks.tsx 的 AppProvider 创建共享 Almanac 控制器并注入 createActions，提供 React 侧 useAlmanac（订阅快照/重置）与共享的已见记录入口；控制器读写 starpact:almanac:v1，写失败静默并保留内存态。③ 单测：纯 reducer 事件断言 + 假端口断言 createActions 调用时机与参数 + 真实控制器/内存 backend 与 createStore/createActions 的集成测试，覆盖 design decisions stats-event-definitions、actions-port-and-provider、stats-event-definitions（结束路径/不重复/中途返回与放弃不记）；带两项新增需求引用。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    almanac-ui-i18n-and-seen-hooks:
+      text: 实现标题页入口、图鉴弹层与已见展示钩子（测试挂两项新增需求引用）：① src/ui/screens/Title.tsx 新增独立「图鉴 / 统计」按钮（不加入既有 4 个底部入口的 2×2 网格；可访问名称、可见焦点、≥44×44），点击打开弹层；关闭后焦点返回按钮。② 新建 src/ui/components/AlmanacDialog.tsx（或等价）复用既有 Modal/焦点管理：统计总览（胜场、最高常规底注、无尽最高层数分开）、常用契符前 5（计数降序、内容表顺序破平、空态）、最近几局（最多 5 条新在前，牌组/难度/种子/结果/到达底注/击败盲注数/最佳单手，空态）、已见五类（契符 60/星仪 46/星蚀 27/牌组 4/难度 3 的已见数/总数与已见条目名称/说明，空态）；未见过条目不渲染名称/说明/图像；重置按钮在弹层内二次确认（首次点击显示确认/取消，取消不变，确认清空并保持弹层打开显示空态）。③ 已见记录：全量排查 useContent/contentText 的展示处，接批量 seen 钩子（JokerCardView/JokerRow/JokerDetail、InstrumentRow/InstrumentDetail、Shop 商品/开匣选项、BlindSelect、Title 新局牌组/难度选项、HelpDialog 契符一览、AlmanacDialog 已见列表等）；按 design seen-display-hooks 仅内容条目展示触发、去重、无变化不写、不把帮助示例正文或未见过条目记入。④ i18n 与样式：src/i18n/uiTexts.zh-CN.ts 与 uiTexts.en.ts 加入全部新文案（入口/标题/分区/字段/空态/重置确认/最近对局结果等，键集合与占位符集合保持一致）；docs/I18N_GLOSSARY.md 补新术语与英文文案；CSS 使 360/390/1280 中英无横向滚动、不截断、可操作控件 ≥44×44；同步受影响的既有单测断言（不弱化）。展示相关单测（选择器/文案/未见过不显示）；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    almanac-e2e-and-existing-assertions:
+      text: 新增图鉴/统计 E2E 并同步受影响的既有 E2E：① 新增 tests/e2e/almanac.spec.ts（用既有 fixtures/helpers）：标题入口存在/≥44/键盘可达/焦点进入弹层与关闭返回；空态；预置 starpact:almanac:v1 后展示统计三项/常用契符前5/最近几局/五类已见计数与已见条目及未见过不显示；打开帮助或经过商店/选盲/新局选项等界面后已见被记录（至少覆盖一类显示入口，并断言重复展示不重复计数）；重置首次点击只出现确认/取消、取消不变、确认清空且刷新仍为空、存档/设置键不变；刷新后保留已见与统计；360/390 宽与 1280、zh-CN/English 无横向滚动/无 <44 可操作控件/不截断；不新增外部请求。② 同步因标题页新增按钮/新 UI 文案/新本地键而受影响的既有 E2E（ux-polish-title、v08-title-flow、v08-layout、i18n 等，仅作必要断言更新且不弱化）。③ 执行 `npm run build && npx playwright test tests/e2e/almanac.spec.ts tests/e2e/ux-polish-title.spec.ts tests/e2e/v08-title-flow.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/i18n.spec.ts` 并留完整输出到 QA 目录；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    almanac-docs-and-glossary:
+      text: 文档同步：README（v0.9 图鉴/统计段、独立本地键 starpact:almanac:v1、口径摘要与只存本机/清除数据提示）、docs/MECHANICS.md（v0.9 图鉴/统计节：已见、结算、胜场、最高常规底注与无尽最高层数、常用契符、最近几局、重置、记录点；把「图鉴/解锁」待办改为已实现口径）、docs/I18N_GLOSSARY.md（补齐并校对新增术语与英文文案）；不写本机绝对路径/密钥/禁用词/对标原名；不改版本号/存档格式/依赖；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Testing:
+    almanac-red-green-evidence:
+      text: 先红后绿证据：汇总每个实现任务测试先失败（在旧实现/未实现时真实运行并记录红日志）后通过（实现后绿日志）的证据到仓库外 /home/wx766/Code/game-desk/qa/starpact-v09-almanac-and-stats/（含命令、退出码、用例数、行覆盖、定向 E2E 结果、无测试弱化核对）；覆盖模型/存储/事件/UI 与 E2E；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Verification:
+    almanac-final-gate:
+      text: 最终树（全部改动已提交、树干净）执行原文命令 `npm ci && npm run typecheck && npm run test:coverage && npm run build && npx playwright test tests/e2e/almanac.spec.ts tests/e2e/ux-polish-title.spec.ts tests/e2e/v08-title-flow.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/i18n.spec.ts` 必须 RC=0：记录 typecheck、单测文件数/用例数、行覆盖（基线 62 文件/870 用例/95.14%，不得下降）、build、Playwright 过/败/跳过与日志；strict-spec-cli verify v09-almanac-and-stats valid=true；仅本 change 范围，不改存档/依赖/版本/main/tag；全量 E2E 与 Electron 冒烟留发布前；基线（c4f85b0）：npm ci OK、typecheck+test:coverage 62/870/95.14% RC=0；新 spec 在任务④创建，最终树必须通过。
+      status: pending
+      command: npm ci && npm run typecheck && npm run test:coverage && npm run build && npx playwright test tests/e2e/almanac.spec.ts tests/e2e/ux-polish-title.spec.ts tests/e2e/v08-title-flow.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/i18n.spec.ts
+    almanac-scope-hygiene-scan:
+      text: 公开仓库合规扫描（最终树）：禁止对标原名/禁用词、本机绝对路径（/home、/Users、盘符反斜杠）、构建产物与密钥/keystore 入库、必需文档存在；分支为 dev 或 change/v09-almanac-and-stats；版本仍 0.8.0 / versionCode 8；main 与 tag v0.8.0 仍 d9e0eb9；package.json/package-lock 与存档核心文件 src/engine/save.ts、saveLegacy.ts、saveMigrate.ts 相对基线 c4f85b0 未改；树干净。预期输出 DOCS_OK / BRANCH_OK / VERSION_OK / VERSION_CODE_OK / MAIN_UNTOUCHED_OK / DEPS_UNCHANGED_OK / SAVE_FORMAT_UNCHANGED_OK / TREE_CLEAN_OK / SCAN_RC=0 且退出码 0。基线（当前树实跑）：同样 8 项 OK、SCAN_RC=0、退出码 0。
+      status: pending
+      command: |-
+        set +e
+        hit=0
+        git grep -qIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
+        git grep -qIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }
+        git ls-files | grep -qE '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
+        git grep -qIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
+        test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && test -f docs/I18N_GLOSSARY.md && echo DOCS_OK || { echo DOCS_MISSING; hit=1; }
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v09-almanac-and-stats) echo BRANCH_OK;; *) echo BRANCH_OTHER; hit=1;; esac
+        grep -q '"version": "0.8.0"' package.json && echo VERSION_OK || { echo VERSION_OTHER; hit=1; }
+        grep -q 'versionCode 8' android/app/build.gradle && echo VERSION_CODE_OK || { echo VERSION_CODE_OTHER; hit=1; }
+        [ "$(git rev-parse main)" = "d9e0eb9e09243dc4a4e4e27ec6f8ccda95d407ae" ] && [ "$(git rev-parse 'v0.8.0^{commit}')" = "d9e0eb9e09243dc4a4e4e27ec6f8ccda95d407ae" ] && echo MAIN_UNTOUCHED_OK || { echo MAIN_OR_TAG_MOVED; hit=1; }
+        git diff --quiet c4f85b0 -- package.json package-lock.json && echo DEPS_UNCHANGED_OK || { echo DEPS_CHANGED; hit=1; }
+        git diff --quiet c4f85b0 -- src/engine/save.ts src/engine/saveLegacy.ts src/engine/saveMigrate.ts && echo SAVE_FORMAT_UNCHANGED_OK || { echo SAVE_FORMAT_CHANGED; hit=1; }
+        [ -z "$(git status --porcelain)" ] && echo TREE_CLEAN_OK || { echo TREE_DIRTY; hit=1; }
+        echo SCAN_RC=$hit
+        exit $hit
