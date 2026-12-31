@@ -19,7 +19,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     content-v09-docs-and-glossary:
       text: 文档同步：README（内容计数 60/27/46、新增 28 项说明与 v0.9 内容变化、测试口径）、docs/MECHANICS.md（内容清单/已实现范围与新效果口径）、docs/I18N_GLOSSARY.md（28 个新英文名与分组、计数注释）、docs/ART_ASSETS.md（v0.9 批次：本任务阶段 28 张仍为占位图，必须明确登记为占位/待 gflow 替换，统计写作「原图 130 + 占位 28（待替换）」、既有 web WebP 128 不变；不得提前写「原图 158」；v0.7 批次统计保留为当时口径并注明现行总数见 v0.9）；最终 gflow 替换后由 gflow 任务更新为「原图 158、web WebP 156、jokers 60/bosses 27/consumables 46」；核对代码/文档无本机绝对路径、密钥、禁用词、对标原名；README/docs 中「44 张」等旧计数注释同步。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     content-v09-update-e2e-assertions:
       text: 受影响 E2E 断言与固定种子夹具同步：① 更新内容计数/文案断言：v06-help-sigils（44→60 行、分组 31/20/9）、v06-help-layout（44→60）、ux-core、i18n、fix-v05-names（全部 60 契符与 46 星仪）、v06-experience、v08-layout、v08-feedback、v06-hint、v06-hand-layout 及帮助示例相关断言；不弱化既有断言；② 固定种子依赖池的用例（货架/开匣/Boss 序列/候选池）改为显式指定 Boss/内容/货架或按新池重算期望——不能只改期望数值掩盖行为差异（候选池 10/18/22、无尽 22 常规、新星蚀 id、新星谕/星变进池会使既有种子结果变化）；③ 同步注释旧计数；④ 定向 Playwright 跑改动到的全部 spec（至少 v06-help-sigils、v06-help-layout、i18n、ux-core、fix-v05-names、v06-hand-layout、v06-hint、v06-experience、v08-layout、v08-feedback），保存真实输出到 QA 目录；不跑全量 E2E/Electron。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
