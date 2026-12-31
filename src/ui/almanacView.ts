@@ -79,13 +79,18 @@ export function recentRunRows(runs: readonly RecentRun[], locale: Locale): Recen
     key: `${r.seed}-${r.won ? 'w' : 'l'}-${i}`,
     won: r.won,
     result: r.won ? t.almResultWon : t.almResultLost,
-    line: UI_TEXTS[locale].almRecentLine
-      .replace('{deck}', contentText(locale, 'deck', r.deckId).name)
-      .replace('{stake}', contentText(locale, 'stake', r.stakeId).name)
-      .replace('{seed}', r.seed)
-      .replace('{ante}', String(r.ante))
-      .replace('{blinds}', String(r.blindsBeaten))
-      .replace('{best}', formatNumber(r.bestHandScore, locale)),
+    // 用函数 replacer：种子 / 名称里若含 $& $1 之类不会被当成替换模式（与 src/i18n/uiTexts 同一写法）
+    line: t.almRecentLine.replace(/\{(\w+)\}/g, (m, key: string) => {
+      const params: Record<string, string> = {
+        deck: contentText(locale, 'deck', r.deckId).name,
+        stake: contentText(locale, 'stake', r.stakeId).name,
+        seed: r.seed,
+        ante: String(r.ante),
+        blinds: String(r.blindsBeaten),
+        best: formatNumber(r.bestHandScore, locale),
+      };
+      return key in params ? params[key]! : m;
+    }),
   }));
 }
 
@@ -100,4 +105,3 @@ export function almanacView(data: Almanac, locale: Locale): AlmanacView {
     sections: seenSections(data, locale),
   };
 }
-

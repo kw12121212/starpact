@@ -113,6 +113,24 @@ describe('读取降级 [req:platform-and-save#v09-almanac-local-persistence]', (
 });
 
 describe('写入失败与重置', () => {
+  it('未提供 localStorage：默认 backend 不抛错，load 为空、save / clear 静默（图鉴键降级，不阻断游戏）[req:platform-and-save#v09-almanac-local-persistence]', () => {
+    const g = globalThis as { localStorage?: unknown };
+    const saved = g.localStorage;
+    try {
+      delete g.localStorage;
+      let store: ReturnType<typeof createAlmanacStorage> | null = null;
+      expect(() => {
+        store = createAlmanacStorage();
+      }).not.toThrow();
+      expect(store!.load()).toEqual(emptyAlmanac());
+      expect(() => store!.save(preset())).not.toThrow();
+      expect(() => store!.clear()).not.toThrow();
+      expect(store!.load()).toEqual(emptyAlmanac());
+    } finally {
+      g.localStorage = saved;
+    }
+  });
+
   it('setItem / removeItem 抛错：save / clear 不抛错、不阻断，其它键不受影响', () => {
     const backend = memory({ [SAVE_KEY]: 'keep' });
     const failing: AlmanacBackend = {

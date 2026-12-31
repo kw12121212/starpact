@@ -7,6 +7,7 @@ import { test } from './fixtures';
 import { cardEl } from './helpers';
 import {
   HAND,
+  bossRound,
   claimCashoutUi,
   expectNoHorizontalOverflow,
   expectReadableText,
@@ -15,6 +16,7 @@ import {
   nearlyDefeated,
   nearlyVictorious,
   openWithSave,
+  shopWith,
   startNewRun,
   watchExternalRequests,
   withHand,
@@ -375,5 +377,253 @@ test.describe('v0.9 · 图鉴 / 统计', () => {
     // 图鉴写入（选项面板已记录 deck / stake）不改设置
     const settings = await readRaw(page, SETTINGS);
     expect(settings, '设置键仍是 en').toContain('"locale":"en"');
+  });
+
+  // ——— Gate 2 回归（IMPLEMENTATION-REVIEW.md MUST-1/2/3/4、SHOULD-3）———
+
+  /** 已见集合读数 */
+  const seenOf = async (page: Page, kind: string): Promise<string[]> =>
+ page.evaluate((k) => ((JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').seen ?? {}) as Record<string, string[]>)[k] ?? [], kind);
+
+  test('对比度：图鉴条目名称（常用契符 / 五类已见）与背景 ≥4.5:1', async ({ page }, testInfo) => {
+    let a = recordSeen(emptyAlmanac(), 'joker', ['zenith', 'stardust']);
+    a = recordSeen(a, 'consumable', ['forge-star']);
+    a = recordSeen(a, 'boss', ['grapple']);
+    a = recordSeen(a, 'deck', ['loop']);
+    a = recordSeen(a, 'stake', ['headwind']);
+    a = recordSettlement(a, ['zenith']);
+    await seedAlmanac(page, a);
+    await gotoTitle(page, widths(testInfo.project.name)[0]!, height(testInfo.project.name));
+    await openAlmanac(page);
+    // WCAG 相对亮度与对比度
+    const contrast = await page.evaluate(() => {
+      const lum = (c: string): number => {
+        const [r = 0, g = 0, b = 0] = c.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+        const f = (v: number) => {
+          const s = v / 255;
+          return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        };
+        return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b);
+      };
+      const bgOf = (el: Element): number[] => {
+        let cur: Element | null = el;
+        while (cur) {
+          const bg = getComputedStyle(cur).backgroundColor;
+          const m = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+),\s*([\d.]+)\)/);
+          if (m && Number(m[4]) > 0.9) return [Number(m[1]), Number(m[2]), Number(m[3])];
+          cur = cur.parentElement;
+        }
+        return [18, 18, 58]; // 本仓深蓝底色兜底
+      };
+      const ratio = (el: Element): number => {
+        const fg = getComputedStyle(el).color;
+        const bg = bgOf(el);
+        const [fr = 0, fgc = 0, fb = 0] = fg.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
+        const l1 = lum(`rgb(${fr},${fgc},${fb})`);
+        const l2 = lum(`rgb(${bg[0] ?? 0},${bg[1] ?? 0},${bg[2] ?? 0})`);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      };
+      const targets = ['.alm-top strong', ...['joker', 'consumable', 'boss', 'deck', 'stake'].map((k) => `[data-testid="alm-seen-list-${k}"] strong`)];
+      const out: Record<string, number> = {};
+      for (const sel of targets) {
+        const el = document.querySelector(sel);
+        if (el) out[sel] = ratio(el);
+      }
+      return out;
+    });
+    const checked = Object.keys(contrast);
+    expect(checked.length, '量到了名称元素').toBeGreaterThanOrEqual(5);
+    for (const [sel, r] of Object.entries(contrast)) expect(r, `${sel} 对比度 ≥4.5:1`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test('焦点复位：重置 → 取消 → 重置按钮；确认后 → 重置按钮（键盘不丢）', async ({ page }, testInfo) => {
+    await seedAlmanac(page, recordVictory(recordSeen(emptyAlmanac(), 'joker', ['zenith']), fakeRun('focus', 8)));
+    await gotoTitle(page, widths(testInfo.project.name)[0]!, height(testInfo.project.name));
+    await openAlmanac(page);
+    const resetBtn = page.getByTestId('alm-reset-open');
+    await resetBtn.scrollIntoViewIfNeeded();
+    await resetBtn.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('alm-reset-cancel'), '进入确认：焦点到「取消」').toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('alm-reset-open'), '取消后：焦点回重置按钮').toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('alm-reset-confirm-button')).toBeVisible();
+    await page.getByTestId('alm-reset-confirm-button').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByTestId('alm-reset-open'), '确认后：焦点回重新出现的重置按钮').toBeFocused();
+    await expect(page.getByTestId('alm-wins')).toHaveText('0');
+  });
+
+  test('逐入口已见：商店货架契符 / 星仪、开匣契符 / 星仪选项、契符详情、星仪详情、对局页星蚀、终局页星蚀——各入口独立计入', async ({ page }) => {
+    // ① 商店货架：1 张契符（zenith）+ 1 个星仪（forge-star）——都未持有、未在别处展示
+    const shop = shopWith(
+      [
+        { kind: 'joker', jokerId: 'zenith' },
+        { kind: 'oracle', consumableId: 'forge-star' },
+      ],
+      // 存档校验要求恰好 2 个星匣位
+      [
+        { type: 'joker', size: 'small' },
+        { type: 'oracle', size: 'small' },
+      ],
+    );
+    await openWithSave(page, shop);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await expect(page.getByTestId('shop-offers')).toBeVisible();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').seen?.joker ?? []).includes('zenith'));
+    expect(await seenOf(page, 'joker'), '商店货架契符 → 已见').toContain('zenith');
+    expect(await seenOf(page, 'consumable'), '商店货架星仪 → 已见').toContain('forge-star');
+    const jokerCountBefore = (await seenOf(page, 'joker')).length;
+    const consCountBefore = (await seenOf(page, 'consumable')).length;
+    void jokerCountBefore;
+    void consCountBefore;
+    // ② 开匣：打开契符匣 → 契符选项出现 → 跳过（两段确认）
+    await page.getByTestId('casket-buy-0').click();
+    await page.getByTestId('pack-screen').waitFor();
+    await page.getByTestId('pack-options').waitFor();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').seen?.joker ?? []).length >= 2);
+    const seenJokers = await seenOf(page, 'joker');
+    expect(seenJokers.length, '开匣契符选项计入已见').toBeGreaterThanOrEqual(2);
+    await page.getByTestId('pack-skip').click();
+    await page.getByTestId('pack-skip-hint').waitFor();
+    await page.getByTestId('pack-skip').click();
+    await page.getByTestId('pack-screen').waitFor({ state: 'detached' });
+    // ③ 开匣星仪：开第 2 个星匣（星仪匣）
+    await page.getByTestId('shop-screen').waitFor();
+    await page.getByTestId('casket-buy-1').click();
+    await page.getByTestId('pack-screen').waitFor();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').seen?.consumable ?? []).length >= 2);
+    expect((await seenOf(page, 'consumable')).length, '开匣星仪选项计入已见').toBeGreaterThanOrEqual(2);
+    await page.getByTestId('pack-skip').click();
+    await page.getByTestId('pack-skip-hint').waitFor();
+    await page.getByTestId('pack-skip').click();
+    await page.getByTestId('pack-screen').waitFor({ state: 'detached' });
+    // ④ 契符详情 / 星仪详情：持有栏点开（持有 zenith + forge-star，两者已在已见；用 detail 出现证明入口存在）
+    const holding = withInstruments(withJokers(freshRound(), ['zenith']), ['forge-star']);
+    await openWithSave(page, holding);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await page.getByTestId('joker-1').click();
+    await page.getByTestId('joker-desc').waitFor();
+    await page.keyboard.press('Escape');
+    await page.getByTestId('instrument-1').click();
+    await page.getByTestId('instrument-desc').waitFor();
+    await page.keyboard.press('Escape');
+    expect((await seenOf(page, 'joker')).length, '详情重复展示不重复计数').toBe(seenJokers.length);
+    // ⑤ 对局页星蚀：round 页的星蚀面板
+    const bossRoundState = bossRound('grapple');
+    await openWithSave(page, bossRoundState);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await expect(page.getByTestId('boss-name'), '对局页星蚀面板可见').toBeVisible();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').seen?.boss ?? []).includes('grapple'));
+    expect(await seenOf(page, 'boss'), '对局页星蚀 → 已见').toContain('grapple');
+    // ⑥ 星蚀详情：点星蚀面板
+    await page.getByTestId('boss-panel').click();
+    await page.getByTestId('boss-detail-desc').waitFor();
+    // ⑦ 终局页星蚀（独立于对局页）：直接恢复一个胜利档 → 「继续」直接进胜利界面，不经对局页
+    const vicRun = { ...nearlyVictorious(), bossId: 'amethyst-colossus' as const, phase: 'victory' as const };
+    await openWithSave(page, vicRun);
+    await page.getByTestId('continue-run').click();
+    await page.locator('[data-testid="run-end"][data-outcome="victory"]').waitFor();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').seen?.boss ?? []).includes('amethyst-colossus'));
+    expect(await seenOf(page, 'boss'), '终局页星蚀 → 已见（不经对局页）').toContain('amethyst-colossus');
+    // ⑧ 失败终局（经对局页，与 ⑤ 叠加）：另一个星蚀
+    const lose = { ...nearlyDefeated(), bossId: 'ink-eclipse' as const };
+    await openWithSave(page, lose);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click();
+    await page.locator('[data-testid="run-end"][data-outcome="defeat"]').waitFor();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').seen?.boss ?? []).includes('ink-eclipse'));
+    expect(await seenOf(page, 'boss'), '终局页星蚀 → 已见').toContain('ink-eclipse');
+    // 回标题核对图鉴列出各入口的条目
+    await page.getByTestId('back-title').click();
+    await page.getByTestId('title-screen').waitFor();
+    await openAlmanac(page);
+    await expect(page.getByTestId('alm-seen-joker-zenith')).toBeVisible();
+    await expect(page.getByTestId('alm-seen-consumable-forge-star')).toBeVisible();
+    await expect(page.getByTestId('alm-seen-boss-grapple')).toBeVisible();
+    await expect(page.getByTestId('alm-seen-boss-ink-eclipse')).toBeVisible();
+    await expect(page.getByTestId('alm-seen-boss-amethyst-colossus')).toBeVisible();
+  });
+
+  test('同种子重开是新的一局：连输两局记 2 条；最近几局显示的牌组 / 难度名称已计入已见', async ({ page }) => {
+    // 第一局：失败
+    await openWithSave(page, nearlyDefeated());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click();
+    await page.locator('[data-testid="run-end"][data-outcome="defeat"]').waitFor();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').recentRuns ?? []).length >= 1);
+    // 终局页「同种子重开」→ 第二局：同样失败
+    await page.getByTestId('run-end-restart-seed').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+    await openWithSave(page, nearlyDefeated());
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click();
+    await page.locator('[data-testid="run-end"][data-outcome="defeat"]').waitFor();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').recentRuns ?? []).length >= 2);
+    const stored = await readAlmanac(page);
+    expect((stored!.recentRuns as Record<string, unknown>[]).length, '连输两局记 2 条').toBe(2);
+    expect((stored!.recentRuns as Record<string, unknown>[]).every((r) => r.won === false)).toBe(true);
+    // 最近几局显示「基础 · 标准」：两者已在已见里
+    const seen = stored!.seen as Record<string, string[]>;
+    expect(seen.deck, '该局牌组已见').toContain(nearlyDefeated().deckId);
+    expect(seen.stake, '该局难度已见').toContain(nearlyDefeated().stakeId);
+  });
+
+  test('续档：第 6 底注旧档第一手就输 → 最高常规底注 6、最近记失败、牌组 / 难度已见；图鉴不露未见名称', async ({ page }) => {
+    // 旧档：第 6 底注、round、handsLeft 0（第一手就输）
+    const base = freshRound();
+    const old = { ...base, ante: 6, bossId: 'ink-eclipse' as const, stats: { ...base.stats, blindsBeaten: 15, bestHandScore: 1200 }, handsLeft: 0 };
+    await openWithSave(page, old);
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('round-screen').waitFor();
+    // 续档进对局页：对局页星蚀面板已展示 → 只有星蚀已见；统计仍全 0、其它四类为空
+    const beforeLose = await readAlmanac(page);
+    expect(beforeLose!.wins, '尚无胜场').toBe(0);
+    expect(beforeLose!.highestAnte, '尚无统计（观测只在上报时）').toBe(0);
+    expect(beforeLose!.recentRuns as unknown[]).toHaveLength(0);
+    expect(beforeLose!.seen as Record<string, string[]>).toEqual({ joker: [], consumable: [], boss: ['ink-eclipse'], deck: [], stake: [] });
+    await cardEl(page, '2-clubs').click();
+    await page.getByTestId('play-hand').click();
+    await page.getByTestId('outcome-continue').click();
+    await page.locator('[data-testid="run-end"][data-outcome="defeat"]').waitFor();
+    await page.waitForFunction(() => (JSON.parse(localStorage.getItem('starpact:almanac:v1') ?? '{}').recentRuns ?? []).length >= 1);
+    let stored = await readAlmanac(page);
+    expect(stored!.highestAnte, '失败时观测到第 6 底注').toBe(6);
+    expect(stored!.highestEndless).toBe(0);
+    expect((stored!.recentRuns as Record<string, unknown>[])[0]).toMatchObject({ won: false, ante: 6, blindsBeaten: 15, bestHandScore: 1200 });
+    const seen = stored!.seen as Record<string, string[]>;
+    expect(seen.deck, '该局牌组已见').toContain(base.deckId);
+    expect(seen.stake, '该局难度已见').toContain(base.stakeId);
+    expect(seen.boss, '对局页 / 终局页星蚀已见').toContain('ink-eclipse');
+    // 图鉴：最近几局行显示牌组 / 难度名称，且两者在已见列表里
+    await page.getByTestId('back-title').click();
+    await page.getByTestId('title-screen').waitFor();
+    await openAlmanac(page);
+    await expect(page.getByTestId('alm-highest-ante')).toHaveText('6');
+    await expect(page.getByTestId('alm-recent-0')).toHaveAttribute('data-won', 'false');
+    const line = await page.getByTestId('alm-recent-0').innerText();
+    expect(line).toContain('到达底注 6');
+    await expect(page.getByTestId(`alm-seen-deck-${base.deckId}`)).toBeVisible();
+    await expect(page.getByTestId(`alm-seen-stake-${base.stakeId}`)).toBeVisible();
+    await expect(page.getByTestId('alm-seen-boss-ink-eclipse')).toBeVisible();
+    // 牌组 1/4、难度 1/3：其它未见牌组 / 难度不露名
+    await expect(page.getByTestId('alm-seen-count-deck')).toHaveText('1 / 4');
+    await expect(page.getByTestId('alm-seen-count-stake')).toHaveText('1 / 3');
+    await expect(page.locator('[data-testid="alm-seen-list-deck"] > li')).toHaveCount(1);
+    stored = await readAlmanac(page);
+    void stored;
   });
 });

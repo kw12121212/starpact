@@ -7,7 +7,7 @@ import { createStore, type Store } from '../../src/state/store';
 import { createStorage, type StorageLike } from '../../src/platform/storage';
 import { ALMANAC_KEY, createAlmanacStorage } from '../../src/platform/almanac';
 import { createAlmanacController } from '../../src/state/almanacController';
-import { emptyAlmanac, recordSeen, type Almanac } from '../../src/engine/almanac';
+import { emptyAlmanac, recordSeen, seenCounts, type Almanac } from '../../src/engine/almanac';
 import { toEnvelope } from '../../src/engine/save';
 import { encodeSaveCode } from '../../src/platform/saveCode';
 import { ids } from './helpers';
@@ -109,7 +109,7 @@ describe('端口调用时机（假端口）[req:player-experience#v09-almanac-an
     expect(log.some((c) => c.method === 'observe')).toBe(true);
   });
 
-  it('进入 victory：victory 一次（win）；cashout 后进入 shop 不再调 victory；同一局重复进入 victory 不再调', () => {
+  it('进入 victory：victory 一次（win）；cashout 后进入 shop 不再调 victory；同一局停留在 victory 的后续命令只 observe', () => {
     const { store, actions, log } = setup();
     expect(actions.importSaveCode(encodeSaveCode(toEnvelope(realAt('cashout', { seed: 'VIC-1' }))))).toBe(true);
     log.length = 0;
@@ -122,6 +122,64 @@ describe('端口调用时机（假端口）[req:player-experience#v09-almanac-an
     actions.continueEndless();
     expect(log.filter((c) => c.method === 'victory')).toHaveLength(0);
     expect(log.some((c) => c.method === 'observe')).toBe(true);
+  });
+
+  it('同种子重开是新的一局：两局各自进入 victory 时各上报一次（不去重）', () => {
+    const { store, actions, log } = setup();
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(realAt('cashout', { seed: 'REPLAY' }))))).toBe(true);
+    actions.claimCashout();
+    expect(run(store).phase).toBe('victory');
+    log.length = 0;
+    // 终局页「同种子重开」→ 新局（不经 persist 上报）→ 再打到第 8 底注结算 → 通关
+    actions.requestNewGame('REPLAY');
+    expect(log.filter((c) => c.method === 'victory' || c.method === 'defeat')).toHaveLength(0);
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(realAt('cashout', { seed: 'REPLAY' }))))).toBe(true);
+    log.length = 0;
+    actions.claimCashout();
+    expect(run(store).phase).toBe('victory');
+    expect(log.filter((c) => c.method === 'victory')).toHaveLength(1);
+  });
+
+  it('上报在存档写盘成功之后：存盘抛错时这一手不记结算；重试成功只记一次', () => {
+    const mem = memory();
+    const baseSet = mem.setItem;
+    let failNext = false;
+    mem.setItem = (k, v) => {
+      if (k.startsWith('starpact:save:') && failNext) {
+        failNext = false;
+        throw new Error('QuotaExceededError');
+      }
+      baseSet(k, v);
+    };
+    const store = createStore();
+    const log: Call[] = [];
+    const actions = createActions(store, createStorage(mem), undefined, fakePort(log));
+    actions.init();
+    const { store: s2 } = setup();
+    actions.requestNewGame('RETRY');
+    const fresh = run(store);
+    const withJ = { ...fresh, jokers: [
+      { uid: 1, id: 'stardust' as JokerId, disabled: false, faceDown: false },
+      { uid: 2, id: 'zenith' as JokerId, disabled: false, faceDown: false },
+    ] };
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(withJ)))).toBe(true);
+    actions.selectBlind();
+    const nearly = { ...run(store), roundScore: 999999, hand: withHand(run(store), HAND).hand };
+    store.setState({ run: nearly });
+    log.length = 0;
+    failNext = true;
+    // 第一次出牌：引擎进入 cashout，但存盘抛错 → 不上报
+    expect(() => actions.playCards(ids('5c 5d 3s 2h 9c'))).toThrow('QuotaExceededError');
+    expect(log.filter((c) => c.method === 'settlement')).toHaveLength(0);
+    expect(run(store).phase).toBe('round');
+    // 重试：存盘成功 → 上报一次
+    store.setState({ run: nearly });
+    failNext = false;
+    actions.playCards(ids('5c 5d 3s 2h 9c'));
+    expect(run(store).phase).toBe('cashout');
+    expect(log.filter((c) => c.method === 'settlement')).toHaveLength(1);
+    expect(log.filter((c) => c.method === 'settlement')[0]!.jokers).toEqual(['stardust', 'zenith']);
+    void s2;
   });
 
   it('进入 defeat：defeat 一次（won=false、当时底注）；之后返回标题 / 新局不再调 defeat', () => {
@@ -289,5 +347,36 @@ describe('控制器（真实 + 内存 backend）[req:platform-and-save#v09-alman
     // 落盘的内容与内存一致
     expect(JSON.parse(mem.map.get(ALMANAC_KEY)!)).toEqual(ctrl2.get());
     void selectBlind; void newRun;
+  });
+
+  it('续档（旧存档 / 导入档）：第 6 底注第一手就输 → 最高常规底注 6、最近记失败一条、该局牌组/难度已见', () => {
+    const { mem, store, actions, ctrl } = withController();
+    // 没有任何已见与统计的档案；导入一个第 6 底注的中途档（模拟升级前旧档 / 别处导入）
+    // 用真实新局 → 选盲后的合法 round 状态（手牌非空、星蚀已定），再把底注改成 6
+    const { store: s0, actions: a0 } = setup();
+    a0.requestNewGame('OLD-6', { deckId: 'loop', stakeId: 'headwind' });
+    a0.selectBlind();
+    const round = run(s0);
+    expect(round.phase).toBe('round');
+    const mid = { ...round, ante: 6, stats: { ...round.stats, blindsBeaten: 15, bestHandScore: 1200 } };
+    expect(actions.importSaveCode(encodeSaveCode(toEnvelope(mid)))).toBe(true);
+    expect(run(store).phase).toBe('round');
+    expect(run(store).deckId).toBe('loop');
+    expect(ctrl.get()).toEqual(emptyAlmanac());
+    expect(ctrl.get().seen.deck).toEqual([]);
+    // 第一手就输：handsLeft 0 再出牌 → defeat
+    store.setState({ run: { ...run(store), handsLeft: 0 } });
+    actions.playCards([run(store).hand[0]!.uid]);
+    expect(run(store).phase).toBe('defeat');
+    const data = ctrl.get();
+    expect(data.highestAnte).toBe(6);
+    expect(data.highestEndless).toBe(0);
+    expect(data.recentRuns).toEqual([{ seed: 'OLD-6', deckId: 'loop', stakeId: 'headwind', won: false, ante: 6, blindsBeaten: 15, bestHandScore: 1200 }]);
+    // 最近几局会显示「回环 · 逆风」：这两个名称已在已见里，不会露出未见条目
+    expect(data.seen.deck).toEqual(['loop']);
+    expect(data.seen.stake).toEqual(['headwind']);
+    expect(seenCounts(data).deck[0]).toBe(1);
+    expect(seenCounts(data).stake[0]).toBe(1);
+    expect(JSON.parse(mem.map.get(ALMANAC_KEY)!)).toEqual(data);
   });
 });

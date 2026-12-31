@@ -1809,6 +1809,8 @@ html[lang='en'] .title .en {
   .seed-field > * + *, .shop-card .info > * + * { margin-top: 4px; }
   .modal > * + *, .round-left > * + *, .round-main > * + *, .center-page > * + * { margin-top: 12px; }
   .round-bottom > * + *, .round > * + * { margin-top: 8px; }
+  .alm-scroll > * + * { margin-top: 14px; }
+  .alm-list > * + * { margin-top: 6px; }
 }
 
 /* —— 星仪 / 星匣图（36 张 gflow 生成，1:1）——
@@ -4165,7 +4167,7 @@ html[lang='en'] .title .en {
 }
 
 .alm-list li strong {
-  color: var(--ink, #efe9dc);
+  /* 继承弹层正文色（--ink 在本仓是深蓝底色，不能当文字色用） */
   overflow-wrap: anywhere;
 }
 

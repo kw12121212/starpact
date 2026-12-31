@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { runSummary } from '../../engine/stats';
 import { targetScore } from '../../engine/bosses';
 import { JokerCardView } from '../components/JokerRow';
-import { useContent, useT } from '../hooks';
+import { useContent, useSeen, useT } from '../hooks';
 import type { ScreenProps } from './Title';
 
 /** 复制种子：优先剪贴板 API，失败时回退到选中文本；返回是否成功 */
@@ -37,6 +37,8 @@ export function RunEndScreen({ state, actions }: ScreenProps) {
   const run = state.run!;
   const t = useT();
   const ct = useContent();
+  // 终局页显示本局星蚀的名称与说明：计入已见
+  useSeen('boss', [run.bossId]);
   const summary = runSummary(run);
   const won = run.phase === 'victory';
   const [copyState, setCopyState] = useState<'idle' | 'ok' | 'fail'>('idle');

@@ -105,33 +105,33 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
   /**
    * 图鉴 / 统计的只读上报（v0.9）：只在成功命令的状态转换处调用，入参只读、不返回值给引擎决策。
    * - round→cashout：进入结算，对本局持有的去重契符 id 各计一次；
-   * - 进入 victory：胜场 +1 并记录通关条目（每局一次）；
-   * - 进入 defeat：记录失败条目（每局一次）；
-   * - 其它成功命令：观测对局（最高常规底注 / 无尽层数）。
+   * - 进入 victory：胜场 +1 并记录通关条目；
+   * - 进入 defeat：记录失败条目（当时底注）；
+   * - 每次成功命令：观测对局（最高常规底注 / 无尽层数）。
+   * 「进入」= 前一状态不是该阶段：只在真实转换时上报，刷新 / 继续已处于 victory 的存档不产生转换、不重复记；
+   * 同种子重开是新的一局，再次进入 victory / defeat 时各自上报（不按种子 / 牌组 / 难度去重）。
    * 直接 setState 的路径（导入存档、继续恢复、返回标题、放弃、结束本局、胜利后开新局）不经此处，因此不会新增最近记录。
+   * 调用时机：在既有存档写盘成功之后——存盘抛错时这一手会被回退，不记；重试成功只记一次。
    */
   function report(prev: RunState | null, next: RunState): void {
     const entered = (phase: RunState['phase']) => prev?.phase !== phase && next.phase === phase;
     if (entered('cashout')) almanac.settlement(next);
-    if (next.phase === 'victory') {
-      // 胜利界面保留活动存档：同一局内继续操作（继续无尽前的任何成功命令）仍是 victory，port 侧按局去重
-      almanac.victory(next);
-    } else if (next.phase === 'defeat') {
-      almanac.defeat(next);
-    } else {
-      almanac.observe(next);
-    }
+    almanac.observe(next);
+    if (entered('victory')) almanac.victory(next);
+    else if (entered('defeat')) almanac.defeat(next);
   }
 
-  /** 每个命令完成后立即持久化；胜利/失败清理活动存档 */
+  /** 每个命令完成后立即持久化；胜利/失败清理活动存档。图鉴上报在写盘 / 清档成功之后 */
   function persist(run: RunState): void {
-    report(getState().run, run);
+    const prev = getState().run;
     if (isRunOver(run)) {
       storage.clear();
+      report(prev, run);
       setState({ run, hasSave: false });
       sfx.play('defeat');
     } else {
       storage.save(run);
+      report(prev, run);
       setState({ run, hasSave: true });
       if (run.phase === 'victory') sfx.play('victory');
     }

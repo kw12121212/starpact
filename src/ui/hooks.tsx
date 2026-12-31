@@ -104,13 +104,15 @@ export function useAlmanac(): { almanac: AlmanacController; data: Almanac } {
 /**
  * 已见记录（v0.9）：在「以内容条目形式展示」的组件里调用——渲染即记录该 id（同 id 去重、无变化不写盘）。
  * 只在真正的条目展示组件上用（卡面 / 行 / 详情 / 选盲 / 新局选项 / 帮助一览）；帮助示例正文里的行文提及不算。
- * 直接在渲染期同步调用控制器：无变化时快照引用不变，不会触发重渲染循环。
+ * 在 effect 里写（不在渲染期碰存储）；recordSeen 幂等且无变化不通知，不会引起渲染循环。
  */
 export function useSeen(kind: SeenKind, ids: readonly string[]): void {
   const { almanac } = useApp();
   const key = ids.join('\u0000');
   // eslint-disable-next-line react-hooks/exhaustive-deps -- 以序列化 id 列表为依赖，避免每次渲染新建数组导致重复调用
-  useMemo(() => almanac.recordSeen(kind, ids.filter(Boolean)), [almanac, kind, key]);
+  useEffect(() => {
+    almanac.recordSeen(kind, ids.filter(Boolean));
+  }, [almanac, kind, key]);
 }
 
 /** 取词函数：t(key, params)；随当前语言变化而更新，组件因此立即重绘 */

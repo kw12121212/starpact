@@ -25,12 +25,14 @@ function defaultBackend(): AlmanacBackend {
   return ls;
 }
 
-export function createAlmanacStorage(backend: AlmanacBackend = defaultBackend()): AlmanacStorage {
+export function createAlmanacStorage(injected?: AlmanacBackend): AlmanacStorage {
+  // 不在参数默认值里取 localStorage（没有时会在创建处抛错）；每次操作时再取，取不到由各操作的 try 兜住 → 空数据 / 静默
+  const at = (): AlmanacBackend => injected ?? defaultBackend();
   return {
     load() {
       let text: string | null = null;
       try {
-        text = backend.getItem(ALMANAC_KEY);
+        text = at().getItem(ALMANAC_KEY);
       } catch {
         return emptyAlmanac();
       }
@@ -43,14 +45,14 @@ export function createAlmanacStorage(backend: AlmanacBackend = defaultBackend())
     },
     save(data) {
       try {
-        backend.setItem(ALMANAC_KEY, JSON.stringify(normalizeAlmanac(data)));
+        at().setItem(ALMANAC_KEY, JSON.stringify(normalizeAlmanac(data)));
       } catch {
         // 写失败静默：保留调用方内存态，游戏继续
       }
     },
     clear() {
       try {
-        backend.removeItem(ALMANAC_KEY);
+        at().removeItem(ALMANAC_KEY);
       } catch {
         // 删除失败静默
       }

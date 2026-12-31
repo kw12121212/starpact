@@ -35,7 +35,7 @@ sections:
         - SHOULD-1：动作层 almanac 上报移到既有存档写盘成功之后（存盘抛错/重试不重复计）；补失败重试测试。SHOULD-2：src/platform/almanac.ts 在未提供 localStorage 时返回空/默认且不抛错（补测试）。SHOULD-3：重置/取消/确认/关闭后焦点复位（取消回重置按钮、确认后弹层内合适控件、关闭回入口；补 E2E/键盘断言）。SHOULD-4：useSeen 改 useEffect（不以渲染期写盘；E2E 以等待同步已见）。SHOULD-5：规格已由架构师限定仅图鉴键失败，实现按新规格，不改既有存档层。
         - NIT：src/ui/almanacView.ts:78 改为函数 replacer 或 split/join 防止种子含 $& 被当替换模式；去文件末尾多余空行；旧 WebView flex gap 兜底覆盖 .alm-scroll/.alm-list；更新代码/文档剩余过期文案；almanacEvents.test.ts「不重复进入 victory」用例改成真实重复场景或改名。
         - 完成后：更新实现与测试、文档；`npm run typecheck && npm run test:coverage` RC=0（覆盖不得低于 95.45%）；`npm run build && npx playwright test tests/e2e/almanac.spec.ts tests/e2e/ux-polish-title.spec.ts tests/e2e/v08-title-flow.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/i18n.spec.ts` 全过并落新日志；重跑 T7 最终门原文命令与 T8 扫描（最终树干净，SCAN_RC=0）；更新 QA 证据 `impl/`；`strict-spec-cli verify v09-almanac-and-stats` 应恢复 valid=true（9/9）；apply 本任务，只提交本任务文件并 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Testing:
     almanac-red-green-evidence:

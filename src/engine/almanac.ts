@@ -4,7 +4,9 @@
 // - 已见 = 任意界面以内容条目形式显示过即记录，同 id 去重、按内容表顺序；
 // - 胜场 = 进入 victory 时每局 +1；最高常规底注 = 观测到的 min(ante, 8) 最大值；无尽最高层数 = 观测到的 max(0, ante − 8) 最大值；
 // - 常用契符 = 每次 round→cashout 进入结算时对本局持有的去重契符 id 各 +1；
-// - 最近几局 = 只在进入 victory（won=true、ante=8）或进入 defeat（won=false、当时底注）时记录，每局一次，新在前最多 5 条。
+// - 最近几局 = 只在进入 victory（won=true、ante=8）或进入 defeat（won=false、当时底注）时记录，新在前最多 5 条；
+//   同种子 / 同牌组 / 同难度重开是新的一局，各自记录（不按 seed+deck+stake 去重，去重由调用方「真实阶段转换时才上报」保证）；
+//   通关后继续无尽再失败不新增（保留首次通关条目）。
 import { BOSSES } from '../content/bosses';
 import { CONSUMABLES } from '../content/consumables';
 import { DECKS, STAKES } from '../content/decks';
@@ -195,24 +197,33 @@ function recentOf(run: RunState, won: boolean, ante: number): RecentRun {
   };
 }
 
-/** 进入 victory：胜场 +1（每局一次）并记录通关条目（won=true、ante=8）；同一局重放不重复 */
+/** 该局的牌组 / 难度计入已见：最近几局会显示它们的名称，记录时即记，不露出未见条目 */
+function seenRun(a: Almanac, run: RunState): Almanac {
+  return recordSeen(recordSeen(a, 'deck', [run.deckId]), 'stake', [run.stakeId]);
+}
+
+/**
+ * 进入 victory：胜场 +1 并记录通关条目（won=true、ante=8）。
+ * 只在真实进入 victory 的阶段转换时调用（调用方保证），刷新 / 继续已在胜利界面的存档不会再调。
+ */
 export function recordVictory(a: Almanac, run: RunState): Almanac {
   const entry = recentOf(run, true, FINAL_ANTE);
-  // 去重键 = 同一局：相同种子 + 牌组 + 难度；该局已有通关条目即视为已记录（刷新后重放不再 +1）
-  const already = a.recentRuns.some((r) => r.seed === entry.seed && r.deckId === entry.deckId && r.stakeId === entry.stakeId && r.won);
-  if (already) return a;
   // 进入 victory 即证明到达第 8 底注：顺带观测最高常规底注（与 observeRun 同口径）
-  const observed = observeRun(a, { ante: FINAL_ANTE });
+  const observed = seenRun(observeRun(a, { ante: FINAL_ANTE }), run);
   return { ...observed, wins: a.wins + 1, recentRuns: [entry, ...a.recentRuns].slice(0, RECENT_RUNS_LIMIT) };
 }
 
-/** 进入 defeat：记录失败条目（won=false、ante=当时底注），每局一次；通关后继续无尽再失败不重复记（保留通关条目） */
+/**
+ * 进入 defeat：记录失败条目（won=false、ante=当时底注），并观测当时的最高常规底注 / 无尽层数。
+ * 只在真实进入 defeat 的阶段转换时调用（调用方保证）。
+ * 通关后继续无尽再失败（底注 > 8）不新增条目：通关条目已在进入 victory 时记录。
+ */
 export function recordDefeat(a: Almanac, run: RunState): Almanac {
-  const sameRunRecorded = a.recentRuns.some((r) => r.seed === run.seed && r.deckId === run.deckId && r.stakeId === run.stakeId);
-  if (sameRunRecorded) return a;
   const ante = Number.isInteger(run.ante) && run.ante > 0 ? run.ante : 0;
+  const observed = seenRun(observeRun(a, { ante }), run);
+  if (ante > FINAL_ANTE) return observed;
   const entry = recentOf(run, false, ante);
-  return { ...a, recentRuns: [entry, ...a.recentRuns].slice(0, RECENT_RUNS_LIMIT) };
+  return { ...observed, recentRuns: [entry, ...a.recentRuns].slice(0, RECENT_RUNS_LIMIT) };
 }
 
 // ——— 选择器 ———

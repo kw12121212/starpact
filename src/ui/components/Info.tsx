@@ -6,7 +6,7 @@ import { FINAL_ANTE } from '../../content/antes';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { Coin } from './Coin';
-import { useContent, useT, type ContentApi } from '../hooks';
+import { useContent, useSeen, useT, type ContentApi } from '../hooks';
 
 /** 底注显示：1–8 为「n / 8」（通关进度）；无尽（9+）只显示「n」，不出现「9 / 8」这类越界格式 */
 export function anteLabel(ante: number, total: number = FINAL_ANTE): string {
@@ -30,6 +30,8 @@ export function BlindInfo({ run, compact = false }: BlindInfoProps) {
   const t = useT();
   const ct = useContent();
   const [detailOpen, setDetailOpen] = useState(false);
+  // 对局页的星蚀面板（含点开的星蚀详情）显示了星蚀名称 / 说明：计入已见
+  useSeen('boss', [run.bossId]);
   const boss = bossDef(run.bossId);
   const inBoss = activeBossId(run) !== null;
   const bossName = ct.name('boss', run.bossId);

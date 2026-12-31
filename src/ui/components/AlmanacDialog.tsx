@@ -1,7 +1,7 @@
 // 图鉴 / 统计弹层（v0.9）：本机已见与统计的只读回看 + 重置（二次确认）。
 // 复用 Modal（焦点圈闭 / Esc / 关闭后焦点回到入口）。未见过条目不渲染名称 / 说明 / 图像，只计入总数。
 // 打开图鉴本身不会把任何条目记为已见（这里只渲染已见集合里的条目）。
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal } from './Modal';
 import { useAlmanac, useI18n, useT } from '../hooks';
 import { almanacView, type SeenSectionView } from '../almanacView';
@@ -44,6 +44,16 @@ export function AlmanacDialog({ onClose }: { onClose: () => void }) {
   const { locale } = useI18n();
   const { almanac, data } = useAlmanac();
   const [confirming, setConfirming] = useState(false);
+  // 焦点复位：重置按钮与确认框互相替换时，焦点不能掉到 body。
+  // 进入确认 → 焦点到「取消」（破坏性操作的默认落点）；取消 / 确认后重置按钮回来 → 焦点回它。关闭弹层的焦点返回由 Modal 负责。
+  const resetButtonRef = useRef<HTMLButtonElement>(null);
+  const cancelButtonRef = useRef<HTMLButtonElement>(null);
+  const focusTargetRef = useRef<'cancel' | 'reset' | null>(null);
+  useEffect(() => {
+    if (focusTargetRef.current === 'cancel') cancelButtonRef.current?.focus({ preventScroll: true });
+    else if (focusTargetRef.current === 'reset') resetButtonRef.current?.focus({ preventScroll: true });
+    focusTargetRef.current = null;
+  }, [confirming]);
   const view = almanacView(data, locale);
   return (
     <Modal title={t('almTitle')} onClose={onClose} testId="almanac-dialog" className="overlay-almanac">
@@ -115,14 +125,32 @@ export function AlmanacDialog({ onClose }: { onClose: () => void }) {
         {/* 重置：首次点击只显示确认 / 取消；确认后清空并保持弹层打开显示空态 */}
         <section className="alm-section alm-reset" data-testid="alm-reset">
           {!confirming ? (
-            <button type="button" className="btn btn-ghost" onClick={() => setConfirming(true)} data-testid="alm-reset-open">
+            <button
+              type="button"
+              className="btn btn-ghost"
+              ref={resetButtonRef}
+              onClick={() => {
+                focusTargetRef.current = 'cancel';
+                setConfirming(true);
+              }}
+              data-testid="alm-reset-open"
+            >
               {t('almReset')}
             </button>
           ) : (
             <div className="alm-reset-confirm" role="group" aria-label={t('almResetConfirmTitle')} data-testid="alm-reset-confirm-box">
               <p>{t('almResetConfirmBody')}</p>
               <div className="row">
-                <button type="button" className="btn" onClick={() => setConfirming(false)} data-testid="alm-reset-cancel">
+                <button
+                  type="button"
+                  className="btn"
+                  ref={cancelButtonRef}
+                  onClick={() => {
+                    focusTargetRef.current = 'reset';
+                    setConfirming(false);
+                  }}
+                  data-testid="alm-reset-cancel"
+                >
                   {t('cancel')}
                 </button>
                 <button
@@ -130,6 +158,7 @@ export function AlmanacDialog({ onClose }: { onClose: () => void }) {
                   className="btn btn-danger"
                   onClick={() => {
                     almanac.reset();
+                    focusTargetRef.current = 'reset';
                     setConfirming(false);
                   }}
                   data-testid="alm-reset-confirm-button"

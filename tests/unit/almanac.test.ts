@@ -199,14 +199,15 @@ describe('观测对局：最高常规底注与无尽层数 [req:player-experienc
 });
 
 describe('胜场、终局与最近几局', () => {
-  it('进入 victory：胜场 +1、记录通关条目（won=true、ante=8、含牌组/难度/种子/击败盲注数/最佳单手）；同一局重复进入不重复计', () => {
+  it('进入 victory：胜场 +1、记录通关条目（won=true、ante=8、含牌组/难度/种子/击败盲注数/最佳单手）；观测最高常规底注 8；该局牌组/难度计入已见', () => {
     const vic = run({ ante: 8, deckId: 'loop', stakeId: 'headwind', seed: 'vic-1', stats: { handsPlayed: 40, blindsBeaten: 24, bestHandScore: 9800 } });
     const a = recordVictory(emptyAlmanac(), vic);
     expect(a.wins).toBe(1);
     expect(a.recentRuns).toEqual([{ seed: 'vic-1', deckId: 'loop', stakeId: 'headwind', won: true, ante: 8, blindsBeaten: 24, bestHandScore: 9800 }]);
     expect(a.highestAnte).toBe(8);
-    // 同一局再次进入 victory（如刷新后重放）：不重复
-    expect(recordVictory(a, vic)).toBe(a);
+    // 最近几局会显示该局牌组/难度名称：记录时即计入已见，不露出未见条目
+    expect(a.seen.deck).toEqual(['loop']);
+    expect(a.seen.stake).toEqual(['headwind']);
   });
 
   it('通关后继续无尽再失败：不新增最近记录，保留首次通关条目；胜场不再 +1；无尽层数继续累计', () => {
@@ -221,12 +222,40 @@ describe('胜场、终局与最近几局', () => {
     expect([a.highestAnte, a.highestEndless]).toEqual([8, 3]);
   });
 
-  it('进入 defeat：记录失败条目（won=false、ante=当时底注），同一局只记一次', () => {
+  it('进入 defeat：记录失败条目（won=false、ante=当时底注）；顺带观测最高常规底注；该局牌组/难度计入已见', () => {
     const lose = run({ ante: 3, seed: 'lose-1', deckId: 'margin', stakeId: 'long-night', stats: { handsPlayed: 12, blindsBeaten: 6, bestHandScore: 900 } });
     const a = recordDefeat(emptyAlmanac(), lose);
     expect(a.wins).toBe(0);
     expect(a.recentRuns).toEqual([{ seed: 'lose-1', deckId: 'margin', stakeId: 'long-night', won: false, ante: 3, blindsBeaten: 6, bestHandScore: 900 }]);
-    expect(recordDefeat(a, lose)).toBe(a);
+    expect(a.highestAnte).toBe(3);
+    expect(a.highestEndless).toBe(0);
+    expect(a.seen.deck).toEqual(['margin']);
+    expect(a.seen.stake).toEqual(['long-night']);
+  });
+
+  it('同种子重开是新的一局：连输两局记 2 条（新在前）', () => {
+    const lose = run({ ante: 2, seed: 'same', deckId: 'base', stakeId: 'standard' });
+    const a1 = recordDefeat(emptyAlmanac(), lose);
+    const a2 = recordDefeat(a1, lose);
+    expect(a2.recentRuns).toHaveLength(2);
+    expect(a2.recentRuns.map((r) => r.seed)).toEqual(['same', 'same']);
+    expect(a2.recentRuns.every((r) => r.won === false)).toBe(true);
+  });
+
+  it('同种子重开是新的一局：连赢两局胜场 +2、最近 2 条', () => {
+    const vic = run({ ante: 8, seed: 'double', deckId: 'loop', stakeId: 'headwind' });
+    const a1 = recordVictory(emptyAlmanac(), vic);
+    const a2 = recordVictory(a1, vic);
+    expect(a2.wins).toBe(2);
+    expect(a2.recentRuns).toHaveLength(2);
+    expect(a2.recentRuns.every((r) => r.won && r.ante === 8)).toBe(true);
+  });
+
+  it('同种子重开后再输：通关与失败各 1 条（新在前），胜场仍为 1', () => {
+    const vic = run({ ante: 8, seed: 'wl', deckId: 'base', stakeId: 'standard' });
+    const a = recordDefeat(recordVictory(emptyAlmanac(), vic), { ...vic, phase: 'defeat', ante: 4 });
+    expect(a.wins).toBe(1);
+    expect(a.recentRuns.map((r) => [r.seed, r.won, r.ante])).toEqual([['wl', false, 4], ['wl', true, 8]]);
   });
 
   it('最近几局新在前、最多 5 条、超出截掉最旧', () => {
