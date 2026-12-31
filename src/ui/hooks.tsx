@@ -3,6 +3,9 @@ import { useSyncExternalStore } from 'react';
 import { createActions, type Actions } from '../state/actions';
 import { createStore, type AppState, type Store } from '../state/store';
 import { createStorage } from '../platform/storage';
+import { createAlmanacStorage } from '../platform/almanac';
+import { createAlmanacController, type AlmanacController } from '../state/almanacController';
+import type { Almanac } from '../engine/almanac';
 import { createAudio, type AudioController } from '../audio';
 import type { SfxName } from '../audio/synth';
 import type { AudioMix } from '../audio/engine';
@@ -34,6 +37,8 @@ export interface AppContext {
   androidUpdater: AndroidUpdater;
   /** 界面语言：当前语言、切换与持久化、文案取词 */
   i18n: I18n;
+  /** 图鉴 / 统计控制器（v0.9）：本机已见与统计的共享快照、已见记录入口与重置 */
+  almanac: AlmanacController;
 }
 
 const Ctx = createContext<AppContext | null>(null);
@@ -50,7 +55,17 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const androidUpdater = createAndroidUpdater();
     // 界面语言：Web / Android 用 navigator.language；Electron 随后由主进程 app.getLocale() 覆盖（见下方 effect）
     const i18n = createI18n({ systemLanguage: detectSystemLanguage() });
-    ref.current = { store, actions: createActions(store, createStorage(), { play: (name) => audio.sfx(name) }), audio, updates, desktopUpdater, androidUpdater, i18n };
+    const almanac = createAlmanacController(createAlmanacStorage());
+    ref.current = {
+      store,
+      actions: createActions(store, createStorage(), { play: (name) => audio.sfx(name) }, almanac.port),
+      audio,
+      updates,
+      desktopUpdater,
+      androidUpdater,
+      i18n,
+      almanac,
+    };
   }
   const ctx = ref.current;
   const init = useCallback(() => ctx.actions.init(), [ctx]);
@@ -77,6 +92,13 @@ export function useI18n(): { i18n: I18n; locale: Locale } {
   const { i18n } = useApp();
   const locale = useSyncExternalStore(i18n.subscribe, i18n.getLocale, i18n.getLocale);
   return { i18n, locale };
+}
+
+/** 图鉴 / 统计（v0.9）：当前快照随控制器变更而更新；语言切换时也会重渲染（文案取词需要） */
+export function useAlmanac(): { almanac: AlmanacController; data: Almanac } {
+  const { almanac } = useApp();
+  const data = useSyncExternalStore(almanac.subscribe, almanac.get, almanac.get);
+  return { almanac, data };
 }
 
 /** 取词函数：t(key, params)；随当前语言变化而更新，组件因此立即重绘 */

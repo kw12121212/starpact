@@ -27,6 +27,7 @@ import { decodeSaveCode } from '../platform/saveCode';
 import { generateSeed, normalizeSeed } from '../platform/seed';
 import type { Store } from './store';
 import { deriveHandPresentation } from './presentation';
+import { SILENT_PORT, type AlmanacPort } from './almanacController';
 import type { SfxName } from '../audio/synth';
 import { contentRef, msg } from '../i18n/messageCore';
 // 类型只从 messageCore 的构造器推导：状态层不依赖渲染与字典（tests/unit/i18n.test.ts 守卫）
@@ -98,11 +99,33 @@ export function isRunOver(run: RunState): boolean {
   return run.phase === 'defeat';
 }
 
-export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort = SILENT): Actions {
+export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort = SILENT, almanac: AlmanacPort = SILENT_PORT): Actions {
   const { getState, setState } = store;
+
+  /**
+   * 图鉴 / 统计的只读上报（v0.9）：只在成功命令的状态转换处调用，入参只读、不返回值给引擎决策。
+   * - round→cashout：进入结算，对本局持有的去重契符 id 各计一次；
+   * - 进入 victory：胜场 +1 并记录通关条目（每局一次）；
+   * - 进入 defeat：记录失败条目（每局一次）；
+   * - 其它成功命令：观测对局（最高常规底注 / 无尽层数）。
+   * 直接 setState 的路径（导入存档、继续恢复、返回标题、放弃、结束本局、胜利后开新局）不经此处，因此不会新增最近记录。
+   */
+  function report(prev: RunState | null, next: RunState): void {
+    const entered = (phase: RunState['phase']) => prev?.phase !== phase && next.phase === phase;
+    if (entered('cashout')) almanac.settlement(next);
+    if (next.phase === 'victory') {
+      // 胜利界面保留活动存档：同一局内继续操作（继续无尽前的任何成功命令）仍是 victory，port 侧按局去重
+      almanac.victory(next);
+    } else if (next.phase === 'defeat') {
+      almanac.defeat(next);
+    } else {
+      almanac.observe(next);
+    }
+  }
 
   /** 每个命令完成后立即持久化；胜利/失败清理活动存档 */
   function persist(run: RunState): void {
+    report(getState().run, run);
     if (isRunOver(run)) {
       storage.clear();
       setState({ run, hasSave: false });
@@ -394,3 +417,4 @@ export function createActions(store: Store, storage: SaveStorage, sfx: SfxPort =
 }
 
 export { previewCashout, runSummary };
+export type { AlmanacPort };
