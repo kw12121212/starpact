@@ -17,7 +17,7 @@ decisions:
     decision: 已见只由内容条目的实际展示触发：在渲染契符/星仪/星蚀/牌组/难度条目的共享组件与界面入口调用批量 seen 钩子（JokerCardView/JokerRow/JokerDetail、InstrumentRow/InstrumentDetail、Shop 商品与开匣选项、BlindSelect、Title 新局牌组/难度选项、HelpDialog 契符一览、AlmanacDialog 已见列表等）；同 id 去重且无变化不写盘。未见过条目在图鉴只计入总数、不渲染名称/说明/图像；帮助示例正文中的行文提及不算条目展示。
     rationale: 符合老板「已见=任意界面显示过即记录」口径；隐藏未见过条目避免打开图鉴就把它们记为已见，也避免剧透。
   stats-event-definitions:
-    decision: 胜场在进入 victory 阶段（第 8 底注星蚀结算确认）时 +1、每局一次；最高常规底注取观测到的 min(ante,8) 最大值；无尽最高层数取 max(0, ante−8) 最大值；常用契符在每次 round→cashout 进入结算时对本局持有的去重契符 id 各 +1（同名多张仍 +1），计数降序、并列按契符内容表顺序取前 5；最近几局最多 5 条（新在前），在失败（进入 defeat）或通关后在 victory 结束本局/返回标题/开始新局时记录，每局一次，won=是否达到过 victory、ante=结束时底注；中途返回标题保留存档或 abandonRun（放弃本局）不记入最近几局。
+    decision: 胜场在进入 victory 阶段（第 8 底注星蚀结算确认）时 +1、每局一次；最高常规底注取观测到的 min(ante,8) 最大值；无尽最高层数取 max(0, ante−8) 最大值；常用契符在每次 round→cashout 进入结算时对本局持有的去重契符 id 各 +1（同名多张仍 +1），计数降序、并列按契符内容表顺序取前 5；最近几局最多 5 条（新在前），只在失败（进入 defeat）或通关（进入 victory）时记录、每局一次：胜利条目 won=true/ante=8，失败条目 won=false/ante=当时底注；通关后继续无尽再失败不重复记录（保留首次通关条目），中途返回标题保留存档、放弃本局、覆盖旧存档和在胜利后开新局均不新增记录（通关已在进入 victory 时记录）。 无尽最高层数由观测到的最高底注单独累计（不修改最近对局条目）；胜利条目的到达底注固定为 8。
     rationale: 口径来自老板 2026-12-31 拍板；为每项计数定义明确事件点、去重与排序/上限，保证本地统计确定可测，避免重载/续玩/无尽重复计数。
   actions-port-and-provider:
     decision: createActions 增加可选 almanac 端口（第 4 个参数，默认无操作），成功动作/状态转换处调用只读事件方法；AppProvider 创建共享 Almanac 控制器并注入，React 侧用 useAlmanac 与批量 useSeenContent 钩子订阅；控制器同步读写 starpact:almanac:v1，读写抛错静默并保留内存态。

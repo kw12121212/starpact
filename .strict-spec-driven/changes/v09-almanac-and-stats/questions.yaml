@@ -36,7 +36,7 @@ resolved:
   - id: requirement-interpretation
     question: How should the request be read where more than one reading is possible?
     context: 'Sufficient answer: the decided reading and the boundary it implies. If the reading is not settled, leave the question open instead of guessing.'
-    answer: 按老板 2026-12-31 拍板口径：已见=任意界面以内容条目显示过即记（含商店/开匣/帮助/图鉴/持有与详情/选盲/新局选项）；胜场=通关第 8 底注并领取结算的次数（每局至多一次）；最高常规底注与无尽最高层数分开（后者按进入无尽后的最高底注−8，第9底注=1层）；常用契符=携带进入结算的场次计数降序前 5（同场同 id 只计一次，并列按内容表顺序）；最近几局=最多 5 条新在前，失败/通关结束本局时记录；重置=二次确认并只清图鉴/统计；只存本机。未由拍板指定的小细节（最近几局上限/排序、字段、空态与存储校验）见 design 决策。
+    answer: 按老板 2026-12-31 拍板口径：已见=任意界面以内容条目显示过即记（含商店/开匣/帮助/图鉴/持有与详情/选盲/新局选项）；胜场=通关第 8 底注并领取结算的次数（每局至多一次）；最高常规底注与无尽最高层数分开（后者按进入无尽后的最高底注−8，第9底注=1层）；常用契符=携带进入结算的场次计数降序前 5（同场同 id 只计一次，并列按内容表顺序）；最近几局=最多 5 条新在前，失败（defeat）或通关（victory）时记录（通关后继续无尽再失败不重复记；中途返回/放弃/覆盖不新增）；重置=二次确认并只清图鉴/统计；只存本机。未由拍板指定的小细节（最近几局上限/排序、字段、空态与存储校验）见 design 决策。
     status: resolved
     kind: requirement
     answered_by: roadmap
