@@ -1,7 +1,7 @@
 // 美术清单只读校验（只读本仓库文件，不访问网络、不调用任何生成服务）。
 // 口径：全部 158 张位图均为 gflow 原图（v0.1.0 的 52 张 + v0.2 的 36 张 + v0.3 的 27 张 + v0.7 的 15 张 + v0.9 的 28 张）。
-// - v0.9（change v09-content-expansion）的 28 张（契符 16 / 星蚀 4 / 星仪 8）为 2026-12-31 生成的 gflow 原图，开发期的占位图与占位脚本已全部替换、未入库；
-//   V9_PLACEHOLDER_STAGE 是实现期的两阶段开关（true = 占位阶段放宽），现为 false，下方最终严格断言（NARWHAL / media id / sha256 / 清单口径）全部生效；
+// - v0.9（change v09-content-expansion）的 28 张（契符 16 / 星蚀 4 / 星仪 8）为 2026-12-31 生成的 gflow 原图，开发期的占位图与占位脚本已全部替换、未入库，
+//   实现期的两阶段开关已随 Gate 2 评审清理，下方均为最终严格断言（NARWHAL / media id / sha256 / 清单口径）；
 // - v0.2 在清单里记为 36 张 gflow 原图（其中 8 张为 2026-12-26 的替换批）；v0.3 的 27 张为 2026-12-26 的换图批；
 // - v0.7 的 15 张（契符 6 / 星蚀 3 / 星仪 6）为 2026-12-30 生成，开发期的占位图已全部替换、未入库；
 // - 任何文件里都不得再出现占位措辞或占位脚本，也不得回退到 v0.2 / v0.3 / v0.7 的过渡期口径；
@@ -17,9 +17,6 @@ import { JOKERS } from '../../src/content/jokers';
 import { VOUCHERS } from '../../src/content/vouchers';
 import { SKIP_TAGS } from '../../src/content/skipTags';
 import { ART } from '../../src/ui/art/images';
-
-/** v0.9 占位阶段开关：gflow 任务（content-v09-art-gflow）出齐 28 张真图后置 false */
-const V9_PLACEHOLDER_STAGE = false;
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = (rel: string): string => readFileSync(join(ROOT, rel), 'utf8');
@@ -79,7 +76,7 @@ const V9_ART = {
 } as const;
 const V9_ORDER = Object.values(V9_ART).flat();
 const V9_FILES = Object.entries(V9_ART).flatMap(([group, keys]) => (keys as readonly string[]).map((k) => `${group}/${k}.webp`));
-/** v0.9 的 28 张在 Flow 项目里的 media id 与 web 文件 sha256：占位阶段为空；gflow 任务出图后填入，清单逐张记录与文件表必须与之一致 */
+/** v0.9 的 28 张在 Flow 项目里的 media id 与 web 文件 sha256：清单逐张记录与文件表必须与之一致 */
 /** v0.9 的 28 个 media id（gflow 返回 images[0].media_name，与清单逐张记录 / 文件表 / 提示词小节一致） */
 const V9_MEDIA: Record<string, string> = {
   'ebb-tide': 'fad1d3bc-852b-44b1-9553-3b1ee090928a',
@@ -142,8 +139,6 @@ const V9_SHA256: Record<string, string> = {
   'consumables/iron-weave.webp': '3c7769c008bb91adbccb22ee0cbfe986b73656cb2d345b7e70cf0ecf1c18c209',
   'consumables/glassflame.webp': '966664ca8d6bf5ecc45026fe2b753da19420977426959460ac5a65f0b16a733c',
 };
-const V9_PLACEHOLDER_ROW = '占位（待 gflow 替换）';
-const V9_SCRIPT = 'scripts/gen-placeholder-art-v09.mjs';
 
 /** v0.2 在 2026-12-25 用 gflow 生成的 28 张星仪图（星轨 12、星谕 12、星变 4） */
 const V2_FIRST_28 = [
@@ -215,8 +210,6 @@ const PROMPT_PREFIX = 'Original digital illustration for an astrology-themed pok
 const V2_PLACEHOLDER_RESIDUE = /gflow 原图 80|v0\.2 占位 ?\d|v0\.2 的 28 张|web 文件 78 个|35 张占位|程序生成占位（8 张|gen-placeholder-art\.mjs/;
 /** v0.3 过渡期的占位口径：换图后任何文件里都不得出现 */
 const V3_PLACEHOLDER_RESIDUE = /程序生成占位|程序化占位|gen-placeholder-art|待 gflow 替换|v0\.3 占位|gflow 原图 88 \+|占位 27/;
-/** 占位阶段对 docs/ART_ASSETS.md 仍要拦的 v0.2 / v0.3 过渡期残留（去掉 v0.9 占位段合法使用的「待 gflow 替换」「gen-placeholder-art」） */
-const V3_PLACEHOLDER_RESIDUE_KEEP = /程序生成占位|程序化占位|v0\.3 占位|gflow 原图 88 \+|占位 27/;
 /** v0.2 的 8 张替换图（已随 dev 并入）在 v0.3 换图中必须原样保留：sha256 锁定 */
 const V2_REPLACED_SHA256: Record<string, string> = {
   'caskets/joker.webp': 'f23b3bb379dd56b2af5c69c1c939d23821903f2a504f9a1aff28c086e1550a60',
@@ -290,12 +283,10 @@ function webpSize(buf: Buffer): { width: number; height: number } | null {
 }
 
 describe('美术清单 docs/ART_ASSETS.md', () => {
-  it(`${V9_PLACEHOLDER_STAGE ? 130 : 158} 张全部记为 gflow 原图：逐张记录 ${V9_PLACEHOLDER_STAGE ? 130 : 158} 行序号连续，v0.2 的 36 张、v0.3 的 27 张、v0.7 的 15 张${V9_PLACEHOLDER_STAGE ? '' : '与 v0.9 的 28 张'}依次在册，批次表张数对得上`, () => {
-    expect(DOC).toContain(V9_PLACEHOLDER_STAGE ? 'gflow 原图 130 张' : 'gflow 原图 158 张');
-    if (!V9_PLACEHOLDER_STAGE) {
-      expect(DOC).toContain('v0.9 的 28 张');
-      expect([...section('批次与 credits').matchAll(/^\| [^|\n]*v0\.9[^|\n]* \| (\d+) \|/gm)].map((x) => Number(x[1]))).toEqual([16, 4, 8]);
-    }
+  it('158 张全部记为 gflow 原图：逐张记录 158 行序号连续，v0.2 的 36 张、v0.3 的 27 张、v0.7 的 15 张与 v0.9 的 28 张依次在册，批次表张数对得上', () => {
+    expect(DOC).toContain('gflow 原图 158 张');
+    expect(DOC).toContain('v0.9 的 28 张');
+    expect([...section('批次与 credits').matchAll(/^\| [^|\n]*v0\.9[^|\n]* \| (\d+) \|/gm)].map((x) => Number(x[1]))).toEqual([16, 4, 8]);
     expect(DOC).toContain('v0.7 的 15 张');
     expect(DOC).toContain('v0.2 的 36 张');
     expect(DOC).toContain('v0.3 的 27 张');
@@ -304,13 +295,13 @@ describe('美术清单 docs/ART_ASSETS.md', () => {
     expect([...batches.matchAll(/^\| [^|\n]*v0\.3[^|\n]* \| (\d+) \|/gm)].map((m) => Number(m[1]))).toEqual([8, 4, 8, 6, 1]);
     expect([...batches.matchAll(/^\| [^|\n]*v0\.7[^|\n]* \| (\d+) \|/gm)].map((m) => Number(m[1]))).toEqual([6, 3, 6]);
     const ledger = [...section('逐张记录').matchAll(/^\| (\d+) \| ([\w-]+) \| NARWHAL \|/gm)].map((m) => [Number(m[1]), m[2]] as const);
-    expect(ledger.map(([n]) => n)).toEqual(Array.from({ length: V9_PLACEHOLDER_STAGE ? 130 : 158 }, (_, i) => i + 1));
+    expect(ledger.map(([n]) => n)).toEqual(Array.from({ length: 158 }, (_, i) => i + 1));
     expect(ledger.slice(52, 88).map(([, key]) => key)).toEqual([...V2_FIRST_28, ...V2_REPLACED_8]);
     expect(ledger.slice(88, 115).map(([, key]) => key)).toEqual(V3_ORDER);
-    expect(ledger.slice(115, V9_PLACEHOLDER_STAGE ? undefined : 130).map(([, key]) => key)).toEqual(V7_ORDER);
-    if (!V9_PLACEHOLDER_STAGE) expect(ledger.slice(130).map(([, key]) => key)).toEqual(V9_ORDER);
+    expect(ledger.slice(115, 130).map(([, key]) => key)).toEqual(V7_ORDER);
+    expect(ledger.slice(130).map(([, key]) => key)).toEqual(V9_ORDER);
     expect(section('逐张记录').match(/^\| \d+ \| [\w-]+ \| NARWHAL \| 976 \| 976 \| 0 \|$/gm)).toHaveLength(115);
-    expect(section('逐张记录').match(/^\| \d+ \| [\w-]+ \| NARWHAL \| 1050 \| 1050 \| 0 \|$/gm)).toHaveLength(V9_PLACEHOLDER_STAGE ? 15 : 43);
+    expect(section('逐张记录').match(/^\| \d+ \| [\w-]+ \| NARWHAL \| 1050 \| 1050 \| 0 \|$/gm)).toHaveLength(43);
     // v0.2 占位的过渡期口径不得残留
     expect(DOC).not.toMatch(V2_PLACEHOLDER_RESIDUE);
   });
@@ -377,18 +368,17 @@ describe('美术清单 docs/ART_ASSETS.md', () => {
     expect(row).toContain('已裁定接受');
   });
 
-  it(`最终口径：全部 ${V9_PLACEHOLDER_STAGE ? 130 : 158} 张关键位图均为 gflow 原图，README 与清单一致，web 文件 ${V9_PLACEHOLDER_STAGE ? 128 : 156} 个全部由 gflow 原图派生，仓库内没有占位图`, () => {
+  it('最终口径：全部 158 张关键位图均为 gflow 原图，README 与清单一致，web 文件 156 个全部由 gflow 原图派生，仓库内没有占位图', () => {
     for (const rel of ['README.md', 'docs/ART_ASSETS.md']) {
       const text = read(rel);
-      expect(text, rel).toContain(V9_PLACEHOLDER_STAGE ? '130 张' : '158 张');
-      expect(text, rel).toContain(V9_PLACEHOLDER_STAGE ? 'gflow 原图 130 张' : 'gflow 原图 158 张');
+      expect(text, rel).toContain('158 张');
+      expect(text, rel).toContain('gflow 原图 158 张');
       expect(text, rel).not.toContain('gflow 原图 115 张');
       expect(text, rel).not.toContain('v0.2 占位 8');
       expect(text, rel).not.toContain('35 张占位');
-      // v0.9 占位阶段：只有清单可以出现「待 gflow 替换」「gen-placeholder-art」（指占位脚本）；README 仍不得出现
-      expect(text, rel).not.toMatch(V9_PLACEHOLDER_STAGE && rel === 'docs/ART_ASSETS.md' ? V3_PLACEHOLDER_RESIDUE_KEEP : V3_PLACEHOLDER_RESIDUE);
+      expect(text, rel).not.toMatch(V3_PLACEHOLDER_RESIDUE);
     }
-    expect(DOC).toContain(V9_PLACEHOLDER_STAGE ? 'web 文件 128 个' : 'web 文件 156 个');
+    expect(DOC).toContain('web 文件 156 个');
     expect(DOC).not.toMatch(/\n## 程序生成占位/);
   });
 });
@@ -398,12 +388,11 @@ describe('仓库里的位图', () => {
   it('占位脚本已删除；文档 / 派生脚本 / 样式 / 源码里没有任何占位措辞或过渡期残留', () => {
     expect(existsSync(join(ROOT, 'scripts', 'gen-placeholder-art.mjs'))).toBe(false);
     expect(existsSync(join(ROOT, 'scripts', 'gen-placeholder-art-v03.mjs'))).toBe(false);
-    // v0.9 占位脚本只在占位阶段存在，gflow 任务替换真图后必须删除
-    expect(existsSync(join(ROOT, V9_SCRIPT))).toBe(V9_PLACEHOLDER_STAGE);
+    expect(existsSync(join(ROOT, 'scripts', 'gen-placeholder-art-v09.mjs'))).toBe(false);
     expect(SOURCE_TEXT_FILES.length).toBeGreaterThan(6);
     for (const rel of SOURCE_TEXT_FILES) {
       expect(read(rel), rel).not.toMatch(V2_PLACEHOLDER_RESIDUE);
-      expect(read(rel), rel).not.toMatch(V9_PLACEHOLDER_STAGE && rel === 'docs/ART_ASSETS.md' ? V3_PLACEHOLDER_RESIDUE_KEEP : V3_PLACEHOLDER_RESIDUE);
+      expect(read(rel), rel).not.toMatch(V3_PLACEHOLDER_RESIDUE);
     }
   });
 
@@ -417,13 +406,7 @@ describe('仓库里的位图', () => {
       expect(statSync(join(GEN, rel)).size, rel).toBeGreaterThan(0);
       const row = rowOf(rel);
       expect(row, rel).not.toBeNull();
-      if (V9_PLACEHOLDER_STAGE && V9_FILES.includes(rel)) {
-        // 占位阶段：v0.9 的 28 张登记为占位，不得冒充 NARWHAL 成品
-        expect(row, rel).toContain(`| ${V9_PLACEHOLDER_ROW} |`);
-        expect(row, rel).not.toMatch(/NARWHAL/);
-      } else {
-        expect(row, rel).toMatch(/\| NARWHAL \| `[0-9a-f-]{36}` \| `[0-9a-f-]{36}_1\.jpg` \|/);
-      }
+      expect(row, rel).toMatch(/\| NARWHAL \| `[0-9a-f-]{36}` \| `[0-9a-f-]{36}_1\.jpg` \|/);
     }
     // 各目录文件数：公共图 4、契符 60、星蚀 27、星仪 46（含 v0.9 的 16 / 4 / 8）、星匣 5、星券 8、星签 6
     expect(files.filter((f) => !f.includes('/'))).toEqual(['card-back.webp', 'card-face.webp', 'logo.webp', 'table-bg.webp']);
@@ -528,25 +511,20 @@ describe('v0.7 新增批（15 张，gflow 原图，替换开发期占位图）',
     }
     const batches = section('批次与 credits');
     expect(batches).toContain('v0.7 批为 1050 → 1050');
-    if (!V9_PLACEHOLDER_STAGE) expect(batches).toContain('v0.9 批为 1050 → 1050');
+    expect(batches).toContain('v0.9 批为 1050 → 1050');
     expect(batches).toContain('v0.7 新增批（2026-12-30）记录');
   });
 
   it('既有 113 张未被本批改动（v0.2 替换批 sha256 不变）；占位措辞 / 占位脚本 / 占位任务名在仓库任何文本里都不残留', () => {
     for (const key of V2_REPLACED_8) expect(sha256(relOf(key)), key).toBe(V2_REPLACED_SHA256[relOf(key)]);
     for (const f of SOURCE_TEXT_FILES) {
-      // v0.9 占位阶段：只有清单登记 v0.9 占位行（「占位（待 gflow 替换）」）；其它文件与 v0.7 的残留照旧拦
-      if (V9_PLACEHOLDER_STAGE && f === 'docs/ART_ASSETS.md') {
-        expect(read(f), f).not.toMatch(/v0\.7 占位|content-v07-art-placeholders/);
-      } else {
-        expect(read(f), f).not.toMatch(/PLACEHOLDER|占位（待|v0\.7 占位|content-v07-art-placeholders/);
-      }
+      expect(read(f), f).not.toMatch(/PLACEHOLDER|占位（待|v0\.7 占位|content-v07-art-placeholders/);
     }
   });
 });
 
 // [req:platform-and-save#v09-art-provenance]
-describe(`v0.9 新增批（28 张：契符 16 / 星蚀 4 / 星仪 8；当前=${V9_PLACEHOLDER_STAGE ? '开发期占位图，待 gflow 替换' : 'gflow 原图'}）`, () => {
+describe('v0.9 新增批（28 张：契符 16 / 星蚀 4 / 星仪 8；全部为 gflow 原图）', () => {
   it('28 张都在仓库里、非空、256×256 WebP；id 与内容表一一对应并被应用引用', () => {
     expect(V9_FILES).toHaveLength(28);
     expect(new Set(V9_FILES).size).toBe(28);
@@ -572,51 +550,28 @@ describe(`v0.9 新增批（28 张：契符 16 / 星蚀 4 / 星仪 8；当前=${V
     expect(ledger.filter(([n]) => n >= 131).map(([, key]) => key)).toEqual(V9_ORDER);
   });
 
-  it(V9_PLACEHOLDER_STAGE ? '占位阶段：28 张登记为「占位（待 gflow 替换）」、不计 NARWHAL / credits；清单与 README 口径为「原图 130 + 占位 28」；占位脚本在仓库' : '最终阶段：28 张全部为 gflow 原图（NARWHAL、media id、sha256、credits 记录），清单无任何占位措辞，占位脚本已删除', () => {
-    if (!V9_PLACEHOLDER_STAGE) {
-      // —— 最终严格口径（gflow 任务把 V9_PLACEHOLDER_STAGE 置 false 后必须全部通过）——
-      expect(existsSync(join(ROOT, V9_SCRIPT))).toBe(false);
-      expect(Object.keys(V9_MEDIA).sort()).toEqual([...V9_ORDER].sort());
-      expect(Object.keys(V9_SHA256).sort()).toEqual([...V9_FILES].sort());
-      for (const key of V9_ORDER) {
-        const rel = relOf(key);
-        expect(sha256(rel), rel).toBe(V9_SHA256[rel]);
-        expect(rowOf(rel), rel).toContain(`\`${V9_MEDIA[key]}\``);
-        expect(rowOf(rel), rel).not.toMatch(/占位|placeholder/i);
-        expect(section('逐张记录'), key).toMatch(new RegExp(`^\\| \\d+ \\| ${key} \\| NARWHAL \\| \\d+ \\| \\d+ \\| 0 \\|$`, 'm'));
-        const text = promptSection(key);
-        expect(text.length, key).toBeGreaterThan(0);
-        expect(text, key).toContain('模型：NARWHAL');
-        expect(text, key).toContain(`media id：\`${V9_MEDIA[key]}\``);
-        expect(text, key).toContain(`prompt：${PROMPT_PREFIX}`);
-      }
-      for (const rel of ['README.md', 'docs/ART_ASSETS.md']) {
-        const text = read(rel);
-        expect(text, rel).toContain('gflow 原图 158 张');
-        // v0.9 过渡期措辞（占位阶段的口径与占位图字样）不得残留；v0.3 / v0.7「开发期的占位图已替换、未入库」是历史陈述，不算
-        expect(text, rel).not.toMatch(/原图 130 \+ 占位|占位（待|placeholder|待 gflow|v0\.9 占位/i);
-      }
-      expect(DOC).toContain('web 文件 156 个');
-      return;
-    }
-    // —— 占位阶段：只允许清单登记占位，且必须如实标注 ——
-    expect(existsSync(join(ROOT, V9_SCRIPT))).toBe(true);
+  it('28 张全部为 gflow 原图（NARWHAL、media id、sha256、credits 记录），清单无任何占位措辞，占位脚本已删除', () => {
+    expect(existsSync(join(ROOT, 'scripts', 'gen-placeholder-art-v09.mjs'))).toBe(false);
+    expect(Object.keys(V9_MEDIA).sort()).toEqual([...V9_ORDER].sort());
+    expect(Object.keys(V9_SHA256).sort()).toEqual([...V9_FILES].sort());
     for (const key of V9_ORDER) {
       const rel = relOf(key);
-      const row = rowOf(rel);
-      expect(row, rel).toContain(`| ${V9_PLACEHOLDER_ROW} |`);
-      expect(row, rel).not.toMatch(/NARWHAL/);
-      expect(section('逐张记录')).toMatch(new RegExp(`^\\| \\d+ \\| ${key} \\| ${V9_PLACEHOLDER_ROW} \\| — \\| — \\| — \\|$`, 'm'));
+      expect(sha256(rel), rel).toBe(V9_SHA256[rel]);
+      expect(rowOf(rel), rel).toContain(`\`${V9_MEDIA[key]}\``);
+      expect(rowOf(rel), rel).not.toMatch(/占位|placeholder/i);
+      expect(section('逐张记录'), key).toMatch(new RegExp(`^\\| \\d+ \\| ${key} \\| NARWHAL \\| \\d+ \\| \\d+ \\| 0 \\|$`, 'm'));
+      const text = promptSection(key);
+      expect(text.length, key).toBeGreaterThan(0);
+      expect(text, key).toContain('模型：NARWHAL');
+      expect(text, key).toContain(`media id：\`${V9_MEDIA[key]}\``);
+      expect(text, key).toContain(`prompt：${PROMPT_PREFIX}`);
     }
-    expect(DOC).toContain('原图 130 + 占位 28（待 gflow 替换）');
-    expect(DOC).toContain('## v0.9 占位图（28 个，开发期临时图，待 gflow 替换；不是 gflow 成品）');
-    expect(DOC).toContain('web 文件 128 个');
-    expect(DOC).not.toContain('gflow 原图 158 张');
-    // README 不带占位图口径（发布前仍是 v0.8 的 130 张；「占位符」是 i18n 术语，不算）
-    expect(read('README.md')).not.toMatch(/占位图|placeholder|待 gflow/i);
-    // 「待 gflow 替换」只出现在 v0.9 占位相关的行里
-    for (const line of DOC.split('\n')) {
-      if (/待 gflow 替换/.test(line)) expect(line, line).toMatch(/v0\.9|占位/);
+    for (const rel of ['README.md', 'docs/ART_ASSETS.md']) {
+      const text = read(rel);
+      expect(text, rel).toContain('gflow 原图 158 张');
+      // v0.9 过渡期措辞（占位阶段的口径与占位图字样）不得残留；v0.3 / v0.7「开发期的占位图已替换、未入库」是历史陈述，不算
+      expect(text, rel).not.toMatch(/原图 130 \+ 占位|占位（待|placeholder|待 gflow|v0\.9 占位/i);
     }
+    expect(DOC).toContain('web 文件 156 个');
   });
 });

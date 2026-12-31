@@ -203,8 +203,8 @@ export const CONSUMABLE_TEXT_EN: Record<ConsumableId, ContentText> = {
   'star-cast': { name: 'Star Cast', desc: 'Select 1 card from your hand: its enchantment becomes Gilded and its star mark becomes Prism Mark.' },
   'star-surge': { name: 'Star Surge', desc: 'Gain $4 and a random hand type gains Level +1.' },
   // v0.9
-  // 璃霜 / 璃焰：design 定稿写作 Glass Frost / Glassflame，但术语表（docs/I18N_GLOSSARY.md）规定「琉璃」面向玩家只能是 Crystal / Glazed、Glass 严禁使用
-  //（tests/unit/i18n.test.ts 的 FORBIDDEN_EN 守卫整词拦截 Glass）；这里按术语表写 Crystal Frost / Crystal Flame，id 保留 glass-frost / glassflame
+  // 璃霜 / 璃焰：英文名按术语表（docs/I18N_GLOSSARY.md）写 Crystal Frost / Crystal Flame——「琉璃」面向玩家只能是 Crystal / Glazed、Glass 严禁使用
+  //（tests/unit/i18n.test.ts 的 FORBIDDEN_EN 守卫整词拦截 Glass）；design 已同步定稿为 Crystal，代码 id 仍为 glass-frost / glassflame（内部 id 不面向玩家）
   'gilded-frost': { name: 'Gilded Frost', desc: 'Select 1 card from your hand: its enchantment becomes Gilded and its star mark becomes Frost Mark.' },
   'iron-flame': { name: 'Iron Flame', desc: 'Select 1 card from your hand: its enchantment becomes Iron Star and its star mark becomes Flame Mark.' },
   'glass-frost': { name: 'Crystal Frost', desc: 'Select 1 card from your hand: its enchantment becomes Crystal and its star mark becomes Frost Mark.' },

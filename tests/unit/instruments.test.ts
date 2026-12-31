@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import type { ConsumableId, RunState } from '../../src/engine/types';
 import { CONSUMABLES, CONSUMABLE_KIND_NAME, CONSUMABLE_SLOTS, consumableDef, consumablesOfKind, consumableSellPrice } from '../../src/content/consumables';
 import { EDITIONS } from '../../src/engine/cardMods';
+import { Rng } from '../../src/engine/rng';
 import { consumableUsableInPhase, gainConsumable, sellConsumable, useConsumable } from '../../src/engine/consumables';
 import { claimCashout, leaveShop, newRun, playCards } from '../../src/engine/run';
 import { parseSave, serializeSave } from '../../src/engine/save';
@@ -199,18 +200,33 @@ describe('星谕', () => {
 });
 
 describe('星变', () => {
-  it('万象选 2 张：附魔均为万华，每个目标按从左到右各消耗一次星印随机', () => {
+  it('万象选 2 张：附魔均为万华，每个目标按点选顺序各消耗一次星印随机，手牌与牌组一致', () => {
     const s = round(['myriad-form']);
     const r = must(use(s, 0, ids('5c Jd')));
     expect([enhOf(r, '5c'), enhOf(r, 'Jd')]).toEqual(['myriad', 'myriad']);
     expect(EDITIONS).toContain(edOf(r, '5c'));
     expect(EDITIONS).toContain(edOf(r, 'Jd'));
+    // 每个目标恰好消耗 1 个随机数：赋值与最终 rngState 等于用同一种子新建 Rng 依次取数
+    const want = new Rng(s.rngState);
+    expect([edOf(r, '5c'), edOf(r, 'Jd')]).toEqual([want.pick(EDITIONS), want.pick(EDITIONS)]);
+    expect(r.rngState).toBe(want.state);
+    // 同一张牌在牌组里的副本与手牌星印一致（Gate 2 M-1：modCards 的多份副本不能各掷一次）
+    for (const code of ['5c', 'Jd']) {
+      const uid = uidOf(code);
+      expect(r.deck.find((c) => c.uid === uid)?.ed).toBe(edOf(r, code));
+    }
     // 同种子同操作结果一致
     const again = must(use(s, 0, ids('5c Jd')));
     expect([edOf(again, '5c'), edOf(again, 'Jd')]).toEqual([edOf(r, '5c'), edOf(r, 'Jd')]);
+    // 改变点选顺序按新顺序消耗：先点 Jd 再点 5c
+    const swapped = must(use(s, 0, ids('Jd 5c')));
+    expect([edOf(swapped, '5c'), edOf(swapped, 'Jd')]).toEqual([edOf(r, 'Jd'), edOf(r, '5c')]);
     // 只选 1 张时只消耗一次随机
     const one = must(use(s, 0, ids('5c')));
     expect(edOf(one, '5c')).toBe(edOf(r, '5c'));
+    const wantOne = new Rng(s.rngState);
+    expect(edOf(one, '5c')).toBe(wantOne.pick(EDITIONS));
+    expect(one.rngState).toBe(wantOne.state);
   });
 
   it('星群：恰好两个不同牌型各 +1', () => {
@@ -251,6 +267,15 @@ describe('星变', () => {
     expect([enhOf(q, '9c'), edOf(q, '9c')]).toEqual(['glass', 'rainbow-mark']);
     const m = must(use(round(['star-mantle']), 0, ids('5c 5d 3s')));
     for (const code of ['5c', '5d', '3s']) expect(EDITIONS).toContain(edOf(m, code));
+    // 星衣同样：每个目标恰好 1 个随机数、按点选顺序、牌组副本一致
+    const mantle = round(['star-mantle']);
+    const want = new Rng(mantle.rngState);
+    expect(['5c', '5d', '3s'].map((code) => edOf(m, code))).toEqual([want.pick(EDITIONS), want.pick(EDITIONS), want.pick(EDITIONS)]);
+    expect(m.rngState).toBe(want.state);
+    for (const code of ['5c', '5d', '3s']) {
+      const uid = uidOf(code);
+      expect(m.deck.find((c) => c.uid === uid)?.ed).toBe(edOf(m, code));
+    }
     expect(enhOf(m, '5c')).toBeUndefined();
     expect(use(round(['star-mantle']), 0, ids('5c 5d 3s 2h')).ok).toBe(false);
   });

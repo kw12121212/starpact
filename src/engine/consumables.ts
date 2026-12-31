@@ -100,7 +100,19 @@ function randomEdition(rng: Rng): Edition {
 }
 
 /**
- * 结算一张星仪的效果。调用方已校验阶段、目标与前置条件；这里按目标从左到右、按各牌说明顺序执行，
+ * 按 targets 的顺序依次给每张牌随机覆盖一个星印。
+ * 同一张牌在牌组、手牌、抽牌堆、弃牌堆各有一份副本，modCards 会对每份副本各调一次回调——
+ * 所以随机数不能在回调里掷：每个目标先掷一次（恰好消耗 1 个随机数），再把同一个值写到该 uid 的全部副本，
+ * 保证手牌里看到的星印与牌组一致、下一轮洗牌后不变。
+ */
+function setRandomEditions(s: RunState, targets: readonly number[], rng: Rng): RunState {
+  let cur = s;
+  for (const uid of targets) cur = modCards(cur, [uid], setEd(randomEdition(rng)));
+  return cur;
+}
+
+/**
+ * 结算一张星仪的效果。调用方已校验阶段、目标与前置条件；这里按玩家点选目标的先后顺序、按各牌说明顺序执行，
  * 只在 state 的副本上工作，随机数全部来自 rng。
  */
 export function applyConsumableEffect(s: RunState, def: ConsumableDef, targets: readonly number[], rng: Rng): RunState {
@@ -144,17 +156,13 @@ export function applyConsumableEffect(s: RunState, def: ConsumableDef, targets: 
       return { ...s, deck: [...s.deck, copy], drawPile: [copy, ...s.drawPile], cardUidCounter: uid };
     }
     case 'myriad-form': {
-      // 每个目标依次：附魔万华，再随机覆盖一个星印
-      let cur = modCards(s, targets, setEnh('myriad'));
-      for (const uid of targets) cur = modCards(cur, [uid], (c) => ({ ...c, ed: randomEdition(rng) }));
-      return cur;
+      // 每个目标依次：附魔万华，再随机覆盖一个星印（每个目标只掷一次，写入全部副本）
+      return setRandomEditions(modCards(s, targets, setEnh('myriad')), targets, rng);
     }
     case 'quench-star':
       return modCards(s, targets, (c) => ({ ...c, enh: 'glass', ed: 'rainbow-mark' }));
     case 'star-mantle': {
-      let cur = s;
-      for (const uid of targets) cur = modCards(cur, [uid], (c) => ({ ...c, ed: randomEdition(rng) }));
-      return cur;
+      return setRandomEditions(s, targets, rng);
     }
     case 'bounty':
       return { ...s, money: s.money + 6 };
@@ -184,11 +192,9 @@ export function applyConsumableEffect(s: RunState, def: ConsumableDef, targets: 
       return modCards(s, targets, (c) => ({ ...c, enh: 'flow-tint', ed: 'flame-mark' }));
     case 'flow-weave':
     case 'iron-weave': {
-      // 与万象同口径：先按目标覆盖附魔，再按目标从左到右依次各消耗一次星印随机
+      // 与万象同口径：先按目标覆盖附魔，再按玩家点选顺序依次各消耗一次星印随机（写入全部副本）
       const enh = def.id === 'flow-weave' ? 'flow-tint' : 'iron-star';
-      let cur = modCards(s, targets, setEnh(enh));
-      for (const uid of targets) cur = modCards(cur, [uid], (c) => ({ ...c, ed: randomEdition(rng) }));
-      return cur;
+      return setRandomEditions(modCards(s, targets, setEnh(enh)), targets, rng);
     }
     case 'star-offering':
       return { ...removeFromDeck(s, targets), money: s.money + 5 * targets.length };

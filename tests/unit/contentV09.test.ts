@@ -16,6 +16,7 @@ import { bossCandidates, discardsPerRoundFor, handSizeFor, handsPerRoundFor, isC
 import { computeCashout, jokerEndOfRoundIncome } from '../../src/engine/economy';
 import { jokerModifiers } from '../../src/engine/jokers';
 import { EDITIONS } from '../../src/engine/cardMods';
+import { Rng } from '../../src/engine/rng';
 import { JOKER_TEXT_EN, CONSUMABLE_TEXT_EN, BOSS_TEXT_EN } from '../../src/i18n/content.en';
 import { contentText } from '../../src/i18n/content';
 import { softHyphens, stripSoftHyphens } from '../../src/ui/displayText';
@@ -357,7 +358,12 @@ describe('新星蚀效果与候选池 [req:game-rules#regular-boss-blind-effects
     const echo = withCard(roundWithHand([card(5, 'clubs', 1)], 'silent-echo', 4, 0), 'star-return');
     const rejected = useConsumable(echo, echo.instruments[0]!.uid, []);
     expect(rejected.ok).toBe(false);
-    expect(echo.instruments).toHaveLength(1);
+    if (!rejected.ok) {
+      // 拒绝时不消耗星仪、不改弃牌次数与 RNG
+      expect(rejected.state.instruments).toHaveLength(1);
+      expect(rejected.state.discardsLeft).toBe(0);
+      expect(rejected.state.rngState).toBe(echo.rngState);
+    }
   });
 
   it('候选池 [req:game-rules#boss-blind-selection] [req:game-rules#endless-mode]：底注 1 共 10（含红蚀、墨蚀）、底注 2 共 18（含偶蚀）、底注 3 起共 22（含短昼、断流）；底注 8 终局 5；底注 9 起只从 22 个常规选', () => {
@@ -409,7 +415,7 @@ describe('新星仪效果 [req:game-rules#star-oracle-cards] [req:game-rules#sta
     expect(r.ok && r.state.hand[0]).toMatchObject({ enh: 'flow-tint', ed: 'flame-mark' });
   });
 
-  it('flow-weave-two-targets：流衣——1–2 张附魔流彩；每个目标从左到右各随机一次星印（霜 / 焰 / 虹之一），同种子可复现', () => {
+  it('flow-weave-two-targets：流衣——1–2 张附魔流彩；每个目标按点选顺序各随机一次星印（霜 / 焰 / 虹之一），同种子可复现，手牌与牌组一致', () => {
     const hand = [card(5, 'clubs', 1), card(9, 'spades', 2), card(3, 'hearts', 3)];
     const a = useConsumable(withCard(roundWithHand(hand), 'flow-weave'), 1, [1, 2]);
     const b = useConsumable(withCard(roundWithHand(hand), 'flow-weave'), 1, [1, 2]);
@@ -421,12 +427,22 @@ describe('新星仪效果 [req:game-rules#star-oracle-cards] [req:game-rules#sta
     }
     expect(a.state.hand[0]!.ed).toBe(b.state.hand[0]!.ed);
     expect(a.state.hand[1]!.ed).toBe(b.state.hand[1]!.ed);
+    // 每个目标恰好消耗 1 个随机数：赋值与最终 rngState 等于用同一种子新建 Rng 依次取数
+    const want = new Rng(withCard(roundWithHand(hand), 'flow-weave').rngState);
+    expect(a.state.hand.map((c) => c.ed).slice(0, 2)).toEqual([want.pick(EDITIONS), want.pick(EDITIONS)]);
+    expect(a.state.rngState).toBe(want.state);
+    // 同一张牌在牌组里的副本星印与手牌一致（下一轮洗牌后不会变）
+    for (const uid of [1, 2]) expect(a.state.deck.find((c) => c.uid === uid)!.ed).toBe(a.state.hand.find((c) => c.uid === uid)!.ed);
     expect(a.state.hand[2]!.enh).toBeUndefined();
     expect(a.state.hand[2]!.ed).toBeUndefined();
     expect(a.state.instruments).toHaveLength(0);
     const one = useConsumable(withCard(roundWithHand(hand), 'flow-weave'), 1, [2]);
     expect(one.ok && one.state.hand[1]!.enh).toBe('flow-tint');
     expect(one.ok && one.state.hand[0]!.enh).toBeUndefined();
+    // 只选 1 张时只消耗 1 个随机数，且拿到的是第 1 个随机
+    const wantOne = new Rng(withCard(roundWithHand(hand), 'flow-weave').rngState);
+    expect(one.ok && one.state.hand[1]!.ed).toBe(wantOne.pick(EDITIONS));
+    expect(one.ok && one.state.rngState).toBe(wantOne.state);
   });
 
   it('star-offering-remove-and-pay：献星——从牌组移除并获得 $5；牌组仅剩 1 张时拒绝且不改状态', () => {
@@ -449,7 +465,7 @@ describe('新星仪效果 [req:game-rules#star-oracle-cards] [req:game-rules#sta
     expect(rejected.state.instruments).toHaveLength(1);
   });
 
-  it('iron-weave-two-targets：铁衣——1–2 张附魔铁星；每个目标从左到右各随机一次星印，同种子可复现', () => {
+  it('iron-weave-two-targets：铁衣——1–2 张附魔铁星；每个目标按点选顺序各随机一次星印，同种子可复现，手牌与牌组一致', () => {
     const hand = [card(5, 'clubs', 1), card(9, 'spades', 2)];
     const a = useConsumable(withCard(roundWithHand(hand), 'iron-weave'), 1, [1, 2]);
     const b = useConsumable(withCard(roundWithHand(hand), 'iron-weave'), 1, [1, 2]);
@@ -460,6 +476,14 @@ describe('新星仪效果 [req:game-rules#star-oracle-cards] [req:game-rules#sta
       expect(EDITIONS).toContain(c.ed);
     }
     expect(a.state.hand.map((c) => c.ed)).toEqual(b.state.hand.map((c) => c.ed));
+    const want = new Rng(withCard(roundWithHand(hand), 'iron-weave').rngState);
+    expect(a.state.hand.map((c) => c.ed)).toEqual([want.pick(EDITIONS), want.pick(EDITIONS)]);
+    expect(a.state.rngState).toBe(want.state);
+    // 改变点选顺序按新顺序消耗：先点 2 再点 1，uid 2 拿第 1 个随机、uid 1 拿第 2 个
+    const swapped = useConsumable(withCard(roundWithHand(hand), 'iron-weave'), 1, [2, 1]);
+    const [first, second] = a.state.hand.map((c) => c.ed) as [string, string];
+    expect(swapped.ok && swapped.state.hand.map((c) => c.ed)).toEqual([second, first]);
+    for (const uid of [1, 2]) expect(a.state.deck.find((c) => c.uid === uid)!.ed).toBe(a.state.hand.find((c) => c.uid === uid)!.ed);
     const one = useConsumable(withCard(roundWithHand(hand), 'iron-weave'), 1, [2]);
     expect(one.ok && [one.state.hand[0]!.enh, one.state.hand[1]!.enh]).toEqual([undefined, 'iron-star']);
   });

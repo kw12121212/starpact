@@ -130,7 +130,7 @@ v0.7 新增内容英文名（内容表中文为唯一来源，英文在 `content
 - 契符 16：落潮 Ebb Tide、拾烬 Cinder Keep、星纹 Star Etch、流光 Shimmer、独色 One Hue、元辰 Zenith、余音 Afternote（普通）；守灯 Lampkeeper、对影 Twin Reflection、连珠 Linked Pearls、长存 Abiding Light、养星 Nurture、全饰 All Adorned（少见）；辰枢 Celestial Pivot、星冕 Starcrown、尽夜 Nightfall（稀有）。
 - 星蚀 4：墨蚀 Ink Eclipse、偶蚀 Even Eclipse、短昼 Brief Day、断流 Severed Flow。
 - 星仪 8：霜金 Gilded Frost、铁焰 Iron Flame、璃霜 Crystal Frost、焰彩 Flamehue（星谕）；流衣 Flow Weave、献星 Star Offering、铁衣 Iron Weave、璃焰 Crystal Flame（星变）。
-- 璃霜 / 璃焰：design 定稿写作 Glass Frost / Glassflame，但本表禁用词含 Glass（「琉璃」面向玩家只能是 Crystal / Glazed），实现时按本表改为 Crystal Frost / Crystal Flame，代码 id 仍为 `glass-frost` / `glassflame`（内部 id 不面向玩家）；如架构师另有定名，改 `content.en.ts` 与本表即可。
+- 璃霜 / 璃焰：英文名为 Crystal Frost / Crystal Flame（「琉璃」面向玩家只能是 Crystal / Glazed，本表禁用词含 Glass；Gate 2 评审已确认），代码 id 仍为 `glass-frost` / `glassflame`（内部 id 不面向玩家）。
 - 新英文名里 ≥8 字母的词在展示层有软连字符断点（`src/ui/displayText.ts`：Af·ter·note、Lamp·keep·er、Re·flec·tion、Ce·les·tial、Star·crown、Night·fall、Flame·hue、Of·fer·ing）。
 
 ## 牌型（12 个，直白扑克名）

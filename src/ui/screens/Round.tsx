@@ -167,7 +167,7 @@ export function RoundScreen({ state, actions }: ScreenProps) {
   };
 
   const selection = forced && !selected.includes(forced) ? [forced, ...selected] : selected;
-  // 提示派生：只在开关打开时计算，按 run 与选中缓存（8 张 218 / 11 张 1023 个子集，毫秒级）
+  // 提示派生：只在开关打开时计算，按 run 与选中缓存（8 张 218 / 11 张 1023 / 13 张 2379 个子集，毫秒级）
   const hint = useMemo(() => (hintOpen ? computeHint(run, selection) : null), [hintOpen, run, selection]);
   const hintUids = useMemo(() => new Set(hint?.highlight ?? []), [hint]);
   // 读心（Boss 盲注生效中）且所选 1–4 张：操作栏里预警，第一次点「出牌」只进入确认、不结算。
