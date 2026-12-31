@@ -23,7 +23,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     almanac-docs-and-glossary:
       text: 文档同步：README（v0.9 图鉴/统计段、独立本地键 starpact:almanac:v1、口径摘要与只存本机/清除数据提示）、docs/MECHANICS.md（v0.9 图鉴/统计节：已见、结算、胜场、最高常规底注与无尽最高层数、常用契符、最近几局、重置、记录点；把「图鉴/解锁」待办改为已实现口径）、docs/I18N_GLOSSARY.md（补齐并校对新增术语与英文文案）；不写本机绝对路径/密钥/禁用词/对标原名；不改版本号/存档格式/依赖；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Testing:
     almanac-red-green-evidence:
