@@ -119,7 +119,7 @@ export function AlmanacDialog({ onClose }: { onClose: () => void }) {
               {t('almReset')}
             </button>
           ) : (
-            <div className="alm-reset-confirm" role="group" aria-label={t('almResetConfirmTitle')} data-testid="alm-reset-confirm">
+            <div className="alm-reset-confirm" role="group" aria-label={t('almResetConfirmTitle')} data-testid="alm-reset-confirm-box">
               <p>{t('almResetConfirmBody')}</p>
               <div className="row">
                 <button type="button" className="btn" onClick={() => setConfirming(false)} data-testid="alm-reset-cancel">
@@ -132,7 +132,7 @@ export function AlmanacDialog({ onClose }: { onClose: () => void }) {
                     almanac.reset();
                     setConfirming(false);
                   }}
-                  data-testid="alm-reset-confirm"
+                  data-testid="alm-reset-confirm-button"
                 >
                   {t('almResetConfirm')}
                 </button>
