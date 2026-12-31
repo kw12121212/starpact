@@ -1,0 +1,12 @@
+schema: strict-spec-driven/planned-change/v1
+schema_version: 1
+artifact_type: planned_change
+schema_file: ../../templates/strict-spec-driven/schemas/planned-change.yaml
+planned_change:
+  id: v09-almanac-and-stats
+  milestone: v09-content-almanac-mobile
+status: planned
+summary: 图鉴与统计：标题页新增入口，展示已见契符/星仪/星蚀/牌组/难度、胜场、最高底注（含无尽最高层数）、最近几局、常用契符；本地独立存储键，不改玩法/对局存档。
+details: 入口：标题页新增「图鉴 / 统计」按钮（≥44×44、zh/en 双语、键盘可达、焦点管理合规），打开可滚动面板列已见过的契符/星仪/星蚀/牌组/难度与统计。数据：独立本地键（如 starpact:almanac:v1），不改 starpact:save:v3 与 starpact:settings:v1 结构（只读需要的数据）；坏数据/不可写时降级不崩溃、不影响游戏；只存本机、不上传。口径按 intake 拍板（建议：已见=任意界面展示过即记，含商店/开匣/帮助/图鉴；胜场=通关第 8 底注次数；最高常规底注与无尽最高层数分别展示；最近几局=最近 N 局摘要；常用契符=携带进入结算的场次排序取前 5；提供重置统计 + 二次确认）。记录点用只读钩子：内容首次展示、结算、终局/无尽等状态转换处；不得改 RNG/结算/对局存档写盘内容。测试：纯函数记录模型、存储读写/坏数据/重置单测；定向 E2E 覆盖入口、展示、刷新保留、空态与旧数据；360/390/412 与 1280 桌面中英无溢出。依赖 v09-content-expansion（完整内容集合）；若与内容同步需要，可在内容 change 中先预留图鉴数据接口。
+depends_on:
+  - v09-content-expansion

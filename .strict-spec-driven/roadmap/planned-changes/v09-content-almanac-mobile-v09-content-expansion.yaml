@@ -1,0 +1,11 @@
+schema: strict-spec-driven/planned-change/v1
+schema_version: 1
+artifact_type: planned_change
+schema_file: ../../templates/strict-spec-driven/schemas/planned-change.yaml
+planned_change:
+  id: v09-content-expansion
+  milestone: v09-content-almanac-mobile
+status: planned
+summary: 内容扩充：契符 44→60（+16）、星蚀 23→27（+4）、星仪 38→46（+8），原创中英名称与说明、帮助/图鉴接入、测试与平衡；先占位图，发布前 gflow 原创图。
+details: 目标与数量：按老板拍板口径（建议 +16 契符 / +4 星蚀 / +8 星仪 → 60/27/46）。契符方向围绕星印（edition）、附魔（enhancement）、手牌上限、弃牌流等既有机制；新星蚀沿用常规/终局类别与既有 Boss 机制；新星仪按星轨/星谕/星变既有类别补全。只复用现有引擎机制，不新增机制/关键词（若老板 intake 另定，则在 change 规格记录）。同步面：src/content/{jokers,bosses,consumables}.ts、src/engine/types.ts 的 Id 联合类型、内容英文字典与 docs/I18N_GLOSSARY.md、帮助（HelpDialog 一览）、README 计数、docs/MECHANICS.md、docs/ART_ASSETS.md、tests/unit（数量/唯一性/效果/i18n 全覆盖）、相关 E2E fixture 与断言；既有 44/23/38 项数值与 id 不动。美术：先用占位图推进，随后 gflow 逐张生成 256×256 WebP 并记入 ART_ASSETS.md（gflow 失败按规矩停报、不自动重试；发布前必须全部原图，或按老板 intake 口径）。验证：npm run typecheck && npm run test:coverage 全绿且行覆盖率 ≥ 95.04% 不降；新增/受影响 E2E 定向跑；发布前全量 verify。
+depends_on: []
