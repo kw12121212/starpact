@@ -23,7 +23,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     content-v09-update-e2e-assertions:
       text: 受影响 E2E 断言与固定种子夹具同步：① 更新内容计数/文案断言：v06-help-sigils（44→60 行、分组 31/20/9）、v06-help-layout（44→60）、ux-core、i18n、fix-v05-names（全部 60 契符与 46 星仪）、v06-experience、v08-layout、v08-feedback、v06-hint、v06-hand-layout 及帮助示例相关断言；不弱化既有断言；② 固定种子依赖池的用例（货架/开匣/Boss 序列/候选池）改为显式指定 Boss/内容/货架或按新池重算期望——不能只改期望数值掩盖行为差异（候选池 10/18/22、无尽 22 常规、新星蚀 id、新星谕/星变进池会使既有种子结果变化）；③ 同步注释旧计数；④ 定向 Playwright 跑改动到的全部 spec（至少 v06-help-sigils、v06-help-layout、i18n、ux-core、fix-v05-names、v06-hand-layout、v06-hint、v06-experience、v08-layout、v08-feedback），保存真实输出到 QA 目录；不跑全量 E2E/Electron。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     content-v09-art-gflow:
       text: 28 张 gflow 原创图（后 gflow；按老板拍板口径）：按既有风格与原创提示词逐张调用 gflow（模型 NARWHAL）生成 16 契符 + 4 星蚀 + 8 星仪共 28 张 256×256 WebP 原图（public/assets/gen/{jokers,bosses,consumables}/<id>.webp），替换全部占位图并移除占位标记/占位脚本/占位记录；docs/ART_ASSETS.md 逐张登记相对路径、用途/页面、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额；统计更新为原图 158 张（v0.1 52 + v0.2 36 + v0.3 27 + v0.7 15 + v0.9 28）、web WebP 156 个（jokers 60 / bosses 27 / consumables 46）；tests/unit/artManifest.test.ts 恢复最终严格口径（禁占位措辞；28 张尺寸/非空/哈希/媒体 id/登记与内容表一一对应；既有 130 张原图、128 个 WebP 与登记不变）。gflow 调用失败或被 WAF/限流拦截：立即停手、把错误原文与已生成进度报 Chief，不自动重试、不换参数/路径连试；未出齐 28 张不得以占位图发布（阻塞发布并按老板决定缩减或延期）。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
