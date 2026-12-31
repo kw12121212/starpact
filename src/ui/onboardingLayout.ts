@@ -16,6 +16,24 @@ export interface ViewportInsets {
 export const NO_INSETS: ViewportInsets = { top: 0, bottom: 0 };
 
 /**
+ * 多个高亮目标（v0.9 R-02：第 3 步同时高亮契符与星仪两个区域）合成一个纵向跨度：并集。
+ * 面板要避开并集、滚动要让并集整体进视口——两个区域都要满足，不能只算第一个。
+ */
+export function unionSpan(targets: readonly VerticalSpan[]): VerticalSpan | null {
+  if (targets.length === 0) return null;
+  let top = Infinity;
+  let bottom = -Infinity;
+  for (const t of targets) {
+    if (t.top < top) top = t.top;
+    if (t.bottom > bottom) bottom = t.bottom;
+  }
+  return { top, bottom };
+}
+
+/** 滚动停稳的等待上限（旧内核无 scrollend 时的定长兜底；平滑滚动一般 300–500ms） */
+export const SCROLL_SETTLE_MS = 450;
+
+/**
  * 顶栏底边 → 面板的顶部起点（fix-v08-reverify N-01）：页面下滚后顶栏可能已经滚出屏幕，底边是负数；
  * 面板是 fixed 定位，直接拿它当 top 会整块跑到视口上方（铁匠实测 −103 ~ −246，文字和按钮都看不到）。
  * 这里保证起点不为负；贴顶时最上方留 PANEL_GAP。

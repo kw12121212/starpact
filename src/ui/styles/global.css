@@ -2500,11 +2500,11 @@ html[lang='en'] .title .en {
     display: contents;
   }
 
+  /* v0.9（R-03）：选盲「开始对局」改 sticky 占真实高度（原 fixed 不占流，靠写死 padding-bottom 留白；3592 行把它改成 16px 后
+     底部星仪区被盖 46px）。sticky 在 .blind-select（flex 列）里贴底，滚到底星仪区完整在它上方；引导第 3 步的星仪目标也能滚出来 */
   .blind-actions {
-    position: fixed;
-    left: 8px;
-    right: 8px;
-    bottom: 8px;
+    position: sticky;
+    bottom: 0;
     z-index: 5;
     margin: 0;
     padding: 8px;
@@ -2564,11 +2564,8 @@ html[lang='en'] .title .en {
     flex: 2 1 0;
   }
 
-  .blind-select {
-    padding-bottom: 84px;
-  }
-
-  /* v0.9（V8-30）：商店底栏 sticky 占真实高度，不再为它写死留白（原 84px，后被 3592 行改成 16px 导致页脚被盖） */
+  /* v0.9（V8-30 / R-03）：商店与选盲底栏都改 sticky 占真实高度，不再为它们写死留白（原 84px，后被改成 16px 导致页脚 / 星仪区被盖） */
+  .blind-select,
   .shop-screen {
     padding-bottom: 0;
   }
@@ -3628,12 +3625,7 @@ html[lang='en'] .title .en {
   padding: 8px 10px;
 }
 
-/* 提示条已是浮层：手机选盲页不再为它留底部空白（商店底栏已改 sticky 占真实高度，见上方 V8-30） */
-@media (max-width: 900px) {
-  .blind-select {
-    padding-bottom: 16px;
-  }
-}
+/* 提示条已是浮层：手机选盲 / 商店页不再为它留底部空白（底栏已改 sticky 占真实高度，见上方 V8-30 / R-03；留白规则已删除） */
 
 /* v0.8（V8-03）：「× 取消选中」移到手牌工具行（.hand-tools，紧挨 .selected-count），底栏始终只有出牌 / 弃牌 / 排序三个等宽按钮；
    英文 360 / 390 选牌后 Play Hand 不再被第四个按钮挤窄而溢出。原来给底栏第四个按钮用的 has-clear 类随之移除。 */

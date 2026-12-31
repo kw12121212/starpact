@@ -4,7 +4,7 @@
 // 任务①先建本文件并写 V8-29 先红用例；②③④ 各自在同文件补先红后绿用例；⑤ 补交叉场景。
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures';
-import { cardEl, freshRound, openWithSave, shopState, shopWith, withHand, withInstruments, withJokers, HAND } from './helpers';
+import { cardEl, freshRound, openWithSave, shopState, shopWith, startNewRun, withHand, withInstruments, withJokers, HAND } from './helpers';
 import { selectBlind } from '../../src/engine/run';
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -352,4 +352,98 @@ test.describe('v09 · V8-30 / N-08 商店信息架构与底栏单行', () => {
     await expect(page.getByTestId('shop-buy-0'), '桌面按钮只写购买').toHaveText('购买');
     await expect(page.getByTestId('shop-price-0')).toHaveText(/^\$\d+$/);
   });
+});
+
+test.describe('v09 · R-02 首局引导前进 / 回退不压目标（滚动停稳后重测）', () => {
+  const RECTS = `(() => {
+    const rect = (el) => { const r = el.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, right: r.right, bottom: r.bottom }; };
+    const targets = ['blind-info', 'skip-tag-panel', 'owned-jokers', 'instruments-panel', 'blind-start'];
+    const panel = document.querySelector('.onboarding-panel');
+    const topBar = document.querySelector('.top-bar');
+    const bar = document.querySelector('.blind-actions');
+    return {
+      panel: panel ? rect(panel) : null,
+      topBar: topBar ? rect(topBar) : null,
+      bar: bar ? rect(bar) : null,
+      vh: innerHeight,
+      targets: Object.fromEntries(targets.map((id) => { const el = document.querySelector('[data-testid="' + id + '"]'); return [id, el ? rect(el) : null]; })),
+    };
+  })()`;
+  type Rect = { x: number; y: number; w: number; h: number; right: number; bottom: number };
+  type Snapshot = { panel: Rect | null; topBar: Rect | null; bar: Rect | null; vh: number; targets: Record<string, Rect | null> };
+  const STEP_TARGETS: ReadonlyArray<readonly string[]> = [['blind-info'], ['skip-tag-panel'], ['owned-jokers', 'instruments-panel'], ['blind-start']];
+  const intersects = (a: Rect, b: Rect): boolean => a.x < b.right && a.right > b.x && a.y < b.bottom && a.bottom > b.y;
+
+  /** 等滚动停稳：scrollY 连续 6 帧（约 100ms）不变；再给面板 placement 的 effect 两帧 */
+  async function waitScrollSettled(page: Page): Promise<void> {
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          let last = scrollY;
+          let stable = 0;
+          const tick = (): void => {
+            if (Math.abs(scrollY - last) < 0.5) stable++;
+            else stable = 0;
+            last = scrollY;
+            if (stable >= 6) resolve();
+            else requestAnimationFrame(tick);
+          };
+          requestAnimationFrame(tick);
+        }),
+    );
+    await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
+  }
+
+  async function checkStep(page: Page, step: number, locale: string, label: string): Promise<void> {
+    await waitScrollSettled(page);
+    const s = (await page.evaluate(RECTS)) as Snapshot;
+    const tag = `${locale} ${label}（第 ${step + 1} 步）`;
+    expect(s.panel, `${tag}: 面板存在`).not.toBeNull();
+    const inBar = step === 3; // 第 4 步目标就是吸底栏里的按钮：豁免「不被底栏遮挡」，面板仍不得相交
+    for (const id of STEP_TARGETS[step]!) {
+      const t = s.targets[id];
+      expect(t, `${tag}: 目标 ${id} 存在`).not.toBeNull();
+      expect(intersects(s.panel!, t!), `${tag}: 面板与目标 ${id} 不相交`).toBe(false);
+      expect(t!.y, `${tag}: 目标 ${id} 顶部在视口内`).toBeGreaterThanOrEqual(0);
+      expect(t!.bottom, `${tag}: 目标 ${id} 底部在视口内`).toBeLessThanOrEqual(s.vh + 0.5);
+      if (s.topBar && s.topBar.bottom > 0) expect(t!.y, `${tag}: 目标 ${id} 不被顶栏遮`).toBeGreaterThanOrEqual(s.topBar.bottom - 0.5);
+      if (!inBar && s.bar) expect(t!.bottom, `${tag}: 目标 ${id} 不被底栏遮`).toBeLessThanOrEqual(s.bar.y + 0.5);
+    }
+    expect(s.panel!.y, `${tag}: 面板顶部在视口内`).toBeGreaterThanOrEqual(0);
+    expect(s.panel!.bottom, `${tag}: 面板底部在视口内`).toBeLessThanOrEqual(s.vh + 0.5);
+    if (s.bar) expect(s.panel!.bottom, `${tag}: 面板不压底栏`).toBeLessThanOrEqual(s.bar.y + 0.5);
+  }
+
+  for (const locale of LOCALES) {
+    for (const vp of VIEWPORTS) {
+      test(`${vp.w}×${vp.h} ${locale}：前进 1→4 再逐步退回 4→1，每步滚动停稳后面板与目标不相交、目标不被顶栏 / 底栏遮（第 4 步豁免底栏）`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await page.goto('/');
+        await page.getByTestId('title-screen').waitFor();
+        await startNewRun(page);
+        await page.getByTestId('onboarding').waitFor();
+        await checkStep(page, 0, locale, '初始');
+        for (let i = 1; i < 4; i++) {
+          await page.getByTestId('onboarding-next').click();
+          await expect(page.getByTestId('onboarding')).toHaveAttribute('data-step', String(i + 1));
+          await checkStep(page, i, locale, `前进到第 ${i + 1} 步`);
+        }
+        for (let i = 2; i >= 0; i--) {
+          await page.getByTestId('onboarding-back').click();
+          await expect(page.getByTestId('onboarding')).toHaveAttribute('data-step', String(i + 1));
+          await checkStep(page, i, locale, `退回到第 ${i + 1} 步`);
+        }
+        // 退回后再前进同样要避让
+        await page.getByTestId('onboarding-next').click();
+        await expect(page.getByTestId('onboarding')).toHaveAttribute('data-step', '2');
+        await checkStep(page, 1, locale, '退回后再前进到第 2 步');
+        // 步骤内容 / 焦点 / 跳过行为不变：焦点在「下一步」
+        await expect(page.getByTestId('onboarding-next')).toBeFocused();
+        await page.getByTestId('onboarding-skip').click();
+        await expect(page.getByTestId('onboarding')).toHaveCount(0);
+      });
+    }
+  }
 });

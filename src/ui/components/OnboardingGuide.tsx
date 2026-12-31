@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { loadSettings, patchSettings } from '../../platform/settings';
 import { modalOpen } from '../hotkeys';
-import { NO_INSETS, PANEL_GAP, onboardingPanelTop, onboardingScrollDelta, onboardingTopEdge, type PanelPos, type ViewportInsets } from '../onboardingLayout';
+import { NO_INSETS, PANEL_GAP, SCROLL_SETTLE_MS, onboardingPanelTop, onboardingScrollDelta, onboardingTopEdge, unionSpan, type PanelPos, type VerticalSpan, type ViewportInsets } from '../onboardingLayout';
 import { useApp, useT } from '../hooks';
 
 /**
@@ -102,35 +102,65 @@ export function OnboardingGuide() {
   // 高亮当前步骤的目标区域，并让面板避让目标（v0.8 V8-08）：
   // 手机上面板默认贴顶栏下方，目标会被挡住时放到目标正下方（绝不放到底部——那里是「开始对局」）；再把目标滚进视口。
   // fix-v08-reverify N-01：① 顶栏滚出屏幕后面板起点不为负（否则整块跑到视口上方）；② 滚动修正扣掉吸底操作栏的高度，
-  // 目标（比如中文第 3 步的契符空槽）不再被底栏盖住；目标自己就在底栏里（第 4 步「开始对局」）时不用让位
+  // 目标（比如中文第 3 步的契符空槽）不再被底栏盖住；目标自己就在底栏里（第 4 步「开始对局」）时不用让位。
+  // v0.9 R-02：③ 一步有多个目标（第 3 步契符 + 星仪）时按并集避让，两个区域都要不被压、不被底栏盖；
+  // ④ 步骤前进 / 回退后触发的平滑滚动停稳（scrollend；无 scrollend 的旧内核如 WebView 91 用定长 + rAF 兜底）后
+  //    重新测量目标与面板并再定位 / 再滚（最多 3 轮）——回退时目标位置已随上次滚动改变，不重算会压目标。
   useEffect(() => {
     if (!open) return;
     const els = STEPS[step]!.targets.flatMap((id) => Array.from(document.querySelectorAll(`[data-testid="${id}"]`)));
     for (const el of els) el.classList.add(HIGHLIGHT_CLASS);
     nextRef.current?.focus({ preventScroll: true });
-    const target = els[0];
     let raf = 0;
-    if (target) {
+    let cancelled = false;
+    let settleTimer = 0;
+    let rounds = 0;
+    const isMobile = (): boolean => window.matchMedia('(max-width: 900px)').matches;
+    const hasScrollEnd = (): boolean => 'onscrollend' in document;
+    const onScrollEnd = (): void => measure(true);
+
+    /** 测量当前步骤全部目标的并集 → 面板定位 → 算滚动量；仍需滚动就发起平滑滚动，停稳后再来一轮 */
+    const measure = (afterScroll: boolean): void => {
+      if (cancelled) return;
+      const span = unionSpan(els.map((el) => el.getBoundingClientRect()));
+      if (!span) return;
       const vh = window.innerHeight;
       const panelEl = document.querySelector('.onboarding-panel');
       const panelHeight = panelEl?.getBoundingClientRect().height || 110;
-      const insets: ViewportInsets = target.closest('.blind-actions') ? NO_INSETS : { top: 0, bottom: stickyBottomInset('.blind-actions', vh) };
-      if (window.matchMedia('(max-width: 900px)').matches) {
+      const inBar = els.some((el) => el.closest('.blind-actions'));
+      const insets: ViewportInsets = inBar ? NO_INSETS : { top: 0, bottom: stickyBottomInset('.blind-actions', vh) };
+      if (isMobile()) {
         const barBottom = onboardingTopEdge(document.querySelector('.top-bar')?.getBoundingClientRect().bottom ?? 0);
-        setPlacement(onboardingPanelTop(target.getBoundingClientRect(), panelHeight, vh, barBottom + PANEL_GAP, insets));
+        setPlacement(onboardingPanelTop(span, panelHeight, vh, barBottom + PANEL_GAP, insets));
       } else setPlacement(null);
       // 等面板按新位置渲染后再量，算出还需要的滚动量
       raf = requestAnimationFrame(() => {
+        if (cancelled) return;
         const panelEl = document.querySelector('.onboarding-panel');
         const panel = panelEl ? panelEl.getBoundingClientRect() : null;
-        const tr = target.getBoundingClientRect();
-        const span = panel ? { top: panel.top - PANEL_GAP, bottom: panel.bottom + PANEL_GAP } : null;
-        const delta = onboardingScrollDelta(tr, span, vh, insets);
-        if (Math.abs(delta) > 0.5) window.scrollBy({ top: delta, behavior: 'smooth' });
+        const now = unionSpan(els.map((el) => el.getBoundingClientRect())) as VerticalSpan | null;
+        if (!now) return;
+        const panelSpan = panel ? { top: panel.top - PANEL_GAP, bottom: panel.bottom + PANEL_GAP } : null;
+        const delta = onboardingScrollDelta(now, panelSpan, vh, insets);
+        if (Math.abs(delta) > 0.5 && rounds < 3) {
+          rounds += 1;
+          window.scrollBy({ top: delta, behavior: 'smooth' });
+          if (hasScrollEnd()) window.addEventListener('scrollend', onScrollEnd, { once: true });
+          // 无 scrollend 的旧内核（WebView 91）：定长等待 + rAF 兜底；有 scrollend 时也留这个兜底（scrollend 偶尔不触发）
+          window.clearTimeout(settleTimer);
+          settleTimer = window.setTimeout(() => {
+            if (!cancelled) requestAnimationFrame(() => measure(true));
+          }, SCROLL_SETTLE_MS);
+        }
+        void afterScroll;
       });
-    }
+    };
+    if (els.length > 0) measure(false);
     return () => {
+      cancelled = true;
       cancelAnimationFrame(raf);
+      window.clearTimeout(settleTimer);
+      window.removeEventListener('scrollend', onScrollEnd);
       for (const el of els) el.classList.remove(HIGHLIGHT_CLASS);
     };
   }, [open, step]);

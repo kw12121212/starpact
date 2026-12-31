@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createTwoStepConfirm, type ConfirmTimers } from '../../src/ui/confirmStep';
 import { cashoutPrimaryAction } from '../../src/ui/cashoutView';
-import { NO_INSETS, onboardingPanelTop, onboardingScrollDelta, onboardingTopEdge } from '../../src/ui/onboardingLayout';
+import { NO_INSETS, SCROLL_SETTLE_MS, onboardingPanelTop, onboardingScrollDelta, onboardingTopEdge, unionSpan } from '../../src/ui/onboardingLayout';
 import { runMenuSaveActive } from '../../src/ui/runMenuView';
 import { LIMIT_HINT_MS, limitHintVisible, showsSelectCardsPlaceholder } from '../../src/ui/selectionHint';
 import { MOBILE, declsOf, findRules } from './cssParse';
@@ -235,6 +235,57 @@ describe('V8-08 引导面板避让高亮目标并滚入视口', () => {
   });
 });
 
+describe('v0.9 R-02 引导：多目标并集避让 + 滚动停稳后重测 [req:player-experience#v09-mobile-polish]', () => {
+  it('unionSpan：多个目标取并集（min top / max bottom）；空列表为 null；单个目标原样', () => {
+    expect(unionSpan([])).toBeNull();
+    expect(unionSpan([{ top: 300, bottom: 360 }])).toEqual({ top: 300, bottom: 360 });
+    // 第 3 步：契符区 300–372、星仪区 380–452 → 并集 300–452（两个区域都要不被压）
+    expect(unionSpan([{ top: 300, bottom: 372 }, { top: 380, bottom: 452 }])).toEqual({ top: 300, bottom: 452 });
+    // 顺序无关
+    expect(unionSpan([{ top: 380, bottom: 452 }, { top: 300, bottom: 372 }])).toEqual({ top: 300, bottom: 452 });
+  });
+
+  it('按并集算定位 / 滚动：只算第一个目标会漏掉被底栏盖住的星仪区，并集会把它让开', () => {
+    const jokers = { top: 640, bottom: 712 };
+    const instruments = { top: 720, bottom: 792 };
+    const vh = 844;
+    const insets = { top: 0, bottom: 60 }; // 吸底「开始对局」占 784–844
+    // 只算契符（旧实现 els[0]）：640–712 完整、不在底栏 → delta 0，星仪区 720–792 被底栏盖住 8px 也没人管
+    expect(onboardingScrollDelta(jokers, null, vh, insets)).toBe(0);
+    // 并集 640–792 > 视口可用底 784 → 要向下滚（内容上移）把两个区域都让进可用区
+    const span = unionSpan([jokers, instruments])!;
+    const delta = onboardingScrollDelta(span, null, vh, insets);
+    expect(delta).toBeGreaterThan(0);
+    // 滚动后并集整体在可用区域内
+    expect(span.top - delta).toBeGreaterThanOrEqual(insets.top);
+    expect(span.bottom - delta).toBeLessThanOrEqual(vh - insets.bottom);
+  });
+
+  it('并集与面板定位：并集被贴顶面板挡住时放到并集正下方，与任一目标都不相交', () => {
+    // 并集 60–452 被贴顶面板（56–156）挡住 → 放到 452 + 8 = 460；面板 460–560 与两个目标（60–100、412–452）都不相交
+    const span = unionSpan([{ top: 60, bottom: 100 }, { top: 412, bottom: 452 }])!;
+    const p = onboardingPanelTop(span, 100, 844, 56);
+    expect(p).toEqual({ pos: 'below', top: 460 });
+    expect(460 >= 100).toBe(true);
+    expect(560 <= 412).toBe(false);
+    // 单独看每个目标：都没有与面板 460–560 相交
+    for (const t of [{ top: 60, bottom: 100 }, { top: 412, bottom: 452 }]) expect(t.bottom <= 460 || t.top >= 560).toBe(true);
+  });
+
+  it('OnboardingGuide.tsx：多目标用并集、滚动停稳后重测（scrollend + 定长兜底）、轮数上限、清理监听 / 定时器', () => {
+    const guide = src('ui/components/OnboardingGuide.tsx');
+    expect(guide).toContain('unionSpan(');
+    expect(guide).not.toMatch(/const target = els\[0\]/);
+    expect(guide).toContain("addEventListener('scrollend'");
+    expect(guide).toContain("removeEventListener('scrollend'");
+    expect(guide).toContain('SCROLL_SETTLE_MS');
+    expect(guide).toContain('rounds < 3');
+    expect(guide).toContain('clearTimeout(settleTimer)');
+    expect(SCROLL_SETTLE_MS).toBeGreaterThanOrEqual(300);
+    expect(SCROLL_SETTLE_MS).toBeLessThanOrEqual(800);
+  });
+});
+
 describe('V8-33 胜利页按钮按主次分组', () => {
   it('RunEnd.tsx：继续无尽（主按钮）与结束本局在前；再来一局 / 同种子重开 / 返回标题 / 复制种子归入次级组', () => {
     const end = src('ui/screens/RunEnd.tsx');
@@ -288,9 +339,11 @@ describe('fix-v08-reverify · N-01 手机引导面板不出视口，目标不被
     const guide = src('ui/components/OnboardingGuide.tsx');
     expect(guide).toContain('onboardingTopEdge(');
     expect(guide, '顶栏底边不再直接当面板起点').not.toMatch(/const barBottom = document\.querySelector\('\.top-bar'\)/);
-    expect(guide).toMatch(/onboardingPanelTop\(target\.getBoundingClientRect\(\), panelHeight, vh, barBottom \+ PANEL_GAP, insets\)/);
-    expect(guide).toMatch(/onboardingScrollDelta\(tr, span, vh, insets\)/);
-    expect(guide).toMatch(/target\.closest\('\.blind-actions'\) \? NO_INSETS :/);
+    // v0.9 R-02：定位 / 滚动改按当前步骤全部目标的并集（span / now），不再只取 els[0]；传参与意图不变
+    expect(guide).toMatch(/onboardingPanelTop\(span, panelHeight, vh, barBottom \+ PANEL_GAP, insets\)/);
+    expect(guide).toMatch(/onboardingScrollDelta\(now, panelSpan, vh, insets\)/);
+    expect(guide).toMatch(/const inBar = els\.some\(\(el\) => el\.closest\('\.blind-actions'\)\)/);
+    expect(guide).toMatch(/const insets: ViewportInsets = inBar \? NO_INSETS :/);
     // 只对 fixed / sticky 的底栏计入：桌面在文档流里的 .blind-actions 不算
     expect(guide).toMatch(/pos !== 'fixed' && pos !== 'sticky'/);
   });
