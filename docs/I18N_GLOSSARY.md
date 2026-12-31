@@ -68,6 +68,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 减少动态效果 | Reduce motion | 跟随系统 Follow system、开 On、关 Off |
 | 弃牌已用完 | No discards left | 弃牌次数为 0 时的按钮文案 |
 | 读心预警 | Mind Read: under 5 cards scores 0 | 读心下已选 1–4 张时出牌按钮旁的预警（桌面在按钮上方一行，手机与按钮同行）；按钮「出牌（0 分）」= `Play for 0`；「消耗 1 次出牌」由确认条 `Under 5 cards: scores 0, uses a hand.` 说明 |
+| 离开商店 | Leave | 商店吸底栏按钮（v0.9 定稿：原 `Leave Shop` 在 360 宽英文与 `Reroll` / `Hand Levels` 同行放不下，缩为 `Leave`；`Hand Levels` 不改）；价格留在卡片价格行，按钮只写 `Buy` / `购买`，无障碍名称含价格 `Buy {name} ({price}){reason}` |
 | 基础 | base | 读心下筹码 × 倍率预览的标记；无障碍说明 `Preview shows base values; under Mind Read fewer than 5 cards score nothing` |
 | 读心确认 | Under 5 cards: scores 0, uses a hand. | 确认条文案；按钮「取消 / 确认出牌」= `Cancel / Play anyway` |
 | 读心拒绝 | Mind Read rejected the hand: fewer than 5 cards, 0 score | 不足 5 张出牌后的贡献明细文案 |

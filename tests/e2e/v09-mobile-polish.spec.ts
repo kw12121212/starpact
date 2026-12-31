@@ -4,7 +4,7 @@
 // 任务①先建本文件并写 V8-29 先红用例；②③④ 各自在同文件补先红后绿用例；⑤ 补交叉场景。
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures';
-import { cardEl, freshRound, openWithSave, withHand, withInstruments, withJokers, HAND } from './helpers';
+import { cardEl, freshRound, openWithSave, shopState, shopWith, withHand, withInstruments, withJokers, HAND } from './helpers';
 import { selectBlind } from '../../src/engine/run';
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -209,5 +209,147 @@ test.describe('v09 · V8-29 手机牌面放大（≤8 张手牌与打出的牌 �
       await page.getByTestId('run-menu-back-title').click();
       await page.getByTestId('title-screen').waitFor();
     }
+  });
+});
+
+test.describe('v09 · V8-30 / N-08 商店信息架构与底栏单行', () => {
+  /** 手机主区顺序：按 DOM 顺序取各区块的 y（display:contents 的 aside 不算），应与 DOM 顺序一致 */
+  const SHOP_BLOCKS = ['shop-offers', 'shop-caskets', 'voucher-panel', 'owned-jokers', 'instruments-panel'] as const;
+
+  async function shopDomOrder(page: Page): Promise<string[]> {
+    return page.evaluate(() => {
+      const screen = document.querySelector('[data-testid="shop-screen"]')!;
+      const pick = (el: Element): string | null =>
+        el.getAttribute('data-testid') === 'shop-offers' ? 'shop-offers'
+          : el.getAttribute('data-testid') === 'shop-caskets' ? 'shop-caskets'
+          : el.classList.contains('voucher-panel') ? 'voucher-panel'
+          : el.getAttribute('data-testid') === 'owned-jokers' ? 'owned-jokers'
+          : el.classList.contains('panel-instruments') && !!el.closest('.shop-owned') ? 'instruments-panel'
+          : el.classList.contains('shop-actions') ? 'shop-actions'
+          : el.classList.contains('shop-footer') ? 'shop-footer'
+          : null;
+      // 深度优先遍历，遇到 .shop-owned（手机 display:contents）继续深入，其它命中即记
+      const out: string[] = [];
+      const walk = (el: Element): void => {
+        for (const c of Array.from(el.children)) {
+          const k = pick(c);
+          if (k) out.push(k);
+          else if (c.classList.contains('shop-owned')) walk(c);
+        }
+      };
+      walk(screen);
+      return out;
+    });
+  }
+
+  for (const locale of LOCALES) {
+    for (const vp of VIEWPORTS) {
+      test(`${vp.w}×${vp.h} ${locale}：DOM 与主区顺序 商品→星匣→星券→持有→页脚；价格只在价格行、按钮只写购买、aria 含价格；底栏星币常显；底栏单行 ≥44 等高；Leave 文案`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        // 带 1 张契符 + 1 个星仪商品位、2 个星匣；星币 20（够买）；另用 money=1 的档测「买不起」
+        await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'oracle', consumableId: 'forge-star' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }]));
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('shop-screen').waitFor();
+        // ① DOM 顺序
+        const dom = await shopDomOrder(page);
+        expect(dom.slice(0, 5), `${locale}: DOM 顺序`).toEqual([...SHOP_BLOCKS]);
+        expect(dom.indexOf('shop-footer'), '页脚在最后').toBe(dom.length - 1);
+        expect(dom.indexOf('shop-actions'), '操作栏在页脚之前').toBeLessThan(dom.indexOf('shop-footer'));
+        // ② 主区（视觉）顺序：各块 top 单调不减
+        const tops = await page.evaluate((ids) => ids.map((id) => {
+          const sel = id === 'voucher-panel' ? '.voucher-panel' : id === 'instruments-panel' ? '.shop-owned .panel-instruments' : `[data-testid="${id}"]`;
+          return Math.round(document.querySelector(sel)!.getBoundingClientRect().top + scrollY);
+        }), [...SHOP_BLOCKS]);
+        for (let i = 1; i < tops.length; i++) expect(tops[i]!, `${locale}: 主区顺序 ${SHOP_BLOCKS[i]}`).toBeGreaterThanOrEqual(tops[i - 1]!);
+        // ③ 价格只在价格行、按钮只写「购买 / Buy」、aria 含价格
+        const buy = locale === 'en' ? 'Buy' : '购买';
+        const aria = async (testId: string): Promise<string> => (await page.getByTestId(testId).getAttribute('aria-label')) ?? '';
+        for (const slot of [0, 1]) {
+          const card = page.getByTestId(`shop-slot-${slot}`);
+          const priceText = (await page.getByTestId(`shop-price-${slot}`).innerText()).trim();
+          expect(priceText, `${locale}: 商品 ${slot} 价格行`).toMatch(/^\$\d+$/);
+          const btn = page.getByTestId(`shop-buy-${slot}`);
+          await expect(btn, `${locale}: 商品 ${slot} 按钮只写购买`).toHaveText(buy);
+          expect(await aria(`shop-buy-${slot}`), `${locale}: 商品 ${slot} aria 含价格`).toContain(priceText);
+          // 卡内价格只出现一次（按钮里不再重复）
+          const cardText = await card.innerText();
+          expect(cardText.split(priceText).length - 1, `${locale}: 商品 ${slot} 价格只出现一处`).toBe(1);
+        }
+        for (const slot of [0, 1]) {
+          const btn = page.getByTestId(`casket-buy-${slot}`);
+          await expect(btn, `${locale}: 星匣 ${slot} 按钮只写购买`).toHaveText(buy);
+          const priceText = (await page.getByTestId(`casket-price-${slot}`).innerText()).trim();
+          expect(await aria(`casket-buy-${slot}`), `${locale}: 星匣 ${slot} aria 含价格`).toContain(priceText);
+        }
+        // ④ 底栏星币：新 testid、与页头一致；滚到任意位置可见
+        const barMoney = page.getByTestId('shop-bar-money');
+        await expect(barMoney, `${locale}: 底栏星币存在`).toBeVisible();
+        await expect(barMoney, `${locale}: 底栏星币与页头一致`).toHaveText((await page.getByTestId('money').innerText()).trim());
+        await page.getByTestId('leave-shop').scrollIntoViewIfNeeded();
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        const bm = await barMoney.boundingBox();
+        expect(bm!.y + bm!.height, `${locale}: 滚到底底栏星币仍在视口`).toBeLessThanOrEqual(vp.h + 0.5);
+        // 买一张契符 → 星币即时更新
+        const moneyBefore = (await barMoney.innerText()).trim();
+        await page.getByTestId('shop-buy-0').click();
+        await expect(barMoney, `${locale}: 购买后底栏星币更新`).not.toHaveText(moneyBefore);
+        await expect(barMoney, `${locale}: 底栏星币与页头同步`).toHaveText((await page.getByTestId('money').innerText()).trim());
+        // ⑤ 底栏单行、≥44×44、等高、不换行
+        const btns = await page.evaluate(() => Array.from(document.querySelectorAll('.shop-actions .btn')).map((el) => {
+          const r = el.getBoundingClientRect();
+          return { id: el.getAttribute('data-testid') ?? el.className, x: r.left, y: r.top, w: r.width, h: r.height, text: (el.textContent ?? '').trim() };
+        }));
+        expect(btns.length, `${locale}: 底栏按钮数`).toBeGreaterThanOrEqual(3);
+        const ys = new Set(btns.map((b) => Math.round(b.y)));
+        expect(ys.size, `${locale}: 底栏按钮同一行（${JSON.stringify(btns)}）`).toBe(1);
+        const hs = new Set(btns.map((b) => Math.round(b.h)));
+        expect(hs.size, `${locale}: 底栏按钮等高`).toBe(1);
+        for (const b of btns) {
+          expect(Math.min(b.w, b.h), `${locale}: ${b.id} ≥44`).toBeGreaterThanOrEqual(44);
+          expect(b.x + b.w, `${locale}: ${b.id} 不出右界`).toBeLessThanOrEqual(vp.w + 0.5);
+        }
+        // ⑥ Leave 文案定稿
+        const leave = btns.find((b) => b.id === 'leave-shop')!;
+        expect(leave.text, `${locale}: 离店文案`).toBe(locale === 'en' ? 'Leave' : '离开商店');
+        // ⑦ 无横向滚动
+        const s = await firstScreen(page);
+        expect(s.sw, `${locale}: 商店无横向滚动`).toBeLessThanOrEqual(s.iw);
+        // ⑧ 买不起 / 已售：按钮显示原因，价格行仍在
+        await page.evaluate(() => scrollTo(0, 0));
+        await openWithSave(page, { ...shopWith([{ kind: 'joker', jokerId: 'stardust', sold: true }, { kind: 'oracle', consumableId: 'forge-star' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }], 1) });
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('shop-screen').waitFor();
+        await expect(page.getByTestId('shop-buy-0'), `${locale}: 已售按钮显示原因`).toHaveText(locale === 'en' ? 'Sold' : '已售出');
+        await expect(page.getByTestId('shop-price-0'), `${locale}: 已售价格行仍在`).toHaveText(/^\$\d+$/);
+        await expect(page.getByTestId('shop-buy-1'), `${locale}: 买不起按钮显示原因`).toHaveText(locale === 'en' ? 'Not enough Star Coins' : '星币不足');
+        await expect(page.getByTestId('shop-price-1'), `${locale}: 买不起价格行仍在`).toHaveText(/^\$\d+$/);
+        expect(await aria('shop-buy-1'), `${locale}: 买不起 aria 含价格`).toMatch(/\(\$\d+\)|（\$\d+）/);
+      });
+    }
+  }
+
+  test('桌面 1280×800：DOM 顺序已变但 grid-area 保持画面——左栏星券在上、货架 / 星匣在下，右栏持有，2 商品 + 2 星匣 + 1 待售星券 + 持有槽同屏', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await openWithSave(page, shopState(20, ['stardust']));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    const dom = await shopDomOrder(page);
+    expect(dom.slice(0, 5), '桌面 DOM 顺序同样为商品→星匣→星券→持有').toEqual([...SHOP_BLOCKS]);
+    const r = await page.evaluate(() => {
+      const b = (sel: string) => { const x = document.querySelector(sel)!.getBoundingClientRect(); return { x: x.left, y: x.top, w: x.width, h: x.height, bottom: x.bottom }; };
+      return { voucher: b('.voucher-panel'), offers: b('[data-testid="shop-offers"]'), caskets: b('[data-testid="shop-caskets"]'), owned: b('.shop-owned'), s: { sh: document.documentElement.scrollHeight, ih: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth } };
+    });
+    // 画面：星券在货架上方（左栏），货架在星匣上方，持有在右栏
+    expect(r.voucher.y, '星券仍在货架上方').toBeLessThan(r.offers.y);
+    expect(r.offers.y, '货架在星匣上方').toBeLessThan(r.caskets.y);
+    expect(r.owned.x, '持有在右栏').toBeGreaterThan(r.voucher.x + r.voucher.w - 1);
+    expect(r.s.sh, '桌面商店一屏').toBeLessThanOrEqual(r.s.ih);
+    expect(r.s.sw, '桌面商店无横滚').toBeLessThanOrEqual(r.s.iw);
+    // 价格行 + 按钮文案在桌面同样处理
+    await expect(page.getByTestId('shop-buy-0'), '桌面按钮只写购买').toHaveText('购买');
+    await expect(page.getByTestId('shop-price-0')).toHaveText(/^\$\d+$/);
   });
 });

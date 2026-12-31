@@ -2487,6 +2487,11 @@ html[lang='en'] .title .en {
   .shop-screen > .shop-footer {
     grid-area: footer;
   }
+
+  /* v0.9（V8-30）：底栏星币只在手机显示（桌面页头已有 money，且右栏一排放不下） */
+  .shop-actions .coin {
+    display: none;
+  }
 }
 
 /* 手机：选盲「开始对局」与商店「重摇 / 离店」吸底常显（叠加提示条也在首屏） */
@@ -2495,8 +2500,7 @@ html[lang='en'] .title .en {
     display: contents;
   }
 
-  .blind-actions,
-  .shop-actions {
+  .blind-actions {
     position: fixed;
     left: 8px;
     right: 8px;
@@ -2513,6 +2517,39 @@ html[lang='en'] .title .en {
     box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.45);
   }
 
+  /* v0.9（V8-30）：商店底栏改 sticky 占真实高度（原 fixed 不占流，靠写死的 padding-bottom 留白，而 3592 行把它改成 16px 后
+     页脚 / 最后一项被盖）。sticky 在 .shop-screen（flex 列）里贴底，滚到底自然停在页脚之后；DOM 留在 aside 里保持桌面右栏布局，
+     手机用 flex order 排到页脚之后 */
+  .shop-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    margin: 0;
+    padding: 8px;
+    padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+    order: 99;
+    flex-wrap: wrap; /* 星币独占一行（下方 flex-basis:100%），按钮一行；按钮之间不换行由 nowrap 的 .btn + 行宽保证 */
+    gap: 6px 8px;
+    align-items: stretch;
+    background: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    box-shadow: 0 -8px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  /* v0.9（V8-30 / N-08）：吸底栏星币独占一行（360 宽三按钮 + 8px 内边距已约 296px，再塞星币会把按钮挤成两行）；
+     按钮行：重摇 / 离店 / 牌型等级同一行、等高、内边距 ≥8px */
+  .shop-actions .coin {
+    flex: 0 0 100%;
+    text-align: right;
+  }
+
+  .shop-actions .btn {
+    padding-left: 8px;
+    padding-right: 8px;
+    white-space: nowrap; /* V8-05：文案不折行（与下方共享规则同义；此规则在前，单测读第一条） */
+  }
+
   .blind-actions .btn,
   .shop-actions .btn {
     flex: 1 1 auto; /* v0.8（V8-05）：按内容分配宽度——文案不折行（nowrap）也不被截断，仍等高（stretch） */
@@ -2527,9 +2564,13 @@ html[lang='en'] .title .en {
     flex: 2 1 0;
   }
 
-  .blind-select,
-  .shop-screen {
+  .blind-select {
     padding-bottom: 84px;
+  }
+
+  /* v0.9（V8-30）：商店底栏 sticky 占真实高度，不再为它写死留白（原 84px，后被 3592 行改成 16px 导致页脚被盖） */
+  .shop-screen {
+    padding-bottom: 0;
   }
 
   .shop-footer {
@@ -3587,10 +3628,9 @@ html[lang='en'] .title .en {
   padding: 8px 10px;
 }
 
-/* 提示条已是浮层：手机选盲 / 商店页不再为它留底部空白 */
+/* 提示条已是浮层：手机选盲页不再为它留底部空白（商店底栏已改 sticky 占真实高度，见上方 V8-30） */
 @media (max-width: 900px) {
-  .blind-select,
-  .shop-screen {
+  .blind-select {
     padding-bottom: 16px;
   }
 }

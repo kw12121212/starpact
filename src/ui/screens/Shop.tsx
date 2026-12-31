@@ -105,7 +105,7 @@ function VoucherPanel({ run, actions }: { run: ScreenProps['state']['run'] & obj
                 data-testid="voucher-buy"
                 aria-label={t('buyAria', { name: ct.name('voucher', offer), price: `$${VOUCHER_PRICE}`, reason: reasonSuffix })}
               >
-                {broke ? t('notEnoughMoney') : t('buyFor', { price: `$${VOUCHER_PRICE}` })}
+                {broke ? t('notEnoughMoney') : t('buy')}
               </button>
             </div>
           </Peek>
@@ -257,7 +257,8 @@ export function ShopScreen({ state, actions }: ScreenProps) {
         <h1>{t('shop')}</h1>
         <Coin value={run.money} label={t('money')} />
       </div>
-      <VoucherPanel run={run} actions={actions} />
+      {/* v0.9（V8-30）：DOM 与主区顺序改为 商品位 → 星匣位 → 星券 → 持有 → 页脚（原先星券在最前，买不起的星券占首屏而星匣在首屏外）。
+          桌面用下方 grid-area 保持原画面（左栏星券 / 货架 / 星匣、右栏持有）；价格留在价格行，按钮只写「购买」，aria 含价格 */}
       <div className="shop-grid" data-testid="shop-offers">
         {shop.items.map((item, slot) => {
           // 已售位标价不变（内容表价）；未售位显示当前实际支付价（含商约券折扣）
@@ -310,7 +311,7 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                   data-testid={`shop-buy-${slot}`}
                   aria-label={t('buyAria', { name, price: `$${cost}`, reason: blocked ? t('reasonSuffix', { reason: blocked }) : '' })}
                 >
-                  {blocked ?? t('buyFor', { price: `$${cost}` })}
+                  {blocked ?? t('buy')}
                 </button>
               </div>
             </div>
@@ -354,13 +355,14 @@ export function ShopScreen({ state, actions }: ScreenProps) {
                   data-testid={`casket-buy-${slot}`}
                   aria-label={t('buyAria', { name: label, price: `$${cost}`, reason: blocked ? t('reasonSuffix', { reason: blocked }) : '' })}
                 >
-                  {blocked ?? t('buyFor', { price: `$${cost}` })}
+                  {blocked ?? t('buy')}
                 </button>
               </div>
             </div>
           );
         })}
       </div>
+      <VoucherPanel run={run} actions={actions} />
       {/* 右栏（桌面）：持有契符 → 星仪 → 重摇 / 离店；手机按 DOM 顺序单列，操作吸底 */}
       <aside className="shop-owned">
         <section className="panel" data-testid="owned-jokers">
@@ -382,6 +384,8 @@ export function ShopScreen({ state, actions }: ScreenProps) {
           <InstrumentRow instruments={run.instruments} limit={run.instrumentLimit} onOpen={setOpenInst} />
         </section>
         <div className="row wrap shop-actions">
+          {/* v0.9（V8-30）：吸底栏常显当前星币（新 testid，页头 money 保留）；买卖 / 重摇后随 run.money 即时更新 */}
+          <Coin value={run.money} label={t('money')} testId="shop-bar-money" />
           <button type="button" className="btn" disabled={run.money < price} onClick={() => actions.rerollShop()} data-testid="reroll-shop">
             {t('reroll')} ${price}
           </button>

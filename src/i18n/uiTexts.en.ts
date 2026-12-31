@@ -217,7 +217,8 @@ export const UI_EN: Record<UiKey, string> = {
   // —— Shop / caskets ——
   shop: 'Starpact Shop',
   reroll: 'Reroll',
-  leaveShop: 'Leave Shop',
+  // v0.9（N-08 / B-17）：360 宽英文三按钮 + 8px 内边距约 330px 放不下 326px 可用宽，定稿缩为 Leave（Hand Levels 不改）
+  leaveShop: 'Leave',
   owned: 'Owned Sigils',
   slotsFull: 'Sigil slots are full',
   notEnoughMoney: 'Not enough Star Coins',
