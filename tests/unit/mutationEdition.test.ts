@@ -71,7 +71,7 @@ function expectedRolls(rngState: number, n: number): { eds: Edition[]; state: nu
   return { eds, state: rng.state };
 }
 
-describe('随机星印星变 [req:game-rules#star-mutation-cards]', () => {
+describe('随机星印星变 [req:game-rules#star-mutation-cards] [req:game-rules#star-instrument-slots-and-actions]', () => {
   for (const { id, enh } of RANDOM_EDITION_CARDS) {
     describe(id, () => {
       it(`${id}：同一张牌在牌组 / 手牌 / 抽牌堆 / 弃牌堆的全部副本星印一致，附魔${enh ? `覆盖为 ${enh}` : '不变'}`, () => {
