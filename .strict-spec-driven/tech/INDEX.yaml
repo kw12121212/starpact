@@ -7,6 +7,10 @@ standards:
     title: 样式视口单位兼容
     category: coding
     path: .strict-spec-driven/tech/css-viewport-compat.yaml
+  - id: engine-state-copy-consistency
+    title: 引擎多副本状态与随机数
+    category: coding
+    path: .strict-spec-driven/tech/engine-state-copy-consistency.yaml
   - id: form-row-layout
     title: 表单行与标签布局
     category: coding

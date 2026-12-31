@@ -1,0 +1,13 @@
+schema: strict-spec-driven/change-evidence/v1
+schema_version: 1
+artifact_type: change_evidence
+schema_file: templates/strict-spec-driven/schemas/change-evidence.yaml
+change: v09-content-expansion
+project_regression:
+  command: npm ci && npm run typecheck && npm run test:coverage
+  exit_status: 0
+  started_at: '2026-12-31T14:17:34.584Z'
+  finished_at: '2026-12-31T14:17:46.327Z'
+  log_path: .strict-spec-driven/.runtime/evidence/v09-content-expansion.log
+  fingerprint:
+    digest: sha256:ded7ce69acb12eb144ac335eb03e5eec6765e8cba023abb35f317069a783e731
