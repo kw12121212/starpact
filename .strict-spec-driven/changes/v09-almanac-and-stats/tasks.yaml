@@ -25,6 +25,18 @@ sections:
       text: 文档同步：README（v0.9 图鉴/统计段、独立本地键 starpact:almanac:v1、口径摘要与只存本机/清除数据提示）、docs/MECHANICS.md（v0.9 图鉴/统计节：已见、结算、胜场、最高常规底注与无尽最高层数、常用契符、最近几局、重置、记录点；把「图鉴/解锁」待办改为已实现口径）、docs/I18N_GLOSSARY.md（补齐并校对新增术语与英文文案）；不写本机绝对路径/密钥/禁用词/对标原名；不改版本号/存档格式/依赖；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
       status: complete
       command: npm run typecheck && npm run test:coverage
+    almanac-gate2-fixes:
+      text: |-
+        Gate 2 修复任务（先红后绿，逐条闭合铁匠 IMPLEMENTATION-REVIEW.md 的 MUST/SHOULD/NIT；不改玩法/存档/依赖/版本）：
+        - MUST-1：修 src/ui/styles/global.css 图鉴条目名称文字色（--ink 在深色底上对比度 1.24:1，改回可读继承/高对比色），常用契符与五类已见条目名称在 360/390/1280、中英下对比度 ≥4.5:1；补真实颜色对比度断言（单位/E2E）。
+        - MUST-2：去掉 almanac.ts 按 seed+deck+stake 去重；只在真正进入 victory/defeat 的 phase 转换时上报（同种子重开是新的一局：连输两局记 2 条、连赢两局胜场 +2/最近 2 条、赢后重开再输分别记通关与失败）；更新 almanac.test.ts 两条错误口径断言与 docs/MECHANICS.md 图鉴节，补同种子连续多局测试。
+        - MUST-3：续档/导入档/重置后继续补记：对局页/终局页的星蚀面板与星蚀详情调用 useSeen('boss', …)；进入 victory/defeat 记录该局 deckId/stakeId（及可见内容）为已见；失败分支也先观测最高常规底注与无尽层数；最近几局/详情中出现牌组/难度/星蚀名称前已计入已见（未见过条目不露名）；补「旧存档/导入档从底注 6 第一手失败」测试：最高常规底注=6、最近条目与已见计数一致。
+        - MUST-4：逐入口补已见测试（至少：商店星仪/契符、开匣星仪/契符选项、契符详情、星仪详情、对局页星蚀、终局页星蚀），每条独立断言可抓住删钩子的变异（不得只靠别的入口覆盖）。
+        - SHOULD-1：动作层 almanac 上报移到既有存档写盘成功之后（存盘抛错/重试不重复计）；补失败重试测试。SHOULD-2：src/platform/almanac.ts 在未提供 localStorage 时返回空/默认且不抛错（补测试）。SHOULD-3：重置/取消/确认/关闭后焦点复位（取消回重置按钮、确认后弹层内合适控件、关闭回入口；补 E2E/键盘断言）。SHOULD-4：useSeen 改 useEffect（不以渲染期写盘；E2E 以等待同步已见）。SHOULD-5：规格已由架构师限定仅图鉴键失败，实现按新规格，不改既有存档层。
+        - NIT：src/ui/almanacView.ts:78 改为函数 replacer 或 split/join 防止种子含 $& 被当替换模式；去文件末尾多余空行；旧 WebView flex gap 兜底覆盖 .alm-scroll/.alm-list；更新代码/文档剩余过期文案；almanacEvents.test.ts「不重复进入 victory」用例改成真实重复场景或改名。
+        - 完成后：更新实现与测试、文档；`npm run typecheck && npm run test:coverage` RC=0（覆盖不得低于 95.45%）；`npm run build && npx playwright test tests/e2e/almanac.spec.ts tests/e2e/ux-polish-title.spec.ts tests/e2e/v08-title-flow.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/i18n.spec.ts` 全过并落新日志；重跑 T7 最终门原文命令与 T8 扫描（最终树干净，SCAN_RC=0）；更新 QA 证据 `impl/`；`strict-spec-cli verify v09-almanac-and-stats` 应恢复 valid=true（9/9）；apply 本任务，只提交本任务文件并 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
   Testing:
     almanac-red-green-evidence:
       text: 先红后绿证据：汇总每个实现任务测试先失败（在旧实现/未实现时真实运行并记录红日志）后通过（实现后绿日志）的证据到仓库外 QA 目录（qa/starpact-v09-almanac-and-stats/）（含命令、退出码、用例数、行覆盖、定向 E2E 结果、无测试弱化核对）；覆盖模型/存储/事件/UI 与 E2E；完成后 npm run typecheck && npm run test:coverage；apply 提交 push。

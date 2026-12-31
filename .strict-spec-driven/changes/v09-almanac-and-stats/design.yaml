@@ -5,8 +5,8 @@ schema_file: templates/strict-spec-driven/schemas/change-design.yaml
 change: v09-almanac-and-stats
 approach:
   - 独立本地图鉴：新增纯数据模型 src/engine/almanac.ts 与本地存储适配 src/platform/almanac.ts（键 starpact:almanac:v1，version:1）。模型负责已见集合、胜场、最高常规底注、无尽最高层数、常用契符计数、最近 5 局的白名单校验、记录与排序；存储只读写该键、失败静默降级。完全不改 RunState、存档格式、迁移、RNG 与设置。
-  - 事件接入用只读端口：createActions 增加可选 almanac 端口（默认无操作），成功动作的状态转换处上报进入结算、胜利、失败、底注推进、结束/返回/新局；AppProvider 创建共享 Almanac 控制器并注入。事件方法只读入参并返回新数据，不返回值给引擎决策；动作测试注入假端口断言调用与边界。
-  - 已见只由真实展示触发：在共享内容展示组件与枚举到的界面入口调用批量 seen 钩子（同一次渲染批量去重，数据无变化不写盘）；图鉴只显示已见条目与计数，未见过条目只贡献总数、不渲染名称/说明/图像；帮助一览等完整列表打开时按已显示条目记录。
+  - 事件接入用只读端口：createActions 增加可选 almanac 端口（默认无操作），在既有存档写盘成功之后于成功动作的状态转换处上报进入结算、胜利、失败、底注推进（胜利/失败上报前先观测当前底注，记录该局牌组/难度与可见星蚀，不按种子/牌组/难度去重）；AppProvider 创建共享 Almanac 控制器并注入。事件方法只读入参且不改动作结果，不返回值给引擎决策；动作测试注入假端口断言调用顺序与边界。
+  - 已见只由真实展示触发：在共享内容展示组件与枚举到的界面入口渲染完成后用 useEffect 调用批量 seen 钩子（同一次渲染批量去重，不在渲染期写盘、数据无变化不写）；覆盖 JokerCardView/JokerRow/JokerDetail、InstrumentRow/InstrumentDetail、Shop 商品与开匣选项、BlindSelect、Title 新局牌组/难度选项、HelpDialog 契符一览、对局页/终局页星蚀面板与星蚀详情、AlmanacDialog 已见列表等；图鉴只显示已见条目与计数，未见过条目只贡献总数、不渲染名称/说明/图像；帮助示例正文中的行文提及不算条目展示。
   - 界面：标题页新增独立「图鉴 / 统计」按钮（不加入既有 4 入口 2×2 网格）；复用既有 Modal 的焦点圈闭/Esc/关闭后焦点返回，弹层可滚动，区块依次为统计总览、常用契符前 5、最近几局、已见五类（计数/总数与已见条目）；重置为弹层内二次确认。全部新文案进 zh-CN/English 字典与术语表；不新增美术或依赖。
   - 验证：模型/存储/动作集成单测覆盖口径与坏数据/写失败；新增 tests/e2e/almanac.spec.ts 及受影响标题/布局/i18n spec 的定向 Playwright；单测门 typecheck+coverage（基线 62 文件/870 用例/95.14%），完整 E2E 与 Electron 留发布前。文档同步 README、MECHANICS、I18N_GLOSSARY。
 decisions:
@@ -14,19 +14,19 @@ decisions:
     decision: 新增独立本地键 starpact:almanac:v1（version:1 JSON）。数据形状：{version:1, seen:{joker:[],consumable:[],boss:[],deck:[],stake:[]}, wins, highestAnte, highestEndless, jokerSettlements:{jokerId:场次}, recentRuns:[{seed,deckId,stakeId,won,ante,blindsBeaten,bestHandScore}]}。seen 去重并按内容表顺序；highestAnte 0–8；highestEndless 为无尽层数（最高底注−8，第9底注=1，未进入=0）；recentRuns 新在前最多 5 条。纯模型在 src/engine/almanac.ts，localStorage 适配在 src/platform/almanac.ts；不写存档/设置键。
     rationale: 老板拍板只存本机且不改玩法/存档；独立键避免触碰 starpact:save:v3 与迁移/RNG（遵守 save-versioning 标准），模型与存储可独立测试。
   seen-display-hooks:
-    decision: 已见只由内容条目的实际展示触发：在渲染契符/星仪/星蚀/牌组/难度条目的共享组件与界面入口调用批量 seen 钩子（JokerCardView/JokerRow/JokerDetail、InstrumentRow/InstrumentDetail、Shop 商品与开匣选项、BlindSelect、Title 新局牌组/难度选项、HelpDialog 契符一览、AlmanacDialog 已见列表等）；同 id 去重且无变化不写盘。未见过条目在图鉴只计入总数、不渲染名称/说明/图像；帮助示例正文中的行文提及不算条目展示。
+    decision: 已见只由内容条目的实际展示触发：在渲染契符/星仪/星蚀/牌组/难度条目的共享组件与界面入口用 useEffect 批量调用 seen 钩子（JokerCardView/JokerRow/JokerDetail、InstrumentRow/InstrumentDetail、Shop 商品与开匣选项、BlindSelect、Title 新局牌组/难度选项、HelpDialog 契符一览、AlmanacDialog 已见列表、对局页/终局页星蚀面板与星蚀详情等）；同一次渲染批量去重、数据无变化不写盘、不在渲染期写存储；每个入口有独立测试断言。未见过条目在图鉴只计入总数、不渲染名称/说明/图像；帮助示例正文中的行文提及不算条目展示；显示最近几局的牌组/难度名称前保证其已进入已见。
     rationale: 符合老板「已见=任意界面显示过即记录」口径；隐藏未见过条目避免打开图鉴就把它们记为已见，也避免剧透。
   stats-event-definitions:
-    decision: 胜场在进入 victory 阶段（第 8 底注星蚀结算确认）时 +1、每局一次；最高常规底注取观测到的 min(ante,8) 最大值；无尽最高层数取 max(0, ante−8) 最大值；常用契符在每次 round→cashout 进入结算时对本局持有的去重契符 id 各 +1（同名多张仍 +1），计数降序、并列按契符内容表顺序取前 5；最近几局最多 5 条（新在前），只在失败（进入 defeat）或通关（进入 victory）时记录、每局一次：胜利条目 won=true/ante=8，失败条目 won=false/ante=当时底注；通关后继续无尽再失败不重复记录（保留首次通关条目），中途返回标题保留存档、放弃本局、覆盖旧存档和在胜利后开新局均不新增记录（通关已在进入 victory 时记录）。 无尽最高层数由观测到的最高底注单独累计（不修改最近对局条目）；胜利条目的到达底注固定为 8。
+    decision: 胜场在进入 victory 阶段（第 8 底注星蚀结算确认）时 +1、每局一次；最高常规底注取观测到的 min(ante,8) 最大值；无尽最高层数取 max(0, ante−8) 最大值；常用契符在每次 round→cashout 进入结算时对本局持有的去重契符 id 各 +1（同名多张仍 +1），计数降序、并列按契符内容表顺序取前 5；最近几局最多 5 条（新在前），只在失败（进入 defeat）或通关（进入 victory）时记录、每局一次：胜利条目 won=true/ante=8，失败条目 won=false/ante=当时底注；通关后继续无尽再失败不重复记录（保留首次通关条目），中途返回标题保留存档、放弃本局、覆盖旧存档和在胜利后开新局均不新增记录（通关已在进入 victory 时记录）。 无尽最高层数由观测到的最高底注单独累计（不修改最近对局条目）；胜利条目的到达底注固定为 8。 同种子/同牌组/同难度重开是新的一局，仍各自记录胜场与最近条目；不按 seed/deck/stake 去重，只在真实进入 victory/defeat 的阶段转换时上报；刷新/继续已在该阶段的存档不重复记。每次上报（含失败）前先观测当前底注；上报须在既有存档写盘成功之后，存盘失败不记、重试不重复。
     rationale: 口径来自老板 2026-12-31 拍板；为每项计数定义明确事件点、去重与排序/上限，保证本地统计确定可测，避免重载/续玩/无尽重复计数。
   actions-port-and-provider:
-    decision: createActions 增加可选 almanac 端口（第 4 个参数，默认无操作），成功动作/状态转换处调用只读事件方法；AppProvider 创建共享 Almanac 控制器并注入，React 侧用 useAlmanac 与批量 useSeenContent 钩子订阅；控制器同步读写 starpact:almanac:v1，读写抛错静默并保留内存态。
+    decision: createActions 增加可选 almanac 端口（第 4 个参数，默认无操作），在既有存档写盘成功之后于成功动作的状态转换处调用只读事件方法（存盘失败不记）；AppProvider 创建共享 Almanac 控制器并注入，React 侧用 useAlmanac 与 useEffect 批量 useSeenContent 钩子订阅；控制器同步读写 starpact:almanac:v1，读写抛错静默并保留内存态；未提供 localStorage 时默认 backend 返回空/默认且不抛错。
     rationale: 保持动作/引擎行为与既有测试兼容，事件记录可用假端口单测；UI 与动作层共享一个控制器，避免两份状态；不改变既有存档写盘。
   storage-validation-and-reset:
-    decision: 读取逐字段校验：JSON 损坏/版本非 1→空数据；seen 过滤未知 id、去重、按内容表序；数值为非负整数（highestAnte≤8、recentRuns≤5、wins/jokerSettlements 接受非负整数）；任一字段坏只回退该字段；读取不回写；写入/删除抛错静默且不阻断游戏。重置在弹层内二次确认：首次点击仅显示确认/取消，取消不改数据；确认清空内存并删除 starpact:almanac:v1（仅该键），弹层保持打开显示空态；不改存档/设置。
+    decision: 读取逐字段校验：JSON 损坏/版本非 1→空数据；seen 过滤未知 id、去重、按内容表序；数值为非负整数（highestAnte≤8、recentRuns≤5、wins/jokerSettlements 接受非负整数）；任一字段坏只回退该字段；读取不回写；写入/删除抛错静默且不阻断游戏。重置在弹层内二次确认：首次点击仅显示确认/取消，取消不改数据；确认清空内存并删除 starpact:almanac:v1（仅该键），弹层保持打开显示空态；不改存档/设置。 仅图鉴键 starpact:almanac:v1 的读写/删除失败适用静默降级；既有存档/设置存储层的失败行为不在本改动范围；未提供 localStorage 时默认 backend 不抛错。
     rationale: 隐私模式/配额/损坏数据不能破坏游戏；独立键和二次确认避免误删与跨数据影响。
   title-entry-and-modal:
-    decision: 标题页新增独立「图鉴 / 统计」按钮（不加入既有 4 个底部入口的 2×2 网格，保持既有层级与 V8-06 布局断言），复用既有 Modal（焦点圈闭/Esc/关闭按钮/关闭后焦点返回）打开可滚动图鉴弹层；区块顺序：统计总览、常用契符前 5、最近几局、已见契符/星仪/星蚀/牌组/难度（计数/总数+已见条目名称与说明+空态）；所有新文案进 zh-CN/English 字典并补术语表；不新增美术或依赖。
+    decision: 标题页新增独立「图鉴 / 统计」按钮（不加入既有 4 个底部入口的 2×2 网格，保持既有层级与 V8-06 布局断言），复用既有 Modal（焦点圈闭/Esc/关闭按钮/关闭后焦点返回）打开可滚动图鉴弹层；区块顺序：统计总览、常用契符前 5、最近几局、已见契符/星仪/星蚀/牌组/难度（计数/总数+已见条目名称与说明+空态）；所有新文案进 zh-CN/English 字典并补术语表；不新增美术或依赖。 条目名称文字与背景对比度 ≥4.5:1（不得用深色底上的深色字）；重置二次确认过程中首次点击/取消/确认/关闭后的焦点按可用性复位（取消回重置按钮，确认后留在弹层内可操作控件，关闭回入口），键盘不完全丢失；旧 WebView 不支持 flex gap 的兜底需覆盖弹层滚动/列表（.alm-scroll/.alm-list）。
     rationale: 复用既有弹层与无障碍模式；独立按钮避免破坏 v0.8 标题页四入口 2×2 断言并满足 ≥44×44；未见隐藏与全量字典可测。
   test-and-doc-scope:
     decision: 单测覆盖 src/engine/almanac.ts、src/platform/almanac.ts、控制器与 createActions 事件；新增 tests/e2e/almanac.spec.ts（入口/弹层/空态/展示/重置二次确认/刷新保留/键隔离/未见过隐藏/统计展示；390 与 1280 中英；360 宽无溢出）并同步受影响的既有标题/布局/i18n 断言；普通门 npm run typecheck && npm run test:coverage，改动 E2E 时跑定向 Playwright，完整 E2E/Electron 留发布前；同步 README、docs/MECHANICS.md、docs/I18N_GLOSSARY.md；不改版本/依赖/存档。

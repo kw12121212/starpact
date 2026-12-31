@@ -7,7 +7,7 @@ operations:
   ADDED:
     v09-almanac-local-persistence:
       strength: MUST
-      statement: 图鉴与统计数据 MUST 只保存在本机独立的本地存储键 starpact:almanac:v1（JSON 对象，version:1）：MUST NOT 写入对局存档 starpact:save:v3（含主/备、旧键迁移与存档码）、starpact:settings:v1 或更新缓存等其它键，也 MUST NOT 上传或发起外部网络请求。图鉴数据的读取/写入/重置 MUST 不影响对局存档、设置、更新检查或其它数据；反之，清档、导入导出存档、切换语言、修改设置、继续/保存对局 MUST NOT 改变图鉴数据。读取 MUST 校验版本与字段：JSON 损坏、版本不支持、字段类型或取值非法、未知内容 id 均 MUST 被忽略或回退为空/默认值（已见集合只保留当前内容 id 并去重、计数为非负整数、最高常规底注 0–8、最近列表最多 5 条），不得抛错、不得阻断游戏、不得覆盖其它键；读取本身 MUST NOT 回写或清空已有数据。存储不可用或写入/删除抛错（隐私模式、配额等）时 MUST 静默降级并保留本次内存状态，游戏继续；正常写入后刷新或重启 MUST 保留已见与统计。重置 MUST 仅清空 starpact:almanac:v1 的图鉴与统计数据（不删除/修改其它键），重置后刷新或重启仍为空。
+      statement: 图鉴与统计数据 MUST 只保存在本机独立的本地存储键 starpact:almanac:v1（JSON 对象，version:1）：MUST NOT 写入对局存档 starpact:save:v3（含主/备、旧键迁移与存档码）、starpact:settings:v1 或更新缓存等其它键，也 MUST NOT 上传或发起外部网络请求。图鉴数据的读取/写入/重置 MUST 不影响对局存档、设置、更新检查或其它数据；反之，清档、导入导出存档、切换语言、修改设置、继续/保存对局 MUST NOT 改变图鉴数据。读取 MUST 校验版本与字段：JSON 损坏、版本不支持、字段类型或取值非法、未知内容 id 均 MUST 被忽略或回退为空/默认值（已见集合只保留当前内容 id 并去重、计数为非负整数、最高常规底注 0–8、最近列表最多 5 条），不得抛错、不得阻断游戏、不得覆盖其它键；读取本身 MUST NOT 回写或清空已有数据。图鉴键 starpact:almanac:v1 不可用或该键的写入/删除抛错（未提供 localStorage、隐私模式、配额等仅影响图鉴键）时，图鉴操作 MUST 静默降级并保留本次内存状态、图鉴操作本身不得抛错或阻断游戏；既有对局存档/设置/更新缓存键的存储失败不在本条承诺内。图鉴正常写入后刷新或重启 MUST 保留已见与统计。重置 MUST 仅清空 starpact:almanac:v1 的图鉴与统计数据（不删除/修改其它键），重置后刷新或重启仍为空。
       scenarios:
         almanac-key-isolation:
           - GIVEN: 同一 backend 中已有 starpact:save:v3/备份、starpact:settings:v1 与 starpact:update:v1
@@ -18,9 +18,9 @@ operations:
           - WHEN: 启动并打开图鉴，再触发一次正常记录
           - THEN: 不抛错也不阻断游戏；损坏/不支持版本回退空数据，其余按字段忽略非法值/去重/截断并保留合法字段；未知 id 不进入计数；读取不改写其他键；随后正常记录可写入并保留
         almanac-storage-failure:
-          - GIVEN: localStorage getItem/setItem/removeItem 抛错或不可用
-          - WHEN: 记录已见与统计、打开/关闭图鉴并重置
-          - THEN: 所有操作不抛错、游戏可继续；本次会话的内存状态仍可用于显示；存档与设置操作不受影响；写入恢复后后续记录可重新持久化
+          - GIVEN: 未提供 localStorage，或图鉴键 starpact:almanac:v1 的 getItem/setItem/removeItem 抛错（既有存档/设置层按正常提供或成功写入）
+          - WHEN: 记录已见与统计、打开/关闭图鉴、重置与刷新（图鉴键读写失败）
+          - THEN: 图鉴操作自身不抛错、不阻断游戏；本次会话的内存状态仍可用于图鉴显示；不写入其它键；正常读写恢复后后续记录可重新持久化；既有存档/设置层的存储失败语义不由本条改变
         almanac-reset-and-reload:
           - GIVEN: starpact:almanac:v1 有已见与统计，另有对局存档与设置
           - WHEN: 刷新页面后读取图鉴，再执行二次确认重置，再次刷新
