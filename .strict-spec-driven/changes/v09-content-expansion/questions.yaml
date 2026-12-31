@@ -1,0 +1,84 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v09-content-expansion
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only in the requester''s words and roadmap detail. Sufficient answer: who is affected, what they cannot do now, and the evidence it is real.'
+    answer: v0.7 之后内容停留在 44 张契符 / 23 个星蚀 / 38 张星仪，构筑与对局重复感较强；需要增量内容提升新鲜感与策略深度（老板 2026-12-31 接受 v0.9 建议：内容扩充列为 v0.9.0 里程碑第一项）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Sufficient answer: user-visible outcome, acceptance checks and metrics. Must stay testable and within the change boundary.'
+    answer: v0.9.0 的内容为契符 60（普通 31/少见 20/稀有 9）、星蚀 27（常规 22 + 终局 5）、星仪 46（星轨 12 + 星谕 19 + 星变 15）；全部原创中英名称与说明、进帮助与图鉴；本 change 完成 +16 契符 / +4 星蚀 / +8 星仪的引擎钩子、内容表、英文字典、帮助一览与 2 条示例、28 张占位→gflow 原图、单测与受影响 E2E 同步；发布前完整 verify 与铁匠复验通过。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: the change is only justifiable if the need is live now. Sufficient answer: the event, deadline, or evidence of urgency.'
+    answer: 老板 2026-12-31 接受 v0.9 建议并把内容扩充列为 v0.9.0 里程碑第一项；按新规先建 milestone 并经审核与老板拍板（6 个 intake 问题全部按推荐）后立项本 change。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-non-goals
+    question: What must explicitly not change?
+    context: 'Why this is asked: the requester knows which nearby behavior other people depend on, and the agent does not. Sufficient answer: behaviors, formats or outputs that must stay the same.'
+    answer: 不改既有 44/23/38 项内容的 id、数值与效果；不改核心玩法规则、牌型基础值、底注/无尽公式、利息/经济公式、存档格式与兼容（starpact:save:v3）、RNG 与语言范围（zh-CN + English）；不新增机制/关键词/槽位/卡匣类型/道具类别；不新增依赖、不改平台与更新策略；不做图鉴/统计（后续 v09-almanac-and-stats）、手机端收尾（后续 v09-mobile-polish）与按钮专项（后续 v09-button-text-layout）；本 change 不升版本号（发布前统一 bump 0.9.0 / versionCode 9）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: requirement-interpretation
+    question: Which reading of the request is intended, where more than one reading exists?
+    context: 'Why this is asked: ambiguous wording changes scope and acceptance. Sufficient answer: the chosen reading and how the other plausible readings are excluded.'
+    answer: 本 change 只做内容扩充：+16 契符 / +4 星蚀 / +8 星仪（只复用现有引擎机制、不新增机制/关键词），含英文字典与术语表、帮助一览与 2 条示例、先占位图后 gflow 28 张原图、单测与数值平衡、文档同步；不动既有内容行为与存档格式。数量与机制边界按老板 2026-12-31 拍板（60/27/46）。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: q-content-targets
+    question: v0.9 内容扩充的数量与机制边界是什么？
+    context: 决定工作量、美术与测试规模，以及是否触碰引擎/存档/规格主干。
+    answer: 老板 2026-12-31 拍板：契符 +16（→60：普通 31/少见 20/稀有 9）、星蚀 +4（→27：常规 22 + 终局 5）、星仪 +8（→46：星轨 12 + 星谕 19 + 星变 15）；只复用现有引擎机制，不新增机制/关键词。新契符围绕星印、附魔、手牌上限、弃牌流等既有机制；新星蚀用既有 Boss 效果模板（花色/点数禁用、出牌/弃牌次数定值 + 目标倍率）；新星仪按既有星谕/星变类别与效果原语补全。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: q-content-list
+    question: 28 项新增内容的清单、效果、价格与门槛如何定稿？
+    context: 内容即产品，必须可执行、可验收且不靠实现时临时发挥。
+    answer: 具体 28 项（中英名、稀有度/类别、价格或门槛、效果与边界）在 change 的 delta specs 定稿：MODIFIED game-rules#joker-content-and-effects（16 契符）、#star-oracle-cards（4 星谕）、#star-mutation-cards（4 星变）、#regular-boss-blind-effects（4 常规星蚀）、#boss-blind-selection（候选池 10/18/22）、#endless-mode（无尽 22 常规）、#economy-and-settlement（拾遗 +$2）；MODIFIED player-experience 帮助与本地化计数；ADDED platform-and-save#v09-art-provenance（28 张美术）。数值按既有价位与强度区间设计，每项至少 1 个确定性单测场景；发布前铁匠试玩复验。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: q-english-names
+    question: 新增内容的英文名由谁定稿、遵循什么口径？
+    context: 现有流程：中文名在 src/content，英文译名在 src/i18n/content.en.ts 与 docs/I18N_GLOSSARY.md，由架构师/副脑审校；面向玩家英文不得出现对标原版术语。
+    answer: 老板 2026-12-31 拍板：沿用现有流程——新增 28 个原创英文名由架构师在本 change 定稿，进内容英文字典与 docs/I18N_GLOSSARY.md 并审校；不得使用对标原版或其它商业游戏专名；英文长名展示层软连字符规则保持。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: q-art-provenance
+    question: 28 张新增图的美术口径与 gflow 阻塞时怎么办？
+    context: 老板已定「先占位图后 gflow」；gflow 失败/被限流按规矩必须停报、不自动重试、不换参数。
+    answer: 老板 2026-12-31 拍板：开发期用清晰标注的占位图推进；发布前 28 张必须全部为 gflow 原创 256×256 WebP 原图并移除占位与占位标记（缺图不带占位发布）；gflow 失败/被限流立即停报，不自动重试不换参数；阻塞时是否缩减内容或延期由老板决定；docs/ART_ASSETS.md 逐张登记并按既有 artManifest 测试校验。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: q-help-examples
+    question: 内容扩充对应的帮助条目与示例要做到什么程度？
+    context: 老板要求内容进帮助与图鉴；帮助示例由引擎复算且不新增分区。
+    answer: 帮助「契符（星契卡）」分区与相关计数更新为 60 张（普通 31 / 少见 20 / 稀有 9），新内容自动进帮助一览；新增 2 条 worked example：契符示例「元辰」（sigils 分区，高牌 A♠ 9♦ 7♣ 5♥ 3♣ → 5+11+35=51 筹码 ×1 倍率=51 分）与星蚀示例「墨蚀」（basics 分区，一对 5♣5♦ 3♠2♥ → 5♣ 禁用、5♦ 计分 → (10+5)×2=30 分），由引擎真实函数复算断言；不新增帮助分区。
+    status: resolved
+    kind: requirement
+    answered_by: human
+  - id: q-test-cadence
+    question: 本 change 的测试与验证口径是什么？
+    context: 老板 2026-12-30 定：普通变更只跑 typecheck + 单元测试/覆盖率；完整 E2E 与 Electron 冒烟只在发布新版本前跑。
+    answer: 普通门 npm run typecheck && npm run test:coverage（行覆盖 ≥95.04% 不降、用例数增加、先红后绿）；改动到的 E2E spec 只跑定向 Playwright 并同步更新断言（不弱化）；完整 E2E + Electron 冒烟留发布前于最终发布树运行 npm ci && npm run verify；发布前铁匠在专用 AVD 复验。
+    status: resolved
+    kind: requirement
+    answered_by: human

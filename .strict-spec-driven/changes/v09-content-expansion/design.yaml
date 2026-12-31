@@ -1,0 +1,43 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: v09-content-expansion
+approach:
+  - '数据驱动扩展：在现有内容表追加 28 条定义（16 契符 / 4 星蚀 / 8 星仪），沿用既有字段（joker: id/name/rarity/cost/desc；boss: id/name/desc/minAnte/isFinal/reqMult/reward；consumable: id/kind/name/cost/desc/targets/roundOnly/hand）。新契符效果全部用现有钩子与通道：independent/onCardScored/onHeldCard + jokerModifiers 的 handSizeBonus/handsPerRoundBonus + economy 的 jokerEndOfRoundIncome；新星蚀只用现有机制（花色禁用列表、禁用判定、出牌/弃牌次数定值与 reqMult 数据）；新星仪只用现有星谕/星变类别与效果原语（覆盖附魔/星印、移除+得钱、随机星印、加弃牌次数，沿用既有校验）。不新增钩子阶段、字段或关键词。'
+  - 逐项规格化：delta spec 写全 28 项的中英名/稀有度或类别/价格或门槛/效果与边界（如「恰为两对」「顺子或同花顺」「万华视为任一花色」「绝响下拒绝且不消耗」），每项配至少 1 个确定性场景（固定手牌/种子/数值），先红后绿实现。
+  - 联动同步：内容英文字典与 I18N_GLOSSARY（28 个新英文名由架构师在本 change 定稿并审校）、帮助一览计数、2 条新 worked example（元辰、墨蚀，由引擎真实函数复算断言）、README/MECHANICS/ART_ASSETS、既有计数测试与夹具、受影响 E2E 断言（不弱化）。
+  - 美术两阶段：先放 28 张清晰可辨识且明确标注的临时占位图（占位不阻塞内容/测试/帮助推进，不得冒充成品），再逐张 gflow 生成 256×256 WebP 原图替换、移除占位并在 docs/ART_ASSETS.md 逐张登记；artManifest 测试校验。gflow 失败/被限流立即停报、不自动重试不换参数；发布前缺图则阻塞发布。
+  - 验证：普通门 npm run typecheck && npm run test:coverage（行覆盖 ≥95.04% 不降、用例数增加）；改动到的 E2E spec 定向 Playwright；发布前完整 npm ci && npm run verify 由发布流程执行；铁匠在专用 AVD 复验后发布 v0.9.0。
+decisions:
+  reuse-existing-hooks-only:
+    decision: 新契符只用 independent/onCardScored/onHeldCard 与现有 handSizeBonus/handsPerRoundBonus/回合末收入通道；新星蚀只用既有禁用与次数定值模板 + reqMult 数据；新星仪只用既有星谕/星变原语与校验。
+    rationale: 老板拍板只复用现有引擎机制、不加新机制/关键词；控制引擎、存档与回归面。
+  counts-60-27-46:
+    decision: 数量按 60 契符 / 27 星蚀 / 46 星仪（+16/+4/+8）；既有 44/23/38 项不改名不改数值；不新增存档字段。
+    rationale: 老板拍板数量与边界；既有存档与内容 id 稳定。
+  placeholder-then-gflow:
+    decision: 开发期用标注清晰的占位图；发布前 28 张全部替换为 gflow 原图并移除占位；gflow 失败停报不重试。
+    rationale: 老板拍板口径：缺图不带占位发布，开发期占位不影响开发。
+  help-examples-engine-verified:
+    decision: 新增 2 条示例（元辰 / 墨蚀）放在既有 sigils / basics 分区，示例数据由引擎真实函数复算断言。
+    rationale: 保持既有数据驱动示例与测试做法，不新增帮助分区。
+  content-ids-and-english-names:
+    decision: 新内容 id 与英文名定稿（28 项）：契符——落潮 ebb-tide / Ebb Tide，拾遗 glean / Glean，星纹 star-etch / Star Etch，流光 gleam / Gleam，独色 one-hue / One Hue，元辰 zenith / Zenith，余音 afternote / Afternote，守灯 lampkeeper / Lampkeeper，对影 twin-reflection / Twin Reflection，连珠 linked-pearls / Linked Pearls，长存 abiding-light / Abiding Light，养星 nurture / Nurture，全饰 all-adorned / All Adorned，辰枢 celestial-pivot / Celestial Pivot，星冕 starcrown / Starcrown，尽夜 nightfall / Nightfall；星蚀——墨蚀 ink-eclipse / Ink Eclipse，偶蚀 even-eclipse / Even Eclipse，短昼 brief-day / Brief Day，断流 severed-flow / Severed Flow；星仪——霜金 gilded-frost / Gilded Frost，铁焰 iron-flame / Iron Flame，璃霜 glass-frost / Glass Frost，焰彩 flamehue / Flamehue，潮生 tideturn / Tideturn，献星 star-offering / Star Offering，铁衣 iron-weave / Iron Weave，璃焰 glassflame / Glassflame。
+    rationale: id 是内容表/引擎/测试/存档的稳定键；英文名是术语表唯一来源，本 change 一次定稿避免实现分歧（已核对与既有 44+23+38 项中英名无重名）。
+alternatives:
+  - option: 引入新引擎机制/关键词来承载部分新内容（如新触发时机、新标记类型）
+    reason: 老板拍板只复用现有机制、不加新机制/关键词；新机制还会扩大引擎、存档与回归范围。
+  - option: 重做/替换既有部分契符或星蚀以腾出设计空间
+    reason: 会破坏既有内容 id 与存档稳定性，也影响已熟悉内容的玩家；本 change 只做增量。
+  - option: 发布前允许带占位图发布
+    reason: 老板拍板 28 张必须全为 gflow 原图、缺图不带占位发布；占位图会被玩家看到且违反美术口径。
+  - option: 把图鉴/统计合并进本 change
+    reason: 里程碑已拆成独立 change：先完成内容，图鉴自动覆盖 60/27/46 完整内容，减少跨模块耦合。
+risks:
+  - 内容/i18n/帮助/示例/美术清单/测试夹具联动面大（多处计数 44/23/38 与 38/23/44 断言），漏改会挂门禁；需按任务逐项列举同步面并跑全量单测。
+  - 28 张占位→gflow 期间若 gflow 失败/被限流会阻塞美术定稿；按规矩立即停报，不带占位发布，是否缩减内容或延期由老板决定。
+  - 新英文长名（如 Twin Reflection、Celestial Pivot、Abiding Light）在 360/390 窄屏可能触发断词/裁切；需按既有 v06 软连字符与不截断规则核对展示层，不污染内容表。
+  - 新星蚀改变 Boss 候选池与无尽对手池、新契符可能影响数值平衡；每项有确定性测试并按既有价位/强度设计，发布前铁匠试玩复验。
+  - 受影响 E2E（帮助张数/文案/计数/美术）会失败，需同步更新断言且不弱化并定向跑通；全量 E2E 只在发布前跑。
+  - 新内容之后图鉴 change 依赖本 change 的完整内容集合；本 change 需先归档合 dev。

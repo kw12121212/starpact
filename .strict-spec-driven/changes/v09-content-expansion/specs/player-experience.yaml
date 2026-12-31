@@ -1,0 +1,170 @@
+schema: strict-spec-driven/delta-spec/v1
+schema_version: 1
+artifact_type: delta_spec
+schema_file: templates/strict-spec-driven/schemas/delta-spec.yaml
+target_spec: player-experience
+operations:
+  ADDED: {}
+  MODIFIED:
+    original-presentation:
+      strength: MUST
+      statement: |
+        游戏 MUST 以名称 Starpact（星契牌局）与原创世界观呈现；所有契符、Boss 星蚀、牌面、牌背、图标、界面视觉与文案 MUST 为原创或公有领域元素（标准扑克牌点数与花色），不得包含对标原版或其它商业游戏的名称、商标、原版美术、卡面、音乐、文案或指向这些内容的链接；牌面、牌背、契符图形、星蚀图形、背景、Logo 等关键美术 MUST 使用随仓库离线提供的 gflow 生成原创位图（应用图标与启动图由 gflow 产物派生），不得以手写 SVG 作为最终关键美术（仅界面控件符号可用 CSS/SVG）；所有视觉与字体资源 MUST 随应用离线提供，不得请求远程字体、图片、脚本或音频；界面文案 MUST 支持简体中文与 English 且清晰可读（详见 v04-localization）；除按更新规格访问 GitHub HTTPS 更新接口及用户确认后由系统默认浏览器打开发布页外，运行时 MUST 不发起外部网络请求。
+      scenarios:
+        offline-no-external-requests:
+          - GIVEN: 应用已构建并在离线环境加载
+          - WHEN: 完成开局、选盲与出牌等核心操作
+          - THEN: 图片/字体/脚本/音频全部来自本地；除默认的 GitHub HTTPS 更新检查（可关闭）外不请求外部域名；更新检查失败不影响离线游玩；语言切换不产生任何网络请求
+        original-joker-and-boss-names:
+          - GIVEN: 分别在简体中文与 English 下打开契符说明与 Boss 界面
+          - WHEN: 检查全部 60 张契符、27 个星蚀（22 常规 + 5 终局）、8 张星券与 6 张星签的名称与图标
+          - THEN: 均显示内容表定义的原创名称（中文或英文）与图标，无占位文本、无原版名称、无中英混杂
+        original-content-audit:
+          - GIVEN: 仓库全部已跟踪文件与构建产物
+          - WHEN: 执行原创性审查
+          - THEN: 不出现原版名称、商标或原版素材链接；美术均为仓库内原创 gflow 产物、由产物派生的图标/启动图或公有领域扑克牌元素；简体中文与 English 文案均原创可读；更新接口只访问本仓库 GitHub 地址
+        generated-art-in-screens:
+          - GIVEN: 构建后的应用
+          - WHEN: 在简体中文与 English 下打开标题、选盲、对局、商店与终局界面
+          - THEN: 牌面、牌背、契符、星蚀、背景与 Logo 均为清单记录的 gflow 生成原创位图，显示清晰、无破图、无占位文字，界面文字清晰可读
+    v04-localization:
+      strength: MUST
+      statement: 游戏 MUST 支持简体中文（zh-CN）与 English（en）两种游戏内语言：首次启动无保存值时，系统语言以 zh 开头用简体中文，否则用 English；设置 MUST 可在两种语言间切换并立即重绘全部界面，选择 MUST 持久化在本地设置（与对局存档独立，损坏或未知值回退系统默认），切换语言 MUST NOT 改变存档内容、存档码、对局状态、随机数或游戏结果，且切换后当前已显示的提示、错误与结算贡献明细 MUST 立即按新语言重绘、不产生中英混杂。两种语言 MUST 覆盖全部游戏内用户可见文案：标题/选盲/对局/商店/开匣/结算/终局界面、按钮、提示、确认/错误、结算贡献明细、契符（60）/星蚀（27）/星仪（46）/星券（8）/星签（6）/星匣（5 类与 3 尺寸）/牌型（12）/附魔（6）/星印（3）/稀有度/花色与牌面标签、存档码导出/导入与迁移/错误提示、自动更新设置/检查/更新日志入口/下载安装/失败回退提示与更新层结构化错误、v0.5「玩法说明 / 术语速查」、首局可跳过引导与无障碍标签；不得有未翻译 key、原始 key 泄漏或中英混杂（zh-CN 界面保持既有中文）。英文 MUST 使用 docs/I18N_GLOSSARY.md 记录的原创术语且经副脑审校，不得使用对标原版或其它商业游戏专名；MUST NOT 新增强制新手教程流程，首局引导 MUST 可跳过且只出现一次。所有文案 MUST 随应用离线提供；切换语言后 1280×800 桌面与 390×844 手机上的所有主要界面（含帮助弹层与首局引导）MUST 不出现横向滚动、文字截断或控件重叠，可点控件保持至少 44×44；HTML lang 与页面标题 MUST 随语言更新。两种语言下全部 60 张契符与 46 张星仪的名称 MUST 完整可读：允许折行，但不得被省略号或容器截断、不得与稀有度/唯一性图形重叠；桌面 1280×800、手机 390×844 与 Android WebView 91 同样成立。
+      scenarios:
+        default-language-follows-system:
+          - GIVEN: 首次启动且本地设置没有保存语言值
+          - WHEN: 系统语言分别为 zh-CN 与 en-US
+          - THEN: 前者默认显示简体中文、lang=zh-CN；后者默认显示 English、lang=en；所有界面文案与内容名称/描述使用该语言
+        switch-language-immediate-and-persist:
+          - GIVEN: 应用处于简体中文界面且当前有提示、错误或结算贡献明细显示
+          - WHEN: 在设置中切到 English，然后刷新或重启应用，再切回简体中文
+          - THEN: 切换后当前界面（按钮/提示/内容描述/更新面板/当前已显示的提示/错误/贡献明细/ARIA 标签）立即全部变为 English；刷新或重启保持 English；切回简体中文同样立即生效并保存
+        language-switch-preserves-save-state:
+          - GIVEN: 存在进行中的对局与已保存设置
+          - WHEN: 切换语言并继续游戏，再导出/导入存档码
+          - THEN: 存档内容、存档码字符串、对局阶段、星币、手牌、随机数与游戏结果在切换前后完全一致；设置变更不影响存档键与旧档读取，且保留静音与自动更新开关等其他设置
+        all-ui-and-content-localized:
+          - GIVEN: 语言分别为 zh-CN 与 en
+          - WHEN: 遍历全部界面与全部内容条目
+          - THEN: 每个 UI 文案键、更新错误码与内容 id 都有非空译文；60 张契符、27 个星蚀、46 张星仪、8 张星券、6 种星签、5 类星匣与 3 尺寸、12 个牌型、6 种附魔、3 种星印、稀有度、花色/牌面标签、存档提示、更新提示、v0.5 玩法说明/术语速查、首局引导与无障碍标签均为对应语言，无原始 key 泄漏、无中英混杂
+        english-layout-desktop-and-mobile:
+          - GIVEN: 语言为 English 的应用
+          - WHEN: 在 1280×800 与 390×844 视口打开标题、选盲、对局、商店、开匣、结算、终局、设置/更新面板、帮助弹层、首局引导与存档码对话框
+          - THEN: 均无横向滚动、文字截断或控件重叠；可点控件至少 44×44；中文界面保持既有布局不回归；Android release APK 在专用 AVD 同样通过主要界面/切换/更新面板验证
+        update-panel-localized:
+          - GIVEN: 自动更新功能存在且检测到新版本、检查失败、下载失败、哈希不符或权限不足等状态
+          - WHEN: 分别在简体中文与 English 下打开设置/更新面板并触发相应状态
+          - THEN: 当前版本、检查按钮、自动检查开关、更新日志入口、下载/安装/刷新/打开下载页及失败提示均由结构化错误码映射为当前语言，无中文混入 English 界面
+        corrupt-locale-setting-falls-back:
+          - GIVEN: 本地设置中的语言值损坏、缺失或不在支持列表
+          - WHEN: 启动应用并进入界面
+          - THEN: 按系统语言回退到简体中文或 English；不抛错、不阻断游戏，也不改动对局存档及静音/自动更新开关
+        english-content-names-wrap-fully:
+          - GIVEN: 语言为 English（并核对 zh-CN），1280×800 与 390×844 视口（含 Android WebView 91 专用 AVD）
+          - WHEN: 查看商店与对局中的全部 60 张契符与 46 张星仪名称（含 Twin Star、Star Weave、Star Interest、Lone Star、Lone Stake、Afterglow、Stockpile、Inscription、Resonance 等）
+          - THEN: 每个名称完整显示（可折行），无省略号截断（可见文本为全名、scrollWidth≤clientWidth），不与稀有度/唯一性图形相交；Android WebView 91 同样通过
+    v05-ux-polish-help-and-onboarding:
+      strength: MUST
+      statement: 标题页、局内菜单与 v06 顶栏帮助入口 MUST 提供双语「玩法说明 / 术语速查」弹层入口；弹层 MUST 覆盖核心循环与计分公式、8 个核心术语、12 种牌型示例、6 种附魔 + 3 种星印效果表、利息/经济规则与键盘快捷键，并 MUST 并入 v06 的契符（星契卡）节与 60 张一览、提示说明及分区目录/版式（详见 v06-sigil-help-section 与 v06-help-in-run-and-layout），内容按当前语言完整呈现、可滚动、可关闭且焦点管理合规，不改变对局状态。首次玩家（无活动存档且未完成/跳过引导）开始新局时 MUST 显示 3–5 步可跳过的轻量引导（高亮关键区域，提供 Next/Back/Skip 且每步可跳过），MUST NOT 强制操作或阻断关闭；完成或跳过后 MUST 不再自动出现（玩家可在帮助弹层主动选择「重看引导」：重置引导状态，当前在选盲页则关闭帮助立即从第 1 步显示，不在选盲页则给简短提示并于下次进入选盲页显示；不写存档、不改 RNG）；引导进行期间打开/关闭帮助 MUST NOT 结束或跳过引导（帮助开/关后仍停留原步骤；Esc/跳过/完成等既有行为保留）；引导步骤与正文 MUST 有清晰间隔（不与步骤标签粘连）；存在活动存档的继续游戏、或检测到旧存档/老玩家 MUST NOT 弹出引导；引导状态 MUST 增量持久化在设置中，不写入对局存档、不改 RNG/结算。
+      scenarios:
+        help-accessible-and-comprehensive:
+          - GIVEN: 标题页、局内菜单或局内顶栏帮助入口，中文或 English
+          - WHEN: 打开「玩法说明 / 术语速查」
+          - THEN: 显示核心循环与计分公式、8 个核心术语、12 种牌型示例、6+3 效果表、利息/经济与快捷键，以及契符（星契卡）节与 60 张契符一览、提示说明；可滚动关闭、焦点管理合规、对局状态不变
+        first-run-onboarding-once-skippable:
+          - GIVEN: 全新存储且无活动存档
+          - WHEN: 开始新游戏；逐步 Next/Back 或 Skip；随后再开一局并刷新
+          - THEN: 显示 3–5 步可跳过引导，每步可跳过、Next/Back 可用；完成或跳过后不再出现；引导不改对局初始状态/RNG/结算；标记持久化进设置
+        old-save-not-interrupted:
+          - GIVEN: 存在活动存档（旧玩家）且无引导标记
+          - WHEN: 打开标题并继续游戏
+          - THEN: 不弹出首局引导；继续后的阶段/手牌/星币等状态不变；不强制引导
+        help-and-onboarding-i18n-offline:
+          - GIVEN: 断网，中文或 English
+          - WHEN: 查看帮助与引导
+          - THEN: 全部文案本地化、无缺键/禁用词，不发起外部网络请求
+        help-replay-onboarding:
+          - GIVEN: 完成或跳过首局引导后（选盲页与非选盲页两种）
+          - WHEN: 在帮助弹层点「重看引导」
+          - THEN: 重置引导状态：选盲页时关闭帮助立即从第 1 步显示；非选盲页时给简短提示，下次进入选盲页显示第 1 步；存档与 RNG 不变
+        help-does-not-end-onboarding:
+          - GIVEN: 选盲页引导进行中
+          - WHEN: 点顶栏帮助「?」打开帮助再关闭
+          - THEN: 引导仍停在原步骤未结束/未跳过；帮助正常打开/关闭，引导状态与存档不变
+        onboarding-step-text-spacing:
+          - GIVEN: 首次开局选盲页引导各步（zh-CN/English）
+          - WHEN: 查看步骤标签与正文
+          - THEN: 步骤标签与正文之间有清晰间隔、不粘连（如不出现 Step 1 of 4Check…）
+    v06-sigil-help-section:
+      strength: MUST
+      statement: 帮助 MUST 提供「契符（星契卡）」独立分区：中文标题含「契符（星契卡）」并在首句说明游戏内 60 张卡叫「契符」、与「星契卡」同指；英文标题为 Pact Sigils (Sigils) 并说明同指，商店名为 Starpact Shop（按现有 uiTexts.en 与 I18N_GLOSSARY 术语）；内容按引擎实际口径 MUST 覆盖：是什么、如何获得（商店商品位与契符星匣等）、槽位与上限（基础 5，广契券提高上限、星券影响）、稀有度（普通/少见/稀有）、触发计分（被动；计分牌/留牌/独立契符阶段按持有顺序从左到右结算；禁用跳过、翻面仍生效；回合末收入类按引擎）、如何出售（商店出售、两段确认、买价一半最低 $1）、与附魔/星印（牌面改造）、星仪（一次性道具）、星券（永久升级）的区别；MUST 列出全部 60 张契符：按稀有度分组（普通 31 / 少见 20 / 稀有 9），每张显示名称与效果文本，数据由内容表按当前语言派生，可滚动，zh-CN 与 English 完整一致；不做全局改名（游戏内仍叫「契符」、商店仍叫「星契商店」/ Starpact Shop）。
+      scenarios:
+        sigil-section-covers-rules:
+          - GIVEN: 帮助弹层，zh-CN 或 English
+          - WHEN: 查看契符分区
+          - THEN: 标题含契符（星契卡）/Pact Sigils 与同指说明，并包含是什么/获得方式/槽位上限（基础 5 与广契券 6）/稀有度/触发计分/出售规则/与附魔星印星仪星券区别的说明文本
+        all-38-sigils-listed-by-rarity:
+          - GIVEN: 帮助的契符分区
+          - WHEN: 查看一览
+          - THEN: 共 60 行，按普通 31/少见 20/稀有 9 三组，每条有名称与效果（如 星屑 +4 倍率、Stardust +4 Mult），可滚动到末尾；中英文均无缺项、无未翻译 key
+        sigil-help-bilingual-no-renaming:
+          - GIVEN: zh-CN 与 English
+          - WHEN: 打开帮助与商店/对局界面对照
+          - THEN: 契符节双语完整；游戏内 60 张卡与商店命名保持「契符」「星契商店」/术语表英文口径，未做全局改名；无禁用词/对标原名
+    v07-help-worked-examples:
+      strength: MUST
+      statement: 帮助 MUST 提供数据驱动、zh-CN 与 English 一致的 worked example 示例（标识为「示例 / Example」，可放在既有 7 个帮助分区内折叠或滚动查看（不新增帮助分区：契符示例 MUST 位于「契符（星契卡）」sigils 分区；计分与倍率顺序、星蚀、星仪、v0.7 机制数字示例 MUST 位于「核心循环与计分」basics 分区）），示例 MUST 使用现有内容与引擎真实规则与数字（不写引擎算不出的数字、不使用未收录内容，并标注「无其他修正」或列出全部相关修正），数量与覆盖 MUST 至少：① 契符（星契卡）2 个逐步示例，按「局面/手牌 → 牌型与基础筹码×倍率 → 契符触发（阶段与数值） → 最终得分」展示——星屑（独立契符 +4 倍率）与一对 5♣5♦3♠2♥：一对基础 10 筹码×2 倍率，计分牌两张 5 得 20 筹码，星屑 +4 倍率 → 20×6=120 分；王冠（留牌阶段每张手中 K ×1.5）留 K♠：一对 20 筹码×2 倍率，留牌 K ×1.5 → 20×3=60 分；② 计分与倍率顺序 1 个示例，按引擎顺序展示基础值→计分牌→留牌→独立契符各步数字；③ 星蚀 2 个示例：读心（必须恰好 5 张才计分；少于 5 张得 0 分且消耗 1 次出牌）与晶蚀（牌型基础筹码与基础倍率减半向上取整：一对 5♣5♦ → 基础 5 筹码×1 倍率，计分牌 +5+5 → 15 筹码×1 倍率=15 分）；④ 星仪 2 个示例：铸星（给 5♣ 施加炽核，该牌计分时额外 +30 筹码）与星陨（从牌组移除 1 张手牌并得 $3）；⑤ v0.7 新机制各 1 个数字实例：启程牌组起始 $8、长夜难度每轮弃牌 2 次、第 9 底注基础目标 100,000。⑥ v0.9 新增内容示例：契符（sigils 分区）至少 1 个使用 v0.9 新增契符的逐步示例——元辰（每张计分的 A 牌 +35 筹码）与高牌 A♠ 9♦ 7♣ 5♥ 3♣：基础 5 筹码×1 倍率，A♠ 计分牌 +11 筹码，元辰 +35 筹码 → 51×1=51 分；星蚀（basics 分区）至少 1 个使用 v0.9 新增星蚀的示例——墨蚀（所有黑桃与梅花牌被禁用）与一对 5♣5♦ 3♠ 2♥：基础 10 筹码×2 倍率，5♣ 被禁用不计分、5♦ +5 筹码 → 15×2=30 分；帮助 MUST 保留既有全部内容、分区目录与 60 张契符一览（示例为新增区块不替代一览）；示例 MUST 在 390×844 手机与 1280×800 桌面、zh-CN 与 English 下可读且无横向溢出/截断/重叠；示例数字 MUST 由单元测试用引擎真实计分函数复算并断言一致，同时断言示例数量下限、双语键完整与文案/数据一致（本 change 不要求新增或运行 E2E，发布前完整 E2E 再核对布局）。
+      scenarios:
+        sigil-example-stardust-pair:
+          - GIVEN: 帮助「契符（星契卡）」分区（sigils）的示例（zh-CN 与 English）
+          - WHEN: 查看星屑示例
+          - THEN: 展示手牌 5♣5♦3♠2♥ 打出：一对，基础 10 筹码×2 倍率；两张 5 计分牌 +5+5 → 20 筹码；星屑独立契符 +4 倍率 → 20×6=120 分；数字与引擎复算一致并标注无其他修正
+        sigil-example-crown-held-king:
+          - GIVEN: 帮助「契符（星契卡）」分区的示例
+          - WHEN: 查看王冠示例
+          - THEN: 手牌 5♣5♦3♠2♥ K♠ 打出 5♣5♦：一对 20 筹码×2 倍率；留牌阶段 K♠ 触发王冠 ×1.5 → 20×3=60 分；数字与引擎复算一致
+        scoring-order-example:
+          - GIVEN: 帮助「核心循环与计分」分区（basics）的示例
+          - WHEN: 查看示例
+          - THEN: 按引擎真实顺序展示基础值→计分牌→留牌→独立契符各步数字，最终得分与逐步数字一致
+        eclipse-examples:
+          - GIVEN: 帮助「核心循环与计分」分区的星蚀示例
+          - WHEN: 查看两个星蚀示例
+          - THEN: 读心：恰好 5 张才计分，少于 5 张得 0 分且消耗 1 次出牌（不记牌型/不触发契符）；晶蚀：一对 5♣5♦ → 基础 10×2 减半向上取整为 5 筹码×1 倍率，计分牌 +5+5 → 15 筹码×1=15 分；与引擎复算一致
+        instrument-examples:
+          - GIVEN: 帮助「核心循环与计分」分区的星仪示例
+          - WHEN: 查看铸星与星陨示例
+          - THEN: 铸星：对 5♣ 施加炽核，该牌计分时额外 +30 筹码；星陨：移除 1 张手牌并得 $3；示例效果与现有内容/引擎一致
+        v07-mechanics-examples:
+          - GIVEN: 帮助「核心循环与计分」分区的牌组/难度/无尽示例
+          - WHEN: 查看示例
+          - THEN: 启程牌组起始星币 $8；长夜难度每轮弃牌 2 次（逆风奖励 $2/$3）；第 9 底注基础目标 100,000（小盲 100,000、大盲 150,000；第 10 底注 200,000）；数字与规则一致
+        examples-tested-and-bilingual:
+          - GIVEN: 单元测试检查示例数据与双语文案
+          - WHEN: 运行帮助示例单测
+          - THEN: 每个示例用引擎真实函数复算并断言数字一致；示例数量达到下限（契符≥2、计分顺序≥1、星蚀≥2、星仪≥2、v0.7 机制≥3、v0.9 新增内容示例≥2（新契符≥1、新星蚀≥1））；zh-CN/en 键集合与插值一致、无缺失文案；示例区块位于既有 sigils/basics 分区内、可折叠/滚动且不替代 60 张契符一览；未新增帮助分区
+        sigil-example-zenith-ace:
+          - GIVEN: 帮助「契符（星契卡）」分区（sigils）的示例（zh-CN 与 English）
+          - WHEN: 查看元辰示例
+          - THEN: 展示高牌 A♠ 9♦ 7♣ 5♥ 3♣：基础 5 筹码×1 倍率，A♠ 计分牌 +11 筹码，元辰 +35 筹码 → 51×1=51 分；数字与引擎复算一致并标注无其他修正
+        eclipse-example-ink-eclipse:
+          - GIVEN: 帮助「核心循环与计分」分区（basics）的星蚀示例
+          - WHEN: 查看墨蚀示例
+          - THEN: 一对 5♣5♦ 3♠ 2♥：基础 10 筹码×2 倍率，5♣ 被禁用不计分、5♦ +5 筹码 → 15×2=30 分；与引擎复算一致
+    v06-experience-fixes:
+      strength: MUST
+      statement: 四项 v0.5 体验小修 MUST 完成：① 帮助页及深色背景界面上的黑桃/梅花花色 MUST 以现有内联 SVG 花色图形（SuitGlyph 等，不用原始 Unicode ♠/♣ 文本，避免 Android 渲染成忽略 CSS color 的彩色 Emoji）呈现，并使深色容器上的花色颜色与 --ink-2、--ink-3 等深蓝面板背景对比度 ≥4.5:1（中英文、双视口、Android WebView 91 可辨；不新增位图）；② Linux 窄窗口（手机宽度 360–390 与桌面 1280）英文长卡名（如 Stockpile、Afterglow、Inscription、Resonance）MUST 不在单词内部无连字符断开（如 Stockpil / e 禁止）：在 UI 展示层对超长英文单词注入显式软连字符（U+00AD，如 Reso\u00ADnance、In\u00ADscrip\u00ADtion、Af\u00ADter\u00ADglow、Stock\u00ADpile），不污染内容表原始文案/ID/存档；换行只允许出现在空格或连字符（含软连字符）处，宽屏下软连字符不显示为可见字符；E2E 文本比对剥离 U+00AD；仍保持完整可读、≤两行、字号 ≥12px、不与稀有度/唯一性图形或标签相交、不横向溢出；③ 首局引导第 1 步短句 MUST 与实际布局相符，不再出现「左边」/ on the left 等错误方位词（中英文），保持高亮盲注信息与其余步骤不变；④ 桌面对局页中部约 240px 空白与 11 张手牌 3 张在屏外 MUST 修复（见 v06-hand-layout-and-tap-targets）。不改变其他已接受遗留。
+      scenarios:
+        dark-surface-suit-contrast:
+          - GIVEN: 帮助页牌型示例与牌组/花色标签的深色面板（zh/en、1280×800 与 390×844）
+          - WHEN: 检查花色图形为内联 SVG 且计算符号颜色与 --ink-2/--ink-3 背景对比度
+          - THEN: 黑桃与梅花均为内联 SVG 图形（不是原始 Unicode 花色字符），颜色与深色背景对比度均 ≥4.5:1，图形清晰可辨（AVD 截图佐证）
+        linux-long-english-joker-names-no-midword-break:
+          - GIVEN: 英文界面 360/390 宽手机与 1280 桌面（Linux 默认字体环境）
+          - WHEN: 查看全部 60 张契符与 46 张星仪名称（含 Stockpile、Afterglow、Inscription、Resonance 及 v0.9 新增的 Twin Reflection、Celestial Pivot 等）
+          - THEN: 换行只出现在空格或连字符（含软连字符 U+00AD）处（无连字符词内断词数量为 0），软连字符不污染内容表/存档且宽屏无可见残留；名称完整可见、无省略号、≤两行、字号 ≥12px、不与稀有度/唯一性图形或标签相交、不横向溢出
+        onboarding-first-hint-matches-layout:
+          - GIVEN: 全新玩家开始新局进入选盲页（zh-CN 与 English）
+          - WHEN: 查看引导第 1 步短句
+          - THEN: 文案不含「左边」/on the left 等方位词，与实际布局/高亮目标一致，整段可见不截断；其余步骤与引导行为不变
+  REMOVED: {}

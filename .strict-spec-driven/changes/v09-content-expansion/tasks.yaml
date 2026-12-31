@@ -1,0 +1,55 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: v09-content-expansion
+sections:
+  Implementation:
+    content-v09-additions:
+      text: 按 delta specs 实现 28 项新内容与同步接入（先红后绿，测试挂 [req:...] 引用）：① 16 张契符（game-rules#joker-content-and-effects）——src/content/jokers.ts 增内容（落潮/拾遗/星纹/流光/独色/元辰/余音/守灯/对影/连珠/长存/养星/全饰/辰枢/星冕/尽夜，稀有度与价格按规格）；src/engine/jokers.ts 只用现有钩子：JOKER_HOOKS 的 independent/onCardScored/onHeldCard，jokerModifiers 的 handSizeBonus/handsPerRoundBonus（守灯/辰枢），src/engine/economy.ts 的 jokerEndOfRoundIncome（拾遗：本轮使用过弃牌 +$2）；src/engine/types.ts 的 JokerId 联合。② 4 个常规星蚀（#regular-boss-blind-effects、#boss-blind-selection）——src/content/bosses.ts 增墨蚀（minAnte 1）/偶蚀（2）/短昼（3）/断流（3）（reqMult、reward 按规格）；src/engine/bosses.ts 只用现有机制：SUIT_DEBUFF_LIST（墨蚀：黑桃+梅花）、isCardDebuffed（偶蚀：偶数点数、仍参与牌型判定）、handsPerRoundFor（短昼：固定 2 次，忽略回环/续战券等）、discardsPerRoundFor（断流：固定 1 次，忽略回旋券/余裕牌组）；BossId 联合；候选池与无尽池由内容表自动生效但需与规格一致。③ 8 张星仪（#star-oracle-cards、#star-mutation-cards）——src/content/consumables.ts 增 4 星谕（霜金/铁焰/璃霜/焰彩，$4）与 4 星变（潮生/献星/铁衣/璃焰，$5）；src/engine/consumables.ts 的 applyConsumableEffect/useConsumable 复用现有原语：霜金=岁金+霜印、铁焰 1–2=铁星+焰印、璃霜=琉璃+霜印、焰彩=流彩+焰印；潮生=仅对局阶段、剩余弃牌 +1 且 +$2、绝响下拒绝且不消耗、选盲/商店拒绝；献星=移除 1 张并 +$5、牌组仅剩 1 张时拒绝、选盲/商店外的目标校验按现有规则；铁衣 1–2=铁星附魔 + 按目标从左到右依次随机星印（霜/焰/虹）；璃焰=琉璃+焰印；ConsumableId 联合。④ 英文字典与术语：src/i18n/content.en.ts 增 28 条英文名与说明（英文名与 docs/I18N_GLOSSARY.md 本 change 新增条目一致，不含对标原版/禁用词）；docs/I18N_GLOSSARY.md 追加 28 个新名（按分组）。⑤ 单测：每项至少 1 个确定性场景（用规格里的 scenario 与数值；覆盖边界：不触发/叠加/拒绝分支）；内容数量与唯一性（60/27/46、普通 31/少见 20/稀有 9、星谕 19/星变 15/星轨 12；Boss 候选池 10/18/22、终局 5）、英文字典完整、既有 44/23/38 项行为不变。不改存档格式、不新增钩子阶段/字段/关键词、不改既有数值与旧内容。完成后 npm run typecheck && npm run test:coverage 全绿，apply 任务、只暂存本 change 文件提交并 push 分支。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    content-v09-help-and-examples:
+      text: '帮助、示例与计数同步（player-experience#v06-sigil-help-section、#v05-ux-polish-help-and-onboarding、#v07-help-worked-examples、#v04-localization、#original-presentation、#v06-experience-fixes）：① 帮助「契符（星契卡）」分区与相关文案/计数更新为 60 张（普通 31 / 少见 20 / 稀有 9），新契符/星蚀/星仪自动进入帮助一览（数据由内容表派生；中英无缺项、无未翻译 key）；② 新增 2 条 worked example（src/ui/helpExamples.ts + src/i18n/uiTexts.zh-CN.ts 与 uiTexts.en.ts 的 helpEx.<id>.* 键）：元辰（sigils 分区；played ''As 9d 7c 5h 3c''，jokers [''zenith'']，expect { chips: 51, mult: 1, score: 51 }）与墨蚀（basics 分区；played ''5c 5d 3s 2h''，bossId ''ink-eclipse''，expect { chips: 15, mult: 2, score: 30 }）；③ 更新 tests/unit/helpExamples.test.ts：数量下限增加 v0.9 新增内容示例 ≥2（新契符 ≥1、新星蚀 ≥1），新增两条示例的引擎复算断言，键集合/文案完整断言；④ 英文长名展示层核对（如 Twin Reflection、Celestial Pivot、Abiding Light 等按 v06 软连字符与不截断规则，必要时在展示层补软连字符，不污染内容表）；⑤ 受影响 E2E 断言与文案同步（不计张数/帮助一览/示例等）且不弱化。完成后 npm run typecheck && npm run test:coverage；改到的 E2E spec 定向 Playwright 并留日志；apply 提交 push。'
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    content-v09-docs-and-glossary:
+      text: 文档同步：README（内容计数 60/27/46、新增 28 项说明、测试口径与 v0.9 内容变化）、docs/MECHANICS.md（内容清单与 P1/已实现范围：新契符/星蚀/星仪与效果口径）、docs/I18N_GLOSSARY.md（确认 28 个新英文名与所在分组已录入、术语一致）、docs/ART_ASSETS.md（v0.9 批次：占位阶段按占位记录，gflow 后改正式记录；统计更新为原图 158、web WebP 156、jokers 60/bosses 27/consumables 46）；代码/文档不出现本机绝对路径、密钥、禁用词或对标原名。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    content-v09-art-placeholders:
+      text: 28 张临时占位图（先占位，不阻塞开发/测试）：为 16 张契符（jokers/）、4 个星蚀（bosses/）、8 张星仪（consumables/）各放 1 张 256×256 WebP 占位图（清晰可辨识、明显标注占位/待 gflow 替换，不得冒充成品）；放在 public/assets/gen/<group>/<id>.webp 对应路径；artManifest 测试与 docs/ART_ASSETS.md 在占位阶段可明确登记为占位（不得当作正式成品登记），待 gflow 任务替换为正式记录；内容表/测试/帮助先行通过。占位图同步门禁：现有 artManifest 测试若禁止占位，则临时调整其占位阶段断言，但必须保留最终无占位校验并在 gflow 任务恢复最终口径。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    content-v09-art-gflow:
+      text: 28 张 gflow 原创图（后 gflow，按老板拍板口径）：按既有风格与原创提示词逐张调用 gflow（模型 NARWHAL）生成 16 契符 + 4 星蚀 + 8 星仪共 28 张 256×256 WebP 原图，替换全部占位图并移除占位标记/占位脚本/占位记录；docs/ART_ASSETS.md 逐张登记相对路径、用途/页面、原创 prompt、模型、media id 或生成文件名、credits 与批次前后余额；统计更新为原图 158 张（v0.1 52 + v0.2 36 + v0.3 27 + v0.7 15 + v0.9 28）、web WebP 156 个（jokers 60 / bosses 27 / consumables 46）；tests/unit/artManifest.test.ts 更新为最终口径（28 张尺寸/非空/哈希/媒体 id/登记与内容表一一对应，既有 130 张与登记不变）。gflow 调用失败/被 WAF 或限流拦截：立即停手、把错误原文与已生成进度报 Chief，不自动重试、不换参数/路径连试；未出齐 28 张不得以占位图发布（阻塞发布并按老板决定缩减或延期）。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+    content-v09-update-existing-tests:
+      text: 同步既有测试与夹具：全部内容计数断言/夹具从 44/23/38 更新为 60/27/46（含普通 31/少见 20/稀有 9、星谕 19/星变 15/星轨 12、星蚀 27=22 常规+5 终局、候选池 10/18/22、无尽 22 常规）；受影响的单测（content/helpSigils/i18n/jokers/instruments/contentV07/decks/artManifest/helpExamples 等）与受影响 E2E 断言（帮助/商店/图鉴/布局/计数/文案等）按新值同步且不弱化；定向 Playwright 跑改动到的 spec 并保存真实输出；不改存档格式、不改既有项效果；不因新内容弱化任何既有断言。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Testing:
+    content-v09-unit-red-green-evidence:
+      text: 先红后绿单元测试证据：每个新需求/修改行为先写可失败测试（实现前真实失败，记录红日志）→ 实现后通过（绿）；覆盖 28 项新内容逐项效果与边界（含绝响/读心/万华/牌组仅剩 1 张等）、数量与唯一性、i18n/术语/帮助一览/2 条示例/美术清单、Boss 候选池与无尽池；红/绿日志写到仓库外 QA 目录 qa/starpact-v09-content-expansion/；不跑全量 E2E。基线（dev 7b2b51c）：npm run typecheck && npm run test:coverage RC=0（59 文件 / 777 用例，All files 行 95.04%）。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Verification:
+    content-v09-final-unit-gate:
+      text: 最终树（全部改动已提交、工作树干净）执行 npm ci && npm run typecheck && npm run test:coverage 必须 RC=0（59+ 文件 / ≥777 且随新增内容增加用例，All files 行覆盖 ≥95.04% 不降）；定向 Playwright（改动到的 E2E spec）0 failed 并保存输出；strict-spec-cli verify v09-content-expansion valid=true（任务全完成、0 open、引用齐全）；范围核对 git diff 7b2b51c..HEAD 只动本 change 与内容/帮助/测试/文档/美术相关文件，不改 main/tag/Release、不升版本（仍 0.8.0 / versionCode 8）、不改存档格式/依赖；最终树不得含占位图（28 张均为 gflow 真图，docs/ART_ASSETS.md 有 prompt/模型/media id/credits，artManifest 通过）。写 QA 目录 final 报告与 verify/门禁日志；apply 提交 push。
+      status: pending
+      command: npm ci && npm run typecheck && npm run test:coverage
+    content-v09-scope-hygiene-scan:
+      text: 公开仓库合规扫描（最终树，不含 E2E，秒级）：禁止对标原名/禁用词、本机绝对路径（/home、/Users、盘符反斜杠）、构建产物与密钥/keystore 入库、必需文档存在、分支为 dev 或 change/v09-content-expansion；预期输出 DOCS_OK/BRANCH_OK/SCAN_RC=0 且退出码 0（同时核对 README/docs/AGENTS 等文件仍存在、版本仍 0.8.0 / versionCode 8、main 与 tag v0.8.0 未动、未改存档格式与依赖）。基线（worktree 实跑）：DOCS_OK、BRANCH_OK、SCAN_RC=0、退出码 0。
+      status: pending
+      command: |-
+        set +e
+        hit=0
+        git grep -qIiE 'balat[r]o|小丑[牌]' -- . && { echo FORBIDDEN_NAME_HIT; hit=1; }
+        git grep -qIE '/ho[m]e/|/Use[r]s/|[A-Za-z]:\\' -- . && { echo ABSOLUTE_PATH_HIT; hit=1; }
+        git ls-files | grep -qE '(^|/)(node_modules|dist|release)/|\.(apk|keystore|jks|pfx|p12|cer|pem|key|crt|mobileprovision|provisionprofile)$|(^|/)local\.properties$' && { echo FORBIDDEN_ARTIFACT; hit=1; }
+        git grep -qIE '(gh[p]_[A-Za-z0-9]{20,}|s[k]-[A-Za-z0-9]{20,}|-----BEGIN [A-Z ]*PRIVATE KE[Y]-----)' -- . && { echo SECRET_HIT; hit=1; }
+        test -f README.md && test -f AGENTS.md && test -f docs/MECHANICS.md && test -f docs/ART_ASSETS.md && test -f docs/I18N_GLOSSARY.md && echo DOCS_OK || { echo DOCS_MISSING; hit=1; }
+        case "$(git rev-parse --abbrev-ref HEAD)" in dev|change/v09-content-expansion) echo BRANCH_OK;; *) echo BRANCH_OTHER; hit=1;; esac
+        echo SCAN_RC=$hit
+        exit $hit
