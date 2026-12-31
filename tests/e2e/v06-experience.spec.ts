@@ -1,6 +1,6 @@
 // v06-player-feedback · 任务 7：三项体验小修（ADDED v06-experience-fixes ①②③）。
 // ① 帮助页牌型示例的花色是内联 SVG（不是 Unicode ♠/♣ 文本），深色底上四种花色对比度 ≥4.5:1；牌组查看同样达标。
-// ② Linux 窄窗口英文长卡名：只在空格或软连字符处换行——任何单词都不会无连字符地被断开（360 / 390 / 1280，全部 38 契符 + 32 星仪）。
+// ② Linux 窄窗口英文长卡名：只在空格或软连字符处换行——任何单词都不会无连字符地被断开（360 / 390 / 1280，全部契符 + 星仪，按内容表遍历：v0.9 起 60 + 46）。
 // ③ 首局引导第 1 步不再出现「左边 / on the left」。
 import { expect, test, type Page } from '@playwright/test';
 import { CONSUMABLES } from '../../src/content/consumables';
