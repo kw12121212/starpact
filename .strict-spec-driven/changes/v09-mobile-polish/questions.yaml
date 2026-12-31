@@ -15,7 +15,7 @@ resolved:
   - id: requirement-outcome
     question: What observable difference proves the problem is solved?
     context: 'Sufficient answer: user-visible outcome, acceptance checks and metrics. Must stay testable and within the change boundary.'
-    answer: 390×844/360×800 8 张手牌牌面 ≥64×96 且满配仍一屏；手机商店按商品→星匣→星券排序、每张卡价格只一处、星币在吸底栏可见、360/390/412 中英底栏按钮单行 ≥44×44；引导回退/前进后面板不压目标；选盲页滚到底星仪区在底栏上方；360×737 满配可滚动且滚到底两排手牌在底栏上方、初始遮挡不高于基线约 51px；相应定向 E2E 与门禁通过，现有玩法/存档/依赖/版本不变。
+    answer: ≤8 张手牌（含 8 张 4+4）与打出的牌牌面 ≥64×96，9–11 张保持现状（11 张 6+5、≤360 宽 52×84）、12/13 张 4+4+4/5+4+4；390×844 满配（含选满 5 张、出牌后、读心预警/确认态）一屏；手机商店 DOM/主区顺序为商品→星匣→星券→持有→页脚、价格保留在价格行而按钮只写购买且 aria 含价格、底栏星币常显（新 testid shop-bar-money）、商店底栏按钮单行 ≥44×44 且英文 Leave；引导在 360×737/360×800/390×844/412×843 中英前进与逐步退回每步不压目标（第 3 步两区、第 4 步底栏例外）；选盲页滚到底星仪区在底栏上方；360×737 满配可滚动、初始遮挡 ≤52px、滚到底两排完整；360×737 空槽首屏完整/有契符或星仪 ≤52px；360×800 满配（非 Boss）一屏；英文 Boss 不高于基线；相应定向 E2E 与门禁通过，现有玩法/存档/依赖/版本不变。
     status: resolved
     kind: requirement
     answered_by: roadmap
@@ -36,7 +36,7 @@ resolved:
   - id: requirement-interpretation
     question: How should the request be read where more than one reading is possible?
     context: 'Sufficient answer: the decided reading and the boundary it implies. If the reading is not settled, leave the question open instead of guessing.'
-    answer: 按 v0.8 试玩/复验/按钮清查原文与铁匠按钮清查：本 change 只修六项（V8-29、V8-30、N-08/B-17、R-02、R-03、R-04）；V8-29 只放大手机 8 张标准手牌到 ≥64×96，不改 9–13 张既有规则；V8-30 手机顺序为商品→星匣→星券并让星币在吸底栏常显、价格单处显示；N-08 指 360 英文商店底栏按钮单行（允许精简英文文案并同步术语）；R-02 要求回退/前进滚动结束后重测不压目标；R-03 选盲底部按吸底栏高度留白；R-04 360×737 满配以保证可滚动完整露出且初始遮挡不恶化（≤基线约51px）为准。其余未列项不动。
+    answer: 按 v0.8 试玩/复验/按钮清查原文与铁匠按钮清查：本 change 只修六项（V8-29、V8-30、N-08/B-17、R-02、R-03、R-04）；V8-29 放大手机 ≤8 张手牌与打出的牌到 ≥64×96，9–11 张保持现状、12/13 张显式三行不动；V8-30 手机 DOM/主区顺序为商品→星匣→星券→持有→页脚，价格保留在价格行、按钮只写购买、aria 含价格，星币在吸底栏常显（新 testid），桌面保持既有网格；N-08 指 360/390/412 中英商店底栏按钮单行（英文 Leave Shop→Leave 定稿、Hand Levels 不改、内边距 ≥8px）；R-02 要求 360×737/360×800/390×844/412×843 中英前进与逐步退回每步滚动停稳后不压目标（第 3 步两区、第 4 步底栏例外、无 scrollend 兜底）；R-03 选盲底部按底栏实际高度留白（底栏 sticky）；R-04 360×737 满配可滚动完整露出且初始遮挡 ≤52px、360×800 满配一屏、英文 Boss 不高于基线。其余未列项不动。
     status: resolved
     kind: requirement
     answered_by: roadmap
