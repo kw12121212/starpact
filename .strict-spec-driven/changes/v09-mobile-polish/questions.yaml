@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v09-mobile-polish
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only in the requester''s words and roadmap detail. Sufficient answer: who is affected, what they cannot do now, and the evidence it is real.'
+    answer: v0.8 试玩/复验与按钮清查留下 6 项手机端问题：V8-29 手机牌面 56×84 偏小且下方空；V8-30 商店星券排第一、星匣在首屏外、价格写两遍、滚动看不到星币；N-08/B-17 360 英文商店底栏按钮两排；R-02 引导从第 4 步退回第 1 步面板压目标 60–78px；R-03 选盲页滚到底星仪卡被底栏盖 46px；R-04 360×737 满配第二排手牌初始被底栏盖约 51px。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Sufficient answer: user-visible outcome, acceptance checks and metrics. Must stay testable and within the change boundary.'
+    answer: 390×844/360×800 8 张手牌牌面 ≥64×96 且满配仍一屏；手机商店按商品→星匣→星券排序、每张卡价格只一处、星币在吸底栏可见、360/390/412 中英底栏按钮单行 ≥44×44；引导回退/前进后面板不压目标；选盲页滚到底星仪区在底栏上方；360×737 满配可滚动且滚到底两排手牌在底栏上方、初始遮挡不高于基线约 51px；相应定向 E2E 与门禁通过，现有玩法/存档/依赖/版本不变。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: the change is only justifiable if waiting has a cost or dependency ordering forces it.'
+    answer: v0.9.0 里程碑第三项；`v09-content-expansion` 与 `v09-almanac-and-stats` 已归档合 dev（dev 63d85eb），按推荐顺序现在进入 v09-mobile-polish；其后是 v09-button-text-layout 与 v0.9.0 发布。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-non-goals
+    question: What is explicitly out of scope?
+    context: 'Sufficient answer: what must not change and what this change must not absorb; boundary statements.'
+    answer: 不改玩法/引擎/内容数值/RNG/经济/对局存档/设置/图鉴；不新增功能/设置项/美术/依赖；不处理按钮文字专项其余 16 条（只含 B-17/N-08）；不做桌面布局重排；不升版本/不发布；不跑全量 E2E/Electron（留发布前）；不触碰 main/tag。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-interpretation
+    question: How should the request be read where more than one reading is possible?
+    context: 'Sufficient answer: the decided reading and the boundary it implies. If the reading is not settled, leave the question open instead of guessing.'
+    answer: 按 v0.8 试玩/复验/按钮清查原文与铁匠按钮清查：本 change 只修六项（V8-29、V8-30、N-08/B-17、R-02、R-03、R-04）；V8-29 只放大手机 8 张标准手牌到 ≥64×96，不改 9–13 张既有规则；V8-30 手机顺序为商品→星匣→星券并让星币在吸底栏常显、价格单处显示；N-08 指 360 英文商店底栏按钮单行（允许精简英文文案并同步术语）；R-02 要求回退/前进滚动结束后重测不压目标；R-03 选盲底部按吸底栏高度留白；R-04 360×737 满配以保证可滚动完整露出且初始遮挡不恶化（≤基线约51px）为准。其余未列项不动。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
