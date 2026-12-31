@@ -50,14 +50,14 @@ resolved:
   - id: q-content-list
     question: 28 项新增内容的清单、效果、价格与门槛如何定稿？
     context: 内容即产品，必须可执行、可验收且不靠实现时临时发挥。
-    answer: 具体 28 项（中英名、稀有度/类别、价格或门槛、效果与边界）在 change 的 delta specs 定稿：MODIFIED game-rules#joker-content-and-effects（16 契符）、#star-oracle-cards（4 星谕）、#star-mutation-cards（4 星变）、#regular-boss-blind-effects（4 常规星蚀）、#boss-blind-selection（候选池 10/18/22）、#endless-mode（无尽 22 常规）、#economy-and-settlement（拾遗 +$2）；MODIFIED player-experience 帮助与本地化计数；ADDED platform-and-save#v09-art-provenance（28 张美术）。数值按既有价位与强度区间设计，每项至少 1 个确定性单测场景；发布前铁匠试玩复验。
+    answer: '具体 28 项（中英名、稀有度/类别、价格或门槛、效果与边界）在 change 的 delta specs 定稿：MODIFIED game-rules#joker-content-and-effects（16 契符）、#star-oracle-cards（4 星谕）、#star-mutation-cards（4 星变）、#regular-boss-blind-effects（4 常规星蚀）、#boss-blind-selection（候选池 10/18/22）、#endless-mode（无尽 22 常规）、#economy-and-settlement（拾烬 +$2）；另含联动条目 #difficulty-stakes、#voucher-system、#round-play-and-draw、#wildcard-suit-semantics 与 platform-and-save#v07-art-provenance；MODIFIED player-experience 帮助与本地化计数及 12–13 张手牌相关布局/提示规格；ADDED platform-and-save#v09-art-provenance（28 张美术）。数值按既有价位与强度区间设计，每项至少 1 个确定性单测场景；发布前铁匠试玩复验。'
     status: resolved
     kind: requirement
     answered_by: human
   - id: q-english-names
     question: 新增内容的英文名由谁定稿、遵循什么口径？
     context: 现有流程：中文名在 src/content，英文译名在 src/i18n/content.en.ts 与 docs/I18N_GLOSSARY.md，由架构师/副脑审校；面向玩家英文不得出现对标原版术语。
-    answer: 老板 2026-12-31 拍板：沿用现有流程——新增 28 个原创英文名由架构师在本 change 定稿，进内容英文字典与 docs/I18N_GLOSSARY.md 并审校；不得使用对标原版或其它商业游戏专名；英文长名展示层软连字符规则保持。
+    answer: 老板 2026-12-31 拍板：沿用现有流程——新增 28 个原创英文名由架构师在本 change 定稿，进内容英文字典与 docs/I18N_GLOSSARY.md 并审校；不得使用对标原版或其它商业游戏专名；英文长名展示层软连字符规则保持。 副脑 2026-12-31 至 2027-01-02 禁用期间由铁匠代审，副脑恢复后在发布 v0.9.0 前补审；若发布早于恢复则如实记录代审。
     status: resolved
     kind: requirement
     answered_by: human

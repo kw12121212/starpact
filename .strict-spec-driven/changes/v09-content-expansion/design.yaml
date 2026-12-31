@@ -9,6 +9,7 @@ approach:
   - 联动同步：内容英文字典与 I18N_GLOSSARY（28 个新英文名由架构师在本 change 定稿并审校）、帮助一览计数、2 条新 worked example（元辰、墨蚀，由引擎真实函数复算断言）、README/MECHANICS/ART_ASSETS、既有计数测试与夹具、受影响 E2E 断言（不弱化）。
   - 美术两阶段：先放 28 张清晰可辨识且明确标注的临时占位图（占位不阻塞内容/测试/帮助推进，不得冒充成品），再逐张 gflow 生成 256×256 WebP 原图替换、移除占位并在 docs/ART_ASSETS.md 逐张登记；artManifest 测试校验。gflow 失败/被限流立即停报、不自动重试不换参数；发布前缺图则阻塞发布。
   - 验证：普通门 npm run typecheck && npm run test:coverage（行覆盖 ≥95.04% 不降、用例数增加）；改动到的 E2E spec 定向 Playwright；发布前完整 npm ci && npm run verify 由发布流程执行；铁匠在专用 AVD 复验后发布 v0.9.0。
+  - 评审修订：保留守灯/辰枢数值并补齐 12–13 张手牌支持（布局规格、global.css、hintTools 上限 13、单测与定向 E2E）；短昼/断流/墨蚀与既有主规格的联动条目补 MODIFIED（difficulty-stakes、voucher-system、round-play-and-draw、wildcard-suit-semantics、v07-art-provenance）；并调整数值与命名（落潮 +90、独色 $5/+70、余音 +60、铁焰改选 1 张、流衣替换潮生、拾烬替换拾遗）以避免压制既有内容/撞名。
 decisions:
   reuse-existing-hooks-only:
     decision: 新契符只用 independent/onCardScored/onHeldCard 与现有 handSizeBonus/handsPerRoundBonus/回合末收入通道；新星蚀只用既有禁用与次数定值模板 + reqMult 数据；新星仪只用既有星谕/星变原语与校验。
@@ -23,8 +24,14 @@ decisions:
     decision: 新增 2 条示例（元辰 / 墨蚀）放在既有 sigils / basics 分区，示例数据由引擎真实函数复算断言。
     rationale: 保持既有数据驱动示例与测试做法，不新增帮助分区。
   content-ids-and-english-names:
-    decision: 新内容 id 与英文名定稿（28 项）：契符——落潮 ebb-tide / Ebb Tide，拾遗 glean / Glean，星纹 star-etch / Star Etch，流光 gleam / Gleam，独色 one-hue / One Hue，元辰 zenith / Zenith，余音 afternote / Afternote，守灯 lampkeeper / Lampkeeper，对影 twin-reflection / Twin Reflection，连珠 linked-pearls / Linked Pearls，长存 abiding-light / Abiding Light，养星 nurture / Nurture，全饰 all-adorned / All Adorned，辰枢 celestial-pivot / Celestial Pivot，星冕 starcrown / Starcrown，尽夜 nightfall / Nightfall；星蚀——墨蚀 ink-eclipse / Ink Eclipse，偶蚀 even-eclipse / Even Eclipse，短昼 brief-day / Brief Day，断流 severed-flow / Severed Flow；星仪——霜金 gilded-frost / Gilded Frost，铁焰 iron-flame / Iron Flame，璃霜 glass-frost / Glass Frost，焰彩 flamehue / Flamehue，潮生 tideturn / Tideturn，献星 star-offering / Star Offering，铁衣 iron-weave / Iron Weave，璃焰 glassflame / Glassflame。
-    rationale: id 是内容表/引擎/测试/存档的稳定键；英文名是术语表唯一来源，本 change 一次定稿避免实现分歧（已核对与既有 44+23+38 项中英名无重名）。
+    decision: 新内容 id 与英文名定稿（28 项）：契符——落潮 ebb-tide / Ebb Tide，拾烬 cinder-keep / Cinder Keep（原拟 glean/拾遗 与既有星签 glean 撞名，已更换），星纹 star-etch / Star Etch，流光 gleam / Gleam，独色 one-hue / One Hue，元辰 zenith / Zenith，余音 afternote / Afternote，守灯 lampkeeper / Lampkeeper，对影 twin-reflection / Twin Reflection，连珠 linked-pearls / Linked Pearls，长存 abiding-light / Abiding Light，养星 nurture / Nurture，全饰 all-adorned / All Adorned，辰枢 celestial-pivot / Celestial Pivot，星冕 starcrown / Starcrown，尽夜 nightfall / Nightfall；星蚀——墨蚀 ink-eclipse / Ink Eclipse，偶蚀 even-eclipse / Even Eclipse，短昼 brief-day / Brief Day，断流 severed-flow / Severed Flow；星仪——霜金 gilded-frost / Gilded Frost，铁焰 iron-flame / Iron Flame，璃霜 glass-frost / Glass Frost，焰彩 flamehue / Flamehue，流衣 flow-weave / Flow Weave（原拟潮生 tideturn 因压制回星已替换），献星 star-offering / Star Offering，铁衣 iron-weave / Iron Weave，璃焰 glassflame / Glassflame。
+    rationale: id 是内容表/引擎/测试/存档的稳定键；英文名是术语表唯一来源，本 change 一次定稿避免实现分歧（已与既有 44 契符+23 星蚀+38 星仪+8 星券+6 星签核对：中文、英文、id 均无重名；glean 与星签冲突改用 cinder-keep）。
+  hand-limit-13-support:
+    decision: 保留守灯（手牌上限 +1）与辰枢（手牌上限 +1、每轮出牌 +1）数值；同步把 12–13 张手牌纳入规格与实现：手机/桌面布局三行（每行 4–5 张、不得 1–2 张孤行）、不重叠、底栏吸底且滚到底不遮最后一行；提示助手子集上限由 11 张改到 13 张（1–5 张子集 1023→2379 个）；补单测与 v06-hand-layout/v06-hint 定向 E2E。
+    rationale: 手牌上限最高变为 8+行吟2+盈手券1+守灯1+辰枢1=13；现有布局规格与 hintTools 只支持到 11 张（12/13 张时提示返回空，评审实测）；去掉手牌加成会改动老板已拍板的内容设计，故选择保留数值并补齐 12–13 张支持（成本可控）。
+  english-name-review:
+    decision: 新增 28 个英文名由架构师在本 change 定稿；副脑 2026-12-31 至 2027-01-02 禁用期间由铁匠代审，副脑恢复后（2027-01-02 起）在发布 v0.9.0 前补审；若发布早于恢复则如实记录为代审。
+    rationale: 主规格 v04-localization 要求英文术语经审校；团队兜底规则在副脑不可用时由铁匠代审。
 alternatives:
   - option: 引入新引擎机制/关键词来承载部分新内容（如新触发时机、新标记类型）
     reason: 老板拍板只复用现有机制、不加新机制/关键词；新机制还会扩大引擎、存档与回归范围。
@@ -41,3 +48,5 @@ risks:
   - 新星蚀改变 Boss 候选池与无尽对手池、新契符可能影响数值平衡；每项有确定性测试并按既有价位/强度设计，发布前铁匠试玩复验。
   - 受影响 E2E（帮助张数/文案/计数/美术）会失败，需同步更新断言且不弱化并定向跑通；全量 E2E 只在发布前跑。
   - 新内容之后图鉴 change 依赖本 change 的完整内容集合；本 change 需先归档合 dev。
+  - 12–13 张手牌三行布局会占用 390×844 纵向空间（8 张一屏约束不变；12–13 张允许纵向滚动、底栏吸底），需按规格在 360/390 与桌面验证；hintTools 1–5 张子集枚举随 13 张增至 2379 个，需关注性能与测试时长。
+  - 内容池与 Boss 池扩大改变固定种子掷点（货架/开匣/Boss 序列）：受影响单测与 E2E 需显式指定 Boss/货架/内容或按新池重算，不能只改期望数字掩盖行为变化。
