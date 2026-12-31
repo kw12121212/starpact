@@ -22,14 +22,15 @@ const jokers = (n: number) =>
   Array.from({ length: n }, (_, i) => ({ uid: i + 1, id: 'stardust' as const, disabled: false, faceDown: false }));
 
 describe('Boss 候选与选取', () => {
-  it('底注 1 有 9 个候选（含红蚀），底注 2 起 16 个（追加暗灯/漏星/叠嶂/重枷），底注 3 起 18 个（追加封仪/绝响），底注 8 为 5 个终局', () => {
-    expect(bossCandidates(1)).toHaveLength(9);
-    expect(bossCandidates(2)).toHaveLength(16);
+  it('底注 1 有 10 个候选（含红蚀/墨蚀），底注 2 起 18 个（追加暗灯/漏星/叠嶂/重枷/偶蚀），底注 3 起 22 个（追加封仪/绝响/短昼/断流），底注 8 为 5 个终局', () => {
+    expect(bossCandidates(1)).toHaveLength(10);
+    expect(bossCandidates(2)).toHaveLength(18);
     expect(bossCandidates(2)).toEqual(expect.arrayContaining(['dark-lamp', 'star-leak']));
     expect(bossCandidates(2)).not.toEqual(expect.arrayContaining(['mute-rite', 'silent-echo']));
-    expect(bossCandidates(3)).toHaveLength(18);
-    expect(bossCandidates(7)).toHaveLength(18);
+    expect(bossCandidates(3)).toHaveLength(22);
+    expect(bossCandidates(7)).toHaveLength(22);
     expect(bossCandidates(7)).toEqual(expect.arrayContaining(['mute-rite', 'silent-echo']));
+    expect(bossCandidates(7)).toEqual(expect.arrayContaining(['brief-day', 'severed-flow']));
     expect(bossCandidates(8)).toHaveLength(5);
     expect(bossCandidates(8)).toEqual(['sun-fruit', 'shadow-frond', 'amethyst-colossus', 'scarlet-core', 'blue-chime']);
   });

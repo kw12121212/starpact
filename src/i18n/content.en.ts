@@ -89,7 +89,7 @@ export const RANK_WORD_EN: Record<number, string> = {
   14: 'Ace',
 };
 
-/** 44 张契符（Pact Sigils） */
+/** 60 张契符（Pact Sigils） */
 export const JOKER_TEXT_EN: Record<JokerId, ContentText> = {
   stardust: { name: 'Stardust', desc: '+4 Mult.' },
   gravel: { name: 'Gravel', desc: '+50 Chips.' },
@@ -136,9 +136,26 @@ export const JOKER_TEXT_EN: Record<JokerId, ContentText> = {
   'twin-flow': { name: 'Twin Flow', desc: 'Mult \u00d72 if the played hand contains both Hearts and Diamonds (Myriad counts as any suit).' },
   'many-hues': { name: 'Many Hues', desc: '+40 Chips if at least 2 different hand types were already played this round.' },
   'star-vault': { name: 'Star Vault', desc: '+50 Mult if the played hand type is at least Level 3.' },
+  // v0.9
+  'ebb-tide': { name: 'Ebb Tide', desc: '+90 Chips when no Discards are left this round.' },
+  'cinder-keep': { name: 'Cinder Keep', desc: 'If any Discard was used this round, gain $2 at the end of the round.' },
+  'star-etch': { name: 'Star Etch', desc: '+25 Chips for each scoring card with a star mark.' },
+  shimmer: { name: 'Shimmer', desc: '+2 Mult for each scoring card with an enchantment.' },
+  'one-hue': { name: 'One Hue', desc: '+70 Chips if every played card shares one suit (debuffed cards count; Myriad counts as any suit).' },
+  zenith: { name: 'Zenith', desc: '+35 Chips for each scoring Ace.' },
+  afternote: { name: 'Afternote', desc: '+60 Chips if the same hand type was already played this round.' },
+  lampkeeper: { name: 'Lampkeeper', desc: 'Hand size +1.' },
+  'twin-reflection': { name: 'Twin Reflection', desc: 'Mult \u00d72 if the played hand is exactly Two Pair.' },
+  'linked-pearls': { name: 'Linked Pearls', desc: 'Mult \u00d72 if the played hand is a Straight or a Straight Flush.' },
+  'abiding-light': { name: 'Abiding Light', desc: '+2 Mult for each remaining Discard.' },
+  nurture: { name: 'Nurture', desc: 'In the held-card step, each held card with an enchantment gives +15 Chips.' },
+  'all-adorned': { name: 'All Adorned', desc: 'Mult \u00d72 if every played card has an enchantment (debuffed cards count).' },
+  'celestial-pivot': { name: 'Celestial Pivot', desc: 'Hand size +1 and 1 more Hand each round.' },
+  starcrown: { name: 'Starcrown', desc: 'Each scoring card with a star mark gives Mult \u00d71.5.' },
+  nightfall: { name: 'Nightfall', desc: 'Mult \u00d72 when no Discards are left this round.' },
 };
 
-/** 38 张星仪（Astral Instruments）：星轨 Orbit · 星谕 Oracle · 星变 Mutation */
+/** 46 张星仪（Astral Instruments）：星轨 Orbit · 星谕 Oracle · 星变 Mutation */
 export const CONSUMABLE_TEXT_EN: Record<ConsumableId, ContentText> = {
   'lone-star': { name: 'Lone Star', desc: 'High Card Level +1.' },
   'twin-birth': { name: 'Twin Birth', desc: 'Pair Level +1.' },
@@ -185,9 +202,20 @@ export const CONSUMABLE_TEXT_EN: Record<ConsumableId, ContentText> = {
   'star-return': { name: 'Star Return', desc: 'During a round only: gain 1 extra Discard this round (cannot be used under Silent Echo).' },
   'star-cast': { name: 'Star Cast', desc: 'Select 1 card from your hand: its enchantment becomes Gilded and its star mark becomes Prism Mark.' },
   'star-surge': { name: 'Star Surge', desc: 'Gain $4 and a random hand type gains Level +1.' },
+  // v0.9
+  // 璃霜 / 璃焰：design 定稿写作 Glass Frost / Glassflame，但术语表（docs/I18N_GLOSSARY.md）规定「琉璃」面向玩家只能是 Crystal / Glazed、Glass 严禁使用
+  //（tests/unit/i18n.test.ts 的 FORBIDDEN_EN 守卫整词拦截 Glass）；这里按术语表写 Crystal Frost / Crystal Flame，id 保留 glass-frost / glassflame
+  'gilded-frost': { name: 'Gilded Frost', desc: 'Select 1 card from your hand: its enchantment becomes Gilded and its star mark becomes Frost Mark.' },
+  'iron-flame': { name: 'Iron Flame', desc: 'Select 1 card from your hand: its enchantment becomes Iron Star and its star mark becomes Flame Mark.' },
+  'glass-frost': { name: 'Crystal Frost', desc: 'Select 1 card from your hand: its enchantment becomes Crystal and its star mark becomes Frost Mark.' },
+  flamehue: { name: 'Flamehue', desc: 'Select 1 card from your hand: its enchantment becomes Flow Tint and its star mark becomes Flame Mark.' },
+  'flow-weave': { name: 'Flow Weave', desc: 'Select 1\u20132 cards from your hand: their enchantment becomes Flow Tint and each gains a random Frost, Flame or Prism Mark.' },
+  'star-offering': { name: 'Star Offering', desc: 'Select 1 card from your hand: remove it from the deck and gain $5.' },
+  'iron-weave': { name: 'Iron Weave', desc: 'Select 1\u20132 cards from your hand: their enchantment becomes Iron Star and each gains a random Frost, Flame or Prism Mark.' },
+  glassflame: { name: 'Crystal Flame', desc: 'Select 1 card from your hand: its enchantment becomes Crystal and its star mark becomes Flame Mark.' },
 };
 
-/** 23 个星蚀（Star Eclipses） */
+/** 27 个星蚀（Star Eclipses） */
 export const BOSS_TEXT_EN: Record<BossId, ContentText> = {
   grapple: { name: 'Grapple', desc: 'After each hand is played and refilled, discard up to 2 random cards from your hand without refilling.' },
   'flame-sever': { name: 'Flame Sever', desc: 'All Hearts are debuffed.' },
@@ -207,6 +235,11 @@ export const BOSS_TEXT_EN: Record<BossId, ContentText> = {
   'red-eclipse': { name: 'Red Eclipse', desc: 'All Hearts and Diamonds are debuffed; Myriad cards are debuffed too.' },
   'stacked-ridges': { name: 'Stacked Ridges', desc: 'Target score \u00d73.' },
   'heavy-shackle': { name: 'Heavy Shackle', desc: 'Hand size \u22122.' },
+  // v0.9
+  'ink-eclipse': { name: 'Ink Eclipse', desc: 'All Spades and Clubs are debuffed; Myriad cards are debuffed too.' },
+  'even-eclipse': { name: 'Even Eclipse', desc: 'All even cards (2/4/6/8/10) are debuffed.' },
+  'brief-day': { name: 'Brief Day', desc: 'Only 2 Hands this round; target score \u00d72 (Loop, Extended Battle, Minstrel and Celestial Pivot have no effect; Time Extend still works).' },
+  'severed-flow': { name: 'Severed Flow', desc: 'Discards are fixed at 1 this round (Returning Spin, Margin and Long Night have no effect; Star Return still works).' },
   'sun-fruit': { name: 'Sun Fruit', desc: 'On entry, Sigils are shuffled and turned face down; their effects still work, and they turn back after the blind is beaten.' },
   'shadow-frond': { name: 'Shadow Frond', desc: 'All playing cards are debuffed until you sell a Sigil.' },
   'amethyst-colossus': { name: 'Amethyst Colossus', desc: 'Target score \u00d76.' },

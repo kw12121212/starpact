@@ -1,7 +1,7 @@
 // 星蚀（Boss 盲注）效果与选取；手牌上限 / 每轮出牌与弃牌次数的修正（契符 + 星券 + 星蚀）。
 import type { BossId, Card, DeckId, OwnedJoker, RunState, StakeId, VoucherId } from './types';
 import { hasSuit } from './cardMods';
-import { isFace } from './cards';
+import { isEvenRank, isFace } from './cards';
 import { BOSSES, bossDef } from '../content/bosses';
 import { anteBase, blindDef, FINAL_ANTE, FINAL_BOSS_REWARD } from '../content/antes';
 import { DISCARDS_PER_ROUND, HAND_SIZE, HANDS_PER_ROUND } from '../content/constants';
@@ -9,13 +9,14 @@ import { Rng } from './rng';
 import { jokerModifiers } from './jokers';
 import { stakeModifiers, deckModifiers } from '../content/decks';
 
-/** 花色禁用类星蚀（红蚀禁用两种红色花色） */
+/** 花色禁用类星蚀（红蚀禁用两种红色花色；墨蚀禁用两种黑色花色） */
 const SUIT_DEBUFF_LIST: Partial<Record<BossId, readonly Card['suit'][]>> = {
   'flame-sever': ['hearts'],
   'dim-gold': ['diamonds'],
   'withered-vine': ['clubs'],
   'black-thorn': ['spades'],
   'red-eclipse': ['hearts', 'diamonds'],
+  'ink-eclipse': ['spades', 'clubs'],
 };
 
 export function isCardDebuffed(
@@ -33,6 +34,8 @@ export function isCardDebuffed(
   if (bossId === 'old-scar' && playedThisAnte.includes(card.uid)) return true;
   // 暗灯：所有 J/Q/K 禁用（仍参与牌型判定，不计分）
   if (bossId === 'dark-lamp' && isFace(card)) return true;
+  // 偶蚀（v0.9）：所有偶数点数牌 2/4/6/8/10 禁用（仍参与牌型判定，不计分）
+  if (bossId === 'even-eclipse' && isEvenRank(card)) return true;
   return false;
 }
 
@@ -67,7 +70,7 @@ export function handSizeFor(jokers: readonly OwnedJoker[], bossId: BossId | null
   return Math.max(1, HAND_SIZE + mods.handSizeBonus + shackle + fullHand);
 }
 
-/** 每轮出牌次数：银针固定 1；否则 max(1, 4 + 契符修正 + 续战券 +1 + 回环牌组 +1 − 难度修正) */
+/** 每轮出牌次数：银针固定 1、短昼固定 2（任何修正均不计入）；否则 max(1, 4 + 契符修正 + 续战券 +1 + 回环牌组 +1 − 难度修正) */
 export function handsPerRoundFor(
   jokers: readonly OwnedJoker[],
   bossId: BossId | null,
@@ -77,6 +80,7 @@ export function handsPerRoundFor(
 ): number {
   const mods = jokerModifiers(jokers);
   if (bossId === 'silver-pin') return 1;
+  if (bossId === 'brief-day') return 2;
   const extended = vouchers.includes('extended-battle') ? 1 : 0;
   return Math.max(
     1,
@@ -84,7 +88,7 @@ export function handsPerRoundFor(
   );
 }
 
-/** 每轮弃牌次数：绝响固定 0；否则 max(1, 3 + 回旋券 +1 + 余裕牌组 +1 − 长夜难度 −1) */
+/** 每轮弃牌次数：绝响固定 0、断流固定 1（任何修正均不计入）；否则 max(1, 3 + 回旋券 +1 + 余裕牌组 +1 − 长夜难度 −1) */
 export function discardsPerRoundFor(
   _jokers: readonly OwnedJoker[],
   bossId: BossId | null,
@@ -93,11 +97,12 @@ export function discardsPerRoundFor(
   stakeId: StakeId = 'standard',
 ): number {
   if (bossId === 'silent-echo') return 0;
+  if (bossId === 'severed-flow') return 1;
   const returning = vouchers.includes('returning-spin') ? 1 : 0;
   return Math.max(1, DISCARDS_PER_ROUND + returning + deckModifiers(deckId).discardsPerRoundBonus + stakeModifiers(stakeId).discardsPerRoundBonus);
 }
 
-/** 某底注可选的 Boss 候选：1–7 常规按 minAnte；8 终局；9 起（无尽）只从 18 个常规里选 */
+/** 某底注可选的 Boss 候选：1–7 常规按 minAnte（底注 1 共 10 个、2 起 18 个、3 起 22 个）；8 终局；9 起（无尽）只从 22 个常规里选 */
 export function bossCandidates(ante: number): BossId[] {
   if (ante === FINAL_ANTE) {
     return BOSSES.filter((b) => b.isFinal).map((b) => b.id);

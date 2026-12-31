@@ -1,6 +1,6 @@
 // [req:game-rules#joker-content-and-effects] [req:game-rules#star-oracle-cards] [req:game-rules#star-mutation-cards]
 // [req:game-rules#regular-boss-blind-effects] [req:player-experience#v06-sigil-help-section]
-// v0.7 内容增量：6 契符 / 3 星蚀 / 6 星仪，每张确定性效果；计数 44 / 23 / 38；帮助 44 张一览 24/14/6；i18n 英文。
+// v0.7 内容增量：6 契符 / 3 星蚀 / 6 星仪，每张确定性效果；计数以 v0.9 扩充后的现行总数（60 / 27 / 46）为准，见 contentV09.test.ts；i18n 英文。
 import { describe, expect, it } from 'vitest';
 import { JOKERS, jokerDef } from '../../src/content/jokers';
 import { BOSSES } from '../../src/content/bosses';
@@ -34,18 +34,18 @@ function score(played: Card[], opts: { jokers?: OwnedJoker[]; held?: Card[]; dis
 }
 
 describe('内容计数 [req:game-rules#joker-content-and-effects] [req:game-rules#star-oracle-cards] [req:game-rules#star-mutation-cards]', () => {
-  it('契符 44（普通 24 / 少见 14 / 稀有 6）、星蚀 23（18 常规 + 5 终局）、星仪 38（星轨 12 / 星谕 15 / 星变 11）', () => {
-    expect(JOKERS).toHaveLength(44);
-    expect(JOKERS.filter((x) => x.rarity === 'common')).toHaveLength(24);
-    expect(JOKERS.filter((x) => x.rarity === 'uncommon')).toHaveLength(14);
-    expect(JOKERS.filter((x) => x.rarity === 'rare')).toHaveLength(6);
-    expect(BOSSES).toHaveLength(23);
-    expect(BOSSES.filter((b) => !b.isFinal)).toHaveLength(18);
+  it('现行总数（v0.9 扩充后）：契符 60（普通 31 / 少见 20 / 稀有 9）、星蚀 27（22 常规 + 5 终局）、星仪 46（星轨 12 / 星谕 19 / 星变 15）', () => {
+    expect(JOKERS).toHaveLength(60);
+    expect(JOKERS.filter((x) => x.rarity === 'common')).toHaveLength(31);
+    expect(JOKERS.filter((x) => x.rarity === 'uncommon')).toHaveLength(20);
+    expect(JOKERS.filter((x) => x.rarity === 'rare')).toHaveLength(9);
+    expect(BOSSES).toHaveLength(27);
+    expect(BOSSES.filter((b) => !b.isFinal)).toHaveLength(22);
     expect(BOSSES.filter((b) => b.isFinal)).toHaveLength(5);
-    expect(CONSUMABLES).toHaveLength(38);
+    expect(CONSUMABLES).toHaveLength(46);
     expect(CONSUMABLES.filter((c) => c.kind === 'orbit')).toHaveLength(12);
-    expect(CONSUMABLES.filter((c) => c.kind === 'oracle')).toHaveLength(15);
-    expect(CONSUMABLES.filter((c) => c.kind === 'mutation')).toHaveLength(11);
+    expect(CONSUMABLES.filter((c) => c.kind === 'oracle')).toHaveLength(19);
+    expect(CONSUMABLES.filter((c) => c.kind === 'mutation')).toHaveLength(15);
   });
   it('6 张新契符买价：初光 $4 / 七辰 $4 / 藏星 $5 / 双流 $6 / 异彩 $6 / 星穹 $8；稀有度 普通 3 / 少见 2 / 稀有 1', () => {
     const want: Record<string, [number, string]> = {
@@ -70,10 +70,10 @@ describe('内容计数 [req:game-rules#joker-content-and-effects] [req:game-rule
     expect(consumableDef('star-return').roundOnly).toBe(true);
     expect(consumableDef('star-surge').roundOnly).toBe(false);
   });
-  it('i18n：全部 44 / 23 / 38 条英文非空；新星蚀红蚀 / 叠嶂 / 重枷英文', () => {
-    expect(Object.keys(JOKER_TEXT_EN)).toHaveLength(44);
-    expect(Object.keys(CONSUMABLE_TEXT_EN)).toHaveLength(38);
-    expect(Object.keys(BOSS_TEXT_EN)).toHaveLength(23);
+  it('i18n：全部 60 / 27 / 46 条英文非空；新星蚀红蚀 / 叠嶂 / 重枷英文', () => {
+    expect(Object.keys(JOKER_TEXT_EN)).toHaveLength(60);
+    expect(Object.keys(CONSUMABLE_TEXT_EN)).toHaveLength(46);
+    expect(Object.keys(BOSS_TEXT_EN)).toHaveLength(27);
     for (const x of JOKERS) expect(contentText('en', 'joker', x.id).desc.length, x.id).toBeGreaterThan(0);
     for (const c of CONSUMABLES) expect(contentText('en', 'consumable', c.id).desc.length, c.id).toBeGreaterThan(0);
     for (const b of BOSSES) expect(contentText('en', 'boss', b.id).desc.length, b.id).toBeGreaterThan(0);

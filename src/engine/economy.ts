@@ -47,6 +47,9 @@ export function jokerEndOfRoundIncome(
     // 星利：进入结算时持币至少 $10 额外 +$2（不计入利息基数）
     case 'star-interest':
       return (ctx.money ?? 0) >= 10 ? 2 : 0;
+    // 拾烬（v0.9）：本轮使用过弃牌时 +$2（与剩余多少无关；不计入利息基数）
+    case 'cinder-keep':
+      return ctx.discardsUsed > 0 ? 2 : 0;
     default:
       return 0;
   }

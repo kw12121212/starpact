@@ -15,12 +15,12 @@ const countBy = (r: string): number => JOKERS.filter((j) => j.rarity === r).leng
 
 // [req:player-experience#v05-ux-polish-help-and-onboarding] [req:player-experience#v06-sigil-help-section]
 describe('help · Pact Sigils section data', () => {
-  it('lists all 44 Sigils grouped by rarity 24 / 14 / 6', () => {
-    expect(JOKERS).toHaveLength(44);
-    expect(countBy('common')).toBe(24);
-    expect(countBy('uncommon')).toBe(14);
-    expect(countBy('rare')).toBe(6);
-    expect(new Set(JOKERS.map((j) => j.id)).size, 'ids unique').toBe(44);
+  it('lists all 60 Sigils grouped by rarity 31 / 20 / 9', () => {
+    expect(JOKERS).toHaveLength(60);
+    expect(countBy('common')).toBe(31);
+    expect(countBy('uncommon')).toBe(20);
+    expect(countBy('rare')).toBe(9);
+    expect(new Set(JOKERS.map((j) => j.id)).size, 'ids unique').toBe(60);
   });
 
   it('every Sigil has a name and effect text in zh-CN and English', () => {

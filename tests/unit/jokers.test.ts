@@ -1,6 +1,6 @@
 import { initialHandLevels } from '../../src/content/hands';
 import { describe, expect, it } from 'vitest';
-import type { JokerId, OwnedJoker } from '../../src/engine/types';
+import type { Card, JokerId, OwnedJoker } from '../../src/engine/types';
 import { JOKERS, jokerDef, sellPrice } from '../../src/content/jokers';
 import { JOKER_HOOKS, hasJoker, jokerModifiers, jokerScoreFlags } from '../../src/engine/jokers';
 import { scoreHand, type ScoreContext } from '../../src/engine/scoring';
@@ -29,13 +29,16 @@ function scoreWith(id: JokerId, played: string, extra: Partial<ScoreContext> = {
   });
 }
 
+/** 给第 i 张牌加附魔 / 星印（v0.9 的星纹 / 流光 / 星冕等按带标记的计分牌触发） */
+const marked = (played: string, i: number, extra: Partial<Card>): Card[] => cards(played).map((c, k) => (k === i ? { ...c, ...extra } : c));
+
 describe('契符内容表', () => {
-  it('44 张：普通 24 / 少见 14 / 稀有 6，id 唯一', () => {
-    expect(JOKERS).toHaveLength(44);
+  it('60 张：普通 31 / 少见 20 / 稀有 9，id 唯一（v0.9 新增 16 张）', () => {
+    expect(JOKERS).toHaveLength(60);
     const byRarity = { common: 0, uncommon: 0, rare: 0 };
     for (const j of JOKERS) byRarity[j.rarity] += 1;
-    expect(byRarity).toEqual({ common: 24, uncommon: 14, rare: 6 });
-    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(44);
+    expect(byRarity).toEqual({ common: 31, uncommon: 20, rare: 9 });
+    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(60);
   });
 
   it('买价与售价', () => {
@@ -49,6 +52,9 @@ describe('契符内容表', () => {
       'flower-vase': 7, minstrel: 6, 'star-weave': 7, 'lone-stake': 7, 'star-interest': 6,
       corona: 8, eclipse: 8, crown: 8, reprise: 8, resonance: 8,
       'first-light': 4, 'seven-star': 4, 'star-keeper': 5, 'twin-flow': 6, 'many-hues': 6, 'star-vault': 8,
+      'ebb-tide': 5, 'cinder-keep': 4, 'star-etch': 5, shimmer: 5, 'one-hue': 5, zenith: 4, afternote: 5,
+      lampkeeper: 6, 'twin-reflection': 6, 'linked-pearls': 6, 'abiding-light': 6, nurture: 6, 'all-adorned': 7,
+      'celestial-pivot': 8, starcrown: 8, nightfall: 8,
     });
     expect(sellPrice(jokerDef('gravel'))).toBe(1);
     expect(sellPrice(jokerDef('corona'))).toBe(4);
@@ -64,7 +70,7 @@ describe('契符内容表', () => {
   });
 });
 
-describe('44 张契符逐张生效', () => {
+describe('60 张契符逐张生效', () => {
   const cases: Record<JokerId, () => void> = {
     stardust: () => expect(scoreWith('stardust', '5c 5d 3s 2h')).toMatchObject({ mult: 6 }),
     gravel: () => expect(scoreWith('gravel', '5c 5d 3s 2h')).toMatchObject({ chips: 70 }),
@@ -122,6 +128,23 @@ describe('44 张契符逐张生效', () => {
     'twin-flow': () => expect(scoreWith('twin-flow', '5h 5d')).toMatchObject({ mult: 4 }),
     'many-hues': () => expect(scoreWith('many-hues', '5c 5d', { handTypesThisRound: ['high-card', 'flush'] })).toMatchObject({ chips: 60 }),
     'star-vault': () => expect(scoreWith('star-vault', '5c 5d', { handLevels: { ...initialHandLevels(), pair: 3 } })).toMatchObject({ mult: 54 }), // Lv3 一对 ×4，+50
+    // v0.9
+    'ebb-tide': () => expect(scoreWith('ebb-tide', '5c 5d', { discardsLeft: 0 })).toMatchObject({ chips: 110 }),
+    'cinder-keep': () => expect(jokerModifiers([own('cinder-keep')])).toEqual({ handSizeBonus: 0, handsPerRoundBonus: 0, firstRerollFree: false }), // 回合末收入见 economy.test / contentV09.test
+    'star-etch': () => expect(scoreWith('star-etch', '5c 5d', { played: marked('5c 5d', 0, { ed: 'frost-mark' }) })).toMatchObject({ chips: 95 }), // 10 + (5+50 霜印+25) + 5
+    shimmer: () => expect(scoreWith('shimmer', '5c 5d', { played: marked('5c 5d', 0, { enh: 'ember-core' }) })).toMatchObject({ mult: 4 }), // 2 + 2
+    'one-hue': () => expect(scoreWith('one-hue', '5c')).toMatchObject({ chips: 80 }), // 单张视为满足：高牌 5 + 5 + 70
+    zenith: () => expect(scoreWith('zenith', 'As 9d 7c 5h 3c')).toMatchObject({ chips: 51 }),
+    afternote: () => expect(scoreWith('afternote', '5c 5d', { handTypesThisRound: ['pair'] })).toMatchObject({ chips: 80 }),
+    lampkeeper: () => expect(jokerModifiers([own('lampkeeper')])).toMatchObject({ handSizeBonus: 1 }),
+    'twin-reflection': () => expect(scoreWith('twin-reflection', '5c 5d 9s 9h 2c')).toMatchObject({ mult: 4 }),
+    'linked-pearls': () => expect(scoreWith('linked-pearls', '2c 3d 4s 5h 6c')).toMatchObject({ mult: 8 }),
+    'abiding-light': () => expect(scoreWith('abiding-light', '5c 5d')).toMatchObject({ mult: 8 }), // 剩余 3 次弃牌 ×2
+    nurture: () => expect(scoreWith('nurture', '5c 5d', { held: [{ uid: 9, rank: 9, suit: 'clubs', enh: 'ember-core' }] })).toMatchObject({ chips: 35 }),
+    'all-adorned': () => expect(scoreWith('all-adorned', '5c 5d', { played: cards('5c 5d').map((c) => ({ ...c, enh: 'iron-star' })) })).toMatchObject({ mult: 4 }), // 铁星只在留牌阶段生效：一对 2 ×2
+    'celestial-pivot': () => expect(jokerModifiers([own('celestial-pivot')])).toMatchObject({ handSizeBonus: 1, handsPerRoundBonus: 1 }),
+    starcrown: () => expect(scoreWith('starcrown', '5c 5d', { played: marked('5c 5d', 0, { ed: 'rainbow-mark' }) })).toMatchObject({ mult: 4.5 }), // 2 ×1.5 虹印 ×1.5
+    nightfall: () => expect(scoreWith('nightfall', '5c 5d', { discardsLeft: 0 })).toMatchObject({ mult: 4 }),
   };
 
   // 每张契符一个用例

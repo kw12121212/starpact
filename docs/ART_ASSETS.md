@@ -1,10 +1,11 @@
 # 美术资源清单（gflow 生成）
 
 本游戏的位图全部是 gflow 原图，共 130 张（v0.1.0 的 52 张 + v0.2 的 36 张 + v0.3 的 27 张 + v0.7 的 15 张），由 Google Flow（`gflow` CLI，`gflow image t2i`，模型 NARWHAL）按原创提示词生成。无任何第三方游戏素材，仓库内没有程序绘制或临时顶替的位图。
+**v0.9 开发期口径（2026-12-31）：原图 130 + 占位 28（待 gflow 替换）。** v0.9 新增的 28 张（契符 16 / 星蚀 4 / 星仪 8）目前是程序绘制的开发期占位图（灰底橙带、图上写明 PLACEHOLDER / 占位 · 待 gflow 替换，不是 gflow 成品、不冒充成品），登记在下方「v0.9 占位图」一节；发布 v0.9.0 前必须全部用 gflow 原创真图替换并移除本段与占位记录，缺图不带占位发布。
 生成日期：v0.1.0 为 2026-12-24（UTC 15:20–16:18），v0.2 前 28 张为 2026-12-25（UTC 03:59–04:25），v0.2 的 8 张替换图为 2026-12-26（UTC 02:29–02:38），v0.3 的 27 张为 2026-12-26（UTC 04:38–05:17），v0.7 的 15 张为 2026-12-30（UTC 04:14–04:44）。提示词统一风格：星座/占星题材、深靛夜空 + 黄铜金 + 星光米白、扁平插画、无文字无水印。
 
 统计口径：gflow 原图 130 张 = 关键位图 130 张（公共图 6、契符 44、星蚀 23、星仪 38、星匣 5、星券 8、星签 6）；v0.1.0 52 张 + v0.2 36 张（星仪 28 张 + 2026-12-26 替换的 8 张）+ v0.3 27 张（2026-12-26 生成）+ v0.7 15 张（2026-12-30 生成：契符 6、星蚀 3、星仪 6）。130 张全部采用、废弃 0 张，每张都经读图确认清晰、无文字、风格统一、贴合概念。
-仓库入库：web 文件 128 个（public/assets/gen，WebP，全部由 gflow 原图派生）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。
+仓库入库：web 文件 128 个（public/assets/gen，WebP，全部由 gflow 原图派生）+ 派生文件 29 个（favicon、Electron 图标、Android 启动器图标 / 自适应前景 / 启动图 / 背景色 27 个）。原图与中间图不入库。v0.9 开发期另有占位 WebP 28 个（同目录，待 gflow 替换后计入正式 web 文件，届时为 156 个：jokers 60 / bosses 27 / consumables 46）。
 
 ## 批次与 credits
 
@@ -40,6 +41,7 @@ v0.2 替换批（2026-12-26）记录：只读探针正常（余额 976、状态 
 
 v0.3 换图批（2026-12-26）记录：v0.3 新增的 27 张位图在 2026-12-25 因当日不调用 gflow，先用代码绘制的临时图顶替；老板 2026-12-26 选定「现在用 gflow 生成 27 张替换图、复审后再发布 v0.3.0」。只读探针正常（gflow CLI 0.123.0，余额 976、状态 ok），沿用 v0.2 替换批新建的同名项目 `e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，未新建或切换项目。27 张各单独调用一次 t2i（模型 NARWHAL、1:1，按同一模板新写原创提示词），相邻提交间隔 60.1–70.5 秒，逐张前后余额均为 976 → 976、合计消耗 0。第 7 张 star-interest 在进入 Flow 客户端时返回 `UnexpectedError`（退出码 1，`charged: maybe`，`retryable: false`，发生在账号引导 / 区域解析阶段，不是 WAF / 403 / 404），按规矩立即停手、未重试、未改参数，期间未再发起任何 gflow 调用；经 Chief 转达老板授权后，先只读查余额确认仍为 976（那次失败未扣费），再以原脚本、原参数续跑一轮，余下 21 张全部成功。27 张逐张用 read_image 读图确认后全部采用、无废稿；short-chapter 的书签缎带上有细小的符号状纹样，经裁定在 256×256 下只作装饰点线、接受不重出。临时图生成脚本已随本批删除；原始返回、余额记录与原图保存在仓库外，未入库。
 v0.7 新增批（2026-12-30）记录：老板 2026-12-30 授权用 gflow 生成 v0.7 新增的 15 张原创位图，但要求先用占位图不影响开发；开发阶段的占位图已在本批全部替换、未入库。只读探针正常（gflow CLI 0.123.0，余额 1050、状态 ok），沿用项目 `e0143777-0d2b-4eca-a4db-df7fcdb5f92b`，未新建或切换项目。15 张各单独调用一次 t2i（模型 NARWHAL、1:1，按同一模板新写原创提示词：契符 / 星仪沿用深靛夜空 + 黄铜金 + 米白，星蚀沿用 dark eclipse boss entity 黑 + 珊瑚），相邻提交间隔 60–125 秒，逐张前后余额均为 1050 → 1050、合计消耗 0。第 8 张 red-eclipse 生成成功后，本地 runner 对整份 JSON 做子串匹配时误把 media id 中的 "403" 当成拦截而停手（`status: ok`、无 err、未扣费、非 WAF / 403 / 404 / charged:maybe），按规矩未自动续跑，经架构师核对授权并把停手判定改为只看 status / charged / error 字段后，以原参数续跑余下 7 张，全部成功。15 张逐张用 read_image 读图确认后全部采用、无废稿。原始返回、余额记录与原图保存在仓库外，未入库。
+v0.9 开发期占位记录（2026-12-31）：老板 2026-12-31 拍板 v0.9 新增 28 张（契符 16 / 星蚀 4 / 星仪 8）先占位后 gflow。开发期用 `scripts/gen-placeholder-art-v09.mjs`（Playwright Chromium canvas 编码 WebP，不引入图像库）生成 28 张 256×256 占位图顶替，图上明确写 PLACEHOLDER / 占位 · 待 gflow 替换；它们不是 gflow 成品、不记入 gflow 原图数与 credits。gflow 原图（模型 NARWHAL、1:1、按同一模板新写原创提示词）在 change v09-content-expansion 的 `content-v09-art-gflow` 任务逐张生成后替换全部占位图，并删除占位脚本、本段与占位记录；gflow 失败 / 被拦截立即停手、不自动重试，缺图不带占位发布。
 
 ## 逐张记录
 
@@ -175,6 +177,34 @@ v0.7 新增批（2026-12-30）记录：老板 2026-12-30 授权用 gflow 生成 
 | 128 | star-return | NARWHAL | 1050 | 1050 | 0 |
 | 129 | star-cast | NARWHAL | 1050 | 1050 | 0 |
 | 130 | star-surge | NARWHAL | 1050 | 1050 | 0 |
+| 131 | ebb-tide | 占位（待 gflow 替换） | — | — | — |
+| 132 | cinder-keep | 占位（待 gflow 替换） | — | — | — |
+| 133 | star-etch | 占位（待 gflow 替换） | — | — | — |
+| 134 | shimmer | 占位（待 gflow 替换） | — | — | — |
+| 135 | one-hue | 占位（待 gflow 替换） | — | — | — |
+| 136 | zenith | 占位（待 gflow 替换） | — | — | — |
+| 137 | afternote | 占位（待 gflow 替换） | — | — | — |
+| 138 | lampkeeper | 占位（待 gflow 替换） | — | — | — |
+| 139 | twin-reflection | 占位（待 gflow 替换） | — | — | — |
+| 140 | linked-pearls | 占位（待 gflow 替换） | — | — | — |
+| 141 | abiding-light | 占位（待 gflow 替换） | — | — | — |
+| 142 | nurture | 占位（待 gflow 替换） | — | — | — |
+| 143 | all-adorned | 占位（待 gflow 替换） | — | — | — |
+| 144 | celestial-pivot | 占位（待 gflow 替换） | — | — | — |
+| 145 | starcrown | 占位（待 gflow 替换） | — | — | — |
+| 146 | nightfall | 占位（待 gflow 替换） | — | — | — |
+| 147 | ink-eclipse | 占位（待 gflow 替换） | — | — | — |
+| 148 | even-eclipse | 占位（待 gflow 替换） | — | — | — |
+| 149 | brief-day | 占位（待 gflow 替换） | — | — | — |
+| 150 | severed-flow | 占位（待 gflow 替换） | — | — | — |
+| 151 | gilded-frost | 占位（待 gflow 替换） | — | — | — |
+| 152 | iron-flame | 占位（待 gflow 替换） | — | — | — |
+| 153 | glass-frost | 占位（待 gflow 替换） | — | — | — |
+| 154 | flamehue | 占位（待 gflow 替换） | — | — | — |
+| 155 | flow-weave | 占位（待 gflow 替换） | — | — | — |
+| 156 | star-offering | 占位（待 gflow 替换） | — | — | — |
+| 157 | iron-weave | 占位（待 gflow 替换） | — | — | — |
+| 158 | glassflame | 占位（待 gflow 替换） | — | — | — |
 
 ## 采用的 gflow 图（web 文件 128 个）
 
@@ -308,6 +338,41 @@ v0.7 新增批（2026-12-30）记录：老板 2026-12-30 授权用 gflow 生成 
 | `public/assets/gen/tags/mutation-drift.webp` | 星签「异变签」图形（选盲界面星签与跳过按钮） | 10.9 KB | NARWHAL | `064e9199-241f-4a67-8f2c-20a8fe846983` | `064e9199-241f-4a67-8f2c-20a8fe846983_1.jpg` | 1:1 | 牌匾上紫色晶茧裂开，飞出星翼蛾；无文字 |
 | `public/assets/gen/tags/whet-card.webp` | 星签「砺牌签」图形（选盲界面星签与跳过按钮） | 15.1 KB | NARWHAL | `a66a2735-3fdb-4b52-8a6e-03e88ea6fc72` | `a66a2735-3fdb-4b52-8a6e-03e88ea6fc72_1.jpg` | 1:1 | 牌匾下方灰色磨石磨着深靛牌的牌边，火星四溅；牌面与匾上为星座轮；无文字 |
 | `public/assets/gen/caskets/standard.webp` | 星匣「牌面匣」图形（商店星匣位、开匣界面；三档共用） | 13.5 KB | NARWHAL | `4946bc86-4d31-4d92-8005-c593ed063c61` | `4946bc86-4d31-4d92-8005-c593ed063c61_1.jpg` | 1:1 | 黄铜与深靛星匣，匣盖扇开三张米白牌（红桃 / 黑桃 / 方片金徽），与既有 4 类星匣同族；无文字 |
+
+## v0.9 占位图（28 个，开发期临时图，待 gflow 替换；不是 gflow 成品）
+
+以下 28 个文件由 `scripts/gen-placeholder-art-v09.mjs` 程序绘制（灰底橙带 + PLACEHOLDER / 占位 · 待 gflow 替换字样），只供内容表 / 单测 / 帮助 / 商店在 gflow 原图出图前跑通；**不计入 gflow 原图 130 张、不计 credits、不得当作成品发布**。`content-v09-art-gflow` 任务用 gflow（NARWHAL，1:1，256×256 WebP）逐张替换后，本节与上方的占位记录一并删除，逐张记录与提示词改记为正式口径（原图 158 / web 156）。表列与上表一致，便于替换时逐行对照。
+
+| 文件 | 用途 | 体积 | 模型 | media id | 生成文件名 | 宽高比 | 读图结论 |
+|---|---|---|---|---|---|---|---|
+| `public/assets/gen/jokers/ebb-tide.webp` | 契符「落潮」图形（对局契符栏、商店货架、契符详情）——开发期占位 | 8.7 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/cinder-keep.webp` | 契符「拾烬」图形——开发期占位 | 8.9 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/star-etch.webp` | 契符「星纹」图形——开发期占位 | 8.7 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/shimmer.webp` | 契符「流光」图形——开发期占位 | 8.6 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/one-hue.webp` | 契符「独色」图形——开发期占位 | 8.5 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/zenith.webp` | 契符「元辰」图形——开发期占位 | 8.5 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/afternote.webp` | 契符「余音」图形——开发期占位 | 8.7 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/lampkeeper.webp` | 契符「守灯」图形——开发期占位 | 8.8 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/twin-reflection.webp` | 契符「对影」图形——开发期占位 | 9.1 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/linked-pearls.webp` | 契符「连珠」图形——开发期占位 | 9.0 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/abiding-light.webp` | 契符「长存」图形——开发期占位 | 9.1 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/nurture.webp` | 契符「养星」图形——开发期占位 | 8.5 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/all-adorned.webp` | 契符「全饰」图形——开发期占位 | 8.9 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/celestial-pivot.webp` | 契符「辰枢」图形——开发期占位 | 9.1 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/starcrown.webp` | 契符「星冕」图形——开发期占位 | 8.7 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/jokers/nightfall.webp` | 契符「尽夜」图形——开发期占位 | 8.7 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/bosses/ink-eclipse.webp` | 星蚀「墨蚀」图形（选盲界面星蚀位、对局顶栏星蚀详情）——开发期占位 | 9.1 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/bosses/even-eclipse.webp` | 星蚀「偶蚀」图形——开发期占位 | 9.2 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/bosses/brief-day.webp` | 星蚀「短昼」图形——开发期占位 | 8.9 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/bosses/severed-flow.webp` | 星蚀「断流」图形——开发期占位 | 9.1 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/gilded-frost.webp` | 星仪「霜金」图形（对局星仪栏、商店商品位与开匣选项、星仪详情）——开发期占位 | 9.5 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/iron-flame.webp` | 星仪「铁焰」图形——开发期占位 | 9.3 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/glass-frost.webp` | 星仪「璃霜」图形——开发期占位 | 9.4 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/flamehue.webp` | 星仪「焰彩」图形——开发期占位 | 9.2 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/flow-weave.webp` | 星仪「流衣」图形——开发期占位 | 9.4 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/star-offering.webp` | 星仪「献星」图形——开发期占位 | 9.6 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/iron-weave.webp` | 星仪「铁衣」图形——开发期占位 | 9.3 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
+| `public/assets/gen/consumables/glassflame.webp` | 星仪「璃焰」图形——开发期占位 | 9.4 KB | 占位（待 gflow 替换） | — | — | 1:1 | 占位图：灰底橙带 PLACEHOLDER，非成品 |
 
 ## 派生文件（29 个：favicon / Electron / Android）
 

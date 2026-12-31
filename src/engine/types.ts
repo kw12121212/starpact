@@ -48,7 +48,10 @@ export type ConsumableId =
   | 'forge-star' | 'spark-flame' | 'melt-form' | 'night-watch' | 'gather-gold' | 'split-crystal' | 'frost-etch' | 'flame-etch' | 'rainbow-etch' | 'star-fall' | 'guide-star' | 'mirror-shade'
   | 'myriad-form' | 'star-cluster' | 'void-return' | 'quench-star' | 'spirit-gather' | 'bounty' | 'time-extend' | 'star-mantle'
   // v0.7
-  | 'dual-etch' | 'star-condense' | 'star-engrave' | 'star-return' | 'star-cast' | 'star-surge';
+  | 'dual-etch' | 'star-condense' | 'star-engrave' | 'star-return' | 'star-cast' | 'star-surge'
+  // v0.9
+  | 'gilded-frost' | 'iron-flame' | 'glass-frost' | 'flamehue'
+  | 'flow-weave' | 'star-offering' | 'iron-weave' | 'glassflame';
 
 /** 8 张星券（永久优惠券，每张全局只能获得一次） */
 export type VoucherId =
@@ -125,7 +128,24 @@ export type JokerId =
   | 'star-keeper'
   | 'twin-flow'
   | 'many-hues'
-  | 'star-vault';
+  | 'star-vault'
+  // v0.9
+  | 'ebb-tide'
+  | 'cinder-keep'
+  | 'star-etch'
+  | 'shimmer'
+  | 'one-hue'
+  | 'zenith'
+  | 'afternote'
+  | 'lampkeeper'
+  | 'twin-reflection'
+  | 'linked-pearls'
+  | 'abiding-light'
+  | 'nurture'
+  | 'all-adorned'
+  | 'celestial-pivot'
+  | 'starcrown'
+  | 'nightfall';
 
 export type BossId =
   | 'grapple'
@@ -150,7 +170,12 @@ export type BossId =
   | 'silent-echo'
   | 'red-eclipse'
   | 'stacked-ridges'
-  | 'heavy-shackle';
+  | 'heavy-shackle'
+  // v0.9
+  | 'ink-eclipse'
+  | 'even-eclipse'
+  | 'brief-day'
+  | 'severed-flow';
 
 export type BlindKind = 'small' | 'big' | 'boss';
 

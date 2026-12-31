@@ -211,7 +211,7 @@ function HelpSigils() {
 
 /**
  * v0.7 worked examples：「局面 / 手牌 → 步骤 → 结果」的可折叠区块（数据来自 helpExamples.ts，
- * 数字由单测用引擎函数复算）。只渲染所属分区的示例，不替代 44 张一览。
+ * 数字由单测用引擎函数复算）。只渲染所属分区的示例，不替代 60 张一览（v0.9 扩充后）。
  */
 function HelpExamples({ section }: { section: SectionId }) {
   const t = useT();

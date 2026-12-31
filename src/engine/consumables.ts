@@ -173,6 +173,27 @@ export function applyConsumableEffect(s: RunState, def: ConsumableDef, targets: 
       return modCards(s, targets, (c) => ({ ...c, enh: 'gold-year', ed: 'rainbow-mark' }));
     case 'star-surge':
       return { ...levelUpHand(s, rng.pick(HAND_TYPE_IDS)), money: s.money + 4 };
+    // —— v0.9 新增 ——
+    case 'gilded-frost':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'gold-year', ed: 'frost-mark' }));
+    case 'iron-flame':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'iron-star', ed: 'flame-mark' }));
+    case 'glass-frost':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'glass', ed: 'frost-mark' }));
+    case 'flamehue':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'flow-tint', ed: 'flame-mark' }));
+    case 'flow-weave':
+    case 'iron-weave': {
+      // 与万象同口径：先按目标覆盖附魔，再按目标从左到右依次各消耗一次星印随机
+      const enh = def.id === 'flow-weave' ? 'flow-tint' : 'iron-star';
+      let cur = modCards(s, targets, setEnh(enh));
+      for (const uid of targets) cur = modCards(cur, [uid], (c) => ({ ...c, ed: randomEdition(rng) }));
+      return cur;
+    }
+    case 'star-offering':
+      return { ...removeFromDeck(s, targets), money: s.money + 5 * targets.length };
+    case 'glassflame':
+      return modCards(s, targets, (c) => ({ ...c, enh: 'glass', ed: 'flame-mark' }));
     case 'spirit-gather': {
       // 自身稍后被移除：先把随机星轨放进移除后的第一个空槽
       // 自身随后被移除，所以这里追加不会超槽
@@ -203,8 +224,8 @@ export function useConsumable(state: RunState, uid: number, targets: readonly nu
   const error = targetError(state, def, targets);
   if (error) return fail(state, error);
 
-  // 前置条件：移除牌组至少留 1 张
-  if (def.id === 'star-fall' || def.id === 'void-return') {
+  // 前置条件：移除牌组至少留 1 张（星陨 / 归墟 / 献星）
+  if (def.id === 'star-fall' || def.id === 'void-return' || def.id === 'star-offering') {
     if (state.deck.length - targets.length < 1) return fail(state, msg('instrument.deck-min'));
   }
 

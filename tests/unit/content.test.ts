@@ -12,12 +12,12 @@ import {
 } from '../../src/content/constants';
 
 describe('契符内容', () => {
-  it('44 张：普通 24 / 少见 14 / 稀有 6，id 唯一，价格 2–8，售价 = max(1, floor(买价/2))', () => {
-    expect(JOKERS).toHaveLength(44);
+  it('60 张（v0.9 新增 16 张）：普通 31 / 少见 20 / 稀有 9，id 唯一，价格 2–8，售价 = max(1, floor(买价/2))', () => {
+    expect(JOKERS).toHaveLength(60);
     const byRarity = { common: 0, uncommon: 0, rare: 0 };
     for (const j of JOKERS) byRarity[j.rarity] += 1;
-    expect(byRarity).toEqual({ common: 24, uncommon: 14, rare: 6 });
-    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(44);
+    expect(byRarity).toEqual({ common: 31, uncommon: 20, rare: 9 });
+    expect(new Set(JOKERS.map((j) => j.id)).size).toBe(60);
     for (const j of JOKERS) {
       expect(j.cost).toBeGreaterThanOrEqual(2);
       expect(j.cost).toBeLessThanOrEqual(8);
@@ -26,19 +26,19 @@ describe('契符内容', () => {
 });
 
 describe('星蚀内容', () => {
-  it('23 个：18 常规 + 5 终局；底注 1 起 9 个（含红蚀）、底注 2 起 7 个（含暗灯/漏星/叠嶂/重枷）、底注 3 起 2 个（封仪/绝响）、终局 5 个', () => {
-    expect(BOSSES).toHaveLength(23);
+  it('27 个（v0.9 新增 4 个）：22 常规 + 5 终局；底注 1 起 10 个（含红蚀/墨蚀）、底注 2 起 8 个（含暗灯/漏星/叠嶂/重枷/偶蚀）、底注 3 起 4 个（封仪/绝响/短昼/断流）、终局 5 个', () => {
+    expect(BOSSES).toHaveLength(27);
     const regular = BOSSES.filter((b) => !b.isFinal);
     const final = BOSSES.filter((b) => b.isFinal);
-    expect(regular).toHaveLength(18);
+    expect(regular).toHaveLength(22);
     expect(final).toHaveLength(5);
-    expect(regular.filter((b) => b.minAnte === 1)).toHaveLength(9);
-    expect(regular.filter((b) => b.minAnte === 2)).toHaveLength(7);
-    expect(regular.filter((b) => b.minAnte === 3)).toHaveLength(2);
+    expect(regular.filter((b) => b.minAnte === 1)).toHaveLength(10);
+    expect(regular.filter((b) => b.minAnte === 2)).toHaveLength(8);
+    expect(regular.filter((b) => b.minAnte === 3)).toHaveLength(4);
     expect(final.every((b) => b.minAnte === 8)).toBe(true);
     expect(final.every((b) => b.reward === 8)).toBe(true);
     expect(regular.every((b) => b.reward === 5)).toBe(true);
-    expect(new Set(BOSSES.map((b) => b.id)).size).toBe(23);
+    expect(new Set(BOSSES.map((b) => b.id)).size).toBe(27);
   });
 
   it('门槛倍率：壁垒 ×4、银针 ×1、紫晶巨像 ×6、叠嶂 ×3，其余 ×2', () => {
@@ -47,7 +47,7 @@ describe('星蚀内容', () => {
     expect(mult['silver-pin']).toBe(1);
     expect(mult['amethyst-colossus']).toBe(6);
     expect(mult['stacked-ridges']).toBe(3);
-    expect(BOSSES.filter((b) => b.reqMult === 2)).toHaveLength(19);
+    expect(BOSSES.filter((b) => b.reqMult === 2)).toHaveLength(23);
   });
 });
 

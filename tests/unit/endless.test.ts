@@ -51,19 +51,20 @@ describe('无尽模式：底注 9 起基础目标 [req:game-rules#endless-mode]'
 });
 
 describe('无尽模式：星蚀候选池 [req:game-rules#endless-mode] [req:game-rules#boss-blind-selection]', () => {
-  it('底注 1=9 / 2=16 / 3–7=18 / 8=5 终局 / 9 起只从 18 个常规星蚀选', () => {
-    expect(bossCandidates(1)).toHaveLength(9);
-    expect(bossCandidates(2)).toHaveLength(16);
-    for (const a of [3, 4, 5, 6, 7]) expect(bossCandidates(a)).toHaveLength(18);
+  it('底注 1=10 / 2=18 / 3–7=22 / 8=5 终局 / 9 起只从 22 个常规星蚀选（v0.9 候选池扩充）', () => {
+    expect(bossCandidates(1)).toHaveLength(10);
+    expect(bossCandidates(2)).toHaveLength(18);
+    for (const a of [3, 4, 5, 6, 7]) expect(bossCandidates(a)).toHaveLength(22);
     expect(bossCandidates(8)).toHaveLength(5);
     for (const a of [9, 10, 12, 20]) {
       const c = bossCandidates(a);
-      expect(c).toHaveLength(18);
+      expect(c).toHaveLength(22);
       expect(c.every((id) => !BOSSES.find((b) => b.id === id)!.isFinal)).toBe(true);
     }
-    // 底注 1 含红蚀；底注 2 起含叠嶂、重枷
+    // 底注 1 含红蚀、墨蚀；底注 2 起含叠嶂、重枷、偶蚀
     expect(bossCandidates(1)).toContain('red-eclipse');
-    expect(bossCandidates(2)).toEqual(expect.arrayContaining(['stacked-ridges', 'heavy-shackle']));
+    expect(bossCandidates(1)).toContain('ink-eclipse');
+    expect(bossCandidates(2)).toEqual(expect.arrayContaining(['stacked-ridges', 'heavy-shackle', 'even-eclipse']));
   });
   it('底注 9 起 pickBoss 不出现终局星蚀，且按最少出场优先', () => {
     const rng = new Rng(42);

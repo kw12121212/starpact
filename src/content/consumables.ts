@@ -60,6 +60,11 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   { id: 'dual-etch', kind: 'oracle', name: '双刻', cost: 4, desc: '选择 1 张手牌：附魔覆盖为流彩、星印覆盖为霜印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
   { id: 'star-condense', kind: 'oracle', name: '凝星', cost: 3, desc: '选择 1 张手牌：附魔覆盖为炽核、星印覆盖为虹印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
   { id: 'star-engrave', kind: 'oracle', name: '铭星', cost: 4, desc: '选择 1–2 张手牌：星印覆盖为焰印。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  // 星谕（v0.9 新增）
+  { id: 'gilded-frost', kind: 'oracle', name: '霜金', cost: 4, desc: '选择 1 张手牌：附魔覆盖为岁金、星印覆盖为霜印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'iron-flame', kind: 'oracle', name: '铁焰', cost: 4, desc: '选择 1 张手牌：附魔覆盖为铁星、星印覆盖为焰印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'glass-frost', kind: 'oracle', name: '璃霜', cost: 4, desc: '选择 1 张手牌：附魔覆盖为琉璃、星印覆盖为霜印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'flamehue', kind: 'oracle', name: '焰彩', cost: 4, desc: '选择 1 张手牌：附魔覆盖为流彩、星印覆盖为焰印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
   // —— 星变 ——
   { id: 'myriad-form', kind: 'mutation', name: '万象', cost: 5, desc: '选择 1–2 张手牌：附魔覆盖为万华，并各随机获得霜印、焰印、虹印之一。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
   { id: 'star-cluster', kind: 'mutation', name: '星群', cost: 5, desc: '随机使 2 个不同牌型等级各 +1。', targets: null, roundOnly: false, hand: null },
@@ -73,6 +78,11 @@ export const CONSUMABLES: readonly ConsumableDef[] = [
   { id: 'star-return', kind: 'mutation', name: '回星', cost: 5, desc: '仅对局中：本回合剩余弃牌次数 +1（绝响下不可使用）。', targets: null, roundOnly: true, hand: null },
   { id: 'star-cast', kind: 'mutation', name: '星铸', cost: 5, desc: '选择 1 张手牌：附魔覆盖为岁金、星印覆盖为虹印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
   { id: 'star-surge', kind: 'mutation', name: '星溢', cost: 5, desc: '获得 $4，并随机使 1 个牌型等级 +1。', targets: null, roundOnly: false, hand: null },
+  // 星变（v0.9 新增）
+  { id: 'flow-weave', kind: 'mutation', name: '流衣', cost: 5, desc: '选择 1–2 张手牌：附魔覆盖为流彩，并各随机获得霜印、焰印、虹印之一。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'star-offering', kind: 'mutation', name: '献星', cost: 5, desc: '选择 1 张手牌：从牌组移除并获得 $5。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
+  { id: 'iron-weave', kind: 'mutation', name: '铁衣', cost: 5, desc: '选择 1–2 张手牌：附魔覆盖为铁星，并各随机获得霜印、焰印、虹印之一。', targets: { min: 1, max: 2 }, roundOnly: false, hand: null },
+  { id: 'glassflame', kind: 'mutation', name: '璃焰', cost: 5, desc: '选择 1 张手牌：附魔覆盖为琉璃、星印覆盖为焰印。', targets: { min: 1, max: 1 }, roundOnly: false, hand: null },
 ];
 
 const BY_ID = new Map<ConsumableId, ConsumableDef>(CONSUMABLES.map((c) => [c.id, c]));

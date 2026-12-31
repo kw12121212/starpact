@@ -13,7 +13,7 @@ export interface BossDef {
   reward: number;
 }
 
-/** 23 个星蚀：18 个常规 + 5 个终局（v0.7 新增 叠嶂 / 红蚀 / 重枷） */
+/** 27 个星蚀：22 个常规 + 5 个终局（v0.7 新增 叠嶂 / 红蚀 / 重枷；v0.9 新增 墨蚀 / 偶蚀 / 短昼 / 断流） */
 export const BOSSES: readonly BossDef[] = [
   // 底注 1 起
   {
@@ -50,6 +50,8 @@ export const BOSSES: readonly BossDef[] = [
   },
   // 底注 1 起（v0.7 新增）
   { id: 'red-eclipse', name: '红蚀', desc: '所有红色花色（红桃与方片）牌被禁用；万华同样被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
+  // 底注 1 起（v0.9 新增）
+  { id: 'ink-eclipse', name: '墨蚀', desc: '所有黑色花色（黑桃与梅花）牌被禁用；万华同样被禁用。', minAnte: 1, isFinal: false, reqMult: 2, reward: 5 },
   // 底注 2 起
   { id: 'rampart', name: '壁垒', desc: '目标分数 ×4。', minAnte: 2, isFinal: false, reqMult: 4, reward: 5 },
   {
@@ -92,6 +94,8 @@ export const BOSSES: readonly BossDef[] = [
   // 底注 2 起（v0.7 新增）
   { id: 'stacked-ridges', name: '叠嶂', desc: '目标分数 ×3。', minAnte: 2, isFinal: false, reqMult: 3, reward: 5 },
   { id: 'heavy-shackle', name: '重枷', desc: '手牌上限 -2。', minAnte: 2, isFinal: false, reqMult: 2, reward: 5 },
+  // 底注 2 起（v0.9 新增）
+  { id: 'even-eclipse', name: '偶蚀', desc: '所有偶数点数牌（2/4/6/8/10）被禁用。', minAnte: 2, isFinal: false, reqMult: 2, reward: 5 },
   // 底注 3 起（v0.3 新增）
   {
     id: 'mute-rite',
@@ -106,6 +110,25 @@ export const BOSSES: readonly BossDef[] = [
     id: 'silent-echo',
     name: '绝响',
     desc: '本轮弃牌次数固定为 0（回旋券不生效）。',
+    minAnte: 3,
+    isFinal: false,
+    reqMult: 2,
+    reward: 5,
+  },
+  // 底注 3 起（v0.9 新增）
+  {
+    id: 'brief-day',
+    name: '短昼',
+    desc: '本轮只能出牌 2 次，目标分数 ×2（回环牌组 / 续战券 / 行吟 / 辰枢均不生效；续时仍可使用）。',
+    minAnte: 3,
+    isFinal: false,
+    reqMult: 2,
+    reward: 5,
+  },
+  {
+    id: 'severed-flow',
+    name: '断流',
+    desc: '本轮弃牌次数固定为 1（回旋券 / 余裕牌组 / 长夜均不生效；回星仍可使用）。',
     minAnte: 3,
     isFinal: false,
     reqMult: 2,

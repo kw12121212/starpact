@@ -15,7 +15,7 @@ export const RARITY_NAME: Record<Rarity, string> = {
   rare: '稀有',
 };
 
-/** 44 张原创契符：普通 24 / 少见 14 / 稀有 6（v0.7 新增 6 张） */
+/** 60 张原创契符：普通 31 / 少见 20 / 稀有 9（v0.7 新增 6 张；v0.9 新增 16 张） */
 export const JOKERS: readonly JokerDef[] = [
   // 普通
   { id: 'stardust', name: '星屑', rarity: 'common', cost: 2, desc: '+4 倍率。' },
@@ -116,6 +116,14 @@ export const JOKERS: readonly JokerDef[] = [
   { id: 'first-light', name: '初光', rarity: 'common', cost: 4, desc: '本回合首次有效计分的出牌，+30 筹码。' },
   { id: 'seven-star', name: '七辰', rarity: 'common', cost: 4, desc: '每张计分的点数 7 牌，+40 筹码。' },
   { id: 'star-keeper', name: '藏星', rarity: 'common', cost: 5, desc: '留牌阶段，每张带星印的留牌 +5 倍率。' },
+  // 普通（v0.9 新增）
+  { id: 'ebb-tide', name: '落潮', rarity: 'common', cost: 5, desc: '本轮已无剩余弃牌时，+90 筹码。' },
+  { id: 'cinder-keep', name: '拾烬', rarity: 'common', cost: 4, desc: '本轮使用过弃牌时，回合结束获得 $2。' },
+  { id: 'star-etch', name: '星纹', rarity: 'common', cost: 5, desc: '每张带星印的计分牌，+25 筹码。' },
+  { id: 'shimmer', name: '流光', rarity: 'common', cost: 5, desc: '每张带附魔的计分牌，+2 倍率。' },
+  { id: 'one-hue', name: '独色', rarity: 'common', cost: 5, desc: '打出的牌全部为同一花色时，+70 筹码（被禁用的牌仍计入，万华视为任一花色）。' },
+  { id: 'zenith', name: '元辰', rarity: 'common', cost: 4, desc: '每张计分的 A 牌，+35 筹码。' },
+  { id: 'afternote', name: '余音', rarity: 'common', cost: 5, desc: '本回合此前已打出同名牌型时，+60 筹码。' },
   // 少见
   { id: 'echo', name: '回响', rarity: 'uncommon', cost: 7, desc: '本回合此前已打出同名牌型时，倍率 ×3。' },
   {
@@ -175,6 +183,13 @@ export const JOKERS: readonly JokerDef[] = [
   // 少见（v0.7 新增）
   { id: 'twin-flow', name: '双流', rarity: 'uncommon', cost: 6, desc: '打出的牌同时含红桃与方片时，倍率 ×2（万华视为任一花色）。' },
   { id: 'many-hues', name: '异彩', rarity: 'uncommon', cost: 6, desc: '本回合此前已打出至少 2 种不同牌型时，+40 筹码。' },
+  // 少见（v0.9 新增）
+  { id: 'lampkeeper', name: '守灯', rarity: 'uncommon', cost: 6, desc: '手牌上限 +1。' },
+  { id: 'twin-reflection', name: '对影', rarity: 'uncommon', cost: 6, desc: '打出的牌型恰为两对时，倍率 ×2。' },
+  { id: 'linked-pearls', name: '连珠', rarity: 'uncommon', cost: 6, desc: '打出的牌型为顺子或同花顺时，倍率 ×2。' },
+  { id: 'abiding-light', name: '长存', rarity: 'uncommon', cost: 6, desc: '每剩余 1 次弃牌，+2 倍率。' },
+  { id: 'nurture', name: '养星', rarity: 'uncommon', cost: 6, desc: '留牌阶段，每张带附魔的留牌 +15 筹码。' },
+  { id: 'all-adorned', name: '全饰', rarity: 'uncommon', cost: 7, desc: '打出的牌全部带附魔时，倍率 ×2（被禁用的牌仍计入）。' },
   // 稀有
   { id: 'corona', name: '日冕', rarity: 'rare', cost: 8, desc: '打出的牌型含一对时，倍率 ×2。' },
   { id: 'eclipse', name: '蚀', rarity: 'rare', cost: 8, desc: '打出的牌型含三条时，倍率 ×3。' },
@@ -196,6 +211,10 @@ export const JOKERS: readonly JokerDef[] = [
   { id: 'resonance', name: '共鸣', rarity: 'rare', cost: 8, desc: '打出的牌型当前等级至少 3 时，倍率 ×3。' },
   // 稀有（v0.7 新增）
   { id: 'star-vault', name: '星穹', rarity: 'rare', cost: 8, desc: '打出的牌型当前等级至少 3 时，+50 倍率。' },
+  // 稀有（v0.9 新增）
+  { id: 'celestial-pivot', name: '辰枢', rarity: 'rare', cost: 8, desc: '手牌上限 +1，每轮出牌次数 +1。' },
+  { id: 'starcrown', name: '星冕', rarity: 'rare', cost: 8, desc: '每张带星印的计分牌，倍率 ×1.5。' },
+  { id: 'nightfall', name: '尽夜', rarity: 'rare', cost: 8, desc: '本轮已无剩余弃牌时，倍率 ×2。' },
 ];
 
 const JOKER_BY_ID = new Map(JOKERS.map((j) => [j.id, j]));

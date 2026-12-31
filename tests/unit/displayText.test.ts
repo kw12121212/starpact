@@ -30,6 +30,17 @@ describe('display text · soft hyphens', () => {
     }
   });
 
+  // v0.9 内容扩充（change v09-content-expansion）：16 契符 / 4 星蚀 / 8 星仪的新英文名里 ≥8 字母的词
+  it('v0.9 new English names: every word of 8+ letters has a break point (Afternote / Lampkeeper / Reflection / Celestial / Starcrown / Nightfall / Flamehue / Offering)', () => {
+    for (const w of ['Afternote', 'Lampkeeper', 'Reflection', 'Celestial', 'Starcrown', 'Nightfall', 'Flamehue', 'Offering']) {
+      expect(softHyphens(w), w).toContain(SOFT);
+      expect(stripSoftHyphens(softHyphens(w)), w).toBe(w);
+    }
+    for (const name of ['Twin Reflection', 'Celestial Pivot', 'Star Offering', 'Abiding Light']) {
+      expect(stripSoftHyphens(softHyphens(name)), name).toBe(name);
+    }
+  });
+
   it('every English Sigil / Instrument / Eclipse / Deck / Stake name word of 8+ letters has a break point (guard for new content)', () => {
     const names = [
       ...JOKERS.map((j) => JOKER_TEXT_EN[j.id as keyof typeof JOKER_TEXT_EN].name),

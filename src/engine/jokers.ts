@@ -229,6 +229,77 @@ export const JOKER_HOOKS: Record<JokerId, JokerHooks> = {
       if (ctx.handLevel >= 3) acc.addMult(jokerSource(j), 50);
     },
   },
+  // —— v0.9 新增 ——
+  // 落潮：本轮已无剩余弃牌时 +90 筹码
+  'ebb-tide': {
+    independent: (acc, ctx, j) => {
+      if (ctx.discardsLeft === 0) acc.addChips(jokerSource(j), 90);
+    },
+  },
+  // 拾烬：回合末收入，见 economy.ts
+  'cinder-keep': {},
+  // 星纹：每张带星印的计分牌 +25 筹码
+  'star-etch': perScored((c) => c.ed !== undefined && c.ed !== null, (acc, source) => acc.addChips(source, 25)),
+  // 流光：每张带附魔的计分牌 +2 倍率
+  shimmer: perScored((c) => c.enh !== undefined && c.enh !== null, (acc, source) => acc.addMult(source, 2)),
+  // 独色：打出的牌（含被禁用的牌）全部同一花色 +70 筹码；单张视为满足；万华视为任一花色
+  'one-hue': {
+    independent: (acc, ctx, j) => {
+      const played = ctx.played;
+      if (played.length >= 1 && SUITS.some((suit) => played.every((c) => hasSuit(c, suit)))) acc.addChips(jokerSource(j), 70);
+    },
+  },
+  // 元辰：每张计分的 A 牌 +35 筹码
+  zenith: perScored((c) => c.rank === 14, (acc, source) => acc.addChips(source, 35)),
+  // 余音：本回合此前已打出同名牌型 +60 筹码
+  afternote: {
+    independent: (acc, ctx, j) => {
+      if (ctx.handTypesThisRound.includes(ctx.handType)) acc.addChips(jokerSource(j), 60);
+    },
+  },
+  // 守灯：手牌上限 +1，见 jokerModifiers
+  lampkeeper: {},
+  // 对影：打出的牌型恰为两对 ×2
+  'twin-reflection': {
+    independent: (acc, ctx, j) => {
+      if (ctx.handType === 'two-pair') acc.xmult(jokerSource(j), 2);
+    },
+  },
+  // 连珠：打出的牌型为顺子或同花顺 ×2
+  'linked-pearls': {
+    independent: (acc, ctx, j) => {
+      if (ctx.handType === 'straight' || ctx.handType === 'straight-flush') acc.xmult(jokerSource(j), 2);
+    },
+  },
+  // 长存：每剩余 1 次弃牌 +2 倍率
+  'abiding-light': {
+    independent: (acc, ctx, j) => {
+      if (ctx.discardsLeft > 0) acc.addMult(jokerSource(j), 2 * ctx.discardsLeft);
+    },
+  },
+  // 养星：留牌阶段每张带附魔的留牌 +15 筹码
+  nurture: {
+    onHeldCard: (acc, card, _ctx, j) => {
+      if (card.enh !== undefined && card.enh !== null) acc.addChips(jokerSource(j), 15);
+    },
+  },
+  // 全饰：打出的牌（含被禁用的牌）全部带附魔 ×2；单张带附魔视为满足
+  'all-adorned': {
+    independent: (acc, ctx, j) => {
+      const played = ctx.played;
+      if (played.length >= 1 && played.every((c) => c.enh !== undefined && c.enh !== null)) acc.xmult(jokerSource(j), 2);
+    },
+  },
+  // 辰枢：手牌上限 +1、每轮出牌次数 +1，见 jokerModifiers
+  'celestial-pivot': {},
+  // 星冕：每张带星印的计分牌 ×1.5
+  starcrown: perScored((c) => c.ed !== undefined && c.ed !== null, (acc, source) => acc.xmult(source, 1.5)),
+  // 尽夜：本轮已无剩余弃牌时 ×2
+  nightfall: {
+    independent: (acc, ctx, j) => {
+      if (ctx.discardsLeft === 0) acc.xmult(jokerSource(j), 2);
+    },
+  },
 };
 
 export interface ScoreFlags {
@@ -271,6 +342,11 @@ export function jokerModifiers(jokers: readonly OwnedJoker[]): JokerModifiers {
     if (j.id === 'minstrel') {
       handSizeBonus += 2;
       handsPerRoundBonus -= 1;
+    } else if (j.id === 'lampkeeper') {
+      handSizeBonus += 1;
+    } else if (j.id === 'celestial-pivot') {
+      handSizeBonus += 1;
+      handsPerRoundBonus += 1;
     } else if (j.id === 'mayhem') {
       firstRerollFree = true;
     }

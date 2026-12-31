@@ -110,16 +110,16 @@ describe('绝响：本轮弃牌次数固定为 0', () => {
 });
 
 describe('候选池与选取', () => {
-  it('底注 1 候选 9 个（含红蚀）；底注 2 起含暗灯/漏星/叠嶂/重枷共 16 个；底注 3 起含封仪/绝响共 18 个；底注 8 为 5 个终局', () => {
-    expect(bossCandidates(1)).toHaveLength(9);
+  it('底注 1 候选 10 个（含红蚀、墨蚀）；底注 2 起含暗灯/漏星/叠嶂/重枷/偶蚀共 18 个；底注 3 起含封仪/绝响/短昼/断流共 22 个；底注 8 为 5 个终局', () => {
+    expect(bossCandidates(1)).toHaveLength(10);
     expect(bossCandidates(1)).not.toEqual(expect.arrayContaining(['dark-lamp', 'star-leak', 'mute-rite', 'silent-echo']));
-    expect(bossCandidates(2)).toHaveLength(16);
-    expect(bossCandidates(3)).toHaveLength(18);
+    expect(bossCandidates(2)).toHaveLength(18);
+    expect(bossCandidates(3)).toHaveLength(22);
     expect(bossCandidates(7)).toEqual(expect.arrayContaining(['dark-lamp', 'star-leak', 'mute-rite', 'silent-echo']));
     expect(bossCandidates(8)).toHaveLength(5);
     for (const id of ['dark-lamp', 'star-leak'] as BossId[]) expect(bossDef(id).minAnte).toBe(2);
     for (const id of ['mute-rite', 'silent-echo'] as BossId[]) expect(bossDef(id).minAnte).toBe(3);
-    expect(BOSSES.filter((b) => !b.isFinal)).toHaveLength(18);
+    expect(BOSSES.filter((b) => !b.isFinal)).toHaveLength(22);
   });
 
   it('18 个常规中出场次数最少的选取仍确定：同种子同序列，前 7 个底注互不重复，新星蚀参与候选', () => {

@@ -93,7 +93,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 
 | 中文 | English | 说明 |
 | --- | --- | --- |
-| 契符（星契卡） | Pact Sigils (Sigils) | 帮助里的契符节标题：游戏内 44 张卡叫「契符」，与「星契卡」同指（不做全局改名）；商店仍叫 星契商店 / Starpact Shop |
+| 契符（星契卡） | Pact Sigils (Sigils) | 帮助里的契符节标题：游戏内 60 张卡叫「契符」（v0.9 起；普通 31 / 少见 20 / 稀有 9），与「星契卡」同指（不做全局改名）；商店仍叫 星契商店 / Starpact Shop |
 | 目录 | Contents | 帮助弹层的分区目录：核心循环与计分、12 种牌型、附魔与星印、契符（星契卡）、星币与利息、快捷键、术语速查 |
 | 核心循环与计分 | Core loop and scoring | 帮助首区标题（目标、流程、本手得分 = 筹码 × 倍率） |
 | 继续（过关 / 失败停留） | Continue | 最后一手打完后的停留按钮；只有点它或按 Enter / 空格才进入结算 / 终局，不再自动跳转 |
@@ -103,7 +103,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 当前选中 | Current selection | 已选牌的牌型与基础值，只读参考，不改变推荐与手牌 |
 | 按基础值，实际以本手计分为准 | Base values only — actual hand score may differ. | 持有契符、星蚀、附魔 / 星印或禁用牌存在时的提示 |
 | 读心：必须打出 5 张才计分；手牌不足 5 张，本手无法得分 | Mind Read: a hand must be exactly 5 cards to score; fewer than 5 in hand, nothing scores. | 读心生效且手牌不足 5 张时提示助手不推荐 |
-| 两行手牌（分开平铺） | two rows of cards | 手机对局页 8 张手牌 4+4 两行、9–11 张自动换行，牌与牌不重叠、每张独立可点；桌面 8 张单行、9–11 张两排 |
+| 两行手牌（分开平铺） | two rows of cards | 手机对局页 8 张手牌 4+4 两行、9–11 张自动换行、12 张 4+4+4 / 13 张 5+4+4 三行（v0.9），牌与牌不重叠、每张独立可点；桌面 8 张单行、9–13 张换行 |
 
 ## 牌组、难度、无尽与帮助示例（v0.7 新增文案）
 
@@ -122,6 +122,16 @@ v0.7 新增内容英文名（内容表中文为唯一来源，英文在 `content
 - 契符 6：初光 First Light、七辰 Seven Stars、藏星 Star Keeper、双流 Twin Flow、异彩 Many Hues、星穹 Star Vault。
 - 星蚀 3：叠嶂 Stacked Ridges、红蚀 Red Eclipse、重枷 Heavy Shackle。
 - 星仪 6：双刻 Dual Etch、凝星 Star Condense、铭星 Star Engrave（星谕）；回星 Star Return、星铸 Star Cast、星溢 Star Surge（星变）。
+
+## 内容扩充（v0.9 新增文案）
+
+对应 `src/i18n/content.en.ts`（`JOKER_TEXT_EN` 60 / `BOSS_TEXT_EN` 27 / `CONSUMABLE_TEXT_EN` 46）。v0.9 新增内容英文名（内容表中文为唯一来源；英文名由架构师在 change `v09-content-expansion` 定稿，副脑 2026-12-31 至 2027-01-02 禁用期间由铁匠代审）：
+
+- 契符 16：落潮 Ebb Tide、拾烬 Cinder Keep、星纹 Star Etch、流光 Shimmer、独色 One Hue、元辰 Zenith、余音 Afternote（普通）；守灯 Lampkeeper、对影 Twin Reflection、连珠 Linked Pearls、长存 Abiding Light、养星 Nurture、全饰 All Adorned（少见）；辰枢 Celestial Pivot、星冕 Starcrown、尽夜 Nightfall（稀有）。
+- 星蚀 4：墨蚀 Ink Eclipse、偶蚀 Even Eclipse、短昼 Brief Day、断流 Severed Flow。
+- 星仪 8：霜金 Gilded Frost、铁焰 Iron Flame、璃霜 Crystal Frost、焰彩 Flamehue（星谕）；流衣 Flow Weave、献星 Star Offering、铁衣 Iron Weave、璃焰 Crystal Flame（星变）。
+- 璃霜 / 璃焰：design 定稿写作 Glass Frost / Glassflame，但本表禁用词含 Glass（「琉璃」面向玩家只能是 Crystal / Glazed），实现时按本表改为 Crystal Frost / Crystal Flame，代码 id 仍为 `glass-frost` / `glassflame`（内部 id 不面向玩家）；如架构师另有定名，改 `content.en.ts` 与本表即可。
+- 新英文名里 ≥8 字母的词在展示层有软连字符断点（`src/ui/displayText.ts`：Af·ter·note、Lamp·keep·er、Re·flec·tion、Ce·les·tial、Star·crown、Night·fall、Flame·hue、Of·fer·ing）。
 
 ## 牌型（12 个，直白扑克名）
 
@@ -146,6 +156,6 @@ Joker、Tarot、Planet、Spectral、Voucher、Booster Pack、Glass、Polychrome�
 
 ## 相关测试
 
-- `tests/unit/i18n.test.ts`：字典完整性、占位符一致、英文无中文残留与禁用词、内容 44/38/23/8/6 全覆盖、结构化消息渲染、切换语言不改存档。
+- `tests/unit/i18n.test.ts`：字典完整性、占位符一致、英文无中文残留与禁用词、内容 60/46/27/8/6 全覆盖（v0.9 起）、结构化消息渲染、切换语言不改存档。
 - `tests/e2e/i18n.spec.ts`：English 下主要界面与更新面板、切换 / 重载持久化、桌面与手机布局无横向溢出。
 - `tests/e2e/ux-core.spec.ts`：v0.5 界面与体验（牌面与契符几何、布局顺序与提示条、局内菜单、手机一屏与桌面首屏、排序与牌组、计分演出、读心预警 / 确认）在桌面与手机、简体中文与 English 下的断言。

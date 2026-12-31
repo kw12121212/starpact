@@ -112,8 +112,8 @@ describe('标题进度摘要 [req:player-experience#v07-run-options-ui]', () => 
 
 // 顺带守住 v0.7 内容的英文字典键（内容任务会补齐 6 契符；此处先保证 Boss 3 条已有）
 describe('英文内容字典键集合与类型联合一致 [req:player-experience#v04-localization]', () => {
-  it('BOSS_TEXT_EN 覆盖 23 个 BossId', () => {
-    expect(Object.keys(BOSS_TEXT_EN)).toHaveLength(23);
+  it('BOSS_TEXT_EN 覆盖 27 个 BossId（v0.9 新增墨蚀 / 偶蚀 / 短昼 / 断流）', () => {
+    expect(Object.keys(BOSS_TEXT_EN)).toHaveLength(27);
   });
 });
 

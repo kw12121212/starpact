@@ -178,10 +178,10 @@ describe('存档兼容 [req:game-rules#starting-decks] [req:game-rules#difficult
   });
 });
 
-describe('Boss 内容计数（含 v0.7 新增） [req:game-rules#regular-boss-blind-effects]', () => {
-  it('23 个星蚀：18 常规 + 5 终局；红蚀底注 1 起；叠嶂 / 重枷底注 2 起', () => {
-    expect(BOSSES).toHaveLength(23);
-    expect(BOSSES.filter((b) => !b.isFinal)).toHaveLength(18);
+describe('Boss 内容计数（含 v0.7 / v0.9 新增） [req:game-rules#regular-boss-blind-effects]', () => {
+  it('27 个星蚀：22 常规 + 5 终局；红蚀 / 墨蚀底注 1 起；叠嶂 / 重枷 / 偶蚀底注 2 起', () => {
+    expect(BOSSES).toHaveLength(27);
+    expect(BOSSES.filter((b) => !b.isFinal)).toHaveLength(22);
     expect(BOSSES.filter((b) => b.isFinal)).toHaveLength(5);
     expect(BOSSES.find((b) => b.id === 'red-eclipse')).toMatchObject({ minAnte: 1, isFinal: false, reqMult: 2 });
     expect(BOSSES.find((b) => b.id === 'stacked-ridges')).toMatchObject({ minAnte: 2, isFinal: false, reqMult: 3 });

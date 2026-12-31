@@ -33,6 +33,15 @@ const BREAK_POINTS: Readonly<Record<string, string>> = {
   // 无头 Chromium 的系统字体下超出的换成「Short Chapter」的 Chapter，一并补上（chap·ter）
   Cadence: `Cad${SOFT_HYPHEN}ence`,
   Chapter: `Chap${SOFT_HYPHEN}ter`,
+  // v0.9 内容扩充：新英文名里 ≥8 字母的词（360 宽 5 契符同排时卡宽 ~60px）
+  Afternote: `Af${SOFT_HYPHEN}ter${SOFT_HYPHEN}note`,
+  Lampkeeper: `Lamp${SOFT_HYPHEN}keep${SOFT_HYPHEN}er`,
+  Reflection: `Re${SOFT_HYPHEN}flec${SOFT_HYPHEN}tion`,
+  Celestial: `Ce${SOFT_HYPHEN}les${SOFT_HYPHEN}tial`,
+  Starcrown: `Star${SOFT_HYPHEN}crown`,
+  Nightfall: `Night${SOFT_HYPHEN}fall`,
+  Flamehue: `Flame${SOFT_HYPHEN}hue`,
+  Offering: `Of${SOFT_HYPHEN}fer${SOFT_HYPHEN}ing`,
 };
 
 /** 给名字里的长英文单词注入软连字符（按空格分词，其它词原样） */

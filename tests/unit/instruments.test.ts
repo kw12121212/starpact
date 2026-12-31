@@ -19,12 +19,12 @@ const enhOf = (s: RunState, code: string) => s.hand.find((c) => c.uid === uidOf(
 const edOf = (s: RunState, code: string) => s.hand.find((c) => c.uid === uidOf(code))?.ed;
 
 describe('内容表', () => {
-  it('38 张星仪：12 星轨、15 星谕、11 星变；id 唯一；星变标价 $5', () => {
-    expect(CONSUMABLES).toHaveLength(38);
-    expect(new Set(CONSUMABLES.map((c) => c.id)).size).toBe(38);
+  it('46 张星仪（v0.9 新增 8 张）：12 星轨、19 星谕、15 星变；id 唯一；星变标价 $5', () => {
+    expect(CONSUMABLES).toHaveLength(46);
+    expect(new Set(CONSUMABLES.map((c) => c.id)).size).toBe(46);
     expect(consumablesOfKind('orbit')).toHaveLength(12);
-    expect(consumablesOfKind('oracle')).toHaveLength(15);
-    expect(consumablesOfKind('mutation')).toHaveLength(11);
+    expect(consumablesOfKind('oracle')).toHaveLength(19);
+    expect(consumablesOfKind('mutation')).toHaveLength(15);
     for (const m of consumablesOfKind('mutation')) expect(m.cost).toBe(5);
     expect(Object.keys(CONSUMABLE_KIND_NAME)).toHaveLength(3);
     expect(CONSUMABLE_SLOTS).toBe(2);
