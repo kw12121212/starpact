@@ -1,6 +1,6 @@
-// [req:player-experience#v07-help-worked-examples]
-// 帮助 worked examples：数据驱动，数字由引擎真实函数复算；数量下限（契符≥2、计分顺序≥1、星蚀≥2、星仪≥2、v0.7 机制≥3）；
-// 双语键完整；位于既有 sigils / basics 分区，不新增分区。
+// [req:player-experience#v07-help-worked-examples] [req:player-experience#v06-sigil-help-section]
+// 帮助 worked examples：数据驱动，数字由引擎真实函数复算；数量下限（契符≥2、计分顺序≥1、星蚀≥2、星仪≥2、v0.7 机制≥3、
+// v0.9 新增内容≥2（新契符≥1、新星蚀≥1））；双语键完整；位于既有 sigils / basics 分区，不新增分区。
 import { describe, expect, it } from 'vitest';
 import { HELP_EXAMPLES, type HelpExample } from '../../src/ui/helpExamples';
 import { scoreHand } from '../../src/engine/scoring';
@@ -41,6 +41,15 @@ describe('帮助示例：数量与分区 [req:player-experience#v07-help-worked-
     expect(byKind('mechanic')).toBeGreaterThanOrEqual(3);
     expect(HELP_EXAMPLES.length).toBeGreaterThanOrEqual(10);
   });
+  it('v0.9 新增内容示例 ≥2：使用 v0.9 新契符的契符示例 ≥1（元辰）、使用 v0.9 新星蚀的星蚀示例 ≥1（墨蚀）', () => {
+    const V9_JOKERS = ['ebb-tide', 'cinder-keep', 'star-etch', 'shimmer', 'one-hue', 'zenith', 'afternote', 'lampkeeper', 'twin-reflection', 'linked-pearls', 'abiding-light', 'nurture', 'all-adorned', 'celestial-pivot', 'starcrown', 'nightfall'];
+    const V9_BOSSES = ['ink-eclipse', 'even-eclipse', 'brief-day', 'severed-flow'];
+    const sigil = HELP_EXAMPLES.filter((e) => e.kind === 'sigil' && (e.jokers ?? []).some((j) => V9_JOKERS.includes(j)));
+    const eclipse = HELP_EXAMPLES.filter((e) => e.kind === 'eclipse' && e.bossId !== undefined && V9_BOSSES.includes(e.bossId));
+    expect(sigil.length, 'v0.9 新契符示例').toBeGreaterThanOrEqual(1);
+    expect(eclipse.length, 'v0.9 新星蚀示例').toBeGreaterThanOrEqual(1);
+    expect(sigil.length + eclipse.length).toBeGreaterThanOrEqual(2);
+  });
   it('只放在既有分区：契符示例在 sigils，其余在 basics；不新增帮助分区', () => {
     for (const e of HELP_EXAMPLES) {
       expect(['sigils', 'basics']).toContain(e.section);
@@ -79,6 +88,24 @@ describe('帮助示例：数字由引擎复算 [req:player-experience#v07-help-w
     const r = scoreOf(ex);
     expect(r.score).toBeGreaterThan(0);
     expect(ex.expect?.score).toBe(r.score);
+  });
+  it('v0.9 元辰：高牌 A♠ 9♦ 7♣ 5♥ 3♣ 只计 A♠——基础 5 + 11 + 元辰 35 = 51 筹码 × 1 = 51 分', () => {
+    const ex = HELP_EXAMPLES.find((e) => e.id === 'sigil-zenith-ace')!;
+    expect(ex.section).toBe('sigils');
+    expect(ex.jokers).toEqual(['zenith']);
+    const r = scoreOf(ex);
+    expect(r.handType).toBe('high-card');
+    expect([r.chips, r.mult, r.score]).toEqual([51, 1, 51]);
+    expect(ex.expect).toEqual({ chips: 51, mult: 1, score: 51 });
+  });
+  it('v0.9 墨蚀：一对 5♣5♦ 3♠ 2♥——5♣ 被禁用不计分、5♦ +5 → 15 筹码 × 2 = 30 分', () => {
+    const ex = HELP_EXAMPLES.find((e) => e.id === 'eclipse-ink-eclipse')!;
+    expect(ex.section).toBe('basics');
+    expect(ex.bossId).toBe('ink-eclipse');
+    const r = scoreOf(ex);
+    expect(r.handType, '被禁用的牌仍参与牌型判定').toBe('pair');
+    expect([r.chips, r.mult, r.score]).toEqual([15, 2, 30]);
+    expect(ex.expect).toEqual({ chips: 15, mult: 2, score: 30 });
   });
   it('计分顺序示例：逐步数字与引擎 contributions 一致（基础 → 计分牌 → 留牌 → 独立）', () => {
     const ex = HELP_EXAMPLES.find((e) => e.kind === 'order')!;
@@ -168,6 +195,8 @@ describe('帮助示例：数字由引擎复算 [req:player-experience#v07-help-w
     check('order-basic');
     check('eclipse-crystal-etch');
     check('eclipse-mind-read');
+    check('sigil-zenith-ace');
+    check('eclipse-ink-eclipse');
     // 王冠：K♠ 必须在留牌里（文案「K♠ 留在手里」）
     const crown = HELP_EXAMPLES.find((e) => e.id === 'sigil-crown-held-king')!;
     expect(cards(crown.held!).some((c) => c.rank === 13 && c.suit === 'spades')).toBe(true);

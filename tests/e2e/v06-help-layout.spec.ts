@@ -133,7 +133,10 @@ for (const locale of ['zh-CN', 'en'] as const) {
       }
       await expect(page.getByTestId('help-hands').locator('tr[data-hand="flush-five"]')).toContainText('160 × 16');
       await expect(page.getByTestId('help-economy')).toContainText(locale === 'en' ? 'interest' : '利息');
-      await expect(page.getByTestId('help-sigils').locator('[data-sigil]')).toHaveCount(44); // v0.7 起 44 张
+      await expect(page.getByTestId('help-sigils').locator('[data-sigil]')).toHaveCount(60); // v0.7 起 44 张，v0.9 扩充到 60 张
+      // v0.9 worked examples：sigils 分区有元辰示例、basics 分区有墨蚀示例（不新增分区）
+      await expect(page.getByTestId('help-examples-sigils').getByTestId('help-example-sigil-zenith-ace')).toHaveCount(1);
+      await expect(page.getByTestId('help-examples-basics').getByTestId('help-example-eclipse-ink-eclipse')).toHaveCount(1);
     });
 
     test('close button ≥44, Tab stays inside, Esc closes and returns focus to the opener', async ({ page }) => {

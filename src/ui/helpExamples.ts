@@ -54,6 +54,16 @@ export const HELP_EXAMPLES: readonly HelpExample[] = [
     expect: { chips: 20, mult: 3, score: 60 },
     i18nKeys: keys('sigil-crown-held-king'),
   },
+  // v0.9 新增内容示例：元辰（每张计分的 A +35 筹码）——高牌只计 A♠：5 + 11 + 35 = 51 × 1
+  {
+    id: 'sigil-zenith-ace',
+    kind: 'sigil',
+    section: 'sigils',
+    played: 'As 9d 7c 5h 3c',
+    jokers: ['zenith'],
+    expect: { chips: 51, mult: 1, score: 51 },
+    i18nKeys: keys('sigil-zenith-ace'),
+  },
   // —— 核心循环与计分分区 ——
   {
     id: 'order-basic',
@@ -84,6 +94,16 @@ export const HELP_EXAMPLES: readonly HelpExample[] = [
     bossId: 'crystal-etch',
     expect: { chips: 15, mult: 1, score: 15 },
     i18nKeys: keys('eclipse-crystal-etch'),
+  },
+  // v0.9 新增内容示例：墨蚀（黑桃与梅花禁用）——5♣ 被禁用不计分、5♦ +5 → 15 × 2 = 30
+  {
+    id: 'eclipse-ink-eclipse',
+    kind: 'eclipse',
+    section: 'basics',
+    played: '5c 5d 3s 2h',
+    bossId: 'ink-eclipse',
+    expect: { chips: 15, mult: 2, score: 30 },
+    i18nKeys: keys('eclipse-ink-eclipse'),
   },
   {
     id: 'instrument-forge-star',
