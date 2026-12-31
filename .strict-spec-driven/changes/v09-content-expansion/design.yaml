@@ -4,12 +4,12 @@ artifact_type: change_design
 schema_file: templates/strict-spec-driven/schemas/change-design.yaml
 change: v09-content-expansion
 approach:
-  - '数据驱动扩展：在现有内容表追加 28 条定义（16 契符 / 4 星蚀 / 8 星仪），沿用既有字段（joker: id/name/rarity/cost/desc；boss: id/name/desc/minAnte/isFinal/reqMult/reward；consumable: id/kind/name/cost/desc/targets/roundOnly/hand）。新契符效果全部用现有钩子与通道：independent/onCardScored/onHeldCard + jokerModifiers 的 handSizeBonus/handsPerRoundBonus + economy 的 jokerEndOfRoundIncome；新星蚀只用现有机制（花色禁用列表、禁用判定、出牌/弃牌次数定值与 reqMult 数据）；新星仪只用现有星谕/星变类别与效果原语（覆盖附魔/星印、移除+得钱、随机星印、加弃牌次数，沿用既有校验）。不新增钩子阶段、字段或关键词。'
   - 逐项规格化：delta spec 写全 28 项的中英名/稀有度或类别/价格或门槛/效果与边界（如「恰为两对」「顺子或同花顺」「万华视为任一花色」「绝响下拒绝且不消耗」），每项配至少 1 个确定性场景（固定手牌/种子/数值），先红后绿实现。
   - 联动同步：内容英文字典与 I18N_GLOSSARY（28 个新英文名由架构师在本 change 定稿并审校）、帮助一览计数、2 条新 worked example（元辰、墨蚀，由引擎真实函数复算断言）、README/MECHANICS/ART_ASSETS、既有计数测试与夹具、受影响 E2E 断言（不弱化）。
   - 美术两阶段：先放 28 张清晰可辨识且明确标注的临时占位图（占位不阻塞内容/测试/帮助推进，不得冒充成品），再逐张 gflow 生成 256×256 WebP 原图替换、移除占位并在 docs/ART_ASSETS.md 逐张登记；artManifest 测试校验。gflow 失败/被限流立即停报、不自动重试不换参数；发布前缺图则阻塞发布。
   - 验证：普通门 npm run typecheck && npm run test:coverage（行覆盖 ≥95.04% 不降、用例数增加）；改动到的 E2E spec 定向 Playwright；发布前完整 npm ci && npm run verify 由发布流程执行；铁匠在专用 AVD 复验后发布 v0.9.0。
-  - 评审修订：保留守灯/辰枢数值并补齐 12–13 张手牌支持（布局规格、global.css、hintTools 上限 13、单测与定向 E2E）；短昼/断流/墨蚀与既有主规格的联动条目补 MODIFIED（difficulty-stakes、voucher-system、round-play-and-draw、wildcard-suit-semantics、v07-art-provenance）；并调整数值与命名（落潮 +90、独色 $5/+70、余音 +60、铁焰改选 1 张、流衣替换潮生、拾烬替换拾遗）以避免压制既有内容/撞名。
+  - '数据驱动扩展：在现有内容表追加 28 条定义（16 契符 / 4 星蚀 / 8 星仪），沿用既有字段（joker: id/name/rarity/cost/desc；boss: id/name/desc/minAnte/isFinal/reqMult/reward；consumable: id/kind/name/cost/desc/targets/roundOnly/hand）。新契符效果全部用现有钩子与通道：independent/onCardScored/onHeldCard + jokerModifiers 的 handSizeBonus/handsPerRoundBonus + economy 的 jokerEndOfRoundIncome；新星蚀只用现有机制（花色禁用列表、禁用判定、出牌/弃牌次数定值与 reqMult 数据）；新星仪只用现有星谕/星变类别与效果原语（覆盖附魔/星印、移除+得钱、随机星印，沿用既有校验）。不新增钩子阶段、字段或关键词。'
+  - 评审修订：保留守灯/辰枢数值并补齐 12–13 张手牌支持（布局规格、global.css、hintTools 上限 13、单测与定向 E2E）；短昼/断流/墨蚀与既有主规格的联动条目补 MODIFIED（difficulty-stakes、voucher-system、round-play-and-draw、wildcard-suit-semantics、v07-art-provenance）；并调整数值与命名（落潮 +90、独色 $5/+70、余音 +60、铁焰改选 1 张、流衣按新规格（覆盖附魔流彩并随机星印）、拾烬替换拾遗）以避免压制既有内容/撞名。
 decisions:
   reuse-existing-hooks-only:
     decision: 新契符只用 independent/onCardScored/onHeldCard 与现有 handSizeBonus/handsPerRoundBonus/回合末收入通道；新星蚀只用既有禁用与次数定值模板 + reqMult 数据；新星仪只用既有星谕/星变原语与校验。
@@ -24,8 +24,8 @@ decisions:
     decision: 新增 2 条示例（元辰 / 墨蚀）放在既有 sigils / basics 分区，示例数据由引擎真实函数复算断言。
     rationale: 保持既有数据驱动示例与测试做法，不新增帮助分区。
   content-ids-and-english-names:
-    decision: 新内容 id 与英文名定稿（28 项）：契符——落潮 ebb-tide / Ebb Tide，拾烬 cinder-keep / Cinder Keep（原拟 glean/拾遗 与既有星签 glean 撞名，已更换），星纹 star-etch / Star Etch，流光 gleam / Gleam，独色 one-hue / One Hue，元辰 zenith / Zenith，余音 afternote / Afternote，守灯 lampkeeper / Lampkeeper，对影 twin-reflection / Twin Reflection，连珠 linked-pearls / Linked Pearls，长存 abiding-light / Abiding Light，养星 nurture / Nurture，全饰 all-adorned / All Adorned，辰枢 celestial-pivot / Celestial Pivot，星冕 starcrown / Starcrown，尽夜 nightfall / Nightfall；星蚀——墨蚀 ink-eclipse / Ink Eclipse，偶蚀 even-eclipse / Even Eclipse，短昼 brief-day / Brief Day，断流 severed-flow / Severed Flow；星仪——霜金 gilded-frost / Gilded Frost，铁焰 iron-flame / Iron Flame，璃霜 glass-frost / Glass Frost，焰彩 flamehue / Flamehue，流衣 flow-weave / Flow Weave（原拟潮生 tideturn 因压制回星已替换），献星 star-offering / Star Offering，铁衣 iron-weave / Iron Weave，璃焰 glassflame / Glassflame。
-    rationale: id 是内容表/引擎/测试/存档的稳定键；英文名是术语表唯一来源，本 change 一次定稿避免实现分歧（已与既有 44 契符+23 星蚀+38 星仪+8 星券+6 星签核对：中文、英文、id 均无重名；glean 与星签冲突改用 cinder-keep）。
+    decision: 新内容 id 与英文名定稿（28 项）：契符——落潮 ebb-tide / Ebb Tide，拾烬 cinder-keep / Cinder Keep（原拟 glean/拾遗 与既有星签 glean 撞名，已更换），星纹 star-etch / Star Etch，流光 shimmer / Shimmer，独色 one-hue / One Hue，元辰 zenith / Zenith，余音 afternote / Afternote，守灯 lampkeeper / Lampkeeper，对影 twin-reflection / Twin Reflection，连珠 linked-pearls / Linked Pearls，长存 abiding-light / Abiding Light，养星 nurture / Nurture，全饰 all-adorned / All Adorned，辰枢 celestial-pivot / Celestial Pivot，星冕 starcrown / Starcrown，尽夜 nightfall / Nightfall；星蚀——墨蚀 ink-eclipse / Ink Eclipse，偶蚀 even-eclipse / Even Eclipse，短昼 brief-day / Brief Day，断流 severed-flow / Severed Flow；星仪——霜金 gilded-frost / Gilded Frost，铁焰 iron-flame / Iron Flame，璃霜 glass-frost / Glass Frost，焰彩 flamehue / Flamehue，流衣 flow-weave / Flow Weave（原拟潮生 tideturn 因压制回星已替换），献星 star-offering / Star Offering，铁衣 iron-weave / Iron Weave，璃焰 glassflame / Glassflame。
+    rationale: id 是内容表/引擎/测试/存档的稳定键；英文名是术语表唯一来源，本 change 一次定稿避免实现分歧（已与既有 44 契符+23 星蚀+38 星仪+8 星券+6 星签核对：中文、英文、id 均无重名；glean 与星签冲突改用 cinder-keep）。 流光英文名由 Gleam 改为 Shimmer，避免与既有星签 glean / Glean Omen 形近混淆。
   hand-limit-13-support:
     decision: 保留守灯（手牌上限 +1）与辰枢（手牌上限 +1、每轮出牌 +1）数值；同步把 12–13 张手牌纳入规格与实现：手机/桌面布局三行（每行 4–5 张、不得 1–2 张孤行）、不重叠、底栏吸底且滚到底不遮最后一行；提示助手子集上限由 11 张改到 13 张（1–5 张子集 1023→2379 个）；补单测与 v06-hand-layout/v06-hint 定向 E2E。
     rationale: 手牌上限最高变为 8+行吟2+盈手券1+守灯1+辰枢1=13；现有布局规格与 hintTools 只支持到 11 张（12/13 张时提示返回空，评审实测）；去掉手牌加成会改动老板已拍板的内容设计，故选择保留数值并补齐 12–13 张支持（成本可控）。
