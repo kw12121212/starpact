@@ -4,7 +4,7 @@
 // 任务①先建本文件并写 V8-29 先红用例；②③④ 各自在同文件补先红后绿用例；⑤ 补交叉场景。
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures';
-import { bossRound, cardEl, freshRound, openWithSave, shopState, shopWith, startNewRun, withHand, withInstruments, withJokers, HAND } from './helpers';
+import { bossRound, cardEl, expectNoHorizontalOverflow, expectReadableText, expectTapTargets, freshRound, openWithSave, shopState, shopWith, startNewRun, withHand, withInstruments, withJokers, HAND } from './helpers';
 import { selectBlind } from '../../src/engine/run';
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -209,6 +209,103 @@ test.describe('v09 · V8-29 手机牌面放大（≤8 张手牌与打出的牌 �
       await page.getByTestId('run-menu-back-title').click();
       await page.getByTestId('title-screen').waitFor();
     }
+  });
+});
+
+test.describe('v09 · 交叉场景：无横滚 / 无 <44 / 文字不截断（360 / 390 / 412 中英 + 1280 桌面），读心态 390×844 满配一屏', () => {
+  const DESKTOP = { w: 1280, h: 800 };
+  const CROSS: ReadonlyArray<{ w: number; h: number }> = [...VIEWPORTS, DESKTOP];
+
+  for (const locale of LOCALES) {
+    for (const vp of CROSS) {
+      test(`${vp.w}×${vp.h} ${locale}：对局（满配）/ 选盲 / 商店 无横滚、可点控件 ≥44、文字不截断不重叠；390×844 满配读心预警 / 确认态一屏`, async ({ page }, testInfo) => {
+        const isDesktop = vp.w === 1280;
+        if (isDesktop) test.skip(testInfo.project.name !== 'desktop');
+        else test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        const all = async (label: string): Promise<void> => {
+          await expectNoHorizontalOverflow(page, label);
+          await expectTapTargets(page, label);
+          await expectReadableText(page, label);
+        };
+        // ① 对局：满配 5 契符 + 2 星仪 + 8 张
+        await enter(page, withHand(withInstruments(withJokers(freshRound(), [...FULL]), ['lone-star', 'twin-birth']), HAND));
+        await all(`${locale} ${vp.w} 对局满配`);
+        // 选中两张（上移后）再量一次：不重叠
+        const bs = await boxes(handCards(page));
+        for (const b of bs.slice(0, 2)) await page.mouse.click(b.x + b.w / 2, b.y + b.h / 2);
+        expectAllDisjoint(await boxes(handCards(page)), `${locale} ${vp.w} 选中两张`);
+        await all(`${locale} ${vp.w} 对局选中`);
+        // ② 选盲
+        await page.getByTestId('run-menu-open').click();
+        await page.getByTestId('run-menu-back-title').click();
+        await openWithSave(page, { ...freshRound(), phase: 'blind-select' });
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('blind-select-screen').waitFor();
+        await all(`${locale} ${vp.w} 选盲`);
+        // ③ 商店
+        await openWithSave(page, shopState(20, ['stardust']));
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('shop-screen').waitFor();
+        await all(`${locale} ${vp.w} 商店`);
+        // ④ 读心预警 / 确认态 390×844 满配一屏（只在 390×844；桌面不做）
+        if (vp.w === 390 && vp.h === 844) {
+          await openWithSave(page, fullMindRead());
+          await page.getByTestId('continue-run').click();
+          await page.getByTestId('round-screen').waitFor();
+          await cardEl(page, '5-clubs').click();
+          await cardEl(page, '5-diamonds').click();
+          await expect(page.getByTestId('mind-read-warning')).toBeVisible();
+          let s = await firstScreen(page);
+          expect(s.sh, `${locale}: 读心预警一屏`).toBeLessThanOrEqual(s.ih);
+          await all(`${locale} 读心预警`);
+          await page.getByTestId('play-hand').click();
+          await expect(page.getByTestId('mind-read-confirm')).toBeVisible();
+          s = await firstScreen(page);
+          expect(s.sh, `${locale}: 读心确认态一屏`).toBeLessThanOrEqual(s.ih);
+          await all(`${locale} 读心确认态`);
+          // 预警 / 确认条不压手牌
+          const bar = (await page.getByTestId('mind-read-confirm').boundingBox())!;
+          for (const c of await boxes(handCards(page))) expect(Math.max(0, Math.min(bar.y + bar.height, c.y + c.h) - Math.max(bar.y, c.y)), `${locale}: 确认条不压手牌`).toBe(0);
+        }
+      });
+    }
+  }
+
+  /** 满配读心 Boss 局（第 8 底注星蚀 mind-read，5 契符 + 2 星仪 + 8 张） */
+  function fullMindRead(): ReturnType<typeof freshRound> {
+    const base = freshRound();
+    const mind = { ...base, phase: 'blind-select' as const, blindIndex: 2 as const, bossId: 'mind-read' as const };
+    const sel = selectBlind({ ...mind, jokers: withJokers(mind, [...FULL]).jokers, instruments: withInstruments(mind, ['lone-star', 'twin-birth']).instruments });
+    if (!sel.ok) throw new Error('mind-read selectBlind failed');
+    return withHand(sel.state, HAND);
+  }
+
+  test('既有修复不回归：V8-28 商店无已售浮标；V8-05/06 商店底栏等高；桌面 1280×800 对局 ≤8 张单行、手牌 78×108 不受手机放大影响', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    // 桌面对局：8 张单行、牌面 78×108（手机放大规则不外溢）
+    await enter(page, withHand(freshRound(), HAND));
+    const bs = await boxes(handCards(page));
+    expect(bs.length).toBe(8);
+    expect(new Set(bs.map((b) => Math.round(b.y))).size, '桌面 8 张单行').toBe(1);
+    for (const b of bs) {
+      expect(b.w, '桌面牌面宽 78').toBe(78);
+      expect(b.h, '桌面牌面高 108').toBe(108);
+    }
+    const s = await firstScreen(page);
+    expect(s.sh, '桌面对局一屏').toBeLessThanOrEqual(s.ih);
+    expect(s.sw, '桌面对局无横滚').toBeLessThanOrEqual(s.iw);
+    // 桌面商店：V8-28 无已售浮标（sold-tag 不存在）、底栏按钮等高
+    await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust', sold: true }, { kind: 'joker', jokerId: 'gravel' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }]));
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('shop-screen').waitFor();
+    await expect(page.locator('.sold-tag'), 'V8-28 无已售浮标').toHaveCount(0);
+    await expect(page.getByTestId('shop-slot-0'), '已售位 data-sold').toHaveAttribute('data-sold', 'true');
+    const btns = await page.evaluate(() => Array.from(document.querySelectorAll('.shop-actions .btn')).map((e) => Math.round(e.getBoundingClientRect().height)));
+    expect(new Set(btns).size, 'V8-05 桌面底栏等高').toBe(1);
+    await expect(page.getByTestId('shop-bar-money'), '桌面不显示底栏星币').toBeHidden();
   });
 });
 

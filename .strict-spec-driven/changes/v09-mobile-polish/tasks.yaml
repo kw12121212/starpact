@@ -23,7 +23,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     mobile-e2e-and-existing-assertions:
       text: 补齐交叉场景并同步受影响既有 E2E（在 tests/e2e/v09-mobile-polish.spec.ts 已有用例上补交叉场景：360/390/412 中英 + 1280 桌面无横向滚动/无 <44/文字不截断、360×737 满配/空槽/非满配、360×800 满配（非 Boss）一屏、英文 Boss 不高于基线、读心预警与确认态 390×844 满配一屏、价格只一处/aria 含价格/底栏星币新 testid、Leave 文案、引导 4 视口中英每步、选盲底部）；同步受影响的既有 spec（v06-hand-layout、v08-feedback、v08-layout、ux-polish-p2、shop、i18n、ux-core、vouchers、ux-polish-peek、instruments、pack、responsive），只做必要断言更新、不弱化。执行 `npm run build && npx playwright test tests/e2e/v09-mobile-polish.spec.ts tests/e2e/v06-hand-layout.spec.ts tests/e2e/v08-feedback.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/ux-polish-p2.spec.ts tests/e2e/shop.spec.ts tests/e2e/i18n.spec.ts tests/e2e/ux-core.spec.ts tests/e2e/vouchers.spec.ts tests/e2e/ux-polish-peek.spec.ts tests/e2e/instruments.spec.ts tests/e2e/pack.spec.ts tests/e2e/responsive.spec.ts` 并留完整日志到仓库外 QA 目录；npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     mobile-docs-and-glossary:
       text: 文档同步：README（v0.9 手机端收尾六项修复与验收数字）、docs/MECHANICS.md（V8-29 ≤8 张与打出牌 64×96/9–11 张现状、V8-30 商店 DOM 顺序与价格行保留、Leave 文案、底栏星币 testid、R-02 视口与第 4 步例外、R-03 sticky 留白、R-04 360×737 口径）、docs/I18N_GLOSSARY.md（leaveShop 英文 Leave 同步；Hand Levels 不变）；不写本机绝对路径/密钥/禁用词/对标原名；不改版本/存档/依赖；注明 AVD 复验（含 360×737）并入 v0.9.0 发布前复验；npm run typecheck && npm run test:coverage；apply 提交 push。
