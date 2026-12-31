@@ -3707,8 +3707,75 @@ html[lang='en'] .title .en {
   }
 
   .round .hand-row[data-count='8'] {
-    max-width: 256px; /* 4 × 56 + 3 × 8：8 张 4+4 */
+    max-width: 280px; /* v0.9 V8-29：4 × 64 + 3 × 8 = 280：8 张 4+4 */
     margin: 0 auto;
+  }
+
+  /* v0.9 V8-29：≤8 张手牌（Hand.tsx 给 ≤8 张加 .stacked）与打出的牌（.played-row 也带 .stacked）放大到 64×96（原 56×84），
+     牌内字号 / 角标同步；9–13 张不带 .stacked，保持 56×84（11 张 6+5、≤360 宽 52×84，V8-17 有意为之）与显式三行不动 */
+  .round .hand-row.stacked {
+    max-width: 280px; /* 每行最多 4 张（4 × 64 + 3 × 8）：5–7 张自动 4+n，不出孤行以外的第三行 */
+    margin: 0 auto;
+  }
+
+  .round .hand-row.stacked .pcard {
+    --pcard-pad: 3px;
+    width: 64px;
+    height: 96px;
+    border-radius: 8px;
+  }
+
+  .round .hand-row.stacked .pcard .rank {
+    line-height: 18px;
+    font-size: 16px;
+  }
+
+  .round .hand-row.stacked .pcard .rank-row {
+    min-height: 18px;
+  }
+
+  .round .hand-row.stacked .pcard .suit-sm {
+    width: 12px;
+    height: 12px;
+  }
+
+  .round .hand-row.stacked .pcard .check {
+    width: 16px;
+    height: 16px;
+    font-size: 13px;
+  }
+
+  /* 打出的 5 张：360 宽可用 344px，5 × 64 + 4 × 4 = 336 放得下（单行；不套用手牌的 4 张行宽 280） */
+  .round .played-row.stacked {
+    gap: 4px;
+    max-width: 336px;
+  }
+
+  /* v0.9 V8-29 一屏预算：牌面放大后手牌区 +24px（两行各 +12）。手机视口（四个口径高度 737 / 800 / 844 / 843 都 ≤ 860）块间距 5 → 3、
+      手牌行底部内边距 4 → 0（底栏自带 4px 上内边距），把 390×844 满配（含英文星蚀名折两行、读心预警 / 确认态）收回一屏；
+      读心 few 态原有 gap 4 → 2。桌面与平板（高 > 860）不受影响 */
+  @media (max-height: 860px) {
+    .round {
+      gap: 2px;
+    }
+
+    .round[data-mind-read='few'] {
+      gap: 2px;
+    }
+
+    .round .hand-row {
+      padding-bottom: 0;
+    }
+
+    /* 两行手牌的行距 8 → 6：选中上移 5px 仍小于行距，任意两张不相交 */
+    .round .hand-row.stacked {
+      row-gap: 6px;
+    }
+
+    /* 读心确认条比一排按钮高：矮屏下操作栏下内边距 4 → 2（确认态英文满配 845 → 843） */
+    .round[data-mind-read='few'] .round-bottom {
+      padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px));
+    }
   }
 
   .round .hand-row[data-count='11'] {
