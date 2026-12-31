@@ -32,7 +32,7 @@ sections:
   Testing:
     content-v09-red-green-evidence:
       text: 先红后绿证据汇总与核对：核对任务 1–2 及后续任务在实现前记录的红日志（每个新需求/新内容先写可失败测试并真实失败：red-*.log）与实现后通过日志（green-*.log）齐备并写入仓库外 QA 目录 qa/starpact-v09-content-expansion/；覆盖 28 项新内容逐项效果与边界（含被禁用牌计入、单张满足、绝响/读心、牌组仅剩 1 张、随机顺序可复现）、数量与唯一性、i18n/术语/帮助一览/2 条示例、美术清单占位→最终、Boss 候选池 10/18/22 与无尽 22、12–13 张手牌与提示；输出红绿汇总表。不跑全量 E2E。基线（dev 7b2b51c）：npm run typecheck && npm run test:coverage RC=0（59 文件 / 777 用例，All files 行 95.04%）。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Verification:
     content-v09-final-unit-gate:
