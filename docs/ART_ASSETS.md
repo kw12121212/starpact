@@ -33,6 +33,8 @@
 
 合计消耗 credits：0（v0.1.0、v0.2、v0.2 替换批与 v0.3 换图批的余额均为 976 → 976；v0.7 批为 1050 → 1050）。
 
+v0.7 及之前各批的统计（gflow 原图 130 张、web 文件 128 个）为当时口径，保留不动；v0.9 起现行总数见文首「v0.9 开发期口径」——开发期为原图 130 + 占位 28（待 gflow 替换），发布前替换完成后为原图 158 张、web 文件 156 个（jokers 60 / bosses 27 / consumables 46）。
+
 gflow 传参错误记录（均未扣费、未重试、已改为单条 t2i）：① `gflow image batch … --project` 报 `No such option '--project'`（退出码 2）；② `gflow image t2i --prompts-file … --json` 报 `--json is single-prompt only`（`charged: no`）。
 
 v0.2（2026-12-25）gflow 事故记录：星轨 12 张、星谕 12 张、星变前 4 张各自单独调用一次 t2i，逐张前后余额均为 976 → 976、合计消耗 0。第 29 张 spirit-gather 提交时被 WAF 拦截（HTTP 403，`PUBLIC_ERROR_UNUSUAL_ACTIVITY`，`charged: no`，未扣费、未生成），按规矩立即停手、未重试、未再发起任何 gflow 调用；老板 2026-12-25 决定当日不再调用 gflow，剩余 8 张（星变 4 张、星匣 4 张）当日改用代码绘制的临时图顶替，次日另批用 gflow 生成替换（见下一段）。另如实记录：v0.2 第一张 lone-star 生成成功（exit 0），但本机 runner 未识别返回字段 `media_name` 而自停，按原返回手工登记并修正解析后继续，未重复生成。
