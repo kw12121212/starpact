@@ -15,7 +15,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     content-v09-help-and-examples:
       text: '帮助、示例与相关计数：① 帮助「契符（星契卡）」分区与相关文案/计数更新为 60 张（普通 31 / 少见 20 / 稀有 9），新契符/星蚀/星仪自动进帮助一览（数据由内容表派生；中英无缺项、无未翻译 key；同步 HelpDialog.tsx 等旧计数注释）；② 新增 2 条 worked example（src/ui/helpExamples.ts + uiTexts.zh-CN.ts / uiTexts.en.ts 的 helpEx.<id>.* 键）：元辰（sigils；played ''As 9d 7c 5h 3c''，jokers [''zenith'']，expect { chips: 51, mult: 1, score: 51 }）与墨蚀（basics；played ''5c 5d 3s 2h''，bossId ''ink-eclipse''，expect { chips: 15, mult: 2, score: 30 }）；③ 更新 tests/unit/helpExamples.test.ts（下限增加 v0.9 新增内容示例 ≥2：新契符 ≥1、新星蚀 ≥1；新示例引擎复算断言；键集合/文案完整）；④ 英文长名展示层核对（按 v06 软连字符与不截断规则；已由任务 1 补 displayText）；⑤ 受影响帮助类 E2E 断言同步（不计张数/示例等）且不弱化；定向 Playwright（v06-help-sigils、v06-help-layout）留日志。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。'
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
     content-v09-docs-and-glossary:
       text: 文档同步：README（内容计数 60/27/46、新增 28 项说明与 v0.9 内容变化、测试口径）、docs/MECHANICS.md（内容清单/已实现范围与新效果口径）、docs/I18N_GLOSSARY.md（28 个新英文名与分组、计数注释）、docs/ART_ASSETS.md（v0.9 批次：本任务阶段 28 张仍为占位图，必须明确登记为占位/待 gflow 替换，统计写作「原图 130 + 占位 28（待替换）」、既有 web WebP 128 不变；不得提前写「原图 158」；v0.7 批次统计保留为当时口径并注明现行总数见 v0.9）；最终 gflow 替换后由 gflow 任务更新为「原图 158、web WebP 156、jokers 60/bosses 27/consumables 46」；核对代码/文档无本机绝对路径、密钥、禁用词、对标原名；README/docs 中「44 张」等旧计数注释同步。完成后 npm run typecheck && npm run test:coverage；apply 提交 push。
