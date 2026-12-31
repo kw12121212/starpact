@@ -6,7 +6,7 @@ import { activeBossId } from '../../engine/bosses';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
 import { PlayingCard } from './Card';
-import { useContent, useMessage, useT, type Actions } from '../hooks';
+import { useContent, useMessage, useSeen, useT, type Actions } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
 import { focusLeftGroup } from '../confirmStep';
 import type { DetailNav } from '../detailNav';
@@ -39,6 +39,7 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose, na
   const t = useT();
   const ct = useContent();
   const m = useMessage();
+  useSeen('consumable', inst ? [inst.id] : []); // 已见（v0.9）
   if (!inst) return null;
   const def = consumableDef(inst.id);
   const name = ct.name('consumable', inst.id);

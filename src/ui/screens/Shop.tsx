@@ -17,7 +17,7 @@ import { VOUCHER_PRICE } from '../../content/vouchers';
 import { rankLabel } from '../../engine/cards';
 import { casketLabel, casketTitle } from '../../i18n/content';
 import { cardMarkShort } from '../../i18n/cardMarks';
-import { useContent, useI18n, useT } from '../hooks';
+import { useContent, useI18n, useSeen, useT } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
 import { CONFIRM_WINDOW_MS } from '../confirmStep';
 import type { ScreenProps } from './Title';
@@ -145,6 +145,11 @@ export function ShopScreen({ state, actions }: ScreenProps) {
   const instrumentsFull = run.instruments.length >= run.instrumentLimit;
   // 开匣「跳过」的两段确认（v0.8 V8-15）：第一次点只进入待确认，再点才跳过；取消不丢星匣
   const packSkip = useTwoStepConfirm();
+  // 已见（v0.9）：货架上未售的星仪与开匣选项里的星仪此刻对玩家可见（契符选项经 JokerCardView 已记录）
+  const shownConsumables = run.phase === 'pack' && shop.pack
+    ? shop.pack.options.flatMap((o) => (o.kind === 'consumable' ? [o.consumableId] : []))
+    : shop.items.flatMap((it) => (it.kind !== 'joker' && !it.sold && it.consumableId ? [it.consumableId] : []));
+  useSeen('consumable', shownConsumables);
 
   // 开匣阶段：展示星匣与选项，阻断商店操作
   if (run.phase === 'pack' && shop.pack) {

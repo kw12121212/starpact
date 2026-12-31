@@ -9,7 +9,7 @@ import { InstrumentRow } from '../components/InstrumentRow';
 import { InstrumentDetail } from '../components/InstrumentDetail';
 import { instrumentDetailNav, jokerDetailNav } from '../detailNav';
 import { HandLevelsButton } from '../components/HandLevels';
-import { useContent, useT } from '../hooks';
+import { useContent, useSeen, useT } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
 import { focusLeftGroup } from '../confirmStep';
 import type { ScreenProps } from './Title';
@@ -165,6 +165,7 @@ export function BlindSelectScreen({ state, actions }: ScreenProps) {
 function BlindProgress({ run }: { run: RunState }) {
   const t = useT();
   const ct = useContent();
+  useSeen('boss', [run.bossId]); // 已见（v0.9）：选盲页展示本底注星蚀
   const tagAt = (blindIndex: number) => run.skipTags.find((tag) => tag.blindIndex === blindIndex);
   return (
     <ol className="blind-progress" data-testid="blind-progress" aria-label={t('blindProgress')}>

@@ -3,7 +3,7 @@ import type { OwnedJoker } from '../../engine/types';
 import { jokerDef, sellPrice } from '../../content/jokers';
 import { ART } from '../art/images';
 import { Modal } from './Modal';
-import { useContent, useT } from '../hooks';
+import { useContent, useSeen, useT } from '../hooks';
 import { useTwoStepConfirm } from '../useTwoStepConfirm';
 import { focusLeftGroup } from '../confirmStep';
 import type { DetailNav } from '../detailNav';
@@ -30,6 +30,7 @@ export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReaso
   useEffect(() => sale.reset(), [joker.uid, sale.reset]);
   const def = jokerDef(joker.id);
   const name = ct.name('joker', joker.id);
+  useSeen('joker', [joker.id]); // 已见（v0.9）
   const sellText = t('withReason', { text: t('sell'), reason: t('price', { n: sellPrice(def) }) });
   return (
     <Modal title={name} onClose={onClose} testId="joker-detail">

@@ -2,7 +2,7 @@ import type { JokerId, OwnedJoker } from '../../engine/types';
 import { jokerDef, sellPrice } from '../../content/jokers';
 import { ART } from '../art/images';
 import { Peek, type PeekTriggerProps } from './Peek';
-import { useContent, useT } from '../hooks';
+import { useContent, useSeen, useT } from '../hooks';
 import { softHyphens } from '../displayText';
 
 export interface JokerCardViewProps {
@@ -28,6 +28,8 @@ export function JokerCardView({ joker, onClick, interactive = true, scoring = fa
   const t = useT();
   const ct = useContent();
   const def = jokerDef(joker.id);
+  // 已见（v0.9）：卡面展示即记录；翻面期间玩家看不到是哪张，不记
+  useSeen('joker', joker.faceDown ? [] : [joker.id]);
   if (joker.faceDown) {
     return (
       <button

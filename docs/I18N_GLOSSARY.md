@@ -133,6 +133,26 @@ v0.7 新增内容英文名（内容表中文为唯一来源，英文在 `content
 - 璃霜 / 璃焰：英文名为 Crystal Frost / Crystal Flame（「琉璃」面向玩家只能是 Crystal / Glazed，本表禁用词含 Glass；Gate 2 评审已确认），代码 id 仍为 `glass-frost` / `glassflame`（内部 id 不面向玩家）。
 - 新英文名里 ≥8 字母的词在展示层有软连字符断点（`src/ui/displayText.ts`：Af·ter·note、Lamp·keep·er、Re·flec·tion、Ce·les·tial、Star·crown、Night·fall、Flame·hue、Of·fer·ing）。
 
+## 图鉴与统计（v0.9 新增文案，只存本机）
+
+标题页独立入口「图鉴 / 统计」打开的弹层：本机已见内容（契符 / 星仪 / 星蚀 / 牌组 / 难度）与统计（胜场、最高常规底注、无尽最高层数、常用契符、最近几局）。数据只保存在本机键 `starpact:almanac:v1`，不上传、不同步。
+
+| 中文 | English | 说明 |
+|---|---|---|
+| 图鉴 / 统计 | Almanac / Stats | 标题页独立入口与弹层标题；不加入底部四入口 2×2 网格 |
+| 统计总览 | Overview | 弹层第一区：三项统计 |
+| 胜场 | Wins | 通关第 8 底注并领取结算的次数，每局至多 +1 |
+| 最高常规底注 | Highest Ante | 常规流程达到过的最高底注（1–8） |
+| 无尽最高层数 | Deepest Endless | 进入无尽后达到过的最高底注 − 8（第 9 底注 = 1 层） |
+| 常用契符 | Most Used Sigils | 携带进入结算的场次计数前 5（同场同契符只计一次，并列按内容表顺序） |
+| {n} 次 | {n}× | 常用契符的计数 |
+| 最近几局 | Recent Runs | 最多 5 条、新在前；只在通关或失败时记录 |
+| 通关 / 失败 | Cleared / Lost | 最近几局每条的结果 |
+| {seen} / {total} | {seen} / {total} | 各类已见数 / 总数 |
+| 尚未见过。 | None seen yet. | 某类已见为 0 时的空态 |
+| 重置图鉴与统计… | Reset almanac & stats… | 弹层内重置按钮；首次点击只显示确认 / 取消 |
+| 确认重置 | Reset | 二次确认按钮；清空本机已见与统计，不动对局存档与设置 |
+
 ## 牌型（12 个，直白扑克名）
 
 High Card、Pair、Two Pair、Three of a Kind、Straight、Flush、Full House、Four of a Kind、Straight Flush、Five of a Kind、Flush Full House（同花葫芦）、Flush Five of a Kind（同花五条）。

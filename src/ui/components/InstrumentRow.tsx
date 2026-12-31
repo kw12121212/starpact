@@ -3,7 +3,7 @@ import { CONSUMABLE_SLOTS, consumableDef, consumableSellPrice } from '../../cont
 import { ART } from '../art/images';
 import { softHyphens } from '../displayText';
 import { Peek } from './Peek';
-import { useContent, useT } from '../hooks';
+import { useContent, useSeen, useT } from '../hooks';
 
 export interface InstrumentRowProps {
   instruments: readonly OwnedConsumable[];
@@ -19,6 +19,7 @@ export function InstrumentRow({ instruments, limit = CONSUMABLE_SLOTS, onOpen, d
   const t = useT();
   const ct = useContent();
   const empties = Math.max(0, limit - instruments.length);
+  useSeen('consumable', instruments.map((i) => i.id)); // 已见（v0.9）
   return (
     <div className={`joker-row instrument-row${instruments.length === 0 ? ' empty' : ''}`} role="group" aria-label={t('instruments')} data-testid="instrument-row">
       {instruments.map((inst) => {

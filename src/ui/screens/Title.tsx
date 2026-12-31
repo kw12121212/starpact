@@ -1,14 +1,16 @@
 import { useState } from 'react';
 import type { Actions, AppState } from '../hooks';
-import { useI18n, useMessage, useT, useUpdates } from '../hooks';
+import { useI18n, useMessage, useSeen, useT, useUpdates } from '../hooks';
 import { ART } from '../art/images';
 import { Modal } from '../components/Modal';
 import { SaveCodeDialog } from '../components/SaveCodeDialog';
 import { SettingsDialog } from '../components/SettingsDialog';
+import { AlmanacDialog } from '../components/AlmanacDialog';
 import { hasNewerRelease } from '../updateView';
 import { OPEN_HELP } from '../hotkeys';
 import { armOnboarding } from '../components/OnboardingGuide';
 import { DEFAULT_RUN_OPTIONS, deckRows, runSummaryLine, stakeRows, type RunOptions, type OptionRow } from '../runOptions';
+import { DECKS, STAKES } from '../../content/decks';
 import { softHyphens } from '../displayText';
 
 export interface ScreenProps {
@@ -21,6 +23,8 @@ export function TitleScreen({ state, actions }: ScreenProps) {
   const [saveDialog, setSaveDialog] = useState<'export' | 'import' | null>(null);
   const [exportCode, setExportCode] = useState<string | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  // v0.9：图鉴 / 统计弹层（本机已见与统计）
+  const [almanacOpen, setAlmanacOpen] = useState(false);
   const [seedOpen, setSeedOpen] = useState(false);
   // v0.7 新局选项：起始牌组 / 难度（默认基础 / 标准；开始新局时带入对局与存档）。
   // v0.8（V8-14，老板拍板方案 B）：选项不再直接铺在标题页，点「新游戏」先进入选择面板，确认后才开局
@@ -35,6 +39,9 @@ export function TitleScreen({ state, actions }: ScreenProps) {
   // 活动存档的进度摘要（只读）：给「继续」按钮用
   const active = state.hasSave ? actions.peekActiveSave() : null;
   const progress = active ? runSummaryLine(active, locale) : null;
+  // 已见（v0.9）：新局选项面板打开时列出全部牌组 / 难度，此时记为已见
+  useSeen('deck', optionsOpen ? DECKS.map((d) => d.id) : []);
+  useSeen('stake', optionsOpen ? STAKES.map((s) => s.id) : []);
 
   const openExport = () => {
     setExportCode(actions.exportSaveCode());
@@ -136,9 +143,23 @@ export function TitleScreen({ state, actions }: ScreenProps) {
             {t('settingsEntry')}
           </button>
         </div>
+        {/* v0.9：图鉴 / 统计——独立入口，不加入上方四入口 2×2 网格（保持 V8-06 布局） */}
+        <div className="title-almanac">
+          <button
+            type="button"
+            className="btn btn-ghost btn-small"
+            aria-haspopup="dialog"
+            aria-expanded={almanacOpen}
+            onClick={() => setAlmanacOpen(true)}
+            data-testid="almanac-open"
+          >
+            {t('almEntry')}
+          </button>
+        </div>
       </div>
 
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}
+      {almanacOpen && <AlmanacDialog onClose={() => setAlmanacOpen(false)} />}
 
       {/* v0.8（V8-14）：牌组 + 难度选择面板。覆盖确认出现期间先不渲染它（同一时间只有一个弹层、焦点锁不冲突），
           覆盖确认取消后 pendingNewGame 清空、面板回来，选择仍在 */}

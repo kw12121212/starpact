@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal } from './Modal';
-import { useApp, useT } from '../hooks';
+import { useApp, useSeen, useT } from '../hooks';
 import { useContent, useI18n } from '../hooks';
 import { OPEN_HELP } from '../hotkeys';
 import { HANDS } from '../../content/hands';
@@ -171,6 +171,7 @@ function HelpSigils() {
   const ct = useContent();
   const { locale } = useI18n();
   const counts = { common: byRarity('common').length, uncommon: byRarity('uncommon').length, rare: byRarity('rare').length };
+  useSeen('joker', JOKERS.map((j) => j.id)); // 已见（v0.9）：帮助一览列出全部契符
   return (
     <section className="help-section" data-testid="help-sigils" id="help-sec-sigils" tabIndex={-1}>
       <h3>{t('helpSigilsTitle')}</h3>

@@ -4075,3 +4075,173 @@ html[lang='en'] .title .en {
 .run-end-secondary {
   margin-top: 4px;
 }
+
+/* ===== v0.9：图鉴 / 统计 ===== */
+/* 标题页独立入口：不加入上方四入口 2×2 网格（保持 V8-06 布局），与网格同宽、留一行间距 */
+.title-almanac {
+  margin-top: 8px;
+}
+
+.title-almanac .btn {
+  width: 100%;
+  white-space: nowrap;
+}
+
+/* 弹层：复用 .modal（已可滚动）；这里只定制正文版式。宽屏稍宽一些放得下最近几局的长行 */
+.overlay-almanac .modal {
+  width: min(560px, 100%);
+}
+
+.alm-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.alm-section h3 {
+  margin: 0 0 6px;
+  font-size: 15px;
+  color: var(--brass-2);
+}
+
+.alm-count {
+  margin-left: 8px;
+  font-size: 13px;
+  color: var(--muted, #9aa0b4);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 统计三项：桌面三栏、手机单列；数字大字报 */
+.alm-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.alm-stats > div {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(190, 150, 70, 0.35);
+  border-radius: 10px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.alm-stats dt {
+  font-size: 12px;
+  color: var(--muted, #9aa0b4);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.alm-stats dd {
+  margin: 2px 0 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--brass-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 列表（常用契符 / 最近几局 / 已见条目）：每行名称 + 说明，长说明自然折行，不横向滚动 */
+.alm-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.alm-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  min-width: 0;
+}
+
+.alm-list li strong {
+  color: var(--ink, #efe9dc);
+  overflow-wrap: anywhere;
+}
+
+.alm-list li .desc {
+  flex-basis: 100%;
+  font-size: 13px;
+  color: var(--muted, #9aa0b4);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.alm-top li {
+  flex-wrap: nowrap;
+}
+
+.alm-top li .alm-count {
+  margin-left: auto;
+}
+
+.alm-recent li[data-won='true'] strong {
+  color: var(--brass-2);
+}
+
+.alm-recent li[data-won='false'] strong {
+  color: var(--danger, #e5705f);
+}
+
+.alm-empty {
+  margin: 0;
+}
+
+.alm-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.alm-sections .alm-section {
+  min-width: 0;
+}
+
+/* 重置：弹层内二次确认；确认 / 取消都是 .btn（≥44） */
+.alm-reset {
+  border-top: 1px solid rgba(190, 150, 70, 0.3);
+  padding-top: 10px;
+}
+
+.alm-reset-confirm p {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+.alm-reset-confirm .row {
+  gap: 8px;
+}
+
+.alm-reset-confirm .row .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.alm-note {
+  margin: 10px 0 0;
+}
+
+@media (max-width: 900px) {
+  .alm-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .alm-sections {
+    grid-template-columns: 1fr;
+  }
+
+  .alm-stats dd {
+    font-size: 20px;
+  }
+}
