@@ -182,9 +182,9 @@ describe('hint · pure derivation', () => {
     expect(short.recommendation).toBeNull();
     expect(short.candidates).toEqual([]);
     expect(short.mindReadShort).toBe(true);
-    // 超过枚举上限（12 张）同样安全：不推荐、不列
-    const tooMany = withHand(freshRound(), `${hand8} 7-spades 8-hearts A-spades K-hearts`);
-    expect(tooMany.hand).toHaveLength(12);
+    // 超过枚举上限（v0.9 起为 13 张；14 张）同样安全：不推荐、不列
+    const tooMany = withHand(freshRound(), `${hand8} 7-spades 8-hearts A-spades K-hearts Q-diamonds 4-clubs`);
+    expect(tooMany.hand).toHaveLength(14);
     const over = computeHint(tooMany, []);
     expect(over.recommendation).toBeNull();
     expect(over.candidates).toEqual([]);

@@ -10,6 +10,9 @@ type Box = { x: number; y: number; w: number; h: number };
 const cards = (page: Page) => page.locator('[data-testid="hand"] > .pcard, [data-testid="hand"] > * > .pcard');
 const FULL = ['stardust', 'gravel', 'twin-star', 'tri-glow', 'prism'] as const;
 const HAND11 = `${HAND} 7-spades 8-hearts A-spades`;
+/** v0.9：守灯 / 辰枢把手牌上限抬到 13——12 张与 13 张（新局 52 张里不重复） */
+const HAND12 = `${HAND11} K-hearts`;
+const HAND13 = `${HAND12} Q-diamonds`;
 
 async function enter(page: Page, run: ReturnType<typeof freshRound>): Promise<void> {
   await openWithSave(page, run);
@@ -236,5 +239,82 @@ test.describe('v06 · separated hand layout', () => {
     expect(m.sh, '1280×800 一屏').toBeLessThanOrEqual(800);
     for (const g of m.gaps) expect(g, '主栏无大段空白：顶部与相邻区块空隙 ≤48').toBeLessThanOrEqual(48);
     expect(m.handBottom, '手牌在视口内').toBeLessThanOrEqual(800);
+  });
+
+  // v0.9（change v09-content-expansion · content-v09-hand-limit-13）：12 张显式三行 4+4+4、13 张显式三行 5+4+4，
+  // 不得靠自然换行得出 5+5+2 / 5+5+3；每行 4–5 张、无 1–2 张孤行；铁匠 Round 2 特别要求断言「每行 4–5 张」与具体分布
+  test('v0.9 phone: 12 cards lay out as 4+4+4 and 13 cards as 5+4+4 — explicit rows, each row 4–5 cards, disjoint, ≥56×82, ≥44 taps, sticky bar never covers the last row (390×844 and 360×800)', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile');
+    for (const [w, h] of [
+      [390, 844],
+      [360, 800],
+    ] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      for (const [n, spec, want] of [
+        [12, HAND12, [4, 4, 4]],
+        [13, HAND13, [5, 4, 4]],
+      ] as const) {
+        const tag = `${w}×${h} ${n} 张`;
+        await enter(page, withHand(freshRound(), spec));
+        const bs = await boxes(page);
+        expect(bs).toHaveLength(n);
+        const r = rows(bs);
+        expect(r.map((row) => row.length), `${tag}: 行分布`).toEqual(want);
+        for (const row of r) {
+          expect(row.length, `${tag}: 每行 ≥4 张（无孤行）`).toBeGreaterThanOrEqual(4);
+          expect(row.length, `${tag}: 每行 ≤5 张`).toBeLessThanOrEqual(5);
+        }
+        expectAllDisjoint(bs, tag, 4);
+        for (const b of bs) {
+          expect(b.w, `${tag}: 牌面宽 ≥56`).toBeGreaterThanOrEqual(56);
+          expect(b.h, `${tag}: 牌面高 ≥82`).toBeGreaterThanOrEqual(82);
+          expect(b.x).toBeGreaterThanOrEqual(0);
+          expect(b.x + b.w, `${tag}: 不超出视口`).toBeLessThanOrEqual(w + 0.5);
+        }
+        const small = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('[data-testid="hand"] .pcard *'))
+            .filter((el) => Array.from(el.childNodes).some((node) => node.nodeType === 3 && (node.textContent ?? '').trim()))
+            .map((el) => parseFloat(getComputedStyle(el).fontSize))
+            .filter((f) => f < 12),
+        );
+        expect(small, `${tag}: 牌面文字 ≥12px`).toEqual([]);
+        const play = (await page.locator('[data-testid="play-hand"]').boundingBox())!;
+        expect(play.y + play.height, `${tag}: 不滚动时操作栏吸底可见`).toBeLessThanOrEqual(h + 0.5);
+        await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const end = await page.evaluate(() => ({
+          hand: document.querySelector('[data-testid="hand"]')!.getBoundingClientRect().bottom,
+          bar: document.querySelector('.round-bottom')!.getBoundingClientRect().top,
+          sw: document.documentElement.scrollWidth,
+          cw: document.documentElement.clientWidth,
+        }));
+        expect(end.hand, `${tag}: 滚到底不遮最后一行`).toBeLessThanOrEqual(end.bar + 0.5);
+        expect(end.sw, `${tag}: 无横向滚动`).toBeLessThanOrEqual(end.cw);
+      }
+    }
+  });
+
+  test('v0.9 desktop: 12 and 13 cards all inside the viewport without overlap or horizontal scroll, still one screen (scrollHeight ≤ 800)', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    for (const [n, spec] of [
+      [12, HAND12],
+      [13, HAND13],
+    ] as const) {
+      await enter(page, withHand(freshRound(), spec));
+      const bs = await boxes(page);
+      expect(bs).toHaveLength(n);
+      expectAllDisjoint(bs, `${n} 张桌面`, 4);
+      for (const b of bs) {
+        expect(b.x).toBeGreaterThanOrEqual(0);
+        expect(b.x + b.w, `${n} 张桌面: 不裁切`).toBeLessThanOrEqual(1280 + 0.5);
+      }
+      const m = await page.evaluate(() => ({
+        sh: document.documentElement.scrollHeight,
+        sw: document.documentElement.scrollWidth,
+        handBottom: document.querySelector('[data-testid="hand"]')!.getBoundingClientRect().bottom,
+      }));
+      expect(m.sw, `${n} 张桌面: 无横向滚动`).toBeLessThanOrEqual(1280);
+      expect(m.sh, `${n} 张桌面: 1280×800 一屏`).toBeLessThanOrEqual(800);
+      expect(m.handBottom, `${n} 张桌面: 手牌在视口内`).toBeLessThanOrEqual(800);
+    }
   });
 });

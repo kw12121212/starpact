@@ -1,6 +1,7 @@
 // 提示助手（v06）：纯只读派生——只读 run，不改选中 / RNG / 存档 / 计分 / 结果。
-// 枚举当前手牌的全部 1–5 张子集（8 张 218 个、11 张 1023 个），用引擎现有的 evaluateHand + jokerScoreFlags + baseValues
+// 枚举当前手牌的全部 1–5 张子集（8 张 218 个、11 张 1023 个、13 张 2379 个），用引擎现有的 evaluateHand + jokerScoreFlags + baseValues
 // 算基础「筹码 × 倍率」，按基础分列出全部牌型、给出推荐与建议高亮的牌；遵守读心 / 青铃星蚀约束。
+// v0.9（守灯 / 辰枢把手牌上限抬到 13）：子集上限由 11 提到 13，12 / 13 张不再返回空。
 import type { Card, HandTypeId, RunState } from '../engine/types';
 import { evaluateHand } from '../engine/handEvaluator';
 import { jokerScoreFlags } from '../engine/jokers';
@@ -9,6 +10,8 @@ import { activeBossId, isCardDebuffed } from '../engine/bosses';
 import { HANDS } from '../content/hands';
 
 export const MAX_PLAY = 5;
+/** 提示助手能枚举的手牌上限（13 = 基础 8 + 行吟 2 + 盈手券 1 + 守灯 1 + 辰枢 1；超过时安全返回空） */
+export const HINT_MAX_CARDS = 13;
 
 /** 牌型固定顺序（内容表顺序），同分时的确定序 */
 export const HAND_TYPE_ORDER: readonly HandTypeId[] = HANDS.map((h) => h.id);
@@ -75,7 +78,7 @@ export function computeHint(run: RunState, selectedUids: readonly number[]): Hin
   const mindReadShort = mindRead && n < 5;
 
   const best = new Map<HandTypeId, HintCandidate>();
-  if (!mindReadShort && n >= 1 && n <= 11) {
+  if (!mindReadShort && n >= 1 && n <= HINT_MAX_CARDS) {
     for (let mask = 1; mask < 1 << n; mask++) {
       let size = 0;
       for (let m = mask; m; m &= m - 1) size += 1; // popcount

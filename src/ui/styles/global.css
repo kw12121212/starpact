@@ -688,6 +688,11 @@ html[lang='en'] .title .en {
   min-width: 0;
 }
 
+/* v0.9：12 / 13 张的显式换行元素（Hand.tsx）——桌面不显示，手牌按自然换行；手机块里改成 8px 高的整行间隔 */
+.hand-break {
+  display: none;
+}
+
 /* —— 契符 —— */
 .joker-row {
   display: flex;
@@ -2638,13 +2643,13 @@ html[lang='en'] .title .en {
   animation: deal-in var(--motion-ms) ease-out both;
 }
 
-.hand-row .pcard:nth-child(2) { animation-delay: 20ms; }
-.hand-row .pcard:nth-child(3) { animation-delay: 40ms; }
-.hand-row .pcard:nth-child(4) { animation-delay: 60ms; }
-.hand-row .pcard:nth-child(5) { animation-delay: 80ms; }
-.hand-row .pcard:nth-child(6) { animation-delay: 100ms; }
-.hand-row .pcard:nth-child(7) { animation-delay: 120ms; }
-.hand-row .pcard:nth-child(8) { animation-delay: 140ms; }
+.hand-row .pcard:nth-of-type(2) { animation-delay: 20ms; }
+.hand-row .pcard:nth-of-type(3) { animation-delay: 40ms; }
+.hand-row .pcard:nth-of-type(4) { animation-delay: 60ms; }
+.hand-row .pcard:nth-of-type(5) { animation-delay: 80ms; }
+.hand-row .pcard:nth-of-type(6) { animation-delay: 100ms; }
+.hand-row .pcard:nth-of-type(7) { animation-delay: 120ms; }
+.hand-row .pcard:nth-of-type(8) { animation-delay: 140ms; }
 
 .hand-row.settling {
   animation: settle-in var(--motion-ms) ease-out both;
@@ -3706,6 +3711,20 @@ html[lang='en'] .title .en {
 
   .round .hand-row[data-count='11'] {
     column-gap: 4px; /* 6 × 56 + 5 × 4 = 356 ≤ 366：11 张两行 6+5 */
+  }
+
+  /* v0.9（守灯 / 辰枢把手牌上限抬到 13）：12 张显式三行 4+4+4、13 张 5+4+4——Hand.tsx 在固定位置插入 .hand-break 换行元素，
+     不靠自然换行（390 宽每行正好放 5 张，自然换行会得到 5+5+2 / 5+5+3，末行 2–3 张是孤行）。这两档把行间距归零，
+     行距由 8px 高的换行元素提供，所以行距仍是 8px（选中上移 5px < 8px，任意两张不相交）；桌面隐藏换行元素、按自然换行 */
+  .round .hand-row[data-count='12'],
+  .round .hand-row[data-count='13'] {
+    row-gap: 0;
+  }
+
+  .round .hand-break {
+    display: block;
+    flex: 0 0 100%;
+    height: 8px;
   }
 
   .pcard.selected {

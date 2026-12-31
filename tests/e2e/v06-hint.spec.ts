@@ -154,6 +154,34 @@ for (const locale of ['zh-CN', 'en'] as const) {
       await expect(page.getByTestId('hint-panel')).toBeVisible();
       await page.keyboard.press('Escape');
     });
+
+    // v0.9（change v09-content-expansion · content-v09-hand-limit-13）：手牌上限到 13 后，12 / 13 张不能因旧的 11 张上限而列表为空
+    test('v0.9: 12 and 13 cards still list candidates and a pick that matches the engine', async ({ page }) => {
+      for (const [n, spec] of [
+        [12, `${HAND} 7-spades 8-hearts A-spades K-hearts`],
+        [13, `${HAND} 7-spades 8-hearts A-spades K-hearts Q-diamonds`],
+      ] as const) {
+        const run = withHand(freshRound(), spec);
+        expect(run.hand).toHaveLength(n);
+        await enter(page, run);
+        await page.getByTestId('hint-toggle').click();
+        await expect(page.getByTestId('hint-panel')).toBeVisible();
+        const listed = await page.getByTestId('hint-candidates').locator('li').count();
+        expect(listed, `${n} 张：候选非空`).toBeGreaterThan(0);
+        const best = engineBest(run);
+        const first = page.getByTestId('hint-candidates').locator('li').first();
+        await expect(first, `${n} 张：第一行 = 基础分最高`).toHaveAttribute('data-hand', best.handType);
+        const recommend = (await page.getByTestId('hint-recommend').innerText()).replace(/\s+/g, ' ');
+        expect(recommend).toContain(name(best.handType));
+        expect(recommend).toContain(`${best.chips} `);
+        expect(recommend).toContain(` ${best.mult} `);
+        expect(recommend).toContain(`= ${best.score}`);
+        await expect(hinted(page), `${n} 张：高亮 = 推荐牌组`).toHaveCount(best.faces.length);
+        const faces = await hinted(page).evaluateAll((els) => els.map((e) => e.getAttribute('data-face')).sort());
+        expect(faces).toEqual([...best.faces].sort());
+        await page.getByTestId('hint-toggle').click();
+      }
+    });
   });
 }
 
