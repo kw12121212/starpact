@@ -54,6 +54,11 @@ categories:
       status: promoted
       occurrences: 1
       path: .strict-spec-driven/lessons/coding/lesson-d672a2.yaml
+    lesson-73edcf:
+      title: 事件型统计只在真实阶段转换且存盘成功后记一次
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/coding/lesson-73edcf.yaml
   testing:
     lesson-27a736:
       title: 原创命名与强制交互需独立验收

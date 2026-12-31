@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-73edcf
+  title: 事件型统计只在真实阶段转换且存盘成功后记一次
+category: coding
+status: active
+created_at: '2026-12-31T17:52:43.663Z'
+updated_at: '2026-12-31T17:52:43.663Z'
+context: v0.9 图鉴/统计 change（v09-almanac-and-stats）的 Gate 2：胜场、最近几局、常用契符由动作层状态转换驱动上报。
+observation: 首版用 seed+deck+stake 去重导致同种子重开漏记胜场与最近对局；又在既有存档写盘前上报，存盘失败重试时同一结算被重复计数；续档失败路径漏观测最高底注与已见。
+takeaway: 事件型统计记录只在真实进入目标阶段（如 victory/defeat）的转换时上报，不按 seed 等业务键去重；在对应存盘成功后上报，失败/续档路径同口径并先补观测；测试覆盖同种子重开、存盘失败重试、续档/导入档。
+applies_when: 为图鉴、统计、成就等编写由对局状态转换驱动的事件记录及测试时
+occurrences:
+  - origin: v09-almanac-and-stats
+    date: '2027-01-01'
+    evidence: Gate 2 IMPLEMENTATION-REVIEW.md MUST-2（seed 去重漏记）与 SHOULD-1（先记后存）；修复后 almanac-gate2-fixes；tests/unit/almanac*.test + almanac.spec.ts
