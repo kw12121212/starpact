@@ -33,7 +33,7 @@ sections:
   Verification:
     almanac-final-gate:
       text: 最终树（全部改动已提交、树干净）执行原文命令 `npm ci && npm run typecheck && npm run test:coverage && npm run build && npx playwright test tests/e2e/almanac.spec.ts tests/e2e/ux-polish-title.spec.ts tests/e2e/v08-title-flow.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/i18n.spec.ts` 必须 RC=0：记录 typecheck、单测文件数/用例数、行覆盖（基线 62 文件/870 用例/95.14%，不得下降）、build、Playwright 过/败/跳过与日志；strict-spec-cli verify v09-almanac-and-stats valid=true；仅本 change 范围，不改存档/依赖/版本/main/tag；全量 E2E 与 Electron 冒烟留发布前；基线（c4f85b0）：npm ci OK、typecheck+test:coverage 62/870/95.14% RC=0；新 spec 在任务④创建，最终树必须通过。
-      status: pending
+      status: complete
       command: npm ci && npm run typecheck && npm run test:coverage && npm run build && npx playwright test tests/e2e/almanac.spec.ts tests/e2e/ux-polish-title.spec.ts tests/e2e/v08-title-flow.spec.ts tests/e2e/v08-layout.spec.ts tests/e2e/i18n.spec.ts
     almanac-scope-hygiene-scan:
       text: 公开仓库合规扫描（最终树）：禁止对标原名/禁用词、本机绝对路径（/home、/Users、盘符反斜杠）、构建产物与密钥/keystore 入库、必需文档存在；分支为 dev 或 change/v09-almanac-and-stats；版本仍 0.8.0 / versionCode 8；main 与 tag v0.8.0 仍 d9e0eb9；package.json/package-lock 与存档核心文件 src/engine/save.ts、saveLegacy.ts、saveMigrate.ts 相对基线 c4f85b0 未改；树干净。预期输出 DOCS_OK / BRANCH_OK / VERSION_OK / VERSION_CODE_OK / MAIN_UNTOUCHED_OK / DEPS_UNCHANGED_OK / SAVE_FORMAT_UNCHANGED_OK / TREE_CLEAN_OK / SCAN_RC=0 且退出码 0。基线（当前树实跑）：同样 8 项 OK、SCAN_RC=0、退出码 0。
