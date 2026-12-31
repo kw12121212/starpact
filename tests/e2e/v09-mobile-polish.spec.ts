@@ -4,7 +4,7 @@
 // 任务①先建本文件并写 V8-29 先红用例；②③④ 各自在同文件补先红后绿用例；⑤ 补交叉场景。
 import { expect, type Page } from '@playwright/test';
 import { test } from './fixtures';
-import { cardEl, freshRound, openWithSave, shopState, shopWith, startNewRun, withHand, withInstruments, withJokers, HAND } from './helpers';
+import { bossRound, cardEl, freshRound, openWithSave, shopState, shopWith, startNewRun, withHand, withInstruments, withJokers, HAND } from './helpers';
 import { selectBlind } from '../../src/engine/run';
 
 type Box = { x: number; y: number; w: number; h: number };
@@ -446,4 +446,157 @@ test.describe('v09 · R-02 首局引导前进 / 回退不压目标（滚动停�
       });
     }
   }
+});
+
+test.describe('v09 · R-03 选盲底部 / R-04 360×737 矮屏', () => {
+  /** 手牌与吸底操作栏：cover = 最底手牌 bottom − 底栏 top（正 = 被遮像素） */
+  const HAND_METRICS = `(() => {
+    const b = (s) => document.querySelector(s)?.getBoundingClientRect();
+    const c = [...document.querySelectorAll('[data-testid="hand"] .pcard')].map((e) => e.getBoundingClientRect());
+    const tops = [...new Set(c.map((x) => Math.round(x.top)))];
+    const bar = b('.round-bottom');
+    const bot = Math.max(...c.map((x) => x.bottom));
+    return { sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, iw: innerWidth, ih: innerHeight, card: c[0] ? c[0].width + 'x' + c[0].height : '-', rows: tops.map((t) => c.filter((x) => Math.abs(x.top - t) < 2).length).join('+'), bar: Math.round(bar.top), barBottom: Math.round(bar.bottom), cover: +(bot - bar.top).toFixed(1), minHit: Math.min(...c.map((x) => Math.min(x.width, x.height))), sy: Math.round(scrollY) };
+  })()`;
+  type HandMetrics = { sh: number; sw: number; iw: number; ih: number; card: string; rows: string; bar: number; barBottom: number; cover: number; minHit: number; sy: number };
+  const handMetrics = async (page: Page): Promise<HandMetrics> => (await page.evaluate(HAND_METRICS)) as HandMetrics;
+  const fullRound = () => withHand(withInstruments(withJokers(freshRound(), [...FULL]), ['lone-star', 'twin-birth']), HAND);
+  const partialRound = () => withHand(withInstruments(withJokers(freshRound(), FULL.slice(0, 3)), ['lone-star']), HAND);
+  const bossFullRound = () => withInstruments(bossRound(undefined, [...FULL]), ['lone-star', 'twin-birth']);
+
+  for (const locale of LOCALES) {
+    for (const vp of VIEWPORTS) {
+      test(`R-03 ${vp.w}×${vp.h} ${locale}：选盲页滚到底，星仪面板标题 / 卡片 / 名称完整在吸底「开始对局」栏上方；无横滚；底栏可操作`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await openWithSave(page, { ...freshRound(), phase: 'blind-select' });
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('blind-select-screen').waitFor();
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForTimeout(150);
+        const m = await page.evaluate(() => {
+          const r = (s: string) => { const el = document.querySelector(s); if (!el) return null; const b = el.getBoundingClientRect(); return { top: b.top, bottom: b.bottom }; };
+          const inst = document.querySelector('[data-testid="instruments-panel"]')!;
+          const heading = inst.querySelector('.small')!.getBoundingClientRect();
+          const cards = Array.from(inst.querySelectorAll('.jcard, [data-testid^="instrument-"]')).map((e) => e.getBoundingClientRect());
+          const names = Array.from(inst.querySelectorAll('strong, .jname')).map((e) => e.getBoundingClientRect());
+          const bar = document.querySelector('.blind-actions')!.getBoundingClientRect();
+          const start = document.querySelector('[data-testid="blind-start"]')!.getBoundingClientRect();
+          return { panel: r('[data-testid="instruments-panel"]'), heading: { top: heading.top, bottom: heading.bottom }, cards: cards.map((c) => ({ top: c.top, bottom: c.bottom })), names: names.map((c) => ({ top: c.top, bottom: c.bottom })), barTop: bar.top, start: { top: start.top, bottom: start.bottom, h: start.height }, vh: innerHeight, sw: document.documentElement.scrollWidth, iw: innerWidth };
+        });
+        expect(m.sw, `${locale}: 无横向滚动`).toBeLessThanOrEqual(m.iw);
+        expect(m.panel!.bottom, `${locale}: 星仪面板底边 ≤ 底栏顶`).toBeLessThanOrEqual(m.barTop + 0.5);
+        expect(m.heading.bottom, `${locale}: 面板标题不被遮`).toBeLessThanOrEqual(m.barTop + 0.5);
+        for (const [i, c] of m.cards.entries()) expect(c.bottom, `${locale}: 星仪卡 ${i} 不被遮`).toBeLessThanOrEqual(m.barTop + 0.5);
+        for (const [i, n] of m.names.entries()) expect(n.bottom, `${locale}: 星仪名称 ${i} 不被遮`).toBeLessThanOrEqual(m.barTop + 0.5);
+        // 底栏可操作、吸底、不跳动
+        expect(m.start.bottom, `${locale}: 开始对局在视口内`).toBeLessThanOrEqual(m.vh + 0.5);
+        expect(m.start.h, `${locale}: 开始对局 ≥44`).toBeGreaterThanOrEqual(44);
+        await expect(page.getByTestId('blind-start')).toBeEnabled();
+      });
+    }
+  }
+
+  test('R-04 360×737 满配：可纵向滚动；初始至少第一排完整、第二排点数可见；滚到底两排完整在底栏上方、≥44、64×96；初始遮挡 ≤52px（基线 51.3）', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile');
+    for (const locale of LOCALES) {
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 737 });
+      await enter(page, fullRound());
+      const a = await handMetrics(page);
+      expect(a.sh, `${locale}: 页面可纵向滚动`).toBeGreaterThan(a.ih);
+      expect(a.rows, `${locale}: 8 张 4+4`).toBe('4+4');
+      expect(a.card, `${locale}: 牌面 64×96`).toBe('64x96');
+      expect(a.sw, `${locale}: 无横滚`).toBeLessThanOrEqual(a.iw);
+      // 初始：第一排完整（在底栏上方），第二排被底栏遮 ≤52
+      const init = await page.evaluate(() => {
+        const c = [...document.querySelectorAll('[data-testid="hand"] .pcard')].map((e) => e.getBoundingClientRect());
+        const tops = [...new Set(c.map((x) => Math.round(x.top)))].sort((p, q) => p - q);
+        const bar = document.querySelector('.round-bottom')!.getBoundingClientRect().top;
+        const row1 = c.filter((x) => Math.abs(x.top - tops[0]!) < 2);
+        const row2 = c.filter((x) => Math.abs(x.top - tops[1]!) < 2);
+        // 第二排「点数 / 花色可见可操作」：牌的上半部分（rank 行 + 小花色，约 40px）在底栏之上
+        const row2RankVisible = row2.every((x) => x.top + 40 <= bar);
+        return { row1Clear: row1.every((x) => x.bottom <= bar + 0.5), row2RankVisible, bar, row2Top: Math.min(...row2.map((x) => x.top)), row2Bottom: Math.max(...row2.map((x) => x.bottom)) };
+      });
+      expect(init.row1Clear, `${locale}: 初始第一排完整`).toBe(true);
+      expect(init.row2RankVisible, `${locale}: 初始第二排点数 / 花色可见`).toBe(true);
+      expect(a.cover, `${locale}: 初始第二排被底栏遮挡 ≤52（基线 51.3）`).toBeLessThanOrEqual(52);
+      expect(a.cover, `${locale}: 初始第二排确实部分在底栏下（页面可滚）`).toBeGreaterThan(0);
+      // 矮屏把契符 / 星仪面板标题与卡片并排：卡片行可伸展、不得被压到 <44（铁匠原型初版压到 29px 被 ≥44 断言抓到）
+      const cards = await page.evaluate(() => ({
+        jokers: Array.from(document.querySelectorAll('.panel-jokers .jcard, .panel-jokers .jslot')).map((e) => e.getBoundingClientRect().height),
+        instruments: Array.from(document.querySelectorAll('.panel-instruments .jcard, .panel-instruments .jslot')).map((e) => e.getBoundingClientRect().height),
+        jokersVisible: Array.from(document.querySelectorAll('.panel-jokers .jname')).filter((e) => e.getBoundingClientRect().width > 0).length,
+      }));
+      expect(cards.jokers.length, `${locale}: 满配契符卡 5 张`).toBe(5);
+      for (const [i, h] of cards.jokers.entries()) expect(h, `${locale}: 契符卡 ${i} 高 ≥44`).toBeGreaterThanOrEqual(44);
+      for (const [i, h] of cards.instruments.entries()) expect(h, `${locale}: 星仪卡 ${i} 高 ≥44`).toBeGreaterThanOrEqual(44);
+      expect(cards.jokersVisible, `${locale}: 契符名称仍显示`).toBe(5);
+      // 滚到底：两排完整在底栏上方、命中区 ≥44
+      await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+      await page.waitForTimeout(150);
+      const z = await handMetrics(page);
+      expect(z.cover, `${locale}: 滚到底无遮挡`).toBeLessThanOrEqual(0);
+      expect(z.minHit, `${locale}: 命中区 ≥44`).toBeGreaterThanOrEqual(44);
+      expect(z.card, `${locale}: 滚到底牌面仍 64×96`).toBe('64x96');
+      await page.getByTestId('run-menu-open').click();
+      await page.getByTestId('run-menu-back-title').click();
+      await page.getByTestId('title-screen').waitFor();
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await page.getByTestId('title-screen').waitFor();
+    }
+  });
+
+  test('R-04 360×737 空槽首屏完整（0 契符 0 星仪）；有契符或星仪（3+1）初始遮挡 ≤52px', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile');
+    await page.setViewportSize({ width: 360, height: 737 });
+    await enter(page, withHand(freshRound(), HAND));
+    let m = await handMetrics(page);
+    expect(m.sh, '空槽：首屏完整 scrollHeight ≤ 737').toBeLessThanOrEqual(m.ih);
+    expect(m.cover, '空槽：无遮挡').toBeLessThanOrEqual(0);
+    expect(m.card, '空槽：牌面 64×96').toBe('64x96');
+    await page.getByTestId('run-menu-open').click();
+    await page.getByTestId('run-menu-back-title').click();
+    await page.getByTestId('title-screen').waitFor();
+    await enter(page, partialRound());
+    m = await handMetrics(page);
+    expect(m.sh, '3+1：可滚动').toBeGreaterThan(m.ih);
+    expect(m.cover, '3+1：初始遮挡 ≤52（基线 51.3）').toBeLessThanOrEqual(52);
+    expect(m.sw, '3+1：无横滚').toBeLessThanOrEqual(m.iw);
+  });
+
+  test('R-04 360×800 满配（非 Boss）仍一屏；英文 Boss 局初始遮挡不高于基线（360×737 ≤74.5、360×800 ≤11.5）', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile');
+    // 360×800 满配（非 Boss）一屏，中英
+    for (const locale of LOCALES) {
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 800 });
+      await enter(page, fullRound());
+      const m = await handMetrics(page);
+      expect(m.sh, `${locale} 360×800 满配：一屏 scrollHeight ≤ 800`).toBeLessThanOrEqual(m.ih);
+      expect(m.cover, `${locale} 360×800 满配：无遮挡`).toBeLessThanOrEqual(0);
+      await page.getByTestId('run-menu-open').click();
+      await page.getByTestId('run-menu-back-title').click();
+      await page.getByTestId('title-screen').waitFor();
+      await page.evaluate(() => localStorage.clear());
+      await page.reload();
+      await page.getByTestId('title-screen').waitFor();
+    }
+    // 英文 Boss 局（标题折两行）：不高于基线
+    await setLocale(page, 'en');
+    for (const [w, h, base] of [[360, 737, 74.5], [360, 800, 11.5]] as const) {
+      await page.setViewportSize({ width: w, height: h });
+      await enter(page, bossFullRound());
+      const m = await handMetrics(page);
+      expect(m.cover, `en Boss ${w}×${h}: 初始遮挡 ≤ 基线 ${base}`).toBeLessThanOrEqual(base);
+      expect(m.card, `en Boss ${w}×${h}: 牌面 64×96`).toBe('64x96');
+      expect(m.sw, `en Boss ${w}×${h}: 无横滚`).toBeLessThanOrEqual(m.iw);
+      await page.getByTestId('run-menu-open').click();
+      await page.getByTestId('run-menu-back-title').click();
+      await page.getByTestId('title-screen').waitFor();
+    }
+  });
 });

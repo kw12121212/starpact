@@ -3808,6 +3808,32 @@ html[lang='en'] .title .en {
     .round[data-mind-read='few'] .round-bottom {
       padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px));
     }
+
+    /* v0.9 R-04：矮屏（360×737 / 360×800）满配 5 契符 + 2 星仪时，牌面放大后放不下一屏——把契符 / 星仪面板的标题行与卡片行并排
+       （面板 flex 横排、标题列不伸缩、卡片行 flex:1 可伸展且不被压到 <44），各省一行标题高（18px）；不缩卡、不藏信息 */
+    .round .panel-jokers,
+    .round .panel-instruments {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .round .panel-jokers > .small,
+    .round .panel-jokers > .row-between,
+    .round .panel-instruments > .row-between {
+      flex: 0 0 auto;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0;
+      min-height: 0;
+      white-space: nowrap;
+    }
+
+    .round .panel-jokers > .joker-row,
+    .round .panel-instruments > .instrument-row {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
   }
 
   .round .hand-row[data-count='11'] {
