@@ -31,6 +31,8 @@ const VIEWPORTS: ReadonlyArray<{ w: number; h: number }> = [
   { w: 412, h: 843 },
 ];
 const DESKTOP = { width: 1280, height: 800 };
+/** 满配契符 5 张 */
+const FULL = ['stardust', 'gravel', 'twin-star', 'tri-glow', 'prism'] as const;
 const LOCALES = ['zh-CN', 'en'] as const;
 /** 手机系统字体三档（AVD font_scale）；桌面只测 1.0 */
 const SCALES = [1, 1.15, 1.3] as const;
@@ -694,6 +696,123 @@ test.describe('v09 按钮文字 · 桌面跳过确认（B-03）/ 更新按钮（
         await expect(page.getByTestId('help-nav-toggle')).toHaveAttribute('aria-expanded', 'false');
         await page.getByTestId('modal-close').click();
         await page.getByTestId('help-dialog').waitFor({ state: 'detached' });
+      }
+    });
+  }
+});
+
+// ── 任务③：B-07 进度胶囊 / B-08 空槽 / B-09 读心提示条 ──────────────────────────
+test.describe('v09 按钮文字 · 非按钮标签与提示条（B-07 / B-08 / B-09）', () => {
+  /** 文本块：行数、文字矩形相对容器是否被裁切 */
+  const TEXT_BLOCK = `((sel) => {
+    const els = Array.from(document.querySelectorAll(sel));
+    return els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = Array.from(range.getClientRects()).filter((x) => x.width > 0 && x.height > 0);
+      const tops = [...new Set(rects.map((x) => x.top).map((t) => Math.round(t)))].sort((a, b) => a - b);
+      let lines = 0; let last = -1e9;
+      for (const t of tops) { if (t - last >= 6) { lines += 1; last = t; } }
+      const cs = getComputedStyle(el);
+      return { id: el.getAttribute('data-testid') ?? el.className, text: (el.textContent ?? '').trim(), x: r.left, right: r.right, top: r.top, bottom: r.bottom, w: r.width, h: r.height, lines, textTop: Math.min(...rects.map((q) => q.top)), textBottom: Math.max(...rects.map((q) => q.bottom)), overflowY: cs.overflowY, maxH: cs.maxHeight, sw: el.scrollWidth, cw: el.clientWidth };
+    });
+  })(%s)`;
+  const blocks = (page: Page, sel: string): Promise<Array<{ id: string; text: string; x: number; right: number; top: number; bottom: number; w: number; h: number; lines: number; textTop: number; textBottom: number; overflowY: string; maxH: string; sw: number; cw: number }>> =>
+    page.evaluate((src) => (0, eval)(src), TEXT_BLOCK.replace('%s', JSON.stringify(sel)));
+
+  for (const locale of LOCALES) {
+    test(`B-07 360×737 ${locale} 1.0 / 1.15 / 1.3：选盲进度胶囊（小盲注 / 大盲注 / 星蚀 · 名称 + 星签）不断词、不变形——名称与星签各自单行、胶囊只在边界换行、不出屏`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile');
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 737 });
+      await openWithSave(page, { ...newRun('E2ESEED'), phase: 'blind-select' });
+      await page.getByTestId('continue-run').click();
+      await page.getByTestId('blind-select-screen').waitFor();
+      const base = await page.evaluate(() => Array.from(document.querySelectorAll('.blind-progress > li')).map((li) => li.getBoundingClientRect().height));
+      for (const scale of SCALES) {
+        const tag = `${locale} ×${scale}`;
+        if (scale !== 1) await scaleFont(page, scale, '.blind-progress');
+        const pills = await blocks(page, '.blind-progress > li');
+        expect(pills.length, `${tag}: 三个胶囊`).toBe(3);
+        for (const [i, p] of pills.entries()) {
+          expect(p.x, `${tag}: 胶囊 ${i} 左不出屏`).toBeGreaterThanOrEqual(-0.5);
+          expect(p.right, `${tag}: 胶囊 ${i} 右不出屏`).toBeLessThanOrEqual(360.5);
+          expect(p.h, `${tag}: 胶囊 ${i} 不变形（高度随字体 ≤ 基准 ×${scale} + 6）`).toBeLessThanOrEqual(base[i]! * scale + 6);
+          expect(p.sw, `${tag}: 胶囊 ${i} 不横向裁切`).toBeLessThanOrEqual(p.cw);
+        }
+        for (const t of await blocks(page, '.bp-name, .bp-tag')) expect(t.lines, `${tag}: 「${t.text}」单行（不断词）`).toBe(1);
+        const s = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
+        expect(s.sw, `${tag}: 页面无横向滚动`).toBeLessThanOrEqual(s.iw);
+        if (scale !== 1) await scaleFont(page, 1, '.blind-progress');
+      }
+    });
+
+    test(`B-08 360×737 ${locale} 1.0 / 1.3：空契符 / 星仪槽（不可点）最小高 36、随字体增高、不顶部裁切、不词内断行；360×737 空槽首屏完整`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile');
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 737 });
+      await enter(page, withHand(freshRound(), HAND));
+      for (const scale of [1, 1.3] as const) {
+        const tag = `${locale} ×${scale}`;
+        if (scale !== 1) await scaleFont(page, scale, '.panel-jokers, .panel-instruments');
+        const slots = await blocks(page, '.joker-row .jslot');
+        const inst = await blocks(page, '.instrument-row .jslot');
+        expect(slots.length, `${tag}: 空契符槽`).toBeGreaterThanOrEqual(5);
+        expect(inst.length, `${tag}: 空星仪槽`).toBe(2);
+        for (const p of [...slots, ...inst]) {
+          expect(p.h, `${tag}: ${p.id}「${p.text}」最小高 ≥36`).toBeGreaterThanOrEqual(36);
+          expect(p.textTop, `${tag}: ${p.id}「${p.text}」不顶部裁切`).toBeGreaterThanOrEqual(p.top - 0.5);
+          expect(p.textBottom, `${tag}: ${p.id}「${p.text}」不底部裁切`).toBeLessThanOrEqual(p.bottom + 0.5);
+          expect(p.lines, `${tag}: ${p.id}「${p.text}」${locale === 'zh-CN' ? '单行（不词内断行）' : '≤2 行（只在词边界换行）'}`).toBeLessThanOrEqual(locale === 'zh-CN' ? 1 : 2);
+        }
+        if (scale === 1) {
+          const s = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }));
+          expect(s.sh, `${tag}: 空槽首屏完整（v09-mobile-polish 契约）`).toBeLessThanOrEqual(s.ih);
+        }
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await enter(page, withHand(freshRound(), HAND));
+      }
+    });
+
+    test(`B-09 ${locale} 1.0 / 1.3：读心预警提示条（选 1 张）默认与大字体都完整可读、不上下裁字（可多行）；390×844 满配默认字体预警 / 确认态仍一屏`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile');
+      await setLocale(page, locale);
+      // 读心 Boss 局（选 1 张进入预警）
+      const mind = { ...freshRound(), phase: 'blind-select' as const, blindIndex: 2 as const, bossId: 'mind-read' as const };
+      const sel = selectBlind({ ...mind, jokers: withJokers(mind, [...FULL]).jokers, instruments: withInstruments(mind, ['lone-star', 'twin-birth']).instruments });
+      expect(sel.ok).toBe(true);
+      if (!sel.ok) return;
+      for (const [w, h] of [[360, 737], [390, 844]] as const) {
+        await page.setViewportSize({ width: w, height: h });
+        for (const scale of [1, 1.3] as const) {
+          const tag = `${locale} ${w}×${h} ×${scale}`;
+          await enter(page, withHand(sel.state, HAND));
+          await cardEl(page, '5-clubs').click();
+          await expect(page.getByTestId('mind-read-warning')).toBeVisible();
+          if (scale !== 1) await scaleFont(page, scale, '.round-bottom');
+          const [hint] = await blocks(page, '.mind-read-warning');
+          expect(hint, `${tag}: 提示条存在`).toBeDefined();
+          expect(hint!.overflowY, `${tag}: 不再 overflow hidden`).not.toBe('hidden');
+          expect(hint!.maxH, `${tag}: 不再写死 max-height 44px`).not.toBe('44px');
+          expect(hint!.textTop, `${tag}: 首行不顶部裁字`).toBeGreaterThanOrEqual(hint!.top - 0.5);
+          expect(hint!.textBottom, `${tag}: 末行不底部裁字`).toBeLessThanOrEqual(hint!.bottom + 0.5);
+          // 文案仍是两段确认口径（ux-core 断言的短语不变）
+          expect(hint!.text).toContain(locale === 'en' ? 'under 5 cards' : '满 5 张才计分');
+          if (w === 390 && scale === 1) {
+            // 390×844 满配默认字体：预警 / 确认态一屏
+            let s = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }));
+            expect(s.sh, `${tag}: 读心预警一屏`).toBeLessThanOrEqual(s.ih);
+            await page.getByTestId('play-hand').click();
+            await expect(page.getByTestId('mind-read-confirm')).toBeVisible();
+            s = await page.evaluate(() => ({ sh: document.documentElement.scrollHeight, ih: innerHeight }));
+            expect(s.sh, `${tag}: 读心确认态一屏`).toBeLessThanOrEqual(s.ih);
+          }
+          await page.evaluate(() => localStorage.clear());
+          await page.reload();
+          await page.getByTestId('title-screen').waitFor();
+        }
       }
     });
   }
