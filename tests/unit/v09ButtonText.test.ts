@@ -41,6 +41,11 @@ describe('v09 按钮文字规范 · CSS 基础规则', () => {
     expect(pending.at(-1)!.decls['flex'], '确认态确认按钮 2 份').toBe('2 1 0');
     expect(findRules(css, { selector: ".tag-row .confirm-group[data-pending='true'] .btn:not(.confirm-active)" }).at(-1)!.decls['flex'], '取消 1 份').toBe('1 1 0');
     expect(findRules(css, { selector: '.tag-row .confirm-group .confirm-hint' }).at(-1)!.decls['order'], '提示另起一行').toBe('3');
+    // Gate 2 MUST-1（偏心点击回归）：手机两态跳过 / 确认按钮都固定 (行宽 − 8px) × 2/3，取消占 1/3 且内边距收到 8（1.3 倍「Cancel」才放得下）
+    const twoThirds = '0 0 calc((100% - 8px) * 2 / 3)';
+    expect(findRules(css, { selector: '.tag-row .confirm-group .btn', parents: MOBILE }).at(-1)!.decls['flex'], '手机点前跳过按钮固定 2/3（不再占满整行）').toBe(twoThirds);
+    expect(findRules(css, { selector: ".tag-row .confirm-group[data-pending='true'] .btn.confirm-active", parents: MOBILE }).at(-1)!.decls['flex'], '手机确认态确认按钮同样 2/3（原位）').toBe(twoThirds);
+    expect(findRules(css, { selector: ".tag-row .confirm-group[data-pending='true'] .btn:not(.confirm-active)", parents: MOBILE }).at(-1)!.decls['padding-inline'], '手机取消在 1/3 行宽里内边距 8').toBe('8px');
   });
 
   it('设置 / 帮助（B-04 / B-05 / B-06）：更新开关与目录按钮居中；目录按钮 ::after 指示随 aria-expanded；目录项 keep-all 且 pill 不收缩', () => {
@@ -80,7 +85,7 @@ describe('v09 按钮文字规范 · CSS 基础规则', () => {
     expect(findRules(css, { selector: "[data-testid='import-overwrite-confirm'] > .row.wrap", parents: MOBILE }).at(-1)!.decls['margin-top'], 'B-13 与上方内容间距').toBe('8px');
     expect(findRules(css, { selector: "[data-testid='target-picker'] > .row.wrap .btn", parents: MOBILE }).at(-1)!.decls['flex'], 'B-13 撑满一行').toBe('1 1 0');
     const focus = findRules(css, { selector: '.btn:focus-visible' }).at(-1)!.decls;
-    expect(focus['outline'], 'B-14 焦点环不再用直角 outline').toBe('none');
+    expect(focus['outline'], 'Gate 2 NIT-1：B-14 焦点 outline 是 3px 透明兜底（高对比度模式去掉 box-shadow 时焦点仍可见），可见焦点环仍是 box-shadow').toBe('3px solid transparent');
     expect(focus['box-shadow'], 'B-14 随圆角的 box-shadow 焦点环').toMatch(/0 0 0 2px var\(--ink\),\s*0 0 0 5px var\(--brass-2\)/);
     expect(declsOf(css, '.confirm-active')!['outline'], 'B-14 确认态不再用直角 outline').toBe('none');
     expect(declsOf(css, '.btn.confirm-active:focus-visible')!['box-shadow'], 'B-14 确认态聚焦再套 3px 浅金（不只 2px）').toMatch(/0 0 0 7px var\(--brass-2\)/);

@@ -174,7 +174,10 @@ test.describe('v05-ux-polish · focus', () => {
     // 量最外层 box-shadow 的颜色与扩散：宽 ≥3px、与页面底色对比 ≥4.5:1；outline 不再是焦点环
     const btn = await ringOf('[data-testid="hand-sort"]');
     expect(btn.visible).toBe(true);
-    expect(btn.style, '按钮焦点不再用直角 outline').toBe('none');
+    // Gate 2 NIT-1：outline 改为 3px 透明兜底（Windows 高对比度模式去掉 box-shadow 时键盘焦点仍可见）；常规模式可见的焦点环仍是 box-shadow
+    expect(btn.style, '按钮 outline 透明兜底为 solid').toBe('solid');
+    expect(btn.width, '按钮 outline 兜底宽 ≥3px').toBeGreaterThanOrEqual(3);
+    expect(btn.color, '按钮 outline 透明（可见焦点环仍是 box-shadow）').toMatch(/^rgba\(\d+, \d+, \d+, 0\)$/);
     const parseLayers = (shadow: string) =>
       shadow === 'none'
         ? []

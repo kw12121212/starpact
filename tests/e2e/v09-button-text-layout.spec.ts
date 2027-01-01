@@ -58,6 +58,9 @@ type BtnMetrics = {
   overflow: number;
   padL: number;
   padR: number;
+  /** Gate 2 SHOULD-2：文字实际矩形到按钮边框盒外缘（可见边）的距离——flex 居中的按钮文字挤进 padding 时，CSS padding 看不出来 */
+  gapL: number;
+  gapR: number;
   w: number;
   h: number;
   /** 文字中心相对内容框中心的水平偏移（+ 偏右） */
@@ -102,6 +105,7 @@ const MEASURE_FN = `
       id: el.getAttribute('data-testid') ?? el.className, text: (el.textContent ?? '').trim(),
       lines: clusterLines(rects), sw: el.scrollWidth, cw: el.clientWidth, overflow: el.scrollWidth - el.clientWidth,
       padL, padR, w: r.width, h: r.height,
+      gapL: +(textLeft - r.left).toFixed(2), gapR: +(r.right - textRight).toFixed(2),
       offX: +((textLeft + textRight) / 2 - (contentLeft + contentW / 2)).toFixed(2),
       offY: +((textTop + textBottom) / 2 - (contentTop + contentH / 2)).toFixed(2),
       ws: cs.whiteSpace, to: cs.textOverflow, fs: parseFloat(cs.fontSize), lh: cs.lineHeight, display: cs.display,
@@ -124,7 +128,7 @@ async function metricsAll(page: Page, selector: string): Promise<BtnMetrics[]> {
   }, MEASURE_FN);
 }
 
-/** 通用按钮契约：单行、不冲出、居中、内边距 ≥8、命中 ≥44 */
+/** 通用按钮契约：单行、不冲出、居中、内边距 ≥8（CSS padding 与「文字实际矩形到按钮边」都量——Gate 2 SHOULD-2：flex 居中按钮文字挤进 padding 时 CSS padding 不变）、命中 ≥44 */
 function expectContract(m: BtnMetrics, label: string, opts: { padMin?: number; skipCenter?: boolean } = {}): void {
   const padMin = opts.padMin ?? 8;
   expect(m.lines, `${label}: 单行（「${m.text}」lines=${m.lines}）`).toBe(1);
@@ -133,6 +137,8 @@ function expectContract(m: BtnMetrics, label: string, opts: { padMin?: number; s
   expect(m.text.endsWith('…'), `${label}: 文案不以省略号结尾`).toBe(false);
   expect(m.padL, `${label}: 左内边距 ≥${padMin}`).toBeGreaterThanOrEqual(padMin);
   expect(m.padR, `${label}: 右内边距 ≥${padMin}`).toBeGreaterThanOrEqual(padMin);
+  expect(m.gapL, `${label}: 文字到按钮左边 ≥${padMin}（gapL ${m.gapL}）`).toBeGreaterThanOrEqual(padMin);
+  expect(m.gapR, `${label}: 文字到按钮右边 ≥${padMin}（gapR ${m.gapR}）`).toBeGreaterThanOrEqual(padMin);
   expect(Math.min(m.w, m.h), `${label}: 命中区 ≥44（${m.w.toFixed(1)}×${m.h.toFixed(1)}）`).toBeGreaterThanOrEqual(44);
   if (!opts.skipCenter) {
     expect(Math.abs(m.offX), `${label}: 水平居中偏差 ≤1.5（offX ${m.offX}）`).toBeLessThanOrEqual(1.5);
@@ -311,7 +317,7 @@ test.describe('v09 按钮文字 · B-10 全角括号文案 / B-11 手牌工具�
 
   for (const locale of LOCALES) {
     for (const vp of VIEWPORTS) {
-      test(`B-11 ${vp.w}×${vp.h} ${locale}：手牌工具行（牌型等级 / 提示 / 牌组）1.0 / 1.3 单行、内边距 ≥8、≥44；英文按钮定稿 Levels（弹层标题与 aria 仍 Hand Levels）；360 英文选牌后手牌位移 0`, async ({ page }, testInfo) => {
+      test(`B-11 ${vp.w}×${vp.h} ${locale}：手牌工具行（牌型等级 / 提示 / 牌组）1.0 / 1.3 单行、内边距 ≥8、≥44；英文按钮定稿 Levels（弹层标题与 aria 仍 Hand Levels）；默认字体（1.0）下 360 英文选牌后手牌位移 0`, async ({ page }, testInfo) => {
         test.skip(testInfo.project.name !== 'mobile');
         await setLocale(page, locale);
         await page.setViewportSize({ width: vp.w, height: vp.h });
@@ -339,7 +345,8 @@ test.describe('v09 按钮文字 · B-10 全角括号文案 / B-11 手牌工具�
         await page.getByTestId('hand-levels').waitFor();
         await expect(page.getByTestId('hand-levels'), `${locale}: 弹层标题保留 Hand Levels / 牌型等级`).toContainText(locale === 'en' ? 'Hand Levels' : '牌型等级');
         await page.keyboard.press('Escape');
-        // R-01：360 英文选牌后手牌位移 0（内边距 ≥8 与 Levels 不能把工具行挤成两行）
+        // R-01：默认字体（1.0）下 360 英文选牌后手牌位移 0（内边距 ≥8 与 Levels 不能把工具行挤成两行）。
+        // Gate 2 SHOULD-1 定口径：放大字体 1.15 / 1.3 不要求位移 0、不劣于基线（1.3 倍一行放不下，工具行允许增到两行；上面已 reload 回默认字体再量）
         if (vp.w === 360 && locale === 'en') {
           const before = await page.evaluate(() => document.querySelector('[data-testid="hand"]')!.getBoundingClientRect().top);
           const rowBefore = await page.evaluate(() => document.querySelector('.hand-levels-row')!.getBoundingClientRect().height);
@@ -835,8 +842,14 @@ test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关
     const layers = cs.boxShadow === 'none' ? [] : cs.boxShadow.split(/,(?![^()]*\\))/).map((s) => s.trim());
     const parsed = layers.map((s) => { const m = s.match(/^(rgba?\\([^)]*\\)|#[0-9a-f]+)\\s+([-\\d.]+px)\\s+([-\\d.]+px)\\s+([-\\d.]+px)\\s+([-\\d.]+px)$/); return m ? { color: m[1], spread: parseFloat(m[5]) } : null; }).filter(Boolean);
     const outer = parsed.sort((p, q) => q.spread - p.spread)[0] || null;
-    return { visible: el.matches(':focus-visible'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, shadow: cs.boxShadow, outer };
+    return { visible: el.matches(':focus-visible'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, outlineColor: cs.outlineColor, shadow: cs.boxShadow, outer };
   }`;
+  /** Gate 2 NIT-1：.btn / .icon-btn 的 outline 不再是 none，而是 3px 透明兜底——Windows 高对比度（forced-colors）模式会去掉 box-shadow，透明 outline 被换成系统色后键盘焦点仍可见；常规模式可见的焦点环仍是 box-shadow */
+  const expectTransparentOutline = (ring: { outlineStyle: string; outlineWidth: string; outlineColor: string }, label: string): void => {
+    expect(ring.outlineStyle, `${label}: outline 透明兜底为 solid`).toBe('solid');
+    expect(parseFloat(ring.outlineWidth), `${label}: outline 兜底宽 ≥3px`).toBeGreaterThanOrEqual(3);
+    expect(ring.outlineColor, `${label}: outline 透明（常规模式可见焦点环仍是 box-shadow）`).toMatch(/^rgba\(\d+, \d+, \d+, 0\)$/);
+  };
 
   for (const locale of LOCALES) {
     test(`B-12 360×737 ${locale} 1.0 / 1.3：终局（胜 / 负）次级按钮成两列、每行两个不落单、同排等高、单行居中 ≥8 ≥44；英文 Restart with this seed 定稿 Same Seed；V8-33 主次分组保留`, async ({ page }, testInfo) => {
@@ -950,12 +963,12 @@ test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关
       expect(Math.abs(g.btns[0]!.h - g.btns[1]!.h), `${tag} ${label}: 等高`).toBeLessThanOrEqual(1);
     }
 
-    test(`B-14 ${locale}：按钮键盘焦点环随圆角（box-shadow）、宽 ≥3px、与页面底色对比 ≥4.5:1；.confirm-active 确认态焦点环同样 ≥3px（不只 2px）；outline 不再是直角框；.pcard 焦点环不在本项（仍 outline）`, async ({ page }) => {
+    test(`B-14 ${locale}：按钮键盘焦点环随圆角（box-shadow）、宽 ≥3px、与页面底色对比 ≥4.5:1；.confirm-active 确认态焦点环同样 ≥3px（不只 2px）；outline 改为 3px 透明兜底（高对比度模式可见、常规模式不再是直角框）；.pcard 焦点环不在本项（仍 outline）`, async ({ page }) => {
       await setLocale(page, locale);
       await enter(page, withInstruments(withJokers(freshRound(), ['stardust']), []));
       await page.keyboard.press('Tab');
       // 走到 hand-sort：循环 Tab 直到焦点落在目标上
-      const focusRing = async (sel: string): Promise<{ visible: boolean; outlineStyle: string; outlineWidth: string; shadow: string; outer: { color: string; spread: number } | null }> => {
+      const focusRing = async (sel: string): Promise<{ visible: boolean; outlineStyle: string; outlineWidth: string; outlineColor: string; shadow: string; outer: { color: string; spread: number } | null }> => {
         for (let i = 0; i < 40; i++) {
           const onTarget = await page.evaluate((s) => document.activeElement === document.querySelector(s), sel);
           if (onTarget) break;
@@ -971,7 +984,7 @@ test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关
       };
       const sort = await focusRing('[data-testid="hand-sort"]');
       expect(sort.visible, `${locale}: 排序按钮拿到键盘焦点`).toBe(true);
-      expect(sort.outlineStyle, `${locale}: 按钮不再用直角 outline 做焦点环`).toBe('none');
+      expectTransparentOutline(sort, `${locale}: 排序按钮`);
       const sortSettled = await settleRing('[data-testid="hand-sort"]');
       expect(sortSettled.outer, `${locale}: 焦点环来自 box-shadow`).not.toBeNull();
       expect(sortSettled.outer!.spread, `${locale}: 焦点环宽 ≥3px`).toBeGreaterThanOrEqual(3);
@@ -984,7 +997,7 @@ test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关
       await page.keyboard.press('Shift+Tab');
       const active = await settleRing('[data-testid="joker-sell-1"]');
       expect(active.visible, `${locale}: 确认按钮拿到键盘焦点`).toBe(true);
-      expect(active.outlineStyle, `${locale}: 确认态不再用直角 outline`).toBe('none');
+      expectTransparentOutline(active, `${locale}: 确认态`);
       expect(active.outer!.spread, `${locale}: 确认态焦点环宽 ≥3px（不只 2px）`).toBeGreaterThanOrEqual(3);
       expect(await contrastOf(page, active.outer!.color, bg), `${locale}: 确认态焦点环对比 ≥4.5`).toBeGreaterThanOrEqual(4.5);
       await page.keyboard.press('Escape');
@@ -1049,6 +1062,8 @@ test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关
             await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'true');
             // 不再滚动：scrollY 不变；取消与确认都在视口内、不被吸底栏遮、中心点可点
             expect(Math.abs((await page.evaluate(() => scrollY)) - sy), `${tag}: 点一次后页面不滚动`).toBeLessThanOrEqual(1);
+            // 确认态新渲染的取消 / 提示带显式 .btn 字号规则，不吃父级的放大——重新应用一次（Gate 2：与 AVD 全局字号放大一致）
+            if (scale !== 1) await scaleFont(page, scale, '.tag-row');
             const geo = await page.evaluate(() => {
               const q = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
               const bar = document.querySelector('.blind-actions')!.getBoundingClientRect();
@@ -1081,6 +1096,89 @@ test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关
               await page.getByTestId('skip-blind').waitFor();
             }
           }
+          await page.evaluate(() => localStorage.clear());
+          await page.reload();
+          await page.getByTestId('title-screen').waitFor();
+        }
+      });
+    }
+
+    // ── Gate 2 MUST-1（B-16 偏心点击回归）：手机两态跳过 / 确认按钮固定占行宽约 2/3、取消 1/3、左右内边距 ≥8——
+    //    点之前按钮右侧空出 1/3，进入确认态按钮原位（x / 宽度不变）；在按钮宽度约 5% / 50% / 95% 处各连点两次都命中确认并跳过（不得命中取消）。
+    //    回归背景：点前按钮占满整行、确认态只剩左侧 2/3 时，在按钮右侧 65%+ 再点会落到「取消」（铁匠 Web / AVD 实测）。
+    /** 跳过确认组几何：跳过 / 确认按钮与取消的 x / 宽，以及确认组行宽 */
+    type SkipGeo = { s: { x: number; w: number }; c: { x: number; w: number } | null; rowW: number };
+    async function skipGeometry(page: Page): Promise<SkipGeo> {
+      return page.evaluate(() => {
+        const g = document.querySelector('[data-testid="skip-group"]')!.getBoundingClientRect();
+        const s = document.querySelector('[data-testid="skip-blind"]')!.getBoundingClientRect();
+        const c = document.querySelector('[data-testid="skip-cancel"]')?.getBoundingClientRect() ?? null;
+        return { s: { x: s.left, w: s.width }, c: c ? { x: c.left, w: c.width } : null, rowW: g.width };
+      });
+    }
+    /** 手机两态：跳过 / 确认按钮 = (行宽 − 8px 组内间距) × 2/3；确认态取消 = 余下 1/3（容差 1px） */
+    function expectRatio(g: SkipGeo, tag: string): void {
+      const inner = g.rowW - 8;
+      expect(Math.abs(g.s.w - (inner * 2) / 3), `${tag}: 跳过 / 确认按钮占行宽约 2/3（${g.s.w.toFixed(1)} vs ${((inner * 2) / 3).toFixed(1)}）`).toBeLessThanOrEqual(1);
+      if (g.c) expect(Math.abs(g.c.w - inner / 3), `${tag}: 取消占行宽约 1/3（${g.c.w.toFixed(1)} vs ${(inner / 3).toFixed(1)}）`).toBeLessThanOrEqual(1);
+    }
+    for (const vp of VIEWPORTS) {
+      test(`B-16 偏心点击 ${vp.w}×${vp.h} ${locale} 1.0 / 1.3 × 小盲 / 大盲：两态跳过 / 确认按钮占行宽约 2/3、取消 1/3、内边距 ≥8、确认态按钮原位；按钮宽度 5% / 50% / 95% 处各连点两次命中确认并跳过（不得命中取消）`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        const POINTS = [0.05, 0.5, 0.95] as const;
+        /** 载入存档回到选盲页（每个点位都从干净状态开始）；大盲先用中心连点跳过小盲进入；再放大字号 */
+        const toBlind = async (blind: '小盲' | '大盲', scale: number): Promise<void> => {
+          await openWithSave(page, { ...newRun('E2ESEED'), phase: 'blind-select' });
+          await page.getByTestId('continue-run').click();
+          await page.getByTestId('blind-select-screen').waitFor();
+          if (blind === '大盲') {
+            await page.getByTestId('skip-blind').click();
+            await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'true');
+            await page.getByTestId('skip-blind').click();
+            await expect(page.getByTestId('blind-name')).toHaveText(locale === 'en' ? 'Big Blind' : '大盲注');
+            await page.getByTestId('skip-blind').waitFor();
+          }
+          if (scale !== 1) await scaleFont(page, scale, '.tag-row');
+        };
+        for (const scale of [1, 1.3] as const) {
+          for (const blind of ['小盲', '大盲'] as const) {
+            for (const pct of POINTS) {
+              const tag = `${locale} ${vp.w}×${vp.h} ×${scale} ${blind} @${Math.round(pct * 100)}%`;
+              await toBlind(blind, scale);
+              // 滚到「跳过盲注」刚好在吸底栏之上完整可点（最坏情况：按钮紧贴吸底栏顶）
+              await page.getByTestId('skip-blind').evaluate((el) => { const r = el.getBoundingClientRect(); const barTop = document.querySelector('.blind-actions')!.getBoundingClientRect().top; scrollTo(0, scrollY + r.bottom - barTop + 4); });
+              await page.waitForTimeout(120);
+              // 点之前：跳过按钮就占行宽约 2/3（右侧空出 1/3）、单行居中、内边距 ≥8、≥44
+              const before = await skipGeometry(page);
+              expectRatio(before, `${tag} 点前`);
+              for (const m of await metricsAll(page, '[data-testid="skip-blind"]')) expectContract(m, `${tag} 点前 ${m.id}`);
+              const b = (await page.getByTestId('skip-blind').boundingBox())!;
+              const x = b.x + b.width * pct;
+              const y = b.y + b.height / 2;
+              const sy = await page.evaluate(() => scrollY);
+              await page.mouse.click(x, y);
+              await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'true');
+              // 点一次后页面不滚动；确认态按钮原位（x / 宽度不变）；取消在右侧占 1/3、内边距 ≥8
+              expect(Math.abs((await page.evaluate(() => scrollY)) - sy), `${tag}: 点一次后页面不滚动`).toBeLessThanOrEqual(1);
+              // 确认态新渲染的取消 / 提示带显式 .btn 字号规则，不吃父级的放大——重新应用一次（AVD 真机字号是全局放大，取消在 1.3× 也是 20.8px）
+              if (scale !== 1) await scaleFont(page, scale, '.tag-row');
+              const after = await skipGeometry(page);
+              expectRatio(after, `${tag} 确认态`);
+              expect(Math.abs(after.s.x - before.s.x), `${tag}: 确认态按钮原位（x 不变：${after.s.x.toFixed(1)} vs ${before.s.x.toFixed(1)}）`).toBeLessThanOrEqual(1);
+              expect(Math.abs(after.s.w - before.s.w), `${tag}: 确认态按钮原位（宽不变：${after.s.w.toFixed(1)} vs ${before.s.w.toFixed(1)}）`).toBeLessThanOrEqual(1);
+              expect(after.c, `${tag}: 确认态出现取消`).not.toBeNull();
+              expect(after.c!.x, `${tag}: 取消排在确认按钮右侧`).toBeGreaterThanOrEqual(after.s.x + after.s.w);
+              for (const m of await metricsAll(page, '[data-testid="skip-blind"], [data-testid="skip-cancel"]')) expectContract(m, `${tag} 确认态 ${m.id}`);
+              // 原坐标再点一次：必须命中确认（不得命中取消）→ 执行跳过（跳过 = 领取星签）
+              await page.mouse.click(x, y);
+              if (blind === '小盲') await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'false');
+              else await expect(page.getByTestId('skip-group'), `${tag}: 大盲跳过后 Boss 盲无跳过按钮`).toHaveCount(0);
+              await expect(page.getByTestId('tag-status-' + (blind === '小盲' ? '0' : '1')), `${tag}: 偏心连点两次已执行跳过（不得命中取消）`).toHaveClass(/claimed/);
+            }
+          }
+          if (scale !== 1) await scaleFont(page, 1, '.tag-row');
           await page.evaluate(() => localStorage.clear());
           await page.reload();
           await page.getByTestId('title-screen').waitFor();

@@ -119,7 +119,9 @@ h3 {
    WebView 91 的 outline 不跟随 border-radius（圆形 / 圆角按钮外套直角方框）；不影响布局（box-shadow 不占位）。手牌 .pcard 的焦点环不在本项 */
 .btn:focus-visible,
 .icon-btn:focus-visible {
-  outline: none;
+  /* Gate 2 NIT-1：outline 不写 none 而是 3px 透明兜底——Windows 高对比度（forced-colors）模式会去掉 box-shadow，
+     透明 outline 被换成系统色后键盘焦点仍可见；常规模式下它透明，可见的焦点环仍只有 box-shadow */
+  outline: 3px solid transparent;
   box-shadow:
     0 0 0 2px var(--ink),
     0 0 0 5px var(--brass-2);
@@ -2637,7 +2639,7 @@ html[lang='en'] .title .en {
 
 /* v0.9 按钮文字规范 B-03 / B-16：星签行里的确认组独占说明下方整行（桌面与手机一致）；进入确认态时「确认跳过」留在原位
    （同一个元素、x / y 不变），取消并排在右侧（确认 : 取消 = 2 : 1），提示另起一行——既不挤垮星签说明，也不把取消推到吸底栏下；
-   原坐标再点一次仍落在确认按钮内（宽度只会从内容宽 / 整行变成 2/3 行，原中心点仍在按钮里） */
+   原坐标再点一次仍落在确认按钮内（桌面：宽度从内容宽长到 2/3 行，原中心点仍在按钮里；手机：见下方 Gate 2 规则，两态同宽） */
 .tag-row .confirm-group {
   flex: 1 0 100%;
 }
@@ -2656,6 +2658,24 @@ html[lang='en'] .title .en {
 
 .tag-row .confirm-group[data-pending='true'] .btn:not(.confirm-active) {
   flex: 1 1 0;
+}
+
+/* Gate 2 B-16（偏心点击回归）：手机上点之前按钮不再占满整行——两态里跳过 / 确认按钮都固定占行宽约 2/3（扣掉 8px 组内间距），
+   取消占余下 1/3。点之前右侧空出 1/3；进入确认态按钮 x / 宽度都不变，所以按钮宽度 5%–95% 的任意位置连点两次都落在确认里
+   （回归前：点前整行、确认态只剩左侧 2/3，按钮右侧 65%+ 再点会落到「取消」）。取消在 1/3 行宽里（360 宽 ≈ 97px）要把内边距收到 8px，
+   1.3 倍字体的「Cancel」才放得下；min-width: max-content 兜底文案意外变长时不裁字（此时会换行而不是压到确认） */
+@media (max-width: 900px) {
+  .tag-row .confirm-group .btn,
+  .tag-row .confirm-group[data-pending='true'] .btn.confirm-active {
+    flex: 0 0 calc((100% - 8px) * 2 / 3);
+    min-width: max-content;
+  }
+
+  .tag-row .confirm-group[data-pending='true'] .btn:not(.confirm-active) {
+    flex: 1 1 0;
+    min-width: max-content;
+    padding-inline: 8px;
+  }
 }
 
 .tag-row .confirm-group .confirm-hint {
