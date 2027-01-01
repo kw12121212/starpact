@@ -73,7 +73,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 读心确认 | Under 5 cards: scores 0, uses a hand. | 确认条文案；按钮「取消 / 确认出牌」= `Cancel / Play anyway` |
 | 读心拒绝 | Mind Read rejected the hand: fewer than 5 cards, 0 score | 不足 5 张出牌后的贡献明细文案 |
 | 两段确认 | Confirm Sale / Confirm Skip | 出售契符、出售星仪、跳过盲注首次点击只进入待确认，2.5 秒内再次点击才执行；「取消」或失焦 / Esc 复位，复位不改星币与对局 |
-| 导入覆盖确认 | Replace and import | 有活动存档时导入有效存档码先在弹窗内对比「当前存档 / Current save」与「待导入 / Incoming save」的底注、阶段、星币，取消不改任何东西 |
+| 导入覆盖确认 | Replace | 有活动存档时导入有效存档码先在弹窗内对比「当前存档 / Current save」与「待导入 / Incoming save」的底注、阶段、星币，取消不改任何东西 |
 | 快览 | quick peek | 桌面悬停 / 键盘聚焦已持有的契符、星仪或待售星券时出现的名称 + 类别 + 效果 + 价格说明（`role=tooltip`）；带附魔 / 星印的手牌悬停、聚焦或手机长按可看效果 |
 | 相邻项 | Previous / Next | 详情弹层底部的「上一项 / 下一项」与位置「x / n」 |
 | 玩法说明 | How to Play | 标题页、局内菜单入口与 H 键打开的双语帮助：核心循环与计分公式、12 种牌型示例、6 附魔 + 3 星印效果表、利息 / 经济规则、快捷键、术语速查 |

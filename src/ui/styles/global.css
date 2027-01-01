@@ -115,6 +115,16 @@ h3 {
   outline-offset: 2px;
 }
 
+/* v0.9 按钮文字规范 B-14：按钮 / 图标按钮的焦点环改为随圆角的多层 box-shadow（2px 深色衬底 + 3px 浅金，环宽 ≥3px、对比 ≥4.5:1）——
+   WebView 91 的 outline 不跟随 border-radius（圆形 / 圆角按钮外套直角方框）；不影响布局（box-shadow 不占位）。手牌 .pcard 的焦点环不在本项 */
+.btn:focus-visible,
+.icon-btn:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 5px var(--brass-2);
+}
+
 /* 局内菜单：纵向整宽按钮，每个 ≥44×44 */
 .run-menu-list {
   display: flex;
@@ -2611,8 +2621,18 @@ html[lang='en'] .title .en {
 }
 
 .confirm-active {
-  outline: 2px solid var(--danger);
-  outline-offset: 2px;
+  /* v0.9 B-14：两段确认的直角红框同样改为随圆角的 box-shadow（2px 深色衬底 + 2px 红）；键盘焦点落在确认按钮上时再套一圈 3px 浅金（不只 2px） */
+  outline: none;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 4px var(--danger);
+}
+
+.btn.confirm-active:focus-visible {
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 0 4px var(--danger),
+    0 0 0 7px var(--brass-2);
 }
 
 /* v0.9 按钮文字规范 B-03 / B-16：星签行里的确认组独占说明下方整行（桌面与手机一致）；进入确认态时「确认跳过」留在原位
@@ -3289,6 +3309,21 @@ html[lang='en'] .title .en {
 /* —— v05-ux-polish：音频设置行（遵守 form-row-layout：标签单行不收缩、控件不沿用 .input 全宽） —— */
 .audio-row {
   gap: 12px;
+}
+
+/* v0.9 按钮文字规范 B-15：声音区三个开关（总静音 / 音乐 / 音效）同宽 64px（原总静音在网格列里被拉到 154px、另两个 44px），相邻行间距 ≥8px */
+.audio-settings .audio-row > .btn,
+.audio-settings .audio-controls .btn {
+  width: 64px;
+  min-width: 64px;
+  flex: 0 0 64px;
+  justify-self: start;
+  padding-left: 8px;
+  padding-right: 8px;
+}
+
+.audio-settings .audio-row + .audio-row {
+  margin-top: 8px;
 }
 
 .audio-label {
@@ -4464,5 +4499,29 @@ html[lang='en'] .title .en {
   .blind-progress {
     flex-wrap: wrap;
     overflow-x: visible;
+  }
+}
+
+@media (max-width: 900px) {
+  /* v0.9 按钮文字规范 B-12：终局次级按钮组两列网格（4 个按钮 2×2，不再「3 个一行 + 复制种子落单」）；主操作组（继续无尽 / 再来一局）仍在上方（V8-33） */
+  .run-end-secondary {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* B-13：导入覆盖确认与星仪选目标的按钮组——与上方内容间距 ≥8、两按钮撑满一行（不左挤）、组内间距 ≥8、等高 */
+  [data-testid='import-overwrite-confirm'] > .row.wrap,
+  [data-testid='target-picker'] > .row.wrap {
+    margin-top: 8px;
+    flex-wrap: nowrap;
+  }
+
+  [data-testid='import-overwrite-confirm'] > .row.wrap .btn,
+  [data-testid='target-picker'] > .row.wrap .btn {
+    flex: 1 1 0;
+    min-width: max-content;
+    padding-left: 8px;
+    padding-right: 8px;
   }
 }

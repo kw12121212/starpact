@@ -170,9 +170,25 @@ test.describe('v05-ux-polish · focus', () => {
     await expect
       .poll(() => page.evaluate(() => getComputedStyle(document.querySelector('[data-face="5-clubs"]')!).boxShadow))
       .toContain('rgb(18, 18, 58)');
+    // v0.9 按钮文字规范（v09-button-text-layout B-14）：按钮焦点环改为随圆角的 box-shadow（不再用直角 outline）——
+    // 量最外层 box-shadow 的颜色与扩散：宽 ≥3px、与页面底色对比 ≥4.5:1；outline 不再是焦点环
     const btn = await ringOf('[data-testid="hand-sort"]');
     expect(btn.visible).toBe(true);
-    expect(contrast(rgb(btn.color), rgb(btn.bg))).toBeGreaterThanOrEqual(4.5);
+    expect(btn.style, '按钮焦点不再用直角 outline').toBe('none');
+    const parseLayers = (shadow: string) =>
+      shadow === 'none'
+        ? []
+        : shadow
+            .split(/,(?![^()]*\))/)
+            .map((s) => s.trim().match(/^(rgba?\([^)]*\)|#[0-9a-f]+)\s+[-\d.]+px\s+[-\d.]+px\s+[-\d.]+px\s+([-\d.]+px)$/))
+            .filter((m): m is RegExpMatchArray => !!m)
+            .map((m) => ({ color: m[1]!, spread: parseFloat(m[2]!) }))
+            .sort((a, b) => b.spread - a.spread);
+    // 焦点环有过渡动画：轮询到最外层扩散稳定 ≥3px
+    await expect.poll(async () => parseLayers(await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="hand-sort"]')!).boxShadow))[0]?.spread ?? 0, '焦点环过渡结束后宽度稳定').toBeGreaterThanOrEqual(3);
+    const layers = parseLayers(await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="hand-sort"]')!).boxShadow));
+    expect(layers[0]!.spread, '按钮焦点环宽 ≥3px').toBeGreaterThanOrEqual(3);
+    expect(contrast(rgb(layers[0]!.color), rgb(btn.bg)), '按钮焦点环与页面底色对比 ≥4.5:1').toBeGreaterThanOrEqual(4.5);
   });
 
   test('cash-out and run-end results are announced politely', async ({ page }) => {

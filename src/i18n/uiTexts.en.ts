@@ -300,7 +300,7 @@ export const UI_EN: Record<UiKey, string> = {
   importOverwriteBody: 'Importing replaces the active save on this device. Check both progress summaries before you confirm; cancelling keeps the current save.',
   importCurrent: 'Current save',
   importIncoming: 'Incoming save',
-  importOverwriteConfirm: 'Replace and import',
+  importOverwriteConfirm: 'Replace', // v0.9 按钮文字规范 B-13：360 宽 1.3× 下 Replace and import 与取消放不进一行
   stage: 'Stage',
   phaseRound: 'In a round',
   phasePack: 'Opening a casket',

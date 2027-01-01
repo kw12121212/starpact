@@ -15,6 +15,7 @@ import {
   nearlyDefeated,
   nearlyVictorious,
   openWithSave,
+  saveCodeOf,
   shopWith,
   startNewRun,
   withHand,
@@ -815,5 +816,276 @@ test.describe('v09 按钮文字 · 非按钮标签与提示条（B-07 / B-08 / B
         }
       }
     });
+  }
+});
+
+// ── 任务④：B-12 终局 / B-13 确认组 / B-14 焦点环 / B-15 声音开关 / B-16 跳过确认 ─────
+test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关 / 跳过确认（B-12 ~ B-16）', () => {
+  /** 相对亮度与对比度（WCAG）；输入 rgb(r, g, b) */
+  const LUM = `
+(() => {
+  const lum = (c) => { const [r, g, b] = c.match(/[\\d.]+/g).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  return { contrast };
+})()`;
+  const contrastOf = (page: Page, a: string, b: string): Promise<number> => page.evaluate(([src, x, y]) => (0, eval)(src).contrast(x, y), [LUM, a, b] as const);
+  /** 解析 box-shadow 焦点环：取最外层的扩散半径与颜色 */
+  const RING = `(el) => {
+    const cs = getComputedStyle(el);
+    const layers = cs.boxShadow === 'none' ? [] : cs.boxShadow.split(/,(?![^()]*\\))/).map((s) => s.trim());
+    const parsed = layers.map((s) => { const m = s.match(/^(rgba?\\([^)]*\\)|#[0-9a-f]+)\\s+([-\\d.]+px)\\s+([-\\d.]+px)\\s+([-\\d.]+px)\\s+([-\\d.]+px)$/); return m ? { color: m[1], spread: parseFloat(m[5]) } : null; }).filter(Boolean);
+    const outer = parsed.sort((p, q) => q.spread - p.spread)[0] || null;
+    return { visible: el.matches(':focus-visible'), outlineStyle: cs.outlineStyle, outlineWidth: cs.outlineWidth, shadow: cs.boxShadow, outer };
+  }`;
+
+  for (const locale of LOCALES) {
+    test(`B-12 360×737 ${locale} 1.0 / 1.3：终局（胜 / 负）次级按钮成两列、每行两个不落单、同排等高、单行居中 ≥8 ≥44；英文 Restart with this seed 定稿 Same Seed；V8-33 主次分组保留`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile');
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 737 });
+      for (const scale of [1, 1.3] as const) {
+        for (const outcome of ['defeat', 'victory'] as const) {
+          const tag = `${locale} ${outcome} ×${scale}`;
+          await openWithSave(page, outcome === 'defeat' ? nearlyDefeated() : nearlyVictorious());
+          await page.getByTestId('continue-run').click();
+          await page.getByTestId('round-screen').waitFor();
+          if (outcome === 'defeat') await cardEl(page, '2-clubs').click();
+          else {
+            await cardEl(page, '5-clubs').click();
+            await cardEl(page, '5-diamonds').click();
+          }
+          await page.getByTestId('play-hand').click();
+          await page.getByTestId('outcome-continue').click();
+          if (outcome === 'victory') {
+            await page.getByTestId('cashout-screen').waitFor();
+            await claimCashoutUi(page);
+          }
+          await page.getByTestId('run-end').waitFor();
+          if (scale !== 1) await scaleFont(page, scale, '.center-page');
+          const sec = page.getByTestId('run-end-secondary');
+          const btns = await sec.locator('.btn').evaluateAll((els) => els.map((el) => { const r = el.getBoundingClientRect(); return { id: el.getAttribute('data-testid'), x: r.left, right: r.right, y: r.top, h: r.height }; }));
+          expect(btns.length, `${tag}: 次级按钮`).toBe(4);
+          const rows = new Map<number, typeof btns>();
+          for (const b of btns) { const k = Math.round(b.y / 4) * 4; rows.set(k, [...(rows.get(k) ?? []), b]); }
+          expect(rows.size, `${tag}: 两行（不落单）`).toBe(2);
+          for (const [, row] of rows) expect(row.length, `${tag}: 每行两个`).toBe(2);
+          const xs = new Set(btns.map((b) => Math.round(b.x)));
+          expect(xs.size, `${tag}: 成两列（两个 x）`).toBe(2);
+          for (const [, row] of rows) expect(Math.abs(row[0]!.h - row[1]!.h), `${tag}: 同排等高`).toBeLessThanOrEqual(1);
+          for (const m of await metricsAll(page, '[data-testid="run-end-secondary"] .btn')) expectContract(m, `${tag} ${m.id}`);
+          expect((await metrics(page, '[data-testid="run-end-restart-seed"]')).text, `${tag}: Same Seed 定稿`).toBe(locale === 'en' ? 'Same Seed' : '同种子重开');
+          // V8-33：胜利局主操作「继续无尽」在次级组之上（败局的「再来一局」本身就在次级组里，没有独立主操作组）
+          if (outcome === 'victory') {
+            const primaryY = await page.getByTestId('run-end-continue-endless').evaluate((el) => el.getBoundingClientRect().bottom);
+            expect(btns[0]!.y, `${tag}: 主次分组保留（次级在主操作之下）`).toBeGreaterThanOrEqual(primaryY);
+          }
+          await page.getByTestId('back-title').click();
+          await page.getByTestId('title-screen').waitFor();
+        }
+      }
+    });
+
+    test(`B-13 360×737 ${locale} 1.0 / 1.3：导入覆盖确认与星仪选目标的按钮组——与上方内容间距 ≥8、组内间距 ≥8、两按钮撑满一行不左挤、≥44 等高单行居中`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile');
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 737 });
+      for (const scale of [1, 1.3] as const) {
+        const tag = `${locale} ×${scale}`;
+        // ① 导入覆盖确认：有活动存档时导入另一份存档码
+        await openWithSave(page, withHand(freshRound(), HAND));
+        await page.goto('/');
+        await page.getByTestId('title-screen').waitFor();
+        await page.getByTestId('import-save').click();
+        await page.getByTestId('import-code-text').fill(saveCodeOf({ ...newRun('OTHERSEED'), phase: 'blind-select' }));
+        await page.getByTestId('do-import').click();
+        await page.getByTestId('import-overwrite-confirm').waitFor();
+        if (scale !== 1) await scaleFont(page, scale, '.modal');
+        let g = await groupGeometry(page, '[data-testid="import-overwrite-confirm"] .row.wrap', '.import-compare');
+        expectGroup(g, tag, '导入覆盖确认');
+        await page.getByTestId('import-overwrite-cancel').click();
+        // ② 星仪选目标：铸星 → 使用 → 选牌
+        await enter(page, withInstruments(freshRound(), ['forge-star']));
+        await page.getByTestId('instrument-1').click();
+        await page.getByTestId('instrument-use').click();
+        await page.getByTestId('target-picker').waitFor();
+        if (scale !== 1) await scaleFont(page, scale, '.modal');
+        g = await groupGeometry(page, '[data-testid="target-picker"] > .row.wrap', '[data-testid="target-picker"] > *:nth-last-child(2)');
+        expectGroup(g, tag, '星仪选目标');
+        await page.getByTestId('target-cancel').click();
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await page.getByTestId('title-screen').waitFor();
+      }
+    });
+
+    type Group = { gapAbove: number; rowX: number; rowRight: number; btns: BtnMetrics[]; innerGap: number; fills: boolean };
+    async function groupGeometry(page: Page, rowSel: string, aboveSel: string): Promise<Group> {
+      const r = await page.evaluate(
+        ([rowS, aboveS]) => {
+          const row = document.querySelector(rowS)!;
+          const rr = row.getBoundingClientRect();
+          const above = document.querySelector(aboveS)?.getBoundingClientRect();
+          const btns = Array.from(row.querySelectorAll('.btn')).map((el) => el.getBoundingClientRect());
+          return { rowX: rr.left, rowRight: rr.right, rowTop: rr.top, aboveBottom: above?.bottom ?? rr.top, btns: btns.map((b) => ({ x: b.left, right: b.right, y: b.top, h: b.height, w: b.width })) };
+        },
+        [rowSel, aboveSel] as const,
+      );
+      const ms = await metricsAll(page, `${rowSel} .btn`);
+      const sorted = [...r.btns].sort((a, b) => a.x - b.x);
+      return {
+        gapAbove: r.rowTop - r.aboveBottom,
+        rowX: r.rowX,
+        rowRight: r.rowRight,
+        btns: ms,
+        innerGap: sorted.length > 1 ? sorted[1]!.x - sorted[0]!.right : 0,
+        fills: sorted.length > 1 && Math.abs(sorted[0]!.x - r.rowX) <= 1 && Math.abs(sorted[sorted.length - 1]!.right - r.rowRight) <= 1,
+      };
+    }
+    function expectGroup(g: Group, tag: string, label: string): void {
+      expect(g.gapAbove, `${tag} ${label}: 按钮组与上方内容间距 ≥8`).toBeGreaterThanOrEqual(8);
+      expect(g.innerGap, `${tag} ${label}: 组内间距 ≥8`).toBeGreaterThanOrEqual(8);
+      expect(g.fills, `${tag} ${label}: 两按钮撑满一行、不左挤`).toBe(true);
+      expect(g.btns.length, `${tag} ${label}: 两个按钮`).toBe(2);
+      for (const m of g.btns) expectContract(m, `${tag} ${label} ${m.id}`);
+      expect(Math.abs(g.btns[0]!.h - g.btns[1]!.h), `${tag} ${label}: 等高`).toBeLessThanOrEqual(1);
+    }
+
+    test(`B-14 ${locale}：按钮键盘焦点环随圆角（box-shadow）、宽 ≥3px、与页面底色对比 ≥4.5:1；.confirm-active 确认态焦点环同样 ≥3px（不只 2px）；outline 不再是直角框；.pcard 焦点环不在本项（仍 outline）`, async ({ page }) => {
+      await setLocale(page, locale);
+      await enter(page, withInstruments(withJokers(freshRound(), ['stardust']), []));
+      await page.keyboard.press('Tab');
+      // 走到 hand-sort：循环 Tab 直到焦点落在目标上
+      const focusRing = async (sel: string): Promise<{ visible: boolean; outlineStyle: string; outlineWidth: string; shadow: string; outer: { color: string; spread: number } | null }> => {
+        for (let i = 0; i < 40; i++) {
+          const onTarget = await page.evaluate((s) => document.activeElement === document.querySelector(s), sel);
+          if (onTarget) break;
+          await page.keyboard.press('Tab');
+        }
+        return page.locator(sel).first().evaluate((el, src) => (0, eval)(`(${src})`)(el), RING);
+      };
+      const bg = await page.evaluate(() => getComputedStyle(document.querySelector('.app')!).backgroundColor);
+      // 焦点环有过渡动画：poll 到外层扩散稳定（≥3px）
+      const settleRing = async (sel: string) => {
+        await expect.poll(async () => (await page.locator(sel).first().evaluate((el, src) => (0, eval)(`(${src})`)(el).outer?.spread ?? 0, RING)), { timeout: 1500 }).toBeGreaterThanOrEqual(3);
+        return page.locator(sel).first().evaluate((el, src) => (0, eval)(`(${src})`)(el), RING);
+      };
+      const sort = await focusRing('[data-testid="hand-sort"]');
+      expect(sort.visible, `${locale}: 排序按钮拿到键盘焦点`).toBe(true);
+      expect(sort.outlineStyle, `${locale}: 按钮不再用直角 outline 做焦点环`).toBe('none');
+      const sortSettled = await settleRing('[data-testid="hand-sort"]');
+      expect(sortSettled.outer, `${locale}: 焦点环来自 box-shadow`).not.toBeNull();
+      expect(sortSettled.outer!.spread, `${locale}: 焦点环宽 ≥3px`).toBeGreaterThanOrEqual(3);
+      expect(await contrastOf(page, sortSettled.outer!.color, bg), `${locale}: 焦点环与页面底色对比 ≥4.5`).toBeGreaterThanOrEqual(4.5);
+      // 确认态：出售契符两段确认 → 从组内的「取消」Shift+Tab 到确认按钮（不能离开确认组，否则自动复位）
+      await page.getByTestId('joker-1').click();
+      await page.getByTestId('joker-sell-1').click();
+      await expect(page.getByTestId('joker-sell-1')).toHaveClass(/confirm-active/);
+      await page.getByTestId('joker-sell-cancel-1').focus();
+      await page.keyboard.press('Shift+Tab');
+      const active = await settleRing('[data-testid="joker-sell-1"]');
+      expect(active.visible, `${locale}: 确认按钮拿到键盘焦点`).toBe(true);
+      expect(active.outlineStyle, `${locale}: 确认态不再用直角 outline`).toBe('none');
+      expect(active.outer!.spread, `${locale}: 确认态焦点环宽 ≥3px（不只 2px）`).toBeGreaterThanOrEqual(3);
+      expect(await contrastOf(page, active.outer!.color, bg), `${locale}: 确认态焦点环对比 ≥4.5`).toBeGreaterThanOrEqual(4.5);
+      await page.keyboard.press('Escape');
+      // .pcard 焦点环不在本项：仍是 outline
+      await page.locator('[data-testid="hand"] .pcard').first().focus();
+      await page.keyboard.press('Shift+Tab');
+      await page.keyboard.press('Tab');
+      const card = await page.locator('[data-testid="hand"] .pcard').first().evaluate((el, src) => (0, eval)(`(${src})`)(el), RING);
+      expect(card.outlineStyle, `${locale}: 手牌焦点环仍是 outline（不在本项）`).toBe('solid');
+    });
+
+    test(`B-15 360×737 ${locale} 1.0 / 1.3：设置声音区三个开关（总静音 / 音乐 / 音效）尺寸统一、相邻间距 ≥8px、≥44、aria-pressed 保留、单行居中`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile');
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 737 });
+      await openWithSave(page, freshRound());
+      await page.goto('/');
+      await page.getByTestId('title-screen').waitFor();
+      for (const scale of [1, 1.3] as const) {
+        const tag = `${locale} ×${scale}`;
+        await page.getByTestId('settings-open').click();
+        await page.getByTestId('settings-dialog').waitFor();
+        if (scale !== 1) await scaleFont(page, scale, '.audio-settings');
+        const ids = ['mute-all-toggle', 'bgm-toggle', 'sfx-toggle'];
+        const bs = await page.evaluate((list) => list.map((id) => { const el = document.querySelector(`[data-testid="${id}"]`)!; const r = el.getBoundingClientRect(); return { id, x: r.left, y: r.top, w: r.width, h: r.height, pressed: el.getAttribute('aria-pressed') }; }), ids);
+        for (const b of bs) {
+          expect(Math.min(b.w, b.h), `${tag} ${b.id} ≥44`).toBeGreaterThanOrEqual(44);
+          expect(b.pressed, `${tag} ${b.id} aria-pressed 保留`).toMatch(/^(true|false)$/);
+        }
+        for (const b of bs.slice(1)) {
+          expect(Math.abs(b.w - bs[0]!.w), `${tag} ${b.id} 与总静音开关同宽`).toBeLessThanOrEqual(1);
+          expect(Math.abs(b.h - bs[0]!.h), `${tag} ${b.id} 同高`).toBeLessThanOrEqual(1);
+        }
+        for (let i = 1; i < bs.length; i++) expect(bs[i]!.y - (bs[i - 1]!.y + bs[i - 1]!.h), `${tag} ${bs[i]!.id} 与上一行间距 ≥8`).toBeGreaterThanOrEqual(8);
+        for (const m of await metricsAll(page, '[data-testid="mute-all-toggle"], [data-testid="bgm-toggle"], [data-testid="sfx-toggle"]')) expectContract(m, `${tag} ${m.id}`);
+        await page.getByTestId('modal-close').click();
+        await page.getByTestId('settings-dialog').waitFor({ state: 'detached' });
+      }
+    });
+
+    for (const vp of VIEWPORTS) {
+      test(`B-16 ${vp.w}×${vp.h} ${locale} 1.0 / 1.3 × 小盲 / 大盲：从「跳过盲注」可点的位置点一次后不再滚动，取消与确认都可点（不被吸底栏遮）；原坐标再点一次命中确认`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        // 外层按字号：每档重新载入存档（跳过小盲后页面进入大盲选盲，内层顺序 小盲 → 大盲）
+        for (const scale of [1, 1.3] as const) {
+          await openWithSave(page, { ...newRun('E2ESEED'), phase: 'blind-select' });
+          await page.getByTestId('continue-run').click();
+          await page.getByTestId('blind-select-screen').waitFor();
+          for (const blind of ['小盲', '大盲'] as const) {
+            const tag = `${locale} ${vp.w}×${vp.h} ×${scale} ${blind}`;
+            if (scale !== 1) await scaleFont(page, scale, '.tag-row');
+            // 滚到「跳过盲注」刚好在吸底栏之上完整可点（最坏情况：按钮紧贴吸底栏顶）
+            await page.getByTestId('skip-blind').evaluate((el) => { const r = el.getBoundingClientRect(); const barTop = document.querySelector('.blind-actions')!.getBoundingClientRect().top; scrollTo(0, scrollY + r.bottom - barTop + 4); });
+            await page.waitForTimeout(120);
+            const sy = await page.evaluate(() => scrollY);
+            const b = (await page.getByTestId('skip-blind').boundingBox())!;
+            const cx = b.x + b.width / 2;
+            const cy = b.y + b.height / 2;
+            await page.mouse.click(cx, cy);
+            await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'true');
+            // 不再滚动：scrollY 不变；取消与确认都在视口内、不被吸底栏遮、中心点可点
+            expect(Math.abs((await page.evaluate(() => scrollY)) - sy), `${tag}: 点一次后页面不滚动`).toBeLessThanOrEqual(1);
+            const geo = await page.evaluate(() => {
+              const q = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+              const bar = document.querySelector('.blind-actions')!.getBoundingClientRect();
+              const hit = (r: DOMRect) => { const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return !!e && !!e.closest('[data-testid="skip-group"]'); };
+              const s = q('skip-blind');
+              const c = q('skip-cancel');
+              return { s: { top: s.top, bottom: s.bottom, x: s.left }, c: { top: c.top, bottom: c.bottom, x: c.left }, barTop: bar.top, vh: innerHeight, hitS: hit(s), hitC: hit(c) };
+            });
+            for (const [name, r] of [['确认', geo.s], ['取消', geo.c]] as const) {
+              expect(r.top, `${tag}: ${name}顶部在视口内`).toBeGreaterThanOrEqual(0);
+              expect(r.bottom, `${tag}: ${name}不被吸底栏遮`).toBeLessThanOrEqual(geo.barTop + 0.5);
+              expect(r.bottom, `${tag}: ${name}在视口内`).toBeLessThanOrEqual(geo.vh + 0.5);
+            }
+            expect(geo.hitS, `${tag}: 确认中心点可点`).toBe(true);
+            expect(geo.hitC, `${tag}: 取消中心点可点`).toBe(true);
+            // 取消可点：先取消再重新进入确认态
+            await page.getByTestId('skip-cancel').click();
+            await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'false');
+            await page.mouse.click(cx, cy);
+            await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'true');
+            // 原坐标再点一次命中确认 → 执行跳过（跳过 = 领取星签）
+            await page.mouse.click(cx, cy);
+            if (blind === '小盲') await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'false');
+            else await expect(page.getByTestId('skip-group'), `${tag}: 大盲跳过后 Boss 盲无跳过按钮`).toHaveCount(0);
+            await expect(page.getByTestId('tag-status-' + (blind === '小盲' ? '0' : '1')), `${tag}: 原坐标再点已执行跳过`).toHaveClass(/claimed/);
+            if (scale !== 1) await scaleFont(page, 1, '.tag-row');
+            if (blind === '小盲') {
+              // 跳过小盲 → 进入大盲选盲页
+              await expect(page.getByTestId('blind-name')).toHaveText(locale === 'en' ? 'Big Blind' : '大盲注');
+              await page.getByTestId('skip-blind').waitFor();
+            }
+          }
+          await page.evaluate(() => localStorage.clear());
+          await page.reload();
+          await page.getByTestId('title-screen').waitFor();
+        }
+      });
+    }
   }
 });
