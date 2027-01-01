@@ -1,0 +1,14 @@
+schema: strict-spec-driven/change-design/v1
+schema_version: 1
+artifact_type: change_design
+schema_file: templates/strict-spec-driven/schemas/change-design.yaml
+change: fix-v09-electron-smoke
+approach:
+  - 'L1 窄修复（仅测试脚本）：把 scripts/run-electron-smoke.mjs:199 的期望改为 Auto update check: on，:396 改为 Play，并核对冒烟脚本内其它同批旧文案；不改产品代码。'
+decisions:
+  electron-smoke-copy-sync:
+    decision: '只同步冒烟脚本对已定稿文案的期望（update-auto-toggle «Auto update check: on»、play-hand «Play»），其余断言与流程不变；若冒烟脚本内还有同批旧文案（Automatic update check / Play Hand / Hand Levels / Leave Shop / No discards left / Start New Game / Export Save Code / Import Save Code / Restart with this seed / Not enough Star Coins / Instrument slots are full）一并按当前文案同步并记录。'
+    rationale: v09-button-text-layout 已把上述按钮文案定稿并同步 E2E/单元断言；Electron 冒烟是独立 Playwright 脚本，发布前完整 verify 才暴露。文案是已批准变更，脚本过期属测试同步，不改产品。
+alternatives: []
+risks:
+  - 冒烟脚本需真实 Electron 窗口；修复后必须实跑 npm run test:electron 全 PASS；不改产品代码，无产品回归风险。

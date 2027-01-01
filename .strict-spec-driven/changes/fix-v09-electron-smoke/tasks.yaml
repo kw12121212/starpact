@@ -1,0 +1,21 @@
+schema: strict-spec-driven/task-list/v2
+schema_version: 2
+artifact_type: task_list
+schema_file: templates/strict-spec-driven/schemas/task-list.yaml
+change: fix-v09-electron-smoke
+sections:
+  Implementation:
+    fix-smoke-stale-copy:
+      text: '同步 scripts/run-electron-smoke.mjs 中过期的按钮文案断言：update-auto-toggle 期望由 «Automatic update check: on» 改为 «Auto update check: on»（src/i18n/uiTexts.en.ts 定稿），play-hand 由 «Play Hand» 改为 «Play»；grep 核对冒烟脚本没有其它同批旧文案（Automatic update check / Play Hand / Hand Levels / Leave Shop / No discards left / Start New Game / Export Save Code / Import Save Code / Restart with this seed / Not enough Star Coins / Instrument slots are full）。先红：修复前 npm run test:electron 在首个旧文案断言失败（日志落仓库外 QA 目录 qa/starpact-fix-v09-electron-smoke/red-electron-smoke.log）；后绿：修复后 npm run test:electron 全 PASS（green-electron-smoke.log）。不改产品代码/其它脚本/断言；完成后 apply、只提交本任务文件并 push 分支。'
+      status: pending
+      command: npm run test:electron
+  Testing:
+    fix-unit-gate:
+      text: 回归门：npm run typecheck && npm run test:coverage 要求 RC=0、67 文件 / 935 用例、行覆盖 95.45% 不降；npm run test:electron PASS；记录真实输出到仓库外 QA 目录 qa/starpact-fix-v09-electron-smoke/；完成后 apply、只暂存本 change 文件提交并 push 分支。
+      status: pending
+      command: npm run typecheck && npm run test:coverage
+  Verification:
+    fix-final-verify:
+      text: 最终验证与收尾（worktree 最终树，干净树）：复跑 npm run typecheck && npm run test:coverage（67 文件 / 935 用例 / 95.45% 不降）；npm run test:electron PASS；strict-spec-cli verify fix-v09-electron-smoke valid=true；确认 diff 仅 scripts/run-electron-smoke.mjs + 本 change 文件，版本仍 0.9.0 / versionCode 9，未动 main/tag/Release；完成后 apply 提交 push，交评审后归档合 dev 并重跑发布前完整 verify。
+      status: pending
+      command: npm run typecheck && npm run test:coverage

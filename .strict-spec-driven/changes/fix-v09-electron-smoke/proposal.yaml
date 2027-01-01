@@ -1,0 +1,20 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: fix-v09-electron-smoke
+  status: proposed
+  lane: light
+summary:
+  what:
+    - '修复 v0.9.0 发布前完整验证暴露的 Electron 冒烟脚本旧文案断言：scripts/run-electron-smoke.mjs 两处期望更新为 v09-button-text-layout 已定稿文案——update-auto-toggle 由 «Automatic update check: on» 改为 «Auto update check: on»；play-hand 由 «Play Hand» 改为 «Play»；其余断言与流程不变。'
+  why:
+    - 'v0.9.0 发布前完整 npm ci && npm run verify 在 dev 2b5f7c8（升 0.9.0 后）：typecheck、单测 67 文件/935 用例/行覆盖 95.45% 与全量 E2E 816 过/0 败均通过，但 test:electron 在切 English 后断言 update-auto-toggle 文案失败（期望旧文案 Automatic update check: on，实际为新定稿 Auto update check: on）；另 play-hand 的期望 Play Hand 也已被同一定稿改为 Play。属冒烟脚本断言未随已批准文案同步，不是产品回归。'
+scope:
+  in:
+    - scripts/run-electron-smoke.mjs 旧文案断言同步（两处；若冒烟脚本还有其它同批旧文案一并按当前文案同步并记录）；先红后绿复跑 npm run test:electron；单测门；不改产品代码/UI/存档/RNG/内容/依赖/资产；不升版本、不发布、不动 main/tag/Release。
+  out:
+    - 不改 v0.9 产品行为/文案/UI/存档/RNG/内容/依赖/资产；不改其它脚本或测试断言（冒烟脚本的旧文案断言除外）；不升版本、不发布、不动 main/tag/Release。
+unchanged_behavior:
+  - v0.9.0 产品与全部单元/E2E 测试不变；版本仍 0.9.0 / versionCode 9；Electron 冒烟其余步骤（标题页、更新检查、切语言重绘、重启、静音、存档）不变；公开仓库卫生不变。
