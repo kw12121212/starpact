@@ -100,6 +100,11 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/lesson-310b42.yaml
+    lesson-c2b634:
+      title: 手机布局验收须有可杀的行为断言且压缩不误伤相邻面板
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/lesson-c2b634.yaml
   ui:
     tmp-v05fix-lesson1-title-txt-b62cc1:
       title: '@/tmp/v05fix/lesson1_title.txt'

@@ -5,7 +5,7 @@ schema_file: ../../templates/strict-spec-driven/schemas/planned-change.yaml
 planned_change:
   id: v09-mobile-polish
   milestone: v09-content-almanac-mobile
-status: planned
+status: complete
 summary: 手机端收尾：V8-29 放大手机牌面、V8-30 商店信息架构重排（星币进底栏、星券后移、价格去重）、N-08 360 英文商店底栏两排、R-02 引导回退压目标、R-03 选盲页底部星仪被底栏盖、R-04 360×737 视口满契符+满星仪第二排手牌被底栏盖。
 details: 逐项（依据 qa/starpact-v08-playtest/PLAYTEST-REPORT.md 与 qa/starpact-v08-player-reverify*/REVERIFY-REPORT.md，以及铁匠按钮清查 B 编号）：① V8-29 放大手机牌面（现状 56×84 偏小、手牌下方空一片；V8-01 修好后放大，需重排一屏预算并保持 360/390 中英不溢出、底栏不跳、≥44 命中区）。② V8-30 商店信息架构重排（买不起的星券排第一、星匣在首屏外、价格写两遍、滚下去看不到星币；建议星币进底栏、星券后移、价格去重），保持 V8-05/06 底栏等高与 V8-28 已售出浮标不回归。③ N-08：360 英文商店底栏两排（约 96px 高）——同铁匠 B-17（仅 Web 360；APK 英文一排、中文正常）；改为单行或可接受布局，≥44 且英文 Shop/Leave 等不截断（可改短文案/收紧）。④ R-02：引导从第 4 步一路点「上一步」退回第 1 步时面板压住目标卡 60–78px；滚动结束后重算面板位置，回退后不压高亮目标。⑤ R-03：选盲页滚到底星仪区被底栏盖 46px（卡片 27px，v0.7.0 旧问题）；选盲页底部留出吸底栏高度并补断言。⑥ R-04：360×737（扣除系统栏）满契符+满星仪时第二排手牌初始被底栏盖约 51px（v0.7.0 旧问题）；压缩满配面板高度或保证上滑可完整露出，并新增 360×737 视口场景。验证：360/390/412 中英与 1280×800 桌面无横向溢出、无 <44px 命中区、无底栏跳动；定向 E2E（v08-layout、v08-feedback、v06-hand-layout、ux-polish-p2 等）+ AVD 复验（含 360×737）；不弱化既有断言；不改玩法/存档/引擎。按钮专项的 B 编号问题不在本 change 重复修（B-17/N-08 除外）。
 depends_on: []

@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-c2b634
+  title: 手机布局验收须有可杀的行为断言且压缩不误伤相邻面板
+category: testing
+status: active
+created_at: '2027-01-01T01:34:28.182Z'
+updated_at: '2027-01-01T01:34:28.182Z'
+context: v0.9 手机端收尾（v09-mobile-polish）的 Gate 2：矮屏压缩、选盲/商店底栏改 sticky、星级/契符面板空间回收等纯 CSS 改动。
+observation: 三项明文验收在首版没有断言（商店页脚不被遮、底栏内边距 ≥8px、星券价格只一处/按钮只写购买/aria 含价格），对应变异全部存活；矮屏段把契符面板也并排导致 5 张契符单卡从 60/66 缩到 53/59 并断词；底栏 bottom:0 在滚到底时相对 .app 的 8px 内边距上跳 8px；无 scrollend 兜底只有源码守卫、只取首个目标的变异在 E2E 存活。
+takeaway: 布局/视觉验收要在测试里落成能杀变异的行为断言（页脚底边 ≤ 底栏顶、内边距、卡片宽不低于基线、底栏滚动位移 0、删 onscrollend 的兜底路径），源码守卫只能作补充；并排压缩只作用于目标面板并先量基线，不缩相邻卡片；fixed→sticky 的底栏要用 sticky 占真实高度并把 bottom 与容器内边距对齐。
+applies_when: 做手机/响应式布局压缩、吸底栏改定位、或为视觉验收补 E2E 断言与变异验证时
+occurrences:
+  - origin: v09-mobile-polish
+    date: '2027-01-01'
+    evidence: Gate 2 IMPLEMENTATION-REVIEW.md MUST-1/2/3 与 SHOULD-1/2；修复提交 d353753；tests/e2e/v09-mobile-polish.spec.ts 新增断言与 tests/unit/v08Feedback.test.ts 守卫；铁匠 Round 2 复核 7 个变异全杀
