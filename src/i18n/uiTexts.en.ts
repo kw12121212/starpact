@@ -78,7 +78,6 @@ export const UI_EN: Record<UiKey, string> = {
   use: 'Use',
   sell: 'Sell',
   buy: 'Buy',
-  buyFor: 'Buy for {price}',
   select: 'Select',
   skip: 'Skip',
   sold: 'Sold',

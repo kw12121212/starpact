@@ -244,7 +244,6 @@ describe('createI18n：默认语言、切换与持久化', () => {
     expect(i18n.t('slotsFull')).toBe('契符槽已满');
     expect(i18n.t('notEnoughMoney')).toBe('星币不足');
     expect(i18n.t('timesSuffix', { n: 4 })).toBe('4 次');
-    expect(i18n.t('buyFor', { price: '$5' })).toBe('购买 $5');
     expect(i18n.t('withReason', { text: '种子', reason: 'ABC' })).toBe('种子：ABC');
     expect(i18n.t('casketChooseOne', { n: 3 })).toBe('3 选 1');
   });

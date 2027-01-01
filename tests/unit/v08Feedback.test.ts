@@ -276,9 +276,14 @@ describe('v0.9 R-02 引导：多目标并集避让 + 滚动停稳后重测 [req:
     const guide = src('ui/components/OnboardingGuide.tsx');
     expect(guide).toContain('unionSpan(');
     expect(guide).not.toMatch(/const target = els\[0\]/);
+    // Gate 2 SHOULD-2：组件必须把当前步骤的全部目标传给并集（两处：首测 + 面板渲染后复测）；只传第一个目标时红
+    expect(guide.match(/unionSpan\(els\.map\(/g)?.length ?? 0, 'unionSpan(els.map( 出现次数（首测 + 复测）').toBeGreaterThanOrEqual(2);
+    expect(guide).not.toMatch(/unionSpan\(\[els\[0\]/);
     expect(guide).toContain("addEventListener('scrollend'");
     expect(guide).toContain("removeEventListener('scrollend'");
     expect(guide).toContain('SCROLL_SETTLE_MS');
+    // Gate 2 SHOULD-1：无 scrollend 时的定长兜底必须真的存在（删掉定时器只靠 scrollend 时红）
+    expect(guide).toMatch(/settleTimer = window\.setTimeout\(/);
     expect(guide).toContain('rounds < 3');
     expect(guide).toContain('clearTimeout(settleTimer)');
     expect(SCROLL_SETTLE_MS).toBeGreaterThanOrEqual(300);

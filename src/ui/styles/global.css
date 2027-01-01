@@ -2501,10 +2501,11 @@ html[lang='en'] .title .en {
   }
 
   /* v0.9（R-03）：选盲「开始对局」改 sticky 占真实高度（原 fixed 不占流，靠写死 padding-bottom 留白；3592 行把它改成 16px 后
-     底部星仪区被盖 46px）。sticky 在 .blind-select（flex 列）里贴底，滚到底星仪区完整在它上方；引导第 3 步的星仪目标也能滚出来 */
+     底部星仪区被盖 46px）。sticky 在 .blind-select（flex 列）里贴底，滚到底星仪区完整在它上方；引导第 3 步的星仪目标也能滚出来。
+     bottom 取 .app 的 8px 内边距（Gate 2 MUST-2）：吸底与滚到底自然停位一致，底栏不跳动 */
   .blind-actions {
     position: sticky;
-    bottom: 0;
+    bottom: 8px;
     z-index: 5;
     margin: 0;
     padding: 8px;
@@ -2519,10 +2520,10 @@ html[lang='en'] .title .en {
 
   /* v0.9（V8-30）：商店底栏改 sticky 占真实高度（原 fixed 不占流，靠写死的 padding-bottom 留白，而 3592 行把它改成 16px 后
      页脚 / 最后一项被盖）。sticky 在 .shop-screen（flex 列）里贴底，滚到底自然停在页脚之后；DOM 留在 aside 里保持桌面右栏布局，
-     手机用 flex order 排到页脚之后 */
+     手机用 flex order 排到页脚之后。bottom 同选盲底栏取 .app 的 8px 内边距（Gate 2 MUST-2）：滚到底不上跳 */
   .shop-actions {
     position: sticky;
-    bottom: 0;
+    bottom: 8px;
     z-index: 5;
     margin: 0;
     padding: 8px;
@@ -2538,16 +2539,10 @@ html[lang='en'] .title .en {
   }
 
   /* v0.9（V8-30 / N-08）：吸底栏星币独占一行（360 宽三按钮 + 8px 内边距已约 296px，再塞星币会把按钮挤成两行）；
-     按钮行：重摇 / 离店 / 牌型等级同一行、等高、内边距 ≥8px */
+     按钮行：重摇 / 离店 / 牌型等级同一行、等高、内边距 ≥8px（由下方与选盲底栏共享的 10px 规则提供；Gate 2 NIT：原 8px 死规则已删） */
   .shop-actions .coin {
     flex: 0 0 100%;
     text-align: right;
-  }
-
-  .shop-actions .btn {
-    padding-left: 8px;
-    padding-right: 8px;
-    white-space: nowrap; /* V8-05：文案不折行（与下方共享规则同义；此规则在前，单测读第一条） */
   }
 
   .blind-actions .btn,
@@ -3783,7 +3778,7 @@ html[lang='en'] .title .en {
     max-width: 336px;
   }
 
-  /* v0.9 V8-29 一屏预算：牌面放大后手牌区 +24px（两行各 +12）。手机视口（四个口径高度 737 / 800 / 844 / 843 都 ≤ 860）块间距 5 → 3、
+  /* v0.9 V8-29 一屏预算：牌面放大后手牌区 +24px（两行各 +12）。手机视口（四个口径高度 737 / 800 / 844 / 843 都 ≤ 860）块间距 5 → 2、
       手牌行底部内边距 4 → 0（底栏自带 4px 上内边距），把 390×844 满配（含英文星蚀名折两行、读心预警 / 确认态）收回一屏；
       读心 few 态原有 gap 4 → 2。桌面与平板（高 > 860）不受影响 */
   @media (max-height: 860px) {
@@ -3809,17 +3804,15 @@ html[lang='en'] .title .en {
       padding-bottom: calc(2px + env(safe-area-inset-bottom, 0px));
     }
 
-    /* v0.9 R-04：矮屏（360×737 / 360×800）满配 5 契符 + 2 星仪时，牌面放大后放不下一屏——把契符 / 星仪面板的标题行与卡片行并排
-       （面板 flex 横排、标题列不伸缩、卡片行 flex:1 可伸展且不被压到 <44），各省一行标题高（18px）；不缩卡、不藏信息 */
-    .round .panel-jokers,
+    /* v0.9 R-04：矮屏（360×737 / 360×800）满配 5 契符 + 2 星仪时，牌面放大后放不下一屏——把星仪面板的标题行与卡片行并排
+       （面板 flex 横排、标题列不伸缩、卡片行 flex:1 可伸展且不被压到 <44），省一行标题高（18px）；不缩卡、不藏信息。
+       Gate 2 MUST-1：契符面板不并排——并排会把 5 张契符单卡从 60 / 66 缩到 53 / 59 并断词，高度仍够用 */
     .round .panel-instruments {
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    .round .panel-jokers > .small,
-    .round .panel-jokers > .row-between,
     .round .panel-instruments > .row-between {
       flex: 0 0 auto;
       flex-direction: column;
@@ -3829,7 +3822,6 @@ html[lang='en'] .title .en {
       white-space: nowrap;
     }
 
-    .round .panel-jokers > .joker-row,
     .round .panel-instruments > .instrument-row {
       flex: 1 1 auto;
       min-width: 0;

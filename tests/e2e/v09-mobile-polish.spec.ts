@@ -541,6 +541,38 @@ test.describe('v09 · R-02 首局引导前进 / 回退不压目标（滚动停�
         await page.getByTestId('onboarding-skip').click();
         await expect(page.getByTestId('onboarding')).toHaveCount(0);
       });
+
+      test(`${vp.w}×${vp.h} ${locale}：无 scrollend（WebView 91 口径：页面加载前删掉 Document.prototype.onscrollend）时靠定长 + rAF 兜底，前进 / 退回每步同样不压目标`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await page.addInitScript(() => { Reflect.deleteProperty(Document.prototype, 'onscrollend'); });
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await page.goto('/');
+        expect(await page.evaluate(() => 'onscrollend' in document), 'init 脚本已删 onscrollend（旧内核口径）').toBe(false);
+        await page.getByTestId('title-screen').waitFor();
+        await startNewRun(page);
+        await page.getByTestId('onboarding').waitFor();
+        // 兜底是 SCROLL_SETTLE_MS（≤800）定长 + rAF：每步至少等 1.3s（含最多 3 轮兜底）再等滚动停稳才量；删掉兜底定时器时英文四视口会压目标（铁匠探针最多 105px）
+        const step = async (i: number, label: string, act: () => Promise<void>): Promise<void> => {
+          const t0 = Date.now();
+          await act();
+          await page.waitForTimeout(Math.max(0, 1300 - (Date.now() - t0)));
+          await checkStep(page, i, locale, `${label}·无 scrollend`);
+        };
+        await step(0, '初始', async () => undefined);
+        for (let i = 1; i < 4; i++) await step(i, `前进到第 ${i + 1} 步`, async () => {
+          await page.getByTestId('onboarding-next').click();
+          await expect(page.getByTestId('onboarding')).toHaveAttribute('data-step', String(i + 1));
+        });
+        for (let i = 2; i >= 0; i--) await step(i, `退回到第 ${i + 1} 步`, async () => {
+          await page.getByTestId('onboarding-back').click();
+          await expect(page.getByTestId('onboarding')).toHaveAttribute('data-step', String(i + 1));
+        });
+        await step(1, '退回后再前进到第 2 步', async () => {
+          await page.getByTestId('onboarding-next').click();
+          await expect(page.getByTestId('onboarding')).toHaveAttribute('data-step', '2');
+        });
+      });
     }
   }
 });
@@ -621,7 +653,7 @@ test.describe('v09 · R-03 选盲底部 / R-04 360×737 矮屏', () => {
       expect(init.row2RankVisible, `${locale}: 初始第二排点数 / 花色可见`).toBe(true);
       expect(a.cover, `${locale}: 初始第二排被底栏遮挡 ≤52（基线 51.3）`).toBeLessThanOrEqual(52);
       expect(a.cover, `${locale}: 初始第二排确实部分在底栏下（页面可滚）`).toBeGreaterThan(0);
-      // 矮屏把契符 / 星仪面板标题与卡片并排：卡片行可伸展、不得被压到 <44（铁匠原型初版压到 29px 被 ≥44 断言抓到）
+      // 矮屏把星仪面板标题与卡片并排（Gate 2 MUST-1：契符面板不并排、不缩卡）：卡片行可伸展、不得被压到 <44（铁匠原型初版压到 29px 被 ≥44 断言抓到）
       const cards = await page.evaluate(() => ({
         jokers: Array.from(document.querySelectorAll('.panel-jokers .jcard, .panel-jokers .jslot')).map((e) => e.getBoundingClientRect().height),
         instruments: Array.from(document.querySelectorAll('.panel-instruments .jcard, .panel-instruments .jslot')).map((e) => e.getBoundingClientRect().height),
@@ -696,4 +728,141 @@ test.describe('v09 · R-03 选盲底部 / R-04 360×737 矮屏', () => {
       await page.getByTestId('title-screen').waitFor();
     }
   });
+});
+
+// ── Gate 2 修复（mobile-gate2-fixes）：铁匠评审发现的两处布局回归 + 五条没有断言的验收（MUST 3 / SHOULD 2）──
+test.describe('v09 · Gate 2 修复：契符卡宽不缩 / 吸底栏位移 0 / 页脚不遮 / 按钮内边距 / 星券价格 / 无 scrollend 兜底', () => {
+  /** 满配对局（5 契符 + 2 星仪 + 8 张） */
+  const fullRound = () => withHand(withInstruments(withJokers(freshRound(), [...FULL]), ['lone-star', 'twin-birth']), HAND);
+  /** 5 张契符时单卡宽的基线（铁匠 Gate 2 实测 63d85eb）：360 宽 60、390 宽 66、412 宽 68 */
+  const JOKER_MIN_W: Record<number, number> = { 360: 60, 390: 66, 412: 68 };
+
+  /** 吸底栏在滚动前 / 中 / 底三处的 top：sticky 底栏 bottom 应等于 .app 的 8px 内边距，滚到底自然停在流内位置时才不上跳 */
+  async function barTopsAt(page: Page, sel: string): Promise<{ tops: number[]; bottoms: number[]; scrollable: boolean }> {
+    const read = (): Promise<number> => page.evaluate((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().top * 10) / 10, sel);
+    const readB = (): Promise<number> => page.evaluate((s) => Math.round(document.querySelector(s)!.getBoundingClientRect().bottom * 10) / 10, sel);
+    const scrollable = await page.evaluate(() => document.documentElement.scrollHeight > innerHeight);
+    const tops: number[] = [];
+    const bottoms: number[] = [];
+    for (const pos of ['top', 'mid', 'bottom'] as const) {
+      await page.evaluate((p) => {
+        const max = document.documentElement.scrollHeight - innerHeight;
+        scrollTo(0, p === 'top' ? 0 : p === 'mid' ? Math.floor(max / 2) : max);
+      }, pos);
+      await page.waitForTimeout(120);
+      tops.push(await read());
+      bottoms.push(await readB());
+    }
+    return { tops, bottoms, scrollable };
+  }
+
+  for (const locale of LOCALES) {
+    for (const vp of VIEWPORTS) {
+      test(`MUST-1 ${vp.w}×${vp.h} ${locale}：满配 5 张契符单卡宽 ≥${JOKER_MIN_W[vp.w]}（基线；矮屏只并排星仪面板、契符面板不并排不缩卡）；契符名称 ≤2 行；星仪卡高 ≥44`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await enter(page, fullRound());
+        const m = await page.evaluate(() => {
+          const cards = Array.from(document.querySelectorAll('.panel-jokers .jcard'));
+          const names = cards.map((c) => c.querySelector('.jname')).filter((n): n is Element => !!n);
+          const lh = (el: Element): number => parseFloat(getComputedStyle(el).lineHeight) || parseFloat(getComputedStyle(el).fontSize) * 1.2;
+          return {
+            jw: cards.map((c) => c.getBoundingClientRect().width),
+            nameLines: names.map((n) => Math.round(n.getBoundingClientRect().height / lh(n))),
+            nameText: names.map((n) => (n.textContent ?? '').replace(/\u00ad/g, '')),
+            ih: Array.from(document.querySelectorAll('.panel-instruments .jcard')).map((c) => c.getBoundingClientRect().height),
+            jokersPanelFlex: getComputedStyle(document.querySelector('.panel-jokers')!).display,
+            instPanelFlex: getComputedStyle(document.querySelector('.panel-instruments')!).display,
+          };
+        });
+        expect(m.jw.length, `${locale}: 满配契符卡 5 张`).toBe(5);
+        for (const [i, w] of m.jw.entries()) expect(w, `${locale}: 契符卡 ${i}（${m.nameText[i]}）宽 ≥ ${JOKER_MIN_W[vp.w]}（基线）`).toBeGreaterThanOrEqual(JOKER_MIN_W[vp.w]!);
+        for (const [i, n] of m.nameLines.entries()) expect(n, `${locale}: 契符 ${i}（${m.nameText[i]}）名称行数 ≤2`).toBeLessThanOrEqual(2);
+        // 矮屏只并排星仪：星仪面板 flex 横排，契符面板保持纵向
+        expect(m.instPanelFlex, `${locale}: 矮屏星仪面板并排（flex）`).toBe('flex');
+        expect(m.jokersPanelFlex, `${locale}: 矮屏契符面板不并排（非 flex）`).not.toBe('flex');
+        for (const [i, h] of m.ih.entries()) expect(h, `${locale}: 星仪卡 ${i} 高 ≥44`).toBeGreaterThanOrEqual(44);
+      });
+
+      test(`MUST-2 ${vp.w}×${vp.h} ${locale}：选盲 / 商店吸底栏在滚动前 / 中 / 底位置相同（位移 0），贴 .app 8px 内边距`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        // 选盲：满配（5 契符 + 2 星仪）让页面可滚；阶段停在选盲（与 R-03 用例同口径）
+        const blindFull = { ...withInstruments(withJokers(freshRound(), [...FULL]), ['lone-star', 'twin-birth']), phase: 'blind-select' as const };
+        await openWithSave(page, blindFull);
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('blind-select-screen').waitFor();
+        const blind = await barTopsAt(page, '.blind-actions');
+        expect(blind.scrollable, `${locale}: 选盲满配页面可滚（位移可测）`).toBe(true);
+        // 位移 0：容差 1px（滚到底 scrollY 取整带来的亚像素差；bottom:0 时会差 8px）
+        for (const [i, t] of blind.tops.entries()) expect(Math.abs(t - blind.tops[0]!), `${locale}: 选盲底栏 top 在滚动${['前', '中', '底'][i]}位移 ≤1px（${JSON.stringify(blind.tops)}）`).toBeLessThanOrEqual(1);
+        for (const [i, b] of blind.bottoms.entries()) expect(Math.abs(b - (vp.h - 8)), `${locale}: 选盲底栏 bottom 在滚动${['前', '中', '底'][i]}= 视口高 − 8（.app 内边距）`).toBeLessThanOrEqual(1);
+        // 商店：2 商品 + 2 星匣 + 星券
+        await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'oracle', consumableId: 'forge-star' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }]));
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('shop-screen').waitFor();
+        const shop = await barTopsAt(page, '.shop-actions');
+        expect(shop.scrollable, `${locale}: 商店页面可滚（位移可测）`).toBe(true);
+        for (const [i, t] of shop.tops.entries()) expect(Math.abs(t - shop.tops[0]!), `${locale}: 商店底栏 top 在滚动${['前', '中', '底'][i]}位移 ≤1px（${JSON.stringify(shop.tops)}）`).toBeLessThanOrEqual(1);
+        for (const [i, b] of shop.bottoms.entries()) expect(Math.abs(b - (vp.h - 8)), `${locale}: 商店底栏 bottom 在滚动${['前', '中', '底'][i]}= 视口高 − 8（.app 内边距）`).toBeLessThanOrEqual(1);
+      });
+    }
+  }
+
+  for (const locale of LOCALES) {
+    for (const vp of VIEWPORTS) {
+      test(`MUST-3 ${vp.w}×${vp.h} ${locale}：商店滚到底页脚 / 最后一项底边 ≤ 底栏顶；底栏按钮左右内边距 ≥8；星券卡价格只一处、按钮只写购买、aria 含价格`, async ({ page }, testInfo) => {
+        test.skip(testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'oracle', consumableId: 'forge-star' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }]));
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('shop-screen').waitFor();
+        // ① 滚到底：页脚与主区最后一块（持有星仪）的底边都在吸底栏顶之上（底栏改回 fixed 会盖住页脚 74px）
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForTimeout(150);
+        const z = await page.evaluate(() => {
+          const b = (s: string) => { const r = document.querySelector(s)!.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; };
+          return { bar: b('.shop-actions'), footer: b('.shop-footer'), ownedJokers: b('[data-testid="owned-jokers"]'), instruments: b('.shop-owned .panel-instruments'), barPos: getComputedStyle(document.querySelector('.shop-actions')!).position, atBottom: Math.abs(scrollY - (document.documentElement.scrollHeight - innerHeight)) < 2 };
+        });
+        expect(z.atBottom, `${locale}: 已滚到底`).toBe(true);
+        expect(z.footer.bottom, `${locale}: 滚到底页脚底边 ≤ 底栏顶`).toBeLessThanOrEqual(z.bar.top + 0.5);
+        expect(z.instruments.bottom, `${locale}: 滚到底最后一项（持有星仪）底边 ≤ 底栏顶`).toBeLessThanOrEqual(z.bar.top + 0.5);
+        expect(z.ownedJokers.bottom, `${locale}: 滚到底持有契符底边 ≤ 底栏顶`).toBeLessThanOrEqual(z.bar.top + 0.5);
+        expect(z.footer.top, `${locale}: 滚到底页脚完整在视口内`).toBeGreaterThanOrEqual(0);
+        expect(z.barPos, `${locale}: 底栏 sticky 占真实高度`).toBe('sticky');
+        // ② 底栏按钮左右内边距 ≥8（压到 4px 会红）；对局选盲底栏同样
+        const pads = await page.evaluate(() => Array.from(document.querySelectorAll('.shop-actions .btn')).map((el) => { const cs = getComputedStyle(el); return { id: el.getAttribute('data-testid') ?? el.className, l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight) }; }));
+        expect(pads.length).toBeGreaterThanOrEqual(3);
+        for (const p of pads) {
+          expect(p.l, `${locale}: ${p.id} 左内边距 ≥8`).toBeGreaterThanOrEqual(8);
+          expect(p.r, `${locale}: ${p.id} 右内边距 ≥8`).toBeGreaterThanOrEqual(8);
+        }
+        await openWithSave(page, { ...freshRound(), phase: 'blind-select' });
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('blind-select-screen').waitFor();
+        const bpads = await page.evaluate(() => Array.from(document.querySelectorAll('.blind-actions .btn')).map((el) => { const cs = getComputedStyle(el); return { id: el.getAttribute('data-testid') ?? el.className, l: parseFloat(cs.paddingLeft), r: parseFloat(cs.paddingRight) }; }));
+        expect(bpads.length).toBeGreaterThanOrEqual(1);
+        for (const p of bpads) {
+          expect(p.l, `${locale}: 选盲 ${p.id} 左内边距 ≥8`).toBeGreaterThanOrEqual(8);
+          expect(p.r, `${locale}: 选盲 ${p.id} 右内边距 ≥8`).toBeGreaterThanOrEqual(8);
+        }
+        // ③ 星券卡：价格只出现一处（价格行）、按钮只写「购买 / Buy」、aria 含价格
+        await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'oracle', consumableId: 'forge-star' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }]));
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('shop-screen').waitFor();
+        const buy = locale === 'en' ? 'Buy' : '购买';
+        await expect(page.getByTestId('voucher-offer'), `${locale}: 有待售星券`).toBeVisible();
+        const vPrice = (await page.getByTestId('voucher-price').innerText()).trim();
+        expect(vPrice, `${locale}: 星券价格行`).toMatch(/^\$\d+$/);
+        await expect(page.getByTestId('voucher-buy'), `${locale}: 星券按钮只写购买`).toHaveText(buy);
+        expect(await page.getByTestId('voucher-buy').getAttribute('aria-label'), `${locale}: 星券 aria 含价格`).toContain(vPrice);
+        const vCardText = await page.getByTestId('voucher-offer').innerText();
+        expect(vCardText.split(vPrice).length - 1, `${locale}: 星券卡内价格只出现一处`).toBe(1);
+        expect(vCardText, `${locale}: 星券卡内按钮文案不带价格`).not.toMatch(new RegExp(`${buy}\\s*\\$\\d+`));
+      });
+    }
+  }
 });

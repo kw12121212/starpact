@@ -88,7 +88,11 @@ describe('V8-04 英文设置弹层 BGM / 音效滑杆对齐且不出界', () => 
 describe('V8-05 / V8-06 商店底栏与标题页底部按钮等高、不折行', () => {
   it('V8-05 手机 .shop-actions 拉伸等高、按钮文字不折行', () => {
     expect(declsOf(css, '.shop-actions', MOBILE)!['align-items']).toBe('stretch');
-    expect(declsOf(css, '.shop-actions .btn', MOBILE)!['white-space']).toBe('nowrap');
+    const btn = declsOf(css, '.shop-actions .btn', MOBILE)!;
+    expect(btn['white-space']).toBe('nowrap');
+    // v0.9 N-08 / Gate 2：底栏按钮左右内边距 ≥8px（读真正生效的共享规则；原 8px 死规则已删）
+    expect(parseInt(btn['padding-left']!, 10), 'padding-left ≥8').toBeGreaterThanOrEqual(8);
+    expect(parseInt(btn['padding-right']!, 10), 'padding-right ≥8').toBeGreaterThanOrEqual(8);
   });
 
   it('V8-06 标题页底部四个入口是等宽等高的 2×2 网格（标题菜单任何视口都是 360px 宽），文字不折行', () => {

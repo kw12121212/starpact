@@ -117,10 +117,10 @@ export function OnboardingGuide() {
     let rounds = 0;
     const isMobile = (): boolean => window.matchMedia('(max-width: 900px)').matches;
     const hasScrollEnd = (): boolean => 'onscrollend' in document;
-    const onScrollEnd = (): void => measure(true);
+    const onScrollEnd = (): void => measure();
 
     /** 测量当前步骤全部目标的并集 → 面板定位 → 算滚动量；仍需滚动就发起平滑滚动，停稳后再来一轮 */
-    const measure = (afterScroll: boolean): void => {
+    const measure = (): void => {
       if (cancelled) return;
       const span = unionSpan(els.map((el) => el.getBoundingClientRect()));
       if (!span) return;
@@ -149,13 +149,12 @@ export function OnboardingGuide() {
           // 无 scrollend 的旧内核（WebView 91）：定长等待 + rAF 兜底；有 scrollend 时也留这个兜底（scrollend 偶尔不触发）
           window.clearTimeout(settleTimer);
           settleTimer = window.setTimeout(() => {
-            if (!cancelled) requestAnimationFrame(() => measure(true));
+            if (!cancelled) requestAnimationFrame(() => measure());
           }, SCROLL_SETTLE_MS);
         }
-        void afterScroll;
       });
     };
-    if (els.length > 0) measure(false);
+    if (els.length > 0) measure();
     return () => {
       cancelled = true;
       cancelAnimationFrame(raf);

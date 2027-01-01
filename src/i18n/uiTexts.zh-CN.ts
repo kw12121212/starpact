@@ -73,7 +73,6 @@ export const UI_ZH = {
   use: '使用',
   sell: '出售',
   buy: '购买',
-  buyFor: '购买 {price}',
   select: '选择',
   skip: '跳过',
   sold: '已售出',
