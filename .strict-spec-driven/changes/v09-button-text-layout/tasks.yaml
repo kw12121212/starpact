@@ -27,7 +27,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     button-docs-and-glossary:
       text: 文档与术语同步：README.md（v0.9 按钮文字规范、B-01~B-16 修复摘要与验收数字、AVD 抽查/发布前复验说明）、docs/MECHANICS.md（按钮/文字布局口径、例外清单、字体三档与桌面仅 1.0、空槽最小高 36）、docs/I18N_GLOSSARY.md（本 change 改动/新增的按钮与标签文案：弃牌用尽/None left、Play、Levels、Start New、Export Save、Import Save、Export Save (run over)、Go to the Shop、Need more coins、Slots full、Same Seed、Auto update check、目录新 key 等，与 zh-CN/en 字典一致）、必要的帮助/示例文案若在 B 项改动中变化；不写本机绝对路径/密钥/禁用词/对标原名；不改版本/存档/依赖；npm run typecheck && npm run test:coverage；apply 提交 push。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Testing:
     button-red-green-evidence:
