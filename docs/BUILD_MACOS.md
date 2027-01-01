@@ -1,6 +1,6 @@
 # macOS 本地构建（MacBook Apple Silicon，arm64）
 
-从 v0.6.0 起，macOS 桌面包不再由 GitHub Actions 构建，改为在 MacBook 本机构建；v0.6.0、v0.7.0 与 v0.8.0 Release 已补传 MacBook 本地构建的 arm64 dmg / zip，后续版本同样按本文档在 MacBook 本地构建后补传（README「发布前核对」有说明）。构建环境与结果见文末「已验证」。
+从 v0.6.0 起，macOS 桌面包不再由 GitHub Actions 构建，改为在 MacBook 本机构建；v0.6.0、v0.7.0、v0.8.0 与 v0.9.0 Release 已补传 MacBook 本地构建的 arm64 dmg / zip，后续版本同样按本文档在 MacBook 本地构建后补传（README「发布前核对」有说明）。构建环境与结果见文末「已验证」。
 
 > **本文档已在 MacBook 上实测**（2026-12-29 UTC，macOS 27.2.1 / Apple Silicon arm64 / Node v24.13.0 / npm 11.17.0，详见文末「已验证」）。步骤与仓库配置一致；如遇环境差异请以实际为准并补记。
 
@@ -58,7 +58,7 @@
 
 ## 发布
 
-- Release 资产：本地构建完成后可补传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，并同步更新 `SHA256SUMS.txt`（覆盖实际上传的全部产品资产）；v0.6.0、v0.7.0、v0.8.0 已补传（见「已验证」）。不传 x64 产物，不传 Actions 构建产物。
+- Release 资产：本地构建完成后可补传 `Starpact-<版本>-macos-arm64.dmg` 与 `.zip`，并同步更新 `SHA256SUMS.txt`（覆盖实际上传的全部产品资产）；v0.6.0、v0.7.0、v0.8.0、v0.9.0 已补传（见「已验证」）。不传 x64 产物，不传 Actions 构建产物。
 - 未补传时，Release 说明与 README 如实注明「本版未提供 macOS 产物，请按 docs/BUILD_MACOS.md 本地构建」。
 
 ## 已验证
@@ -83,4 +83,12 @@
 - 产物：`Starpact-0.8.0-macos-arm64.dmg` 125,730,462 字节，SHA-256 `92d9152c6b8a5fda1a58709573a0e39ab228561c00b9ec786d86687e89d38425`；`Starpact-0.8.0-macos-arm64.zip` 121,651,055 字节，SHA-256 `eb1f130b72f8e379aece342ecec2fb139afb47f4b8ecf3df5dfdc03d7d1ace3c`；未产出 x64 产物。
 - Electron 缓存命中：`ELECTRON_CACHE hit`（`electron-v45.8.2-darwin-arm64.zip` 121,176,633 字节，sha256=ok，位于 `~/Library/Caches/electron`；镜像默认 npmmirror，`ELECTRON_SHASUMS seeded entries=67`），`ELECTRON_READY … offline_ready=true seconds=0.0`，`STAGE electron end dur=0.7s`；`electron:build:mac` 35.7s（v0.7.0 因首次直连下载超时为 638.0s）；缓存生效后不再每次重下约 10 分钟。
 - 耗时（构建任务记录，job `j-20261230-194129-5c3fa9`）：selfcheck 0.5s、git 8.4s、checkout 1.2s、`npm ci` 16.3s、electron 0.7s、`electron:build:mac` 35.7s、上传 33.3s，总计约 93.0s。
+- 未在本轮人工验证：Gatekeeper 首次打开提示与右键→打开 / 隐私与安全性「仍要打开」/ `xattr` 去隔离的实际效果、双击 dmg 安装流程、应用长时间游玩。产物未签名、未公证（与上文一致）。
+
+2027-01-01（UTC 07:40–07:43；本地 15:40–15:43）在 MacBook 上按本文档再次实跑 `v0.9.0`（commit `015123b`）成功（ref `v0.9.0`；构建源 reuse-copy，未改动原 clone）：
+
+- 环境：macOS 27.2.1（Apple Silicon arm64）、Node v24.13.0、npm 11.17.0、git 2.53.0
+- 产物：`Starpact-0.9.0-macos-arm64.dmg` 126,143,678 字节，SHA-256 `1bb5decb245052fdeb4176d482f36048145562a4bfeb360592f5d46804236646`；`Starpact-0.9.0-macos-arm64.zip` 122,047,639 字节，SHA-256 `c9603c95a338f3619c0e540eb6b7304802a2fa3e55f52af3451183619e48e9f1`；未产出 x64 产物。
+- Electron 缓存命中：`ELECTRON_CACHE hit`（`electron-v45.8.2-darwin-arm64.zip` 121,176,633 字节，sha256=ok，位于 `~/Library/Caches/electron`；镜像默认 npmmirror，`ELECTRON_SHASUMS hit`），`ELECTRON_READY … zip=hit shasums=hit offline_ready=true seconds=0.0`，`STAGE electron end dur=0.3s`；`electron:build:mac` 36.1s。
+- 耗时（构建任务记录，job `j-20270101-073329-e8f6fe`）：selfcheck 1.1s、git 91.0s（本次唯一较长阶段）、checkout 0.8s、`npm ci` 20.2s、electron 0.3s、`electron:build:mac` 36.1s、上传 41.2s，总计约 190.3s（约 3.2 分钟）。
 - 未在本轮人工验证：Gatekeeper 首次打开提示与右键→打开 / 隐私与安全性「仍要打开」/ `xattr` 去隔离的实际效果、双击 dmg 安装流程、应用长时间游玩。产物未签名、未公证（与上文一致）。

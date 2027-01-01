@@ -148,7 +148,7 @@ describe('desktop packages are built locally (v06-local-desktop-builds)', () => 
     }
     expect(doc).not.toMatch(/待 MacBook 实测|未在 Mac 上实测|尚未在 Mac 上实测/);
     expect(doc).toMatch(/## 已验证/);
-    for (const needle of ['macOS 27.2.1', 'v24.13.0', 'npm 11.17.0', '125,500,755', '121,458,256', 'aeecbbf0f6bee8cb82a364c14e0cdb8b266294d0ff40ea4a80e7f5cf406cef52', 'a8fff7b8f672a3bd441d299b77ea0b5f0bf0644ac6b4f32d9f8ceaf15818489a', 'v0.7.0', '125,728,726', '121,648,851', 'f31b9f95c3343c1176c3dfe93ebc5d70e554aaf054979f617f397351e1a3fd12', 'ff27c1a752b6f169844d6ba158d5e5d08d3940a8d5df4200c3ca55704e820986', 'v0.8.0', '125,730,462', '121,651,055', '92d9152c6b8a5fda1a58709573a0e39ab228561c00b9ec786d86687e89d38425', 'eb1f130b72f8e379aece342ecec2fb139afb47f4b8ecf3df5dfdc03d7d1ace3c', 'ELECTRON_CACHE hit']) {
+    for (const needle of ['macOS 27.2.1', 'v24.13.0', 'npm 11.17.0', '125,500,755', '121,458,256', 'aeecbbf0f6bee8cb82a364c14e0cdb8b266294d0ff40ea4a80e7f5cf406cef52', 'a8fff7b8f672a3bd441d299b77ea0b5f0bf0644ac6b4f32d9f8ceaf15818489a', 'v0.7.0', '125,728,726', '121,648,851', 'f31b9f95c3343c1176c3dfe93ebc5d70e554aaf054979f617f397351e1a3fd12', 'ff27c1a752b6f169844d6ba158d5e5d08d3940a8d5df4200c3ca55704e820986', 'v0.8.0', '125,730,462', '121,651,055', '92d9152c6b8a5fda1a58709573a0e39ab228561c00b9ec786d86687e89d38425', 'eb1f130b72f8e379aece342ecec2fb139afb47f4b8ecf3df5dfdc03d7d1ace3c', 'ELECTRON_CACHE hit', 'v0.9.0', '126,143,678', '122,047,639', '1bb5decb245052fdeb4176d482f36048145562a4bfeb360592f5d46804236646', 'c9603c95a338f3619c0e540eb6b7304802a2fa3e55f52af3451183619e48e9f1']) {
       expect(doc, needle).toContain(needle);
     }
     expect(doc).not.toMatch(/--x64/);
