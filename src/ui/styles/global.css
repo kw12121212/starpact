@@ -3311,12 +3311,13 @@ html[lang='en'] .title .en {
   gap: 12px;
 }
 
-/* v0.9 按钮文字规范 B-15：声音区三个开关（总静音 / 音乐 / 音效）同宽 64px（原总静音在网格列里被拉到 154px、另两个 44px），相邻行间距 ≥8px */
+/* v0.9 按钮文字规范 B-15：声音区三个开关（总静音 / 音乐 / 音效）同宽 56px（原总静音在网格列里被拉到 154px、另两个 44px），相邻行间距 ≥8px；
+   56 而不是 64：64 会把 360 英文的音量滑杆挤到 76px（V8-04 要求 ≥80 仍可拖），56 时滑杆 84px */
 .audio-settings .audio-row > .btn,
 .audio-settings .audio-controls .btn {
-  width: 64px;
-  min-width: 64px;
-  flex: 0 0 64px;
+  width: 56px;
+  min-width: 56px;
+  flex: 0 0 56px;
   justify-self: start;
   padding-left: 8px;
   padding-right: 8px;

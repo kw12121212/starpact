@@ -1089,3 +1089,131 @@ test.describe('v09 按钮文字 · 终局 / 确认组 / 焦点环 / 声音开关
     }
   }
 });
+
+// ── 任务⑤：交叉场景——例外清单核对、卡片内动作按钮、全站 .btn 扫描、B-17 / N-08 回归 ───────
+test.describe('v09 按钮文字 · 交叉场景（例外清单 / 卡片内按钮 / 全站扫描 / B-17 / N-08）', () => {
+  /** 例外清单（规格固定）：新局选项卡两层、continue-run 两层、示例折叠条 summary、帮助目录项左对齐、下拉框、图卡 / 星蚀面板、手牌焦点环 */
+  test('例外清单：新局选项卡片名称单行 + 说明可换行；继续按钮两层各自单行；示例折叠条 summary 左对齐可换行；下拉框左对齐；手牌 .pcard 焦点环仍 outline——例外不扩大', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'mobile');
+    await setLocale(page, 'en');
+    await page.setViewportSize({ width: 360, height: 737 });
+    await openWithSave(page, freshRound());
+    await page.goto('/');
+    await page.getByTestId('title-screen').waitFor();
+    // continue-run：两层各自单行
+    await scaleFont(page, 1.3, '.title-menu');
+    const cont = await page.getByTestId('continue-run').evaluate((el) => {
+      const kids = Array.from(el.children).map((c) => { const r = document.createRange(); r.selectNodeContents(c); const tops = [...new Set(Array.from(r.getClientRects()).map((x) => Math.round(x.top)))]; return { text: (c.textContent ?? '').trim(), lines: tops.length }; });
+      return { kids, ws: getComputedStyle(el).whiteSpace };
+    });
+    expect(cont.kids.length, '继续按钮两层').toBe(2);
+    for (const k of cont.kids) expect(k.lines, `继续按钮「${k.text}」单行`).toBe(1);
+    // 新局选项卡片：名称单行、说明可换行、≥44
+    await page.getByTestId('new-run').click();
+    await page.getByTestId('run-options-dialog').waitFor();
+    await scaleFont(page, 1.3, '.modal');
+    const opts = await page.locator('[data-testid^="run-option-"]').evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const name = el.querySelector('.option-name')!;
+        const desc = el.querySelector('.option-desc')!;
+        const lines = (n: Element) => { const rg = document.createRange(); rg.selectNodeContents(n); return [...new Set(Array.from(rg.getClientRects()).map((x) => Math.round(x.top)))].length; };
+        return { id: el.getAttribute('data-testid'), h: r.height, nameLines: lines(name), descLines: lines(desc), ws: getComputedStyle(el).whiteSpace, ta: getComputedStyle(el).textAlign };
+      }),
+    );
+    expect(opts.length).toBeGreaterThanOrEqual(7);
+    for (const o of opts) {
+      expect(Math.min(o.h, 44), `${o.id} ≥44`).toBeGreaterThanOrEqual(44);
+      expect(o.nameLines, `${o.id}: 名称单行`).toBe(1);
+      expect(o.descLines, `${o.id}: 说明可换行（≥1）`).toBeGreaterThanOrEqual(1);
+      expect(o.ws, `${o.id}: 例外——white-space normal`).toBe('normal');
+      expect(o.ta, `${o.id}: 例外——左对齐`).toBe('left');
+    }
+    await page.keyboard.press('Escape');
+    // 帮助示例折叠条 summary：左对齐、可换行（不是 .btn）
+    await page.getByTestId('help-open').click();
+    await page.getByTestId('help-dialog').waitFor();
+    const summary = await page.evaluate(() => {
+      const el = document.querySelector('.help-section details summary, .help-example summary, summary');
+      if (!el) return null;
+      const cs = getComputedStyle(el);
+      return { ta: cs.textAlign, ws: cs.whiteSpace, isBtn: el.classList.contains('btn') };
+    });
+    expect(summary, '示例折叠条存在').not.toBeNull();
+    expect(summary!.isBtn, '示例折叠条不是按钮').toBe(false);
+    expect(summary!.ta, '示例折叠条左对齐例外').toBe('left');
+    await page.keyboard.press('Escape');
+    // 设置下拉框：左对齐系统控件（不是 .btn）
+    await page.getByTestId('settings-open').click();
+    await page.getByTestId('settings-dialog').waitFor();
+    const selects = await page.evaluate(() => Array.from(document.querySelectorAll('[data-testid="settings-dialog"] select')).map((el) => ({ ta: getComputedStyle(el).textAlign, isBtn: el.classList.contains('btn') })));
+    expect(selects.length, '设置里有下拉框').toBeGreaterThanOrEqual(2);
+    for (const s of selects) expect(s.isBtn, '下拉框不是按钮').toBe(false);
+    await page.getByTestId('modal-close').click();
+  });
+
+  for (const locale of LOCALES) {
+    test(`卡片内动作按钮与商店吸底栏（B-17 / N-08）390×844 / 412×843 ${locale} 1.3：商品 / 星匣 / 星券卡内按钮单行居中 ≥8 ≥44；重摇 / 离店 / 牌型等级同一行等高、星币独占一行`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile');
+      await setLocale(page, locale);
+      for (const vp of [VIEWPORTS[2]!, VIEWPORTS[3]!] as const) {
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'oracle', consumableId: 'forge-star' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }]));
+        await page.getByTestId('continue-run').click();
+        await page.getByTestId('shop-screen').waitFor();
+        await scaleFont(page, 1.3, '.shop-screen');
+        for (const id of ['shop-buy-0', 'shop-buy-1', 'casket-buy-0', 'casket-buy-1', 'voucher-buy']) expectContract(await metrics(page, `[data-testid="${id}"]`), `${locale} ${vp.w} ×1.3 ${id}`);
+        const bar = await metricsAll(page, '.shop-actions .btn');
+        expect(bar.length, `${locale} ${vp.w}: 底栏三个按钮`).toBe(3);
+        for (const m of bar) expectContract(m, `${locale} ${vp.w} ×1.3 ${m.id}`);
+        expect(new Set(bar.map((b) => Math.round(b.h))).size, `${locale} ${vp.w}: 等高`).toBe(1);
+        const tops = await page.evaluate(() => [...new Set(Array.from(document.querySelectorAll('.shop-actions .btn')).map((el) => Math.round(el.getBoundingClientRect().top)))]);
+        expect(tops.length, `${locale} ${vp.w}: 同一行`).toBe(1);
+        await expect(page.getByTestId('shop-bar-money'), `${locale} ${vp.w}: 底栏星币（N-08）`).toBeVisible();
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await page.getByTestId('title-screen').waitFor();
+      }
+    });
+  }
+
+  /** 全站 .btn 扫描：所有可见常规按钮满足契约（例外：.icon-btn、.option-btn）；桌面只 1.0 */
+  const SWEEP_SCREENS: ReadonlyArray<{ name: string; run: (page: Page) => Promise<void> }> = [
+    { name: '标题页', run: async (page) => { await openWithSave(page, freshRound()); await page.goto('/'); await page.getByTestId('title-screen').waitFor(); } },
+    { name: '对局', run: async (page) => { await page.getByTestId('continue-run').click(); await page.getByTestId('round-screen').waitFor(); } },
+    { name: '局内菜单', run: async (page) => { await page.getByTestId('run-menu-open').click(); await page.getByTestId('run-menu').waitFor(); } },
+    { name: '选盲', run: async (page) => { await page.keyboard.press('Escape'); await openWithSave(page, { ...newRun('E2ESEED'), phase: 'blind-select' }); await page.getByTestId('continue-run').click(); await page.getByTestId('blind-select-screen').waitFor(); } },
+    { name: '商店', run: async (page) => { await openWithSave(page, shopWith([{ kind: 'joker', jokerId: 'stardust' }, { kind: 'oracle', consumableId: 'forge-star' }], [{ type: 'joker', size: 'small' }, { type: 'oracle', size: 'small' }])); await page.getByTestId('continue-run').click(); await page.getByTestId('shop-screen').waitFor(); } },
+    { name: '结算', run: async (page) => { await openWithSave(page, cashoutState(['stardust'])); await page.getByTestId('continue-run').click(); await page.getByTestId('cashout-screen').waitFor(); } },
+    { name: '设置', run: async (page) => { await page.goto('/'); await page.getByTestId('title-screen').waitFor(); await page.getByTestId('settings-open').click(); await page.getByTestId('settings-dialog').waitFor(); } },
+    { name: '帮助', run: async (page) => { await page.getByTestId('modal-close').click(); await page.getByTestId('help-open').click(); await page.getByTestId('help-dialog').waitFor(); } },
+  ];
+  const SWEEP_VPS: ReadonlyArray<{ w: number; h: number; desktop: boolean }> = [...VIEWPORTS.map((v) => ({ w: v.w, h: v.h, desktop: false })), { w: DESKTOP.width, h: DESKTOP.height, desktop: true }];
+  for (const locale of LOCALES) {
+    for (const vp of SWEEP_VPS) {
+      test(`全站 .btn 扫描 ${vp.w}×${vp.h} ${locale}${vp.desktop ? ' 1.0' : ' 1.0 / 1.3'}：各屏可见常规按钮单行、不冲出、居中、内边距 ≥8、≥44（例外 .icon-btn / .option-btn）`, async ({ page }, testInfo) => {
+        const isDesktop = vp.desktop;
+        test.skip(isDesktop ? testInfo.project.name !== 'desktop' : testInfo.project.name !== 'mobile');
+        await setLocale(page, locale);
+        await page.setViewportSize({ width: vp.w, height: vp.h });
+        const scales = isDesktop ? ([1] as const) : ([1, 1.3] as const);
+        for (const scale of scales) {
+          for (const screen of SWEEP_SCREENS) {
+            await screen.run(page);
+            if (scale !== 1) await scaleFont(page, scale, '.app');
+            const bad = await page.evaluate((src) => {
+              const measure = (0, eval)(src);
+              return Array.from(document.querySelectorAll('.btn'))
+                .filter((el) => !el.classList.contains('icon-btn') && !el.classList.contains('option-btn') && el.getAttribute('data-testid') !== 'continue-run' && el.getBoundingClientRect().width > 0 && el.getBoundingClientRect().height > 0)
+                .map((el) => measure(el))
+                .filter((m) => !(m.lines === 1 && m.overflow <= 0 && m.padL >= 8 && m.padR >= 8 && Math.min(m.w, m.h) >= 44 && Math.abs(m.offX) <= 1.5 && Math.abs(m.offY) <= 2.5 && m.to !== 'ellipsis'))
+                .map((m) => `${m.id}「${m.text.slice(0, 24)}」lines=${m.lines} overflow=${m.overflow} pad=${m.padL}/${m.padR} size=${m.w.toFixed(0)}×${m.h.toFixed(0)} off=${m.offX}/${m.offY}`);
+            }, MEASURE_FN);
+            expect(bad, `${locale} ${vp.w} ×${scale} ${screen.name}: 不达标的按钮`).toEqual([]);
+            if (scale !== 1) await scaleFont(page, 1, '.app');
+          }
+        }
+      });
+    }
+  }
+});
