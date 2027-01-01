@@ -196,7 +196,8 @@ try {
   await page.waitForFunction(() => document.documentElement.lang === 'en', null, { timeout: 5_000 });
   if ((await page.locator('[data-testid="settings-dialog"] h2').innerText()).trim() !== 'Settings & Updates') fail('切换后设置面板标题应为英文');
   if ((await page.getByTestId('update-check').innerText()).trim() !== 'Check for updates') fail('切换后「检查更新」按钮未重绘为英文');
-  if ((await page.getByTestId('update-auto-toggle').innerText()).trim() !== 'Automatic update check: on') fail('切换后自动检查开关文案未重绘为英文');
+  // v0.9 按钮文字规范（v09-button-text-layout）：update-auto-toggle 英文定稿 Auto update check: on（原 Automatic update check: on）
+  if ((await page.getByTestId('update-auto-toggle').innerText()).trim() !== 'Auto update check: on') fail('切换后自动检查开关文案未重绘为英文');
   if ((await page.getByTestId('language-select').getAttribute('data-following-system')) !== 'false') fail('选择语言后应不再跟随系统');
   await page.getByTestId('settings-close').click();
   await expectLocale(page, 'en', 'Starpact');
@@ -393,7 +394,8 @@ try {
   if (!(await page.getByTestId('continue-run').innerText()).trim().startsWith('Continue')) fail('重启后英文标题页应有「Continue」');
   await page.getByTestId('continue-run').click();
   await page.getByTestId('round-screen').waitFor();
-  if ((await page.getByTestId('play-hand').innerText()).trim() !== 'Play Hand') fail('重启后对局页应为英文');
+  // v0.9 按钮文字规范：play-hand 英文定稿 Play（原 Play Hand）
+  if ((await page.getByTestId('play-hand').innerText()).trim() !== 'Play') fail('重启后对局页应为英文');
   const afterSwitch = await readState(page);
   // seed 标签随语言变化（种子 → Seed），只比较分数、出牌次数与手牌
   if (afterSwitch.score !== before.score || afterSwitch.hands !== before.hands || JSON.stringify(afterSwitch.hand) !== JSON.stringify(before.hand)) {
