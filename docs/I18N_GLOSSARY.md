@@ -57,7 +57,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | --- | --- | --- |
 | 菜单 / 局内菜单 | Menu / In-run Menu | 五个局内阶段共用的菜单入口与标题 |
 | 保存并返回标题 / 放弃本局 | Save and Return to Title / Abandon Run | 确认标题 `Abandon this run?`，确认按钮 `Abandon` |
-| 导出存档码 | Export Save Code | 菜单项，复用标题页的导出对话框 |
+| 导出存档码 / 导入存档码 | Export Save / Import Save | 标题页入口、菜单项与对话框标题（v0.9 按钮文字规范定稿缩短，原 `Export Save Code` / `Import Save Code`）；本局已结束时菜单项 `导出存档码 · 本局已结束` = `Export Save (run over)` |
 | 手牌自动排序：按点数 / 按花色 | Hand is auto-sorted: By Rank / By Suit | 只改显示顺序（默认按点数，补牌 / 读档后保持）；无障碍标签 `Hand is auto-sorted: {mode}. Tap to switch.` |
 | 手牌 x / y、牌堆 x / y | Hand {n} / {max}、Deck {left} / {total} | 对局页常显的手牌数与抽牌堆剩余 / 总数 |
 | 牌组 / 牌组一览 | Deck / Deck Overview | 牌组查看弹层；位置类别按物理位置：在手 In hand、在牌堆 In draw pile、已弃 Discarded、本底注已出 Played this ante（弃牌堆里本底注打出的牌）；同一底注洗回牌堆 / 在手的已出牌另加「出过 Played」标记（`data-played-this-ante`） |
@@ -66,9 +66,9 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 打出的牌 | Played cards | 演出区的无障碍名称 |
 | 计分速度 | Scoring speed | 1×（标准）`1× (standard)`、2×（快）`2× (fast)`、4×（最快）`4× (fastest)` |
 | 减少动态效果 | Reduce motion | 跟随系统 Follow system、开 On、关 Off |
-| 弃牌已用完 | No discards left | 弃牌次数为 0 时的按钮文案 |
-| 读心预警 | Mind Read: under 5 cards scores 0 | 读心下已选 1–4 张时出牌按钮旁的预警（桌面在按钮上方一行，手机与按钮同行）；按钮「出牌（0 分）」= `Play for 0`；「消耗 1 次出牌」由确认条 `Under 5 cards: scores 0, uses a hand.` 说明 |
-| 离开商店 | Leave | 商店吸底栏按钮（v0.9 定稿：原 `Leave Shop` 在 360 宽英文与 `Reroll` / `Hand Levels` 同行放不下，缩为 `Leave`；`Hand Levels` 不改）；价格留在卡片价格行，按钮只写 `Buy` / `购买`，无障碍名称含价格 `Buy {name} ({price}){reason}` |
+| 弃牌用尽 | None left | 弃牌次数为 0 时的按钮文案（v0.9 按钮文字规范定稿，原「弃牌已用完 / No discards left」在 360 宽大字体下冲出按钮） |
+| 读心预警 | Mind Read: under 5 cards scores 0 | 读心下已选 1–4 张时出牌按钮旁的预警（桌面在按钮上方一行，手机与按钮同行）；按钮「出牌 · 0 分」= `Play for 0`（v0.9 B-10：按钮文案不以全角标点结尾）；「消耗 1 次出牌」由确认条 `Under 5 cards: scores 0, uses a hand.` 说明 |
+| 离开商店 | Leave | 商店吸底栏按钮（v0.9 定稿：原 `Leave Shop` 在 360 宽英文与 `Reroll` / `Levels` 同行放不下，缩为 `Leave`；牌型等级按钮文案见下方「按钮文字规范」）；价格留在卡片价格行，按钮只写 `Buy` / `购买`，无障碍名称含价格 `Buy {name} ({price}){reason}` |
 | 基础 | base | 读心下筹码 × 倍率预览的标记；无障碍说明 `Preview shows base values; under Mind Read fewer than 5 cards score nothing` |
 | 读心确认 | Under 5 cards: scores 0, uses a hand. | 确认条文案；按钮「取消 / 确认出牌」= `Cancel / Play anyway` |
 | 读心拒绝 | Mind Read rejected the hand: fewer than 5 cards, 0 score | 不足 5 张出牌后的贡献明细文案 |
@@ -81,12 +81,32 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 首局引导 | first-run guide | 首次玩家（无活动存档）开始新局时在选盲页出现的 4 步引导：「上一步 / 下一步 / 跳过引导 / 开始吧」；状态写在设置 `onboardingSeen`，不进对局存档。v0.8 起：引导中点顶栏「?」或 Esc 关帮助不结束引导；帮助「核心循环与计分」分区有「重看新手引导 / Replay Tutorial」——在选盲页立即从第 1 步重开，否则提示「已重置引导，下次进入选盲页时显示」 |
 | 声音 | Sound | 设置面板的音频区：「全部静音 / Mute all」「背景音乐 / Music」「音效 / Sound effects」，各带开关（开 / 关）与音量 |
 | 结算副注 | interest note | 结算页利息行的计算说明：「每满 $5 +$1，上限 $5」或「……上限 $7（余息券）」 |
-| 复盘 | recap | 终局页的差额、最终契符、最佳单次得分与本底注星蚀，以及「复制种子 / Copy seed」「同种子重开 / Restart with this seed」 |
+| 复盘 | recap | 终局页的差额、最终契符、最佳单次得分与本底注星蚀，以及「复制种子 / Copy seed」「同种子重开 / Same Seed」（v0.9 按钮文字规范定稿，原 `Restart with this seed`） |
 | Toast | toast | 顶部浮层提示：普通提示约 3 秒自动消失（`role=status`），错误保留到关闭或操作成功（`role=alert`） |
 | 已选 | selected | 手牌工具行的「x/5」与一键「取消选中 / Clear selection」 |
 | 本底注进度 | This ante | 选盲页的三盲进度条（小盲注 → 大盲注 → 星蚀），星签挂在对应盲注上 |
 | 禁用 / 强制（短标识） | Debuff / Forced | 手机牌面上的短标签；完整名称仍是 Debuffed / Forced |
 | 本盲注生效中 / 查看星蚀说明 | Active in this blind / View Eclipse details: {name} | 星蚀入口的状态与无障碍标签 |
+
+## 按钮文字规范（v0.9 定稿文案，v09-button-text-layout）
+
+口径：按钮 / 动作控件在 360×737、360×800、390×844、412×843 中英与 1280×800 桌面下单行、不省略号裁切、居中、左右内边距 ≥8px、命中区 ≥44、同排等高；手机系统字体 1.0 / 1.15 / 1.3 三档同样满足。修复顺序：改短文案 → 调宽度 / 布局 → 必要时降字号（≥12px 且 ≥44）。按钮文案不以全角标点结尾（字典单测守护）。
+
+| 中文 | English | 说明 |
+|---|---|---|
+| 出牌 | Play | 对局底栏主按钮（原 `Play Hand`；读心下「出牌 · 0 分」= `Play for 0`） |
+| 弃牌 / 弃牌用尽 | Discard / None left | 弃牌次数为 0 时切换文案 |
+| 牌型等级 | Levels | 手牌工具行按钮（新 key `handLevelsButton`，原 `Hand Levels` 在 360 英文工具行放不下）；弹层标题与无障碍名称仍是 `Hand Levels` |
+| 开始新游戏 | Start New | 新局选项面板与覆盖确认的确认按钮（原 `Start New Game`） |
+| 导出存档码 / 导入存档码 | Export Save / Import Save | 标题页入口、菜单项与对话框标题（原 `Export Save Code` / `Import Save Code`） |
+| 确认并进入商店 | Go to the Shop | 结算页主按钮（原 `Confirm and go to the Shop`） |
+| 星币不足 | Need more coins | 商店商品 / 星匣 / 星券买不起时的按钮原因（原 `Not enough Star Coins`；引擎拒绝消息 `Not enough Star Coins ($5 needed)` 不变） |
+| 星仪槽已满 | Slots full | 星匣 / 星仪买不起原因（原 `Instrument slots are full`） |
+| 契符槽已满 | Sigil slots full | 契符商品槽满原因（原 `Sigil slots are full`） |
+| 同种子重开 | Same Seed | 终局页次级按钮（原 `Restart with this seed`） |
+| 自动检查更新：已开启 / 已关闭 | Auto update check: on / off | 设置里的自动检查更新开关按钮（原 `Automatic update check: …`） |
+| 出售（$ 2）/ 确认出售（$ 2） | Sell ($2) / Confirm Sale ($2) | 出售按钮用 `priceParen`（中文也用半角括号，不以全角标点结尾）；无障碍 / 卡面的 `paren` 仍是全角括号 |
+| 跳过引导 | Skip | 首局引导的跳过按钮（原 `Skip the guide`，360 宽 1.3× 下三个按钮放不下） |
 
 ## 帮助、提示与手牌布局（v0.6 新增文案）
 

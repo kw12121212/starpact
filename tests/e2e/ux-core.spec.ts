@@ -192,7 +192,7 @@ test.describe('v05-ux-core · layout order, notice and copy defects', () => {
   test('disabled buttons and their reasons keep at least 4.5:1 contrast; discards exhausted copy', async ({ page }) => {
     await enterRound(page, { ...freshRound(), discardsLeft: 0 });
     await test.expect(page.getByTestId('discard-cards')).toBeDisabled();
-    await test.expect(page.getByTestId('discard-cards')).toHaveText('弃牌已用完');
+    await test.expect(page.getByTestId('discard-cards')).toHaveText('弃牌用尽'); // v0.9 按钮文字规范定稿（v09-button-text-layout）
     test.expect(await contrastOf(page, 'discard-cards')).toBeGreaterThanOrEqual(4.5);
 
     await openWithSave(page, shopState(0));
@@ -297,15 +297,15 @@ test.describe('v05-ux-core · layout order, notice and copy defects (English)', 
     await expectTapTargets(page, 'blind select en');
   });
 
-  test('No discards left and Not enough Star Coins stay readable', async ({ page }) => {
+  test('None left and Need more coins stay readable', async ({ page }) => {
     await enterRound(page, { ...freshRound(), discardsLeft: 0 });
-    await test.expect(page.getByTestId('discard-cards')).toHaveText('No discards left');
+    await test.expect(page.getByTestId('discard-cards')).toHaveText('None left'); // v0.9 按钮文字规范定稿
     test.expect(await contrastOf(page, 'discard-cards')).toBeGreaterThanOrEqual(4.5);
     await test.expect(page.getByTestId('hand-count')).toHaveText('Hand 8 / 8');
     await openWithSave(page, shopState(0));
     await page.getByTestId('continue-run').click();
     await page.getByTestId('shop-screen').waitFor();
-    await test.expect(page.getByTestId('shop-buy-0')).toHaveText('Not enough Star Coins');
+    await test.expect(page.getByTestId('shop-buy-0')).toHaveText('Need more coins'); // v0.9 按钮文字规范定稿
     test.expect(await contrastOf(page, 'shop-buy-0')).toBeGreaterThanOrEqual(4.5);
     test.expect((await visiblePrimaryButtons(page)).length).toBeLessThanOrEqual(1);
     await expectReadableText(page, 'shop en');
@@ -401,7 +401,7 @@ test.describe('v05-ux-core · in-run menu', () => {
     await test.expect(page.getByTestId('run-menu-abandon')).toHaveText('Abandon Run');
     await page.getByTestId('run-menu-resume').click();
     await test.expect(page.getByTestId('run-menu')).toHaveCount(0);
-    await test.expect(page.getByTestId('play-hand')).toHaveText('Play Hand');
+    await test.expect(page.getByTestId('play-hand')).toHaveText('Play'); // v0.9 按钮文字规范定稿（Play Hand → Play）
     test.expect(await savedRunText(page)).toBe(before);
     test.expect(await handFaces(page)).toEqual(facesBefore);
     test.expect(external.filter((u) => !u.includes('127.0.0.1'))).toEqual([]);
@@ -508,7 +508,7 @@ test.describe('v05-ux-core · in-run menu (English)', () => {
     await test.expect(page.getByTestId('run-menu-open')).toHaveAttribute('aria-label', 'Menu');
     await test.expect(page.getByTestId('run-menu-resume')).toHaveText('Continue');
     await test.expect(page.getByTestId('run-menu-settings')).toHaveText('Settings');
-    await test.expect(page.getByTestId('run-menu-export')).toHaveText('Export Save Code');
+    await test.expect(page.getByTestId('run-menu-export')).toHaveText('Export Save'); // v0.9 按钮文字规范定稿
     await test.expect(page.getByTestId('run-menu-back-title')).toHaveText('Save and Return to Title');
     await test.expect(page.getByTestId('run-menu-abandon')).toHaveText('Abandon Run');
     await expectTapTargets(page, 'menu en');
@@ -1118,7 +1118,8 @@ test.describe('v05-ux-core · hand sort and deck viewer (English)', () => {
     await expectTapTargets(page, 'deck en');
     await page.keyboard.press('Escape');
     await test.expect(page.getByTestId('deck-view')).toHaveCount(0);
-    await test.expect(page.getByTestId('hand-levels-open')).toHaveText('Hand Levels');
+    await test.expect(page.getByTestId('hand-levels-open')).toHaveText('Levels'); // v0.9 按钮文字规范：工具行按钮定稿 Levels（弹层标题仍 Hand Levels）
+    await test.expect(page.getByTestId('hand-levels-open')).toHaveAttribute('aria-label', 'Hand Levels');
     await expectNoHorizontalOverflow(page, 'hand tools en');
   });
 });
@@ -1585,7 +1586,7 @@ test.describe('v05-ux-core · mind read prewarning and confirmation', () => {
     await test.expect(warning).toHaveAttribute('role', 'alert');
     await test.expect(warning).toContainText('满 5 张才计分');
     await test.expect(warning).toContainText('消耗 1 次出牌');
-    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌（0 分）');
+    await test.expect(page.getByTestId('play-hand')).toHaveText('出牌 · 0 分'); // v0.9 B-10：按钮文案不以全角标点结尾
     await test.expect(page.getByTestId('preview-basic')).toContainText('基础');
     // 预警紧挨出牌按钮：不压按钮、按钮可点，文字对比度 ≥4.5；桌面在操作栏内占一行，不压手牌
     test.expect(await overlapOf(page, 'mind-read-warning', 'play-hand')).toBe(0);

@@ -102,8 +102,10 @@ describe('V8-05 / V8-06 商店底栏与标题页底部按钮等高、不折行',
     expect(base!['grid-template-columns']).toBe('repeat(2, minmax(0, 1fr))');
     expect(base!['align-items']).toBe('stretch');
     expect(declsOf(css, '.title-links .btn')!['white-space']).toBe('nowrap');
-    // 英文「Export Save Code」在 2 列（约 176px）里放得下；4 列（84px）会截断
+    // 英文 Export Save / Import Save（v0.9 定稿缩短）在 2 列（约 176px）里放得下；4 列（84px）会截断
     expect(base!['grid-template-columns']).not.toContain('repeat(4');
+    // v0.9 按钮文字规范：入口按钮内边距 ≥8（原 6px）
+    expect(parseInt(declsOf(css, '.title-links .btn')!['padding-left']!, 10)).toBeGreaterThanOrEqual(8);
   });
 });
 
@@ -227,7 +229,8 @@ describe('V8-34 360 英文工具行「Deck 44 / 52」不折行', () => {
     // （fix-v08-r01-hand-shift 进一步收到 4px / 13px，让 360 / 375 英文含「×」也放得下；见下方 R-01 守卫）
     const meta = declsOf(css, '.hand-meta', MOBILE)!;
     expect(meta['flex-direction']).toBe('column');
-    expect(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left']).toBe('4px');
+    // v0.9 按钮文字规范（B-11）：工具行文字按钮内边距 ≥8（原 4px），配合牌型等级按钮文案 Levels 仍放得下
+    expect(parseInt(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left']!, 10), '工具行文字按钮内边距 ≥8').toBeGreaterThanOrEqual(8);
   });
 });
 
@@ -280,15 +283,20 @@ describe('fix-v08-reverify · 铁匠复验的样式 / 结构修复', () => {
 // 单测环境没有布局引擎：这里守「让含「×」的工具组在 360 英文（行宽 344px）放得下的那几条收紧规则确实存在且口径一致」；
 // 真实几何（选牌前后工具行单行、手牌顶边位移、满契符二排不被底栏遮）见 tests/e2e/v08-layout.spec.ts 的 R-01 用例。
 describe('fix-v08-r01-hand-shift · 选牌前后工具行都是单行', () => {
-  it('手机：列间距 / 工具组间隙 / 文字按钮内边距收到 4px、字号 13px（含「×」需 ≈337px ≤ 344px；只收间距与内边距是 344.3px，差 0.3px 仍换行）', () => {
+  it('手机：列间距 / 工具组间隙 4px、文字按钮内边距 ≥8px（v0.9 B-11 回到 8px）、字号 13px；牌型等级按钮用 handLevelsButton（英文 Levels）——含「×」≈331px ≤ 344px，手牌位移仍为 0', () => {
     const row = findRules(css, { selector: '.hand-levels-row', parents: MOBILE });
     expect(row, '需要手机 @media 下的 .hand-levels-row 规则').toHaveLength(1);
     expect(row[0]!.decls['column-gap'], '手牌 / 牌堆计数与工具组之间的列间距（.row-between 默认 8px）').toBe('4px');
     expect(declsOf(css, '.hand-tools', MOBILE)!.gap, '工具组内间隙').toBe('4px');
     const btn = declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!;
-    expect(btn['padding-left']).toBe('4px');
-    expect(btn['padding-right']).toBe('4px');
+    // v0.9 按钮文字规范（v09-button-text-layout B-11）：内边距从 4px 回到 8px（≥8 是硬约束），
+    // 预算由牌型等级按钮文案 Levels（原 Hand Levels，约省 30px）补回：HandLevels.tsx 按钮用 handLevelsButton、弹层标题 / aria 仍用 handLevels
+    expect(parseInt(btn['padding-left']!, 10), '工具行文字按钮左内边距 ≥8').toBeGreaterThanOrEqual(8);
+    expect(parseInt(btn['padding-right']!, 10), '工具行文字按钮右内边距 ≥8').toBeGreaterThanOrEqual(8);
     expect(btn['font-size'], '文字按钮 13px（.small 的 12px 之上，可读性门槛 12px）').toBe('13px');
+    const handLevels = readFileSync('src/ui/components/HandLevels.tsx', 'utf8');
+    expect(handLevels, '牌型等级按钮文案用 handLevelsButton（v0.9 定稿 Levels）').toMatch(/data-testid="hand-levels-open" aria-label=\{t\('handLevels'\)\}>\s*\{t\('handLevelsButton'\)\}/);
+    expect(handLevels, '弹层标题仍用 handLevels（Hand Levels）').toContain("<Modal title={t('handLevels')}");
   });
 
   it('「×」不随文字按钮一起压缩：仍是 --tap 见方的图标按钮、最小宽 44；未选牌不渲染（ux-polish-p2 count=0 契约不变）', () => {
@@ -297,7 +305,7 @@ describe('fix-v08-r01-hand-shift · 选牌前后工具行都是单行', () => {
     expect(icon.height).toBe('var(--tap)');
     expect(rootVars(css)['--tap']).toBe('44px');
     expect(declsOf(css, '.clear-selection')!['min-width']).toBe('44px');
-    expect(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left'], '收紧只作用于文字按钮，选择器排除 .icon-btn').toBe('4px');
+    expect(parseInt(declsOf(css, '.hand-tools .btn:not(.icon-btn)', MOBILE)!['padding-left']!, 10), '收紧只作用于文字按钮，选择器排除 .icon-btn（v0.9 B-11：内边距 ≥8）').toBeGreaterThanOrEqual(8);
     const round = src('ui/screens/Round.tsx');
     expect(round, '「×」仍以 hasClear 为条件渲染').toMatch(/\{hasClear && \(\s*<button/);
     expect(round).toContain('data-testid="clear-selection"');

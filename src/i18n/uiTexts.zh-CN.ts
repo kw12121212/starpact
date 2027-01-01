@@ -79,6 +79,8 @@ export const UI_ZH = {
   withReason: '{text}：{reason}',
   reasonSuffix: '：{reason}',
   paren: '（{text}）',
+  // v0.9（B-10）：出售 / 确认出售按钮专用——半角括号，按钮文案不以全角标点结尾
+  priceParen: ' ({text})',
   buyAria: '购买{name}（{price}）{reason}',
   price: '$ {n}',
   closeNotice: '关闭提示',
@@ -120,11 +122,13 @@ export const UI_ZH = {
   lastScore: '本次得分',
   breakdown: '贡献明细',
   handCount: '手牌 {n} / {max}',
-  discardsExhausted: '弃牌已用完',
+  discardsExhausted: '弃牌用尽',
   selectCards: '点击手牌选择，再出牌或弃牌',
   maxSelected: '最多只能选 5 张牌',
   rejected: '读心拒绝：少于 5 张，得 0 分',
   handLevels: '牌型等级',
+  // v0.9（v09-button-text-layout B-11）：手牌工具行按钮（与弹层标题 / aria 的 handLevels 分开）
+  handLevelsButton: '牌型等级',
   // —— 手牌排序 / 牌堆 / 牌组查看 ——
   handSortByRank: '按点数',
   handSortBySuit: '按花色',
@@ -160,7 +164,7 @@ export const UI_ZH = {
   reducedMotionHint: '开启后跳过分步与脉冲动画，仍显示完整结果。',
   // —— 读心预警 / 确认 ——
   mindReadWarning: '读心：满 5 张才计分，不足则得 0 分并消耗 1 次出牌',
-  playScoresZero: '出牌（0 分）',
+  playScoresZero: '出牌 · 0 分',
   previewBasic: '基础',
   previewBasicAria: '预览显示的是基础值；读心下不足 5 张不计分',
   mindReadConfirmText: '不足 5 张：这手得 0 分，并消耗 1 次出牌。',
@@ -318,7 +322,7 @@ export const UI_ZH = {
   firstHandTip: '点几张手牌，再点「出牌」',
   hintScoreGap: '当前 {score} / 目标 {target}，还差 {diff} 分',
   menuEndedHint: '本局已结束，没有可继续的进度；可以返回标题或重开一局。',
-  exportSaveEnded: '导出存档码（本局已结束）',
+  exportSaveEnded: '导出存档码 · 本局已结束',
   helpReplayOnboarding: '重看新手引导',
   confirmSkipPackHint: '再次点击确认跳过这个星匣；{s} 秒内未确认自动取消。',
   defeatGap: '本局得分 {score} / 目标 {target}，差 {gap}',

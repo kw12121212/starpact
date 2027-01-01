@@ -20,7 +20,7 @@ export function HandLevelsButton({ run }: { run: RunState }) {
   return (
     <>
       <button type="button" className="btn btn-small" onClick={() => setOpen(true)} data-testid="hand-levels-open" aria-label={t('handLevels')}>
-        {t('handLevels')}
+        {t('handLevelsButton')}
       </button>
       {open && (
         <Modal title={t('handLevels')} onClose={() => setOpen(false)} testId="hand-levels">

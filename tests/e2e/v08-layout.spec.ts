@@ -40,14 +40,14 @@ async function boxes(page: Page, selector: string): Promise<Box[]> {
 const rowTops = (bs: Box[]): number[] => [...new Set(bs.map((b) => Math.round(b.y / 4) * 4))];
 
 test.describe('v0.8 · 对局页按钮与布局', () => {
-  test('V8-03：选中后 Play Hand 文字完整居中；底栏恰是出牌 / 弃牌 / 排序三个等宽等高按钮；「×」在手牌工具行紧挨已选计数且 ≥44', async ({ page }, testInfo) => {
+  test('V8-03：选中后出牌按钮（Play）文字完整居中；底栏恰是出牌 / 弃牌 / 排序三个等宽等高按钮；「×」在手牌工具行紧挨已选计数且 ≥44', async ({ page }, testInfo) => {
     test.skip(mobile(testInfo.project.name));
     await enter(page, withHand(freshRound(), HAND));
     await page.locator('[data-testid="hand"] [data-face="5-clubs"]').click();
     await page.getByTestId('clear-selection').waitFor();
     const play = await box(page, '[data-testid="play-hand"]');
     const fits = await page.getByTestId('play-hand').evaluate((el) => el.scrollWidth <= el.clientWidth);
-    expect(fits, 'Play Hand 文字不溢出').toBe(true);
+    expect(fits, 'Play 文字不溢出（v0.9 定稿 Play）').toBe(true);
     expect(play!.w, '选中后主按钮宽度不被挤窄').toBeGreaterThanOrEqual(100);
     const btns = await boxes(page, '.actions .btn');
     expect(btns, '底栏只有三个按钮').toHaveLength(3);
@@ -537,7 +537,7 @@ test.describe('fix-v08-r01-hand-shift · 铁匠 v0.8.0 RC2 复验 R-01（选牌�
     }
   });
 
-  test('R-01 回归面：360 中文、390 / 1280 中英选牌后工具行单行、无横向溢出、无 <44px 命中区；「Hand Levels」文案不变', async ({ page }, testInfo) => {
+  test('R-01 回归面：360 中文、390 / 1280 中英选牌后工具行单行、无横向溢出、无 <44px 命中区；牌型等级按钮文案 Levels（v0.9 定稿，aria 仍 Hand Levels）', async ({ page }, testInfo) => {
     const native = page.viewportSize()!;
     const combos: ReadonlyArray<readonly [number, number, 'en' | 'zh-CN']> =
       testInfo.project.name === 'mobile'
@@ -555,7 +555,8 @@ test.describe('fix-v08-r01-hand-shift · 铁匠 v0.8.0 RC2 复验 R-01（选牌�
       await viewport(page, w, h);
       await openWithSettings(page, { locale });
       await enter(page, withHand(freshRound(), HAND));
-      await expect(page.getByTestId('hand-levels-open')).toHaveText(locale === 'en' ? 'Hand Levels' : '牌型等级');
+      await expect(page.getByTestId('hand-levels-open')).toHaveText(locale === 'en' ? 'Levels' : '牌型等级');
+      if (locale === 'en') await expect(page.getByTestId('hand-levels-open')).toHaveAttribute('aria-label', 'Hand Levels');
       await page.locator('[data-testid="hand"] .pcard').first().click();
       await page.getByTestId('clear-selection').waitFor();
       const g = await page.evaluate(() => {

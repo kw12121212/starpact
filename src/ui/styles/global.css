@@ -141,8 +141,18 @@ h3 {
   background: var(--ink-2);
   color: var(--star);
   font-size: 16px;
+  /* v0.9 按钮文字规范（v09-button-text-layout）：按钮 / 动作控件文案单行、居中；不用省略号裁切。例外在下方逐条列出，不得扩大 */
+  white-space: nowrap;
+  text-align: center;
   cursor: pointer;
   transition: transform 0.08s ease, background 0.12s ease;
+}
+
+/* v0.9 按钮文字规范——例外（与规格例外清单一致）：新局选项卡片是「名称 + 说明」两层，说明可自然换行（名称单行由宽度保证）；
+   继续按钮是「标题 + 进度」两层块级子项，各自单行；帮助目录项 help-nav-link 不是 .btn（左对齐例外由自身规则负责） */
+.option-btn {
+  white-space: normal;
+  text-align: left;
 }
 
 .btn:hover {
@@ -193,6 +203,7 @@ h3 {
 .icon-btn {
   width: var(--tap);
   height: var(--tap);
+  flex-shrink: 0; /* v0.9 按钮文字规范：弹层标题在 1.3× 字体下变长时，× 不被压到 <44 */
   padding: 0;
   border-radius: 50%;
   border: 1px solid var(--line);
@@ -377,8 +388,9 @@ html[lang='en'] .title .en {
 
 .title-links .btn {
   white-space: nowrap;
-  padding-left: 6px;
-  padding-right: 6px;
+  /* v0.9 按钮文字规范：内边距 ≥8（文案 Export Save / Import Save 已定稿缩短，2 列里放得下） */
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 .seed-field {
@@ -2242,6 +2254,9 @@ html[lang='en'] .title .en {
 
   .round .actions .btn {
     flex: 1 1 0;
+    /* v0.9 按钮文字规范（B-01 / B-02）：默认字体三按钮等宽（flex-basis 0 均分）；系统字体 1.15 / 1.3 时按内容分配宽度
+       （min-width 兜底），仍等高单行；文案定稿 Play / Discard / None left 不冲出 */
+    min-width: max-content;
     padding: 8px 10px;
   }
 
@@ -4043,10 +4058,11 @@ html[lang='en'] .title .en {
     line-height: 1.25;
   }
 
-  /* fix-v08-r01-hand-shift（铁匠 v0.8.0 RC2 复验 R-01）：360 / 375 英文选牌后工具组多出「×」（44px + 一个间隙）放不下，
-     整组换到下一行（工具行 44 → 78px）、手牌下移 34px（v0.7.0 为 0）。列间距 / 工具组间隙 / 文字按钮内边距收到 4px、字号 14 → 13px：
-     含「×」需 计数 76.2 + 4 + [Hint 44 + 4 + 0/5 19.3 + 4 + × 44 + 4 + Deck 44 + 4 + Hand Levels 89.3] ≈ 337px ≤ 360 英文行宽 344px（余 ≈7px）；
-     只收间距与内边距是 344.3px，差 0.3px 仍换行。「×」是 .icon-btn 的 44px 见方（选择器排除 .icon-btn），文案不变，未选牌仍不渲染 */
+  /* fix-v08-r01-hand-shift（v0.8.0 RC2 复验 R-01）：360 / 375 英文选牌后工具组多出「×」（44px + 一个间隙）放不下，
+     整组换到下一行（工具行 44 → 78px）、手牌下移 34px（v0.7.0 为 0）。列间距 / 工具组间隙收到 4px、字号 14 → 13px。
+     v0.9 按钮文字规范（B-11）：文字按钮内边距回到 ≥8（原 4px），牌型等级按钮文案定稿 Levels（原 Hand Levels，省约 30px）：
+     含「×」需 计数 76.2 + 4 + [Hint 8+31+8 + 4 + 0/5 19.3 + 4 + × 44 + 4 + Deck 8+31+8 + 4 + Levels 8+38+8] ≈ 331px ≤ 344px（余 ≈13px），手牌位移仍为 0。
+     「×」是 .icon-btn 的 44px 见方（选择器排除 .icon-btn），未选牌不渲染 */
   .hand-levels-row {
     column-gap: 4px;
   }
@@ -4056,8 +4072,8 @@ html[lang='en'] .title .en {
   }
 
   .hand-tools .btn:not(.icon-btn) {
-    padding-left: 4px;
-    padding-right: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
     font-size: 13px;
   }
 
@@ -4362,5 +4378,17 @@ html[lang='en'] .title .en {
 
   .alm-stats dd {
     font-size: 20px;
+  }
+}
+
+/* ===== v0.9 按钮文字规范（v09-button-text-layout）=====
+   通用契约在 .btn 基类（单行、居中）与各容器规则里；这里放只针对手机的补丁。顺序：改短文案 → 调宽度 / 布局 → 必要时降字号（≥12 且 ≥44） */
+@media (max-width: 900px) {
+  /* M1（终局）：「继续无尽 / 结束本局」一行在 360 宽 1.3× 下按内容分宽，不被 .btn 的 min-width: 44 压到比文字窄（曾冲出 2px） */
+  [data-testid='run-end-endless'] .btn {
+    flex: 1 1 auto;
+    min-width: max-content;
+    padding-left: 10px;
+    padding-right: 10px;
   }
 }

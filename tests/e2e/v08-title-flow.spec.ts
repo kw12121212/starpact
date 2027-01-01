@@ -147,7 +147,7 @@ test.describe('v0.8 · 标题页新游戏流程（English）', () => {
       // 名字里的软连字符（softHyphens）只用于断行，比较时去掉
       const names = (await page.locator('[data-testid^="run-option-"] .option-name').allInnerTexts()).map((n) => n.replace(/\u00ad/g, ''));
       expect(names, '英文物组 / 难度名来自字典').toEqual(expect.arrayContaining(['Headstart', 'Long Night']));
-      await expect(page.getByTestId('run-options-confirm')).toHaveText('Start New Game');
+      await expect(page.getByTestId('run-options-confirm')).toHaveText('Start New'); // v0.9 按钮文字规范定稿（v09-button-text-layout）
     }
   });
 });

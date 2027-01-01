@@ -77,8 +77,8 @@ export function JokerDetail({ joker, index, count, canAdjust, adjustBlockedReaso
               data-testid={`joker-sell-${joker.uid}`}
             >
               {sale.pending ? t('confirmSell') : t('sell')}
-            {t('paren', { text: t('price', { n: sellPrice(def) }) })}
-          </button>
+              {t('priceParen', { text: t('price', { n: sellPrice(def) }) })}
+            </button>
             <span className="confirm-hint small" id={hintId} role="status" aria-live="polite">
               {sale.pending ? t('confirmSellHint', { s: '2.5' }) : ''}
             </span>

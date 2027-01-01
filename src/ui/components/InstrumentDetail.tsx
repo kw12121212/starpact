@@ -148,7 +148,7 @@ export function InstrumentDetail({ run, uid, blockedReason, actions, onClose, na
               data-testid={`instrument-sell-${uid}`}
             >
               {sale.pending ? t('confirmSell') : t('sell')}
-              {t('paren', { text: t('price', { n: price }) })}
+              {t('priceParen', { text: t('price', { n: price }) })}
             </button>
             <span className="confirm-hint small" id={hintId} role="status" aria-live="polite">
               {sale.pending ? t('confirmSellHint', { s: '2.5' }) : ''}

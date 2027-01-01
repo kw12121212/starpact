@@ -118,6 +118,58 @@ describe('界面字典完整性', () => {
     expect(UI_TEXTS.en.gameTitle).toBe('Starpact');
   });
 
+  // [req:player-experience#v09-button-text-layout]
+  it('v0.9 按钮文字规范：文案定稿（弃牌用尽 / None left、Play、Levels、Start New、Export Save、Go to the Shop、Need more coins、Slots full、Same Seed、Auto update check）', () => {
+    expect(UI_TEXTS['zh-CN'].discardsExhausted).toBe('弃牌用尽');
+    expect(UI_TEXTS.en.discardsExhausted).toBe('None left');
+    expect(UI_TEXTS.en.playHand).toBe('Play');
+    expect(UI_TEXTS.en.handLevelsButton, '工具行按钮 Levels（新 key）').toBe('Levels');
+    expect(UI_TEXTS.en.handLevels, '弹层标题 / aria 仍 Hand Levels').toBe('Hand Levels');
+    expect(UI_TEXTS['zh-CN'].handLevelsButton).toBe('牌型等级');
+    expect(UI_TEXTS.en.startNew).toBe('Start New');
+    expect(UI_TEXTS.en.exportSave).toBe('Export Save');
+    expect(UI_TEXTS.en.importSave).toBe('Import Save');
+    expect(UI_TEXTS.en.exportSaveEnded).toBe('Export Save (run over)');
+    expect(UI_TEXTS.en.confirmCashout).toBe('Go to the Shop');
+    expect(UI_TEXTS.en.notEnoughMoney).toBe('Need more coins');
+    expect(UI_TEXTS.en.instrumentSlotsFull).toBe('Slots full');
+    expect(UI_TEXTS.en.slotsFull).toBe('Sigil slots full');
+    expect(UI_TEXTS.en.restartSeed).toBe('Same Seed');
+    expect(UI_TEXTS.en.autoCheckOn).toBe('Auto update check: on');
+    expect(UI_TEXTS.en.autoCheckOff).toBe('Auto update check: off');
+    expect(UI_TEXTS.en.firstHandTip, '提示文案跟随按钮名').toContain('tap Play');
+  });
+
+  it('v0.9 按钮文字规范（B-10 字典守卫）：按钮文案不以全角标点结尾；出售 / 确认出售用 priceParen（半角括号），paren 仍供 aria / 卡面使用', () => {
+    const tail = /[\u3000-\u303f\uff00-\uffef]$/;
+    const buttonKeys: UiKey[] = [
+      'playHand', 'discard', 'discardsExhausted', 'playScoresZero', 'handLevelsButton', 'hintToggle', 'deckView', 'clearSelection',
+      'startNew', 'exportSave', 'importSave', 'exportSaveEnded', 'confirmCashout', 'cashoutConfirmFinal', 'notEnoughMoney', 'slotsFull',
+      'instrumentSlotsFull', 'sold', 'buy', 'reroll', 'leaveShop', 'cancel', 'sell', 'confirmSell', 'importOverwriteConfirm', 'restartSeed',
+      'copySeed', 'playAgain', 'backToTitle', 'endRun', 'autoCheckOn', 'autoCheckOff', 'checkNow', 'skipBlind',
+      'onboardingBack', 'onboardingNext', 'onboardingSkip', 'confirmSkip',
+    ];
+    for (const locale of LOCALES) {
+      for (const key of buttonKeys) expect(UI_TEXTS[locale][key], `${locale} ${key}`).not.toMatch(tail);
+      for (const action of ['sell', 'confirmSell'] as const) {
+        const price = formatText(UI_TEXTS[locale].price, { n: 2 });
+        const text = UI_TEXTS[locale][action] + formatText(UI_TEXTS[locale].priceParen, { text: price });
+        expect(text, `${locale} ${action} 按钮文案不以全角标点结尾（${text}）`).not.toMatch(tail);
+        expect(text, `${locale} ${action} 按钮文案含价格`).toContain(price);
+      }
+    }
+    expect(UI_TEXTS['zh-CN'].paren, 'paren 仍是全角括号（aria / 卡面）').toBe('（{text}）');
+    expect(UI_TEXTS['zh-CN'].priceParen, '中文出售按钮用半角括号').toBe(' ({text})');
+    // 出售 / 确认出售按钮不再用 paren（JokerDetail / InstrumentDetail）；paren 的其它使用处（Card / Shop aria）保留
+    const joker = readFileSync('src/ui/components/JokerDetail.tsx', 'utf8');
+    const inst = readFileSync('src/ui/components/InstrumentDetail.tsx', 'utf8');
+    expect(joker).toContain("t('priceParen'");
+    expect(inst).toContain("t('priceParen'");
+    expect(joker).not.toContain("t('paren'");
+    expect(inst).not.toContain("t('paren'");
+    expect(readFileSync('src/ui/components/Card.tsx', 'utf8')).toContain("t('paren'");
+  });
+
   it('枚举型名称（牌型 / 花色 / 附魔 / 星印）两种语言齐全，英文无禁用词', () => {
     for (const h of HANDS) {
       expect(contentLabel('zh-CN', 'hand', h.id)).toBe(h.name);

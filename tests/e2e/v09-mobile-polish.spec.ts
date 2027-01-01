@@ -420,7 +420,7 @@ test.describe('v09 · V8-30 / N-08 商店信息架构与底栏单行', () => {
         await page.getByTestId('shop-screen').waitFor();
         await expect(page.getByTestId('shop-buy-0'), `${locale}: 已售按钮显示原因`).toHaveText(locale === 'en' ? 'Sold' : '已售出');
         await expect(page.getByTestId('shop-price-0'), `${locale}: 已售价格行仍在`).toHaveText(/^\$\d+$/);
-        await expect(page.getByTestId('shop-buy-1'), `${locale}: 买不起按钮显示原因`).toHaveText(locale === 'en' ? 'Not enough Star Coins' : '星币不足');
+        await expect(page.getByTestId('shop-buy-1'), `${locale}: 买不起按钮显示原因`).toHaveText(locale === 'en' ? 'Need more coins' : '星币不足'); // v0.9 按钮文字规范定稿
         await expect(page.getByTestId('shop-price-1'), `${locale}: 买不起价格行仍在`).toHaveText(/^\$\d+$/);
         expect(await aria('shop-buy-1'), `${locale}: 买不起 aria 含价格`).toMatch(/\(\$\d+\)|（\$\d+）/);
       });
