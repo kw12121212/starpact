@@ -1,0 +1,39 @@
+schema: strict-spec-driven/change-proposal/v1
+schema_version: 1
+artifact_type: change_proposal
+schema_file: templates/strict-spec-driven/schemas/change-proposal.yaml
+change:
+  id: v09-button-text-layout
+  status: proposed
+summary:
+  what:
+    - 通用按钮文字契约：常规按钮/动作控件（弹层、底部操作栏、局内菜单、确认/取消按钮组、手牌工具行、设置/更新/声音开关、终局按钮、存档码导入覆盖确认、星仪目标选择、图标+文字按钮）在 360×737、360×800、390×844、412×843 中英与 1280×800 桌面下 MUST 单行不换行、不省略号裁切（scrollWidth ≤ clientWidth）、文字居中（水平偏差 ≤1.5px、竖直行框偏差 ≤2.5px）、左右内边距 ≥8px、命中区 ≥44×44、同排等高；系统字体 1.0/1.15/1.3 三档（AVD 实测；Web 以等效字号放大覆盖最易溢出项）下同样满足；不得隐藏或禁用必需操作。例外清单固定：新局选项卡片 run-option-* 名称+说明两层（说明可自然换行）、continue-run 标题+进度副行（两层各自单行）、示例折叠条 summary（左对齐可换行）、帮助目录项 help-nav-*（左对齐、不得词内断行）、语言/计分速度/减少动态下拉框（左对齐系统控件）、契符/星仪/手牌图卡与星蚀面板；卡片式选项（牌组/难度卡、商店商品卡、开匣选项卡、盲注卡）名称/说明允许自然换行，卡片内动作按钮 MUST 单行；帮助正文与提示条不受单行限制（B-09 裁切仍需修）。
+    - 对局/选盲/商店按钮与标签（B-01/B-02/B-07/B-09/B-10/B-11/B-16）：B-01/B-02 弃牌用完文案在 360/390/412 中英 1.0/1.15/1.3 下不冲出按钮、不裁切、内边距 ≥8；B-10 全角括号类按钮（出牌（0 分）、出售/确认出售（$）、导出存档码（本局已结束））改文案达到视觉居中；B-11 工具行牌型等级/提示/牌组左右内边距 ≥8、单行、≥44；B-07 选盲进度胶囊（非按钮）不断词不变形；B-09 读心提示条默认与 1.3× 不上下裁字（可多行或缩短文案），且 390×844 满配含读心预警/确认态仍一屏；B-16 选盲跳过确认的取消/确认在 360×737 中英默认与 1.3× 下不被吸底栏遮挡可点。
+    - 桌面/帮助/设置/终局/弹层/焦点/开关（B-03/B-04/B-05/B-06/B-08/B-12/B-13/B-14/B-15）：B-03 桌面 1024/1280/1440/1920 点跳过盲注进入确认态后星签说明不塌缩、不竖排；B-04 设置「自动检查更新」按钮居中；B-05 帮助「目录」按钮居中并带展开/收起指示（aria-expanded 保留）；B-06 帮助目录项不词内断行、不裁切（左对齐例外保留）；B-08 空星仪/契符槽默认与 1.3× 不顶部裁切、不词内断行且槽 ≥44；B-12 终局按钮分组排布不落单、同排等高/成列（主次分组保留）；B-13 导入覆盖确认与星仪目标按钮组与内容间距 ≥8px、不左挤、≥44 等高；B-14 旧内核（WebView 91）与桌面 Chromium 焦点环随按钮圆角、宽度 ≥3px、对比度 ≥4.5:1；B-15 声音开关尺寸统一、相邻间距 ≥8px、≥44。
+    - 文案与术语：允许为达标微调中英文按钮文案（保持原意；优先候选如 弃牌已用完→弃牌用尽、No discards left→No discards、Play Hand→Play、Hand Levels→Levels、全角括号改短式）；改动同步 src/i18n/uiTexts.zh-CN.ts / en.ts、docs/I18N_GLOSSARY.md、README 与受影响断言（不弱化）；修复顺序为改短文案→调宽度/布局→必要时降字号（≥12px 可读且 ≥44 命中）；不得用省略号、裁切、隐藏文字或按钮内换行。
+    - 验证：新增 tests/e2e/v09-button-text-layout.spec.ts（几何度量 helper + 字体放大模拟 helper：按计算字号 ×1.15/1.3 只放大文字；覆盖通用契约与 B-01~B-16 逐项复现状态），任务①建立并逐步补用例；同步受影响既有 E2E（v09-mobile-polish、v06-hand-layout、v08-feedback、v08-layout、ux-core、ux-polish-p2、ux-polish、shop、i18n、skipTags、v06-help-layout、ux-polish-audio、instruments、update、ux-polish-recap、responsive、ux-polish-help、v06-help-top、vouchers、pack）；单测守卫（CSS/字典/文案/例外）；AVD font_scale 1.0/1.15/1.3 中英定点复验由铁匠在 Gate 2 独立抽查（铁匠不可用则并入 v0.9.0 发布前复验并注明）；先红后绿 + 关键变异可杀；普通门 typecheck+coverage（基线 66 文件 / 927 用例 / 行覆盖 95.45%，不得下降）；定向 Playwright；全量 E2E/Electron 留发布前。
+    - 不变项：不改玩法/引擎/内容数值/RNG/经济/对局存档格式/设置格式/图鉴；不新增依赖、美术、外部请求、语言或设置项；B-17/N-08 已由 v09-mobile-polish 修复不重复且不回退；v09 已归档三项与 v08 既有修复不回退（含 390×844 满配读心一屏、≤8 张牌 64×96、商店 DOM 顺序与价格行、引导/选盲/360×737 口径）；版本仍 0.8.0 / versionCode 8；不触碰 main/tag。
+  why:
+    - 铁匠 2026-12-31 按钮清查（AVD WebView 91 + Web，中英）列出 17 条 B-01~B-17（高 3 / 中 6 / 低 8；14 条按钮 + 3 条非按钮标签/提示条）；默认字号下中文按钮无断行但 B-04/B-05 偏左、B-09 裁字，系统字体放大后断行/溢出/裁切集中出现（B-01/B-02/B-07/B-08/B-16 等）。
+    - 老板 2026-12-31 拍板口径：按钮/动作控件强制单行不换行、居中不偏心、不压边不被裁、内边距 ≥8px、命中区 ≥44×44 且同排等高，系统字体 1.0/1.15/1.3 三档都要过；卡片式选项名称/说明允许自然换行但卡片内按钮仍单行；帮助正文与提示条不受单行限制；允许微调文案并同步术语；例外清单在规格逐条列出（不得扩大）。本 change 为 v0.9.0 里程碑第四项（最后一项）；B-17 已随 v09-mobile-polish 完成。
+scope:
+  in:
+    - 按钮/文字布局修复（B-01~B-16）：src/ui/styles/global.css 的 .btn 基础规则与各容器（.round .actions、.tag-row/.confirm-group、.update-toggle、.help-nav-toggle/.help-nav-link、.blind-progress 胶囊、空槽、.mind-read-warning、.hand-levels-row、.run-end-secondary、导入/目标确认组、:focus-visible、声音开关）及对应组件（Round.tsx、BlindSelect.tsx、HelpDialog.tsx、SettingsDialog.tsx、RunEnd.tsx、SaveCodeDialog.tsx、InstrumentDetail.tsx 等）；按「改短文案→调宽度/布局→必要时降字号」顺序修复；例外清单固定不扩大。
+    - 文案与术语：src/i18n/uiTexts.zh-CN.ts / en.ts 的按钮与标签文案（含弃牌用完、出牌 0 分、出售/确认出售、导出存档码（已结束）、Play/No discards/Levels 等）、docs/I18N_GLOSSARY.md、README.md、docs/MECHANICS.md 与受影响断言同步；不改玩法/机制。
+    - 测试：任务①新建 tests/e2e/v09-button-text-layout.spec.ts（度量 helper：行数、scrollWidth ≤ clientWidth、水平/竖直偏心、左右 padding、命中区、同排等高；字体放大模拟 helper）；任务①–④各自先红后绿补用例；任务⑤补交叉场景并同步受影响既有 E2E（仅必要断言更新、不弱化）；单测守卫（CSS 基础规则/无省略号、字典与文案、例外清单、基础测量函数）；先红后绿与关键变异证据留 QA。
+    - AVD 与文档：铁匠在 Gate 2 以 AVD（Starpact_Game/WebView 91，font_scale 1.0/1.15/1.3，中英，360×737 为主，必要时 391/412 抽查）独立复验最易溢出项；若铁匠不可用（禁用到/额度 ≤15%）并入 v0.9.0 发布前全量 AVD 复验并在证据与文档注明；README/MECHANICS 记录口径与例外清单。
+    - 验证与卫生：定向 Playwright（新 spec + 受影响既有 spec 20 个，按任务原文命令）；最终树最终门（npm ci+typecheck+coverage+build+定向 21 spec）与仓库合规扫描（禁用词/绝对路径/密钥/产物/文档/分支/版本/main 与 tag/依赖/存档文件不变/树干净）。
+  out:
+    - 不改玩法、引擎、内容数值、RNG、计分、Boss、牌组/难度、图鉴统计、对局存档格式与设置格式；不新增功能、设置项、帮助分区、美术、依赖或外部请求。
+    - 不做 B-17/N-08（已由 v09-mobile-polish 修复）与 v09-mobile-polish 已完成项（V8-29/V8-30、R-02/R-03/R-04 等）的重复修改；不回退它们的验收口径。
+    - 不扩大例外清单：帮助正文、提示条、卡片名称/说明的换行许可仅按规格例外清单；不得把常规按钮归为例外；不得隐藏、禁用必需操作或用省略号截断/按钮内换行达标。
+    - 不做整体字号体系/视觉风格重设、不换字体、不新增 UI 框架；不升版本（仍 0.8.0 / versionCode 8）、不打 tag、不发布；不触碰 main/tag/v0.8.0 资产。
+    - 不跑全量 E2E/Electron（留到 v0.9.0 发布前）；AVD 全量复验留发布前（本 change 仅 Gate 2 定点抽查）。
+unchanged_behavior:
+  - 既有玩法、引擎、内容（60 契符/27 星蚀/46 星仪等）、牌型/计分/经济/商店规则与随机数不变；对局存档、存档码、设置、图鉴数据键/格式不变。
+  - v0.9 已归档内容与 v08 既有修复不回退：V8-01/02/05/06/07/08/12/17/28/29/30/31/34、N-08/B-17、R-02/R-03/R-04、390×844 满配（含读心预警/确认态）一屏、≤8 张手牌与打出牌 64×96、商店 DOM 顺序与价格行/底栏星币/Leave 文案、引导 4 视口与选盲/360×737 口径保持。
+  - 两段确认（2.5s 自动复位、焦点与取消）、读心预警/确认两步、选盲跳过、禁用状态、键盘 Tab/快捷键/Esc/焦点圈闭、可见焦点（对比度 ≥4.5:1）、可访问名称与状态、触屏 ≥44×44、中英一致等交互与无障碍语义保持。
+  - 公开仓库纪律（无密钥/本机绝对路径/构建产物）、离线无外部请求、三端共用本地数据、版本 0.8.0 / versionCode 8、依赖不变。
+roadmap:
+  milestone: v09-content-almanac-mobile
+  planned_change: v09-button-text-layout

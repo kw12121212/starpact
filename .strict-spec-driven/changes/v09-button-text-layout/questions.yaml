@@ -1,0 +1,42 @@
+schema: strict-spec-driven/question-list/v1
+schema_version: 1
+artifact_type: question_list
+schema_file: templates/strict-spec-driven/schemas/question-list.yaml
+change: v09-button-text-layout
+open: []
+resolved:
+  - id: requirement-problem
+    question: What is concretely going wrong today, and for whom?
+    context: 'Why this is asked: the change is planned against a need, and the need lives only in the requester''s words and roadmap detail. Sufficient answer: who is affected, what they cannot do now, and the evidence it is real.'
+    answer: 铁匠 2026-12-31 按钮清查（AVD WebView 91 + Web，中英）列出 17 条 B-01~B-17（高 3 / 中 6 / 低 8）：系统字体调到 1.15/1.3 倍后，弃牌用完按钮「弃牌已用完」冲出/裁切、英文「No discards left」默认字号就被截断、选盲进度胶囊与空槽断词、读心提示条上下裁字、跳过确认「取消」被底栏盖、声音开关尺寸不一、终局「复制种子」落单等；默认字号下可见设置「自动检查更新」与帮助「目录」偏左、读心提示条裁字；桌面 1280 点跳过盲注会把星签说明挤成竖排一字一行。B-17 已随 v09-mobile-polish 修复。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-outcome
+    question: What observable difference proves the problem is solved?
+    context: 'Sufficient answer: user-visible outcome, acceptance checks and metrics. Must stay testable and within the change boundary.'
+    answer: 在 360×737/360×800/390×844/412×843 中英与 1280×800、系统字体 1.0/1.15/1.3 三档下，所有常规按钮/动作控件单行不换行、scrollWidth ≤ clientWidth 无省略号裁切、水平居中偏差 ≤1.5px（竖直 ≤2.5px）、左右内边距 ≥8px、命中区 ≥44×44 且同排等高；B-01~B-16 逐条按验收条件闭合（弃牌用完不裁切、桌面跳过确认不挤垮说明、更新/目录按钮居中、目录/胶囊/空槽不断词、读心提示不裁切且 390×844 满配一屏、终局不落单、确认组间距 ≥8、焦点环随圆角且 ≥3px/≥4.5:1、声音开关统一、跳过确认不被底栏遮挡）；框选例外清单不扩大；AVD 1.0/1.15/1.3 抽查通过；新增 E2E 与单测守卫可杀变异；不改玩法/存档/依赖/版本。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-trigger
+    question: Why now — what forced this?
+    context: 'Why this is asked: the change is only justifiable if waiting has a cost or dependency ordering forces it.'
+    answer: v0.9.0 里程碑第四项（最后一项）；v09-content-expansion、v09-almanac-and-stats、v09-mobile-polish 已归档合 dev（b7db405）。按钮文字清查报告已完成、老板 2026-12-31 已拍板口径；本 change 完成后即进入 v0.9.0 发布（版本 0.9.0 / versionCode 9、全量 verify + AVD + 构建）。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-non-goals
+    question: What is explicitly out of scope?
+    context: 'Sufficient answer: what must not change and what this change must not absorb; boundary statements.'
+    answer: 不改玩法/引擎/内容数值/RNG/经济/对局存档与设置格式/图鉴；不新增功能、设置项、美术、依赖或外部请求；不做 B-17/N-08（已由 v09-mobile-polish 修复）与 v09-mobile-polish 已完成项；不扩大例外清单；不做整体字号/视觉体系重设；不隐藏/禁用必需操作、不用省略号或按钮内换行；不升版本、不发布、不触碰 main/tag；不跑全量 E2E/Electron（留发布前）；AVD 仅 Gate 2 定点抽查，全量 AVD 留发布前。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
+  - id: requirement-interpretation
+    question: How should the request be read where more than one reading is possible?
+    context: 'Sufficient answer: the decided reading and the boundary it implies. If the reading is not settled, leave the question open instead of guessing.'
+    answer: 按老板 2026-12-31 拍板口径与铁匠清查：①「常规按钮/动作控件」指弹层、底部操作栏、局内菜单、确认/取消按钮组、手牌工具行、设置/更新/声音开关、终局按钮、导入覆盖确认、星仪目标选择、图标+文字按钮；强制单行、居中（左对齐例外仅帮助目录项与下拉框）、内边距 ≥8、命中 ≥44、同排等高，三档系统字体都要过。② 卡片式选项（新局牌组/难度卡 run-option-*、商店商品卡、开匣选项卡、盲注卡）名称/说明允许自然换行，卡片内动作按钮仍单行；continue-run 两行各自单行；示例折叠条 summary 左对齐可换行；帮助正文与提示条不受单行限制，但 B-09 读心提示条不得裁切。③ 允许为达标微调中英文按钮文案（保持原意、同步术语与断言）；修复顺序：改短文案→调宽度/布局→必要时降字号（≥12px 且 ≥44 命中）；禁止省略号/裁切/隐藏。④ 度量阈值：水平居中偏差 ≤1.5px、竖直行框偏差 ≤2.5px（中文行框天然偏下，字形偏移更小）、左右内边距 ≥8px、命中区 ≥44、同排等高；例外清单固定不得扩大。⑤ 系统字体 1.0/1.15/1.3：Web 以字号放大模拟覆盖最易溢出项，AVD 由铁匠在 Gate 2 独立抽查（不可用则并入 v0.9.0 发布前）。
+    status: resolved
+    kind: requirement
+    answered_by: roadmap
