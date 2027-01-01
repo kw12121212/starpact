@@ -4,33 +4,33 @@ artifact_type: change_design
 schema_file: templates/strict-spec-driven/schemas/change-design.yaml
 change: v09-button-text-layout
 approach:
-  - '通用契约：以 global.css 的 .btn 基类为起点（white-space: nowrap、text-align: center、内边距/命中区），逐容器核对并补规则；新建 tests/e2e/v09-button-text-layout.spec.ts 的度量 helper（行数、scrollWidth ≤ clientWidth、水平/竖直偏心、左右内边距、命中区、同排等高）与字号放大模拟 helper（把当前元素计算字号 ×1.15/1.3，只放大文字不放大容器），在 360×737/360×800/390×844/412×843 中英与 1280×800 下测量最易溢出项；AVD font_scale 1.0/1.15/1.3 由铁匠在 Gate 2 独立抽查。'
-  - 对局/选盲/商店：按「改短文案 → 调宽度/布局 → 必要时降字号（≥12px 且 ≥44 命中）」修复 B-01/B-02 弃牌用完、B-10 全角括号文案、B-11 工具行内边距、B-07 进度胶囊、B-09 读心提示条裁切（去掉固定 max-height/overflow，必要时缩短文案并保 390×844 满配一屏与读心确认两步）、B-16 跳过确认不被底栏遮。
-  - 桌面/帮助/设置：B-03 给桌面补 .tag-row 确认组换行/布局规则，保证星签说明不塌缩不竖排（1024/1280/1440/1920 中英）；B-04 更新按钮居中、B-05 帮助目录按钮居中并加展开/收起指示（保留 aria-expanded 与 ≥44）；B-06 帮助目录项保持左对齐例外但不得词内断行/裁切（缩短标签或语义边界分层，同步词典/术语/断言）。
-  - 终局/弹层/焦点/开关：B-12 终局按钮组等宽/成列不落单（保留 V8-33 主次分组）；B-13 导入覆盖确认与星仪目标按钮组与内容间距 ≥8、不左挤；B-14 焦点环改随圆角（box-shadow 等效）且 ≥3px、对比 ≥4.5:1，WebView 91 与 Chromium 双验；B-15 声音开关统一尺寸、间距 ≥8；全部配先红后绿与变异可杀断言。
-  - 验证与文档：任务①即新建新 spec 并按任务①–④逐步补红/绿用例，任务⑤补交叉并同步受影响既有 E2E（20 个 spec 集）；单测守卫（CSS 基础规则、文案/字典/术语、例外清单、测量 helper）；普通门 typecheck+coverage（基线 66 文件/927 用例/95.45%）；定向 Playwright；全量 E2E/Electron 与 AVD 全量留 v0.9.0 发布前；README/MECHANICS/I18N_GLOSSARY 同步。
+  - '通用契约与度量：以 global.css 的 .btn 基类为起点（white-space: nowrap、text-align: center、内边距/命中区），逐容器核对并补规则；新建 tests/e2e/v09-button-text-layout.spec.ts 的度量 helper 与字号放大模拟 helper（先进入目标状态，再对当前元素写 inline font-size = 计算值×1.15/1.3，只放大字号、不改固定行高）；在 360×737/360×800/390×844/412×843 中英与 1280×800（仅默认字体 1.0）测量；英文 360×737 另点名覆盖 confirm-new-game、cancel-new-game、export-save、import-save、run-menu-export、cashout-confirm、shop/casket/voucher 不可买原因、run-end-*、update-auto-toggle、modal-close、onboarding-back；AVD font_scale 1.0/1.15/1.3 中英由独立评审方在 Gate 2 独立抽查（实施方提供提交调试 APK 路径与 sha256）。'
+  - 对局/选盲/商店：按「改短文案 → 调宽度/布局 → 必要时降字号（≥12px 且 ≥44 命中）」修复；弃牌用完定稿 弃牌用尽 / None left；底栏英文 Play、默认等宽、放大字体可按内容分宽仍等高单行；全角括号类按钮改短式/半角且按钮文案不以全角标点结尾（字典守卫；共享 paren 等 aria 不改）；工具行英文按钮定稿 Levels（新 key；弹层标题与 aria 保留 Hand Levels），360 英文选牌后位移 0、同步 v08-layout 旧断言；进度胶囊不断词不变形；空槽（不可点）最小高 36 随字体增高不裁切；读心提示条去裁切、默认字号 390×844 满配一屏、1.3× 可增高并缩短文案；跳过确认 4 视口×中英×小盲/大盲×1.0/1.3 点一次后不再滚动取消与确认都可点、原坐标再点命中确认。
+  - 桌面/帮助/设置：B-03 桌面 .tag-row/.confirm-group 增加规则（确认组不挤占说明、可整组换行；1024/1280/1440/1920 中英，说明不塌缩不竖排，进入确认态后原坐标再点命中确认）；B-04 更新按钮居中；B-05 目录按钮居中+绝对定位箭头（不推偏文字）；B-06 目录项左对齐例外但不断词不裁切（目录用新 key，不与分区标题共用）。
+  - 终局/弹层/焦点/开关：B-12 终局按钮组等宽/成列不落单（英文 Restart with this seed 定稿 Same Seed 后两列；保留 V8-33 主次分组）；B-13 导入覆盖确认/星仪目标按钮组与内容间距 ≥8、不左挤；B-14 焦点环改随圆角（box-shadow 等效，含 .confirm-active，不得只剩 2px）且 ≥3px/对比 ≥4.5:1，WebView 91 与 Chromium 双验，按钮焦点断言改量 box-shadow 颜色与宽度（.pcard 不在本项）；B-15 声音开关统一尺寸、间距 ≥8；全部配先红后绿与变异可杀断言。
+  - 验证与文档：任务①即新建新 spec 并按任务①–④逐步补红/绿用例，任务⑤补交叉并同步受影响既有 E2E（新 spec + 22 个既有：v09-mobile-polish、v06-hand-layout、v08-feedback、v08-layout、ux-core、ux-polish-p2、ux-polish、shop、i18n、skipTags、v06-help-layout、ux-polish-audio、instruments、update、ux-polish-recap、responsive、ux-polish-help、v06-help-top、vouchers、pack、ux-polish-keys、v08-title-flow）；单测守卫（CSS 基础规则、文案/字典/术语、全角标点、例外清单、测量 helper）；普通门 typecheck+coverage（基线 66/927/95.45%）；定向 Playwright；全量 E2E/Electron 与全量 AVD 留 v0.9.0 发布前；README/MECHANICS/I18N_GLOSSARY 同步。
 decisions:
   button-text-contract:
-    decision: 常规按钮/动作控件（弹层、底部操作栏、局内菜单、确认/取消按钮组、手牌工具行、设置/更新/声音开关、终局按钮、存档码导入覆盖确认、星仪目标选择、图标+文字按钮）在 360×737、360×800、390×844、412×843 中英与 1280×800 桌面下 MUST 单行不换行、scrollWidth ≤ clientWidth（禁止省略号/裁切）、文字水平居中偏差 ≤1.5px（竖直行框偏差 ≤2.5px）、左右内边距 ≥8px、命中区 ≥44×44、同排等高；系统字体 1.0/1.15/1.3 三档同样满足（AVD 实测；Web 以字号放大模拟覆盖最易溢出项）。例外清单固定：新局选项卡片 run-option-* 名称+说明两层（说明可自然换行）、continue-run 标题+进度副行（两层各自单行）、示例折叠条 summary（左对齐可换行）、帮助目录项 help-nav-*（左对齐、不得词内断行）、语言/计分速度/减少动态下拉框（左对齐系统控件）、契符/星仪/手牌图卡与星蚀面板；卡片式选项（牌组/难度卡、商店商品卡、开匣选项卡、盲注卡）名称/说明允许自然换行但卡片内动作按钮 MUST 单行；帮助正文与提示条不受单行限制（B-09 不裁切）。
-    rationale: 老板 2026-12-31 拍板口径与原话例外；度量阈值来自铁匠清查（水平 1.5px、竖直 2.5px、左右内边距 8px、命中区 44px、同排等高），可直接在浏览器量 DOM 验证。
+    decision: 常规按钮/动作控件（弹层、底部操作栏、局内菜单、确认/取消按钮组、手牌工具行、设置/更新/声音开关、终局按钮、存档码导入覆盖确认、星仪目标选择、图标+文字按钮）在 360×737、360×800、390×844、412×843 中英与 1280×800 桌面下 MUST 单行不换行、scrollWidth ≤ clientWidth（禁止省略号/裁切）、文字水平居中偏差 ≤1.5px（竖直行框偏差 ≤2.5px）、左右内边距 ≥8px、命中区 ≥44×44、同排等高；手机系统字体 1.0/1.15/1.3 三档同样满足（Web 字号放大模拟先进入目标状态再仅放大字号、不改固定行高；AVD 实测），桌面 1280×800 只要求默认字体 1.0；底栏三按钮默认字体等宽、放大字体时可按内容分配宽度仍等高单行；英文 360×737 在 1.0/1.15/1.3 下点名覆盖 confirm-new-game、cancel-new-game、export-save、import-save、run-menu-export、cashout-confirm、shop-buy-*/casket-buy-*/voucher-buy 不可买原因、run-end-*、update-auto-toggle、modal-close、onboarding-back。例外固定：run-option-* 两层（说明可换行）、continue-run 两层各自单行、示例折叠条 summary、help-nav-* 左对齐、下拉框、图卡/星蚀面板（.pcard 焦点环不在本项）；卡片式选项说明可换行但卡内动作按钮单行；帮助正文与提示条不受单行限制（B-09 不裁切）。
+    rationale: 老板 2026-12-31 拍板口径 + Gate 1 修订：桌面系统字体放大是安卓行为，只测 1.0；英文大字体缺口按清查 M1 名单补；阈值可直接量 DOM。
   fit-order-and-copy:
-    decision: 修复顺序固定：改短中英文按钮文案（保持原意）→ 调按钮宽度/容器布局 → 必要时降字号（仍 ≥12px 且命中 ≥44）。禁止用省略号、裁切、隐藏文字、按钮内换行解决。优先候选（最终以通过全部几何断言为准）：discardsExhausted 中文「弃牌已用完」→「弃牌用尽」、英文 `No discards left` → `No discards`；英文 `Play Hand` → `Play`、`Hand Levels` → `Levels`；B-10 含全角括号按钮改短式/半角（如「出牌（0 分）」→「出牌 · 0 分」或「出牌 0 分」；「出售（$2）」「确认出售（$2）」「导出存档码（本局已结束）」→ 短式保留原意）；改动同步 uiTexts.zh-CN/en、docs/I18N_GLOSSARY.md、README 与受影响断言（不弱化）。
-    rationale: 360 宽底栏三按钮与工具行在 1.3× 字体时物理宽度有限，改短文案是最稳且不牺牲字号/命中区的办法；老板允许微调文案并明确要求同步术语表与断言。
+    decision: 修复顺序：改短文案→调宽度/容器布局→必要时降字号（≥12px 且 ≥44 命中）。文案定稿（同步 uiTexts.zh-CN/en、docs/I18N_GLOSSARY.md、README 与断言）：discardsExhausted 中文「弃牌用尽」/ 英文 `None left`；英文 Play Hand→Play；牌型等级按钮 `Levels`（新 key handLevelsButton，弹层标题与 aria 保留 `Hand Levels`；同步 docs/I18N_GLOSSARY.md:71、uiTexts.en.ts 注释与 v08-layout.spec.ts 旧断言）；英文 Start New Game→Start New、Export Save Code→Export Save、Import Save Code→Import Save、Export Save Code (run over)→Export Save (run over)、cashout-confirm 文案 Go to the Shop、Not enough Star Coins→Need more coins、Instrument slots are full→Slots full、Restart with this seed→Same Seed、自动更新检查按钮→Auto update check；其余以通过几何断言为准。B-10 按钮文案 MUST NOT 以全角标点结尾（字典单测守护），共享 `paren` 等 aria/卡面文案不改。禁止省略号、裁切、隐藏文字或按钮内换行。
+    rationale: 360 宽 1.3× 时物理宽度有限；短文案 + 默认等宽/放大分宽最稳；Levels 已验证不触发 R-01 位移；全角括号偏的是字形不是文字框，所以用「不以全角标点结尾」的字典守卫而不是 DOM 偏心。
   desktop-skip-help-settings:
-    decision: 'B-03 桌面 .tag-row/.confirm-group 增加规则（确认组不挤占星签说明；可整组换行到说明下方或允许组内换行），保证 .tag-row .info/.desc 宽度不塌缩、不竖排，1024/1280/1440/1920 中英通过；B-04 .update-toggle 去 text-align: left、居中（宽 100% 可点保留）；B-05 .help-nav-toggle 居中并加展开/收起指示（CSS 箭头等，保留 aria-expanded 与 ≥44）；B-06 帮助目录项（help-nav-*）维持左对齐例外，但 360×737 中英 1.0/1.15/1.3 下不得词内断行或裁切（改短目录标签或按语义边界分层），同步词典/术语/断言。'
-    rationale: 铁匠线索：B-03 是手机规则已有、桌面缺失；B-04/B-05 是 text-align:left 写死；B-06 为词内断行，左对齐是已允许的例外。
+    decision: 'B-03 桌面 .tag-row/.confirm-group 增加规则（确认组不挤占星签说明，可整组换行/同行布局），1024/1280/1440/1920 中英下说明宽度不塌缩、不竖排，确认组单行居中、≥44；进入确认态后原坐标再点一次 MUST 命中确认。B-04 .update-toggle 去 text-align: left 居中（宽 100% 与 ≥44 保留）。B-05 .help-nav-toggle 居中并加展开/收起指示（箭头绝对定位不推偏文字；aria-expanded 保留）。B-06 help-nav-* 左对齐例外保留但不得词内断行/裁切（360×737 中英 1.0/1.15/1.3）；目录用新 key（不与分区标题共用 helpHands），同步词典/术语/断言。'
+    rationale: Gate 1 实测补：B-03 原坐标再点会落空需纳入验收；B-05 箭头文档流会把文字推左 7px；B-06 与标题共用 key 会连标题一起改。
   non-button-labels:
-    decision: B-07 选盲进度胶囊（.bp-name/.bp-tag）默认与 1.3× 下不断词、不变形（单行或只允许在胶囊边界换行/缩短文案）；B-08 空星仪/契符槽默认与 1.3× 不顶部裁切、不词内断行且槽 ≥44；B-09 读心提示条去掉固定 max-height/overflow hidden 的裁切（默认与 1.3× 完整可读、可多行，必要时缩短中英文案并同步术语/断言），同时保住 390×844 满配（含读心预警/确认态）一屏与读心确认两步规则。
-    rationale: 三条非按钮标签/提示条不受单行限制，但老板明确 B-09 裁切仍要修、断词亦属缺陷；读心一屏是 v09-mobile-polish 既有契约，改文案时要回归。
+    decision: B-07 选盲进度胶囊（.bp-name/.bp-tag）默认与 1.3× 不断词、不变形（单行或只在胶囊边界换行/缩短文案）。B-08 空槽（不可点，不受 44 命中区约束）最小高 36、随字体增高、默认与 1.3× 不顶部裁切、不词内断行；360×737 空槽首屏完整不回退。B-09 读心提示条去掉固定 max-height/overflow hidden 裁切，默认与 1.3× 完整可读（可多行；必要时缩短中英文案并同步 ux-core 断言「满 5 张才计分 / 消耗 1 次出牌」），390×844 满配一屏只要求默认字体 1.0，读心确认两步规则不变。
+    rationale: Gate 1 修订：空槽 36→44 会挤破 360×737 空槽首屏（739>737），而空槽不可点；B-09 一屏是默认字号契约，1.3× 允许增高但需缩短文案。
   end-confirm-focus-audio:
-    decision: B-12 终局按钮组：同排等高、成列/等宽且不落单（如次级组用两列网格或等宽换行，保留 V8-33「继续无尽」唯一主按钮与分组）；B-13 导入覆盖确认（SaveCodeDialog）与星仪选目标（InstrumentDetail）按钮组：与上方内容间距 ≥8px、组内间距 ≥8、≥44 等高、不左挤（居中或两端一致布局）；B-14 :focus-visible 改为随圆角的等效焦点环（如多层 box-shadow），WebView 91 与 Chromium 都可见、宽度 ≥3px、对比 ≥4.5:1、不影响布局；B-15 声音开关（mute-all-toggle/bgm-toggle/sfx-toggle）尺寸统一、相邻间距 ≥8px、≥44、状态/aria-pressed 保留；B-16 先复测 b7db405 现状（sticky 底栏后），若 360×737 中英默认/1.3× 仍被底栏遮挡则修到 取消/确认 不被盖且可点。
-    rationale: 铁匠报告的复现条件与修复方向；B-14 只在旧内核 WebView 91 出现直角焦点框（outline 旧实现不随圆角），box-shadow 随 border-radius；B-16 在 v09-mobile-polish 底栏 sticky 化后可能已缓解，必须先复测再决定是否改。
+    decision: B-12 终局按钮组：同排等高、成列/等宽且不落单（英文 Restart with this seed 定稿 Same Seed 后两列；保留 V8-33 主次分组）。B-13 导入覆盖确认（SaveCodeDialog）与星仪选目标（InstrumentDetail）按钮组与上方内容间距 ≥8px、组内间距 ≥8、≥44 等高、不左挤。B-14 :focus-visible 改为随圆角的等效焦点环（多层 box-shadow 等），含 .confirm-active 确认态不得只剩 2px；WebView 91 与 Chromium 均可见、宽度 ≥3px、对比度 ≥4.5:1、不影响布局；按钮焦点断言改量 box-shadow 的颜色与宽度（ux-polish-keys 入回归清单）；.pcard 焦点环不在本项内。B-15 声音开关（mute-all-toggle/bgm-toggle/sfx-toggle）尺寸统一、相邻间距 ≥8px、≥44、aria-pressed 保留。B-16 跳过确认（skip-group）：4 个手机视口 × 中英 × 小盲/大盲 × 1.0/1.3，从「跳过盲注」可点的任意滚动位置点一次后不再滚动，取消与确认都可点；手机和桌面在原坐标再点一次 MUST 命中确认（确认组独占一行、确认与取消并排、提示下一行）。
+    rationale: Gate 1 实测：B-16 未消失（32 组 21 组点不到）；B-14 漏 .confirm-active；B-03 原坐标再点命中确认；B-12 两列需先缩短 Restart with this seed。
   font-scale-test-strategy:
-    decision: 系统字体三档的验证分两层：Web E2E 用字号放大模拟 helper（对当前页面元素写 inline font-size = 计算值 × 1.15/1.3，只放大文字不放大容器宽度），覆盖最易溢出的按钮/标签（底栏、弃牌用完、工具行、设置开关、帮助目录、胶囊、空槽、读心提示条、终局按钮、确认组、声音开关）并在 360×737/360×800/390×844/412×843 中英测量；AVD（Android WebView 91，font_scale 1.0/1.15/1.3，中英，360×737 为主）由铁匠在 Gate 2 独立抽查（不可用/额度 ≤15% 则并入 v0.9.0 发布前 AVD 复验并注明）；Web 模拟与真机有差异时以 AVD 实测为准。
-    rationale: 系统字体放大是 Android WebView 行为，Chromium 无法真正触发；但字号放大模拟可在回归中守住，真内核由 AVD 抽查兜底。
+    decision: 手机系统字体三档验证分两层：Web E2E 用字号放大模拟 helper（先进入目标状态，再对当前元素写 inline font-size = 计算值 ×1.15/1.3；只放大字号、不改固定行高，新渲染元素需重新应用），覆盖最易溢出项与英文 M1 点名清单，在 360×737/360×800/390×844/412×843 中英测量；桌面 1280×800 只测默认字体 1.0。AVD（Android WebView 91，font_scale 1.0/1.15/1.3，中英，360×737 为主）由独立评审方在 Gate 2 独立抽查；实施方须提供该提交的调试 APK 路径与 sha256；独立评审方不可用（禁用到/额度 ≤15%）则并入 v0.9.0 发布前 AVD 复验并注明；Web 模拟与真机有差异时以 AVD 实测为准。
+    rationale: 系统字体放大是 Android WebView 行为，Chromium 无法真正触发；字号放大模拟经 Gate 1 对照 AVD 数据验证可靠（纯中文按钮差 ≤0.1px，英文偏严）；模拟须不改固定行高、先进入状态后放大。
   e2e-and-docs:
-    decision: 任务①即新建 tests/e2e/v09-button-text-layout.spec.ts（度量 + 字号放大 helper 与首批先红用例），任务①–④按项补红/绿用例，任务⑤补交叉场景并同步受影响既有 spec（v09-mobile-polish、v06-hand-layout、v08-feedback、v08-layout、ux-core、ux-polish-p2、ux-polish、shop、i18n、skipTags、v06-help-layout、ux-polish-audio、instruments、update、ux-polish-recap、responsive、ux-polish-help、v06-help-top、vouchers、pack），仅必要断言更新且不弱化；单测守卫（CSS 基础规则与无省略号、文案/字典/术语一致、例外清单、测量 helper）；普通门 typecheck+coverage（基线 66 文件/927 用例/95.45%）；定向 Playwright；全量 E2E/Electron 留发布前；README/MECHANICS/I18N_GLOSSARY 同步。
-    rationale: 与之前 change 一致：先红后绿要求新 spec 在任务①就存在；全局 .btn 规则影响面广，故定向回归集覆盖 20 个相关既有 spec。
+    decision: 任务①即新建 tests/e2e/v09-button-text-layout.spec.ts（度量+字号放大 helper 与首批先红用例），任务①–④按项补红/绿用例，任务⑤补交叉场景并同步受影响既有 spec（22 个：v09-mobile-polish、v06-hand-layout、v08-feedback、v08-layout、ux-core、ux-polish-p2、ux-polish、shop、i18n、skipTags、v06-help-layout、ux-polish-audio、instruments、update、ux-polish-recap、responsive、ux-polish-help、v06-help-top、vouchers、pack、ux-polish-keys、v08-title-flow），仅必要断言更新且不弱化（v08-layout Hand Levels/R-01、ux-polish-keys 焦点、ux-core 读心文案、v08-title-flow 文案、I18N_GLOSSARY）；单测守卫（CSS 基础规则与无省略号、文案/字典/术语、全角标点、例外清单、测量 helper）；普通门 typecheck+coverage（基线 66 文件/927 用例/95.45%）；定向 Playwright；全量 E2E/Electron 留发布前；README/MECHANICS/I18N_GLOSSARY 同步。
+    rationale: 先红后绿要求新 spec 在任务①就存在；Gate 1 指出 ux-polish-keys 与 v08-title-flow 会真红，必须入回归清单；其余点名 spec 在原型上未因改动变红，不加入。
 alternatives:
   - option: 只在 AVD 手工复验，不写 Web 几何断言
     reason: 无法在每次回归中守住按钮单行/居中/内边距/裁切，铁匠清查的 17 条会在后续改动中复发；必须有可执行断言与变异可杀。
@@ -41,11 +41,13 @@ alternatives:
   - option: 引入 UI 组件库/整体重写按钮组件
     reason: 本 change 只做布局与文案修复，不新增依赖、不重设计视觉体系；纯 CSS + 小范围组件/文案调整足够。
 risks:
-  - 1.3× 下 360 宽底栏/工具行即使改短文案仍可能放不下——继续定稿更短英文/中文（保持原意、同步术语），必要时调宽度/布局；不得压内边距 <8px 或命中 <44。
-  - 文案改动会波及 i18n 字典、术语表、README、帮助与既有断言——全部同步并补字典/术语单测；不弱化既有断言。
-  - Web 字号放大模拟与 WebView 91 真实 font_scale 不完全一致（如 line-height 处理）——AVD 抽查为最终依据，发现差异修 CSS 而非只改测试。
-  - B-09 去掉 max-height/overflow 后读心提示条变高，可能挤破 390×844 满配一屏或读心确认态——缩短文案/压相邻间距，回归 v09-mobile-polish 与 ux-core。
-  - B-14 焦点环从 outline 改 box-shadow 可能撞既有焦点/对比度断言与高对比背景（选中态已有 box-shadow）——同步更新测试并保 ≥3px、≥4.5:1，WebView 91 与 Chromium 双验。
-  - 全局 .btn nowrap/居中可能让原本两行的按钮溢出、挤坏帮助/商店/弹层/选盲布局——定向回归 20 个既有 spec + 新几何断言，逐处核对例外。
-  - 铁匠不可用或周额度 ≤15% 导致 AVD 抽查无法在本 change 进行——按兜底并入 v0.9.0 发布前 AVD 复验并在证据/文档注明；Gate 2 的其他项仍按兜底处理。
+  - 1.3× 下 360 宽底栏/工具行改短文案后仍可能放不下——继续定稿更短文案或默认等宽/放大按内容分宽；不得压内边距 <8px 或命中 <44。
+  - 文案改动会波及 i18n 字典、术语表、README、帮助与既有断言（v08-layout 的 Hand Levels/R-01、v08-title-flow、ux-core 读心文案）——全部同步并补字典/术语单测；不弱化既有断言。
+  - Web 字号放大模拟与 WebView 91 真实 font_scale 不完全一致（如 line-height 处理）——模拟只放大字号不改固定行高、先进入状态；AVD 抽查为最终依据，发现差异修 CSS 而非只改测试。
+  - B-09 去掉 max-height/overflow 后读心提示条变高，可能挤破 390×844 默认字号一屏或读心确认态——缩短文案/压相邻间距；390×844 一屏只要求 1.0，1.3× 允许增高但不得裁切。
+  - B-14 焦点环从 outline 改 box-shadow 可能撞既有焦点/对比度断言（ux-polish-keys 量 outlineColor）与高对比背景（选中态已有 box-shadow）——同步改断言量 box-shadow 颜色与宽度，并保 ≥3px、≥4.5:1，WebView 91 与 Chromium 双验；.confirm-active 不得只剩 2px。
+  - 全局 .btn nowrap/居中可能让原本两行的按钮溢出、挤坏帮助/商店/弹层/选盲布局；英文大字体另有一批（M1 名单）会真红——定向回归 22 个既有 spec + 新几何断言，逐处核对例外。
+  - 独立评审方在 Gate 2 不可用或周额度 ≤15% 导致 AVD 抽查无法在本 change 进行——按兜底并入 v0.9.0 发布前 AVD 复验并在证据/文档注明；实施方仍需提供调试 APK 路径与 sha256。
   - 例外清单被扩大或把正文/提示条当按钮处理——Gate 2 对照规格例外清单逐条核对；不得随意新增例外。
+  - B-16/B-03 的确认态在原坐标再点会落空；只测「一次点击」会漏——验收必须覆盖点一次后不滚动取消/确认可点、原坐标再点命中确认。
+  - 空槽 36→44 会挤破 360×737 空槽首屏（739>737），空槽不可点——保持最小高 36 随字体增高，不回退 v09-mobile-polish 契约。

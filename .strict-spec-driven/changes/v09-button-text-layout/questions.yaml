@@ -8,14 +8,14 @@ resolved:
   - id: requirement-problem
     question: What is concretely going wrong today, and for whom?
     context: 'Why this is asked: the change is planned against a need, and the need lives only in the requester''s words and roadmap detail. Sufficient answer: who is affected, what they cannot do now, and the evidence it is real.'
-    answer: 铁匠 2026-12-31 按钮清查（AVD WebView 91 + Web，中英）列出 17 条 B-01~B-17（高 3 / 中 6 / 低 8）：系统字体调到 1.15/1.3 倍后，弃牌用完按钮「弃牌已用完」冲出/裁切、英文「No discards left」默认字号就被截断、选盲进度胶囊与空槽断词、读心提示条上下裁字、跳过确认「取消」被底栏盖、声音开关尺寸不一、终局「复制种子」落单等；默认字号下可见设置「自动检查更新」与帮助「目录」偏左、读心提示条裁字；桌面 1280 点跳过盲注会把星签说明挤成竖排一字一行。B-17 已随 v09-mobile-polish 修复。
+    answer: 铁匠 2026-12-31 按钮清查（AVD WebView 91 + Web，中英）列出 17 条 B-01~B-17（高 3 / 中 6 / 低 8）：系统字体调到 1.15/1.3 倍后，弃牌用完按钮「弃牌已用完」冲出/裁切、英文「No discards left」默认字号就被截断、选盲进度胶囊与空槽断词、读心提示条上下裁字、跳过确认「取消」被底栏盖（b7db405 复测 32 组 21 组点不到）、声音开关尺寸不一、终局「复制种子」落单等；默认字号下可见设置「自动检查更新」与帮助「目录」偏左、读心提示条裁字；桌面 1280 点跳过盲注会把星签说明挤成竖排一字一行且原坐标再点会落空。英文 360×737 大字体另有缺口（Start New Game、Export Save Code、Import Save Code、Not enough Star Coins、Continue Endless、弹层 ×、onboarding Back 等折行/溢出/小于 44px）。B-17 已随 v09-mobile-polish 修复。
     status: resolved
     kind: requirement
     answered_by: roadmap
   - id: requirement-outcome
     question: What observable difference proves the problem is solved?
     context: 'Sufficient answer: user-visible outcome, acceptance checks and metrics. Must stay testable and within the change boundary.'
-    answer: 在 360×737/360×800/390×844/412×843 中英与 1280×800、系统字体 1.0/1.15/1.3 三档下，所有常规按钮/动作控件单行不换行、scrollWidth ≤ clientWidth 无省略号裁切、水平居中偏差 ≤1.5px（竖直 ≤2.5px）、左右内边距 ≥8px、命中区 ≥44×44 且同排等高；B-01~B-16 逐条按验收条件闭合（弃牌用完不裁切、桌面跳过确认不挤垮说明、更新/目录按钮居中、目录/胶囊/空槽不断词、读心提示不裁切且 390×844 满配一屏、终局不落单、确认组间距 ≥8、焦点环随圆角且 ≥3px/≥4.5:1、声音开关统一、跳过确认不被底栏遮挡）；框选例外清单不扩大；AVD 1.0/1.15/1.3 抽查通过；新增 E2E 与单测守卫可杀变异；不改玩法/存档/依赖/版本。
+    answer: 在 360×737/360×800/390×844/412×843 中英与 1280×800（桌面仅默认字体 1.0）、手机系统字体 1.0/1.15/1.3 三档下，所有常规按钮/动作控件单行不换行、scrollWidth ≤ clientWidth 无省略号裁切、水平居中偏差 ≤1.5px（竖直 ≤2.5px）、左右内边距 ≥8px、命中区 ≥44×44 且同排等高（底栏默认等宽、放大字体可按内容分宽仍等高单行）；英文 360×737 1.0/1.15/1.3 点名清单全部达标；B-01~B-16 逐条闭合（弃牌用完用「弃牌用尽 / None left」、按钮不以全角标点结尾、工具行 Levels 且选牌后位移 0、空槽最小高 36 随字体增高不裁切、读心提示条不裁切且 390×844 默认字体一屏、桌面跳过确认不塌缩且原坐标再点命中确认、目录按钮居中+箭头且目录项不断词、终局不落单（Same Seed）、确认组间距 ≥8、焦点环随圆角含确认态且 ≥3px/≥4.5:1、声音开关统一、跳过确认 4 视口×中英×小盲/大盲×1.0/1.3 点一次后不滚动取消/确认可点且原坐标再点命中确认）；例外清单不扩大；AVD 1.0/1.15/1.3 由独立评审方抽查通过；新增 E2E 与单测守卫可杀变异；不改玩法/存档/依赖/版本。
     status: resolved
     kind: requirement
     answered_by: roadmap
@@ -36,7 +36,7 @@ resolved:
   - id: requirement-interpretation
     question: How should the request be read where more than one reading is possible?
     context: 'Sufficient answer: the decided reading and the boundary it implies. If the reading is not settled, leave the question open instead of guessing.'
-    answer: 按老板 2026-12-31 拍板口径与铁匠清查：①「常规按钮/动作控件」指弹层、底部操作栏、局内菜单、确认/取消按钮组、手牌工具行、设置/更新/声音开关、终局按钮、导入覆盖确认、星仪目标选择、图标+文字按钮；强制单行、居中（左对齐例外仅帮助目录项与下拉框）、内边距 ≥8、命中 ≥44、同排等高，三档系统字体都要过。② 卡片式选项（新局牌组/难度卡 run-option-*、商店商品卡、开匣选项卡、盲注卡）名称/说明允许自然换行，卡片内动作按钮仍单行；continue-run 两行各自单行；示例折叠条 summary 左对齐可换行；帮助正文与提示条不受单行限制，但 B-09 读心提示条不得裁切。③ 允许为达标微调中英文按钮文案（保持原意、同步术语与断言）；修复顺序：改短文案→调宽度/布局→必要时降字号（≥12px 且 ≥44 命中）；禁止省略号/裁切/隐藏。④ 度量阈值：水平居中偏差 ≤1.5px、竖直行框偏差 ≤2.5px（中文行框天然偏下，字形偏移更小）、左右内边距 ≥8px、命中区 ≥44、同排等高；例外清单固定不得扩大。⑤ 系统字体 1.0/1.15/1.3：Web 以字号放大模拟覆盖最易溢出项，AVD 由铁匠在 Gate 2 独立抽查（不可用则并入 v0.9.0 发布前）。
+    answer: 按老板 2026-12-31 拍板口径与按钮清查（含 Gate 1 补的英文大字体清单）：①「常规按钮/动作控件」指弹层、底部操作栏、局内菜单、确认/取消按钮组、手牌工具行、设置/更新/声音开关、终局按钮、导入覆盖确认、星仪目标选择、图标+文字按钮；强制单行、居中（左对齐例外仅帮助目录项与下拉框）、内边距 ≥8、命中 ≥44、同排等高，手机三档系统字体都要过，桌面只测默认 1.0。② 卡片式选项（新局牌组/难度卡 run-option-*、商店商品卡、开匣选项卡、盲注卡）名称/说明允许自然换行，卡片内动作按钮仍单行；continue-run 两行各自单行；示例折叠条 summary 左对齐可换行；帮助正文与提示条不受单行限制，但 B-09 读心提示条不得裁切；空槽不可点，不受 44 命中约束（最小高 36 随字体增高）；手牌 .pcard 焦点环不在本项内。③ 允许为达标微调中英文按钮文案（保持原意、同步术语与断言）：弃牌用尽 / None left、Play、Levels（新 key，弹层标题/aria 保留 Hand Levels）、Start New、Export Save、Import Save、Export Save (run over)、Go to the Shop、Need more coins、Slots full、Same Seed、Auto update check；B-10 用「按钮文案不以全角标点结尾」的字典守卫；修复顺序：改短文案→调宽度/布局→必要时降字号（≥12px 且 ≥44 命中）；禁止省略号/裁切/隐藏/按钮内换行。④ 度量阈值：水平居中偏差 ≤1.5px、竖直行框偏差 ≤2.5px、左右内边距 ≥8px、命中 ≥44、同排等高；例外清单固定不得扩大。⑤ 系统字体 1.0/1.15/1.3：Web 以字号放大模拟（先进入状态再只放大字号、不改固定行高），AVD 由独立评审方在 Gate 2 独立抽查（实施方提供提交调试 APK 路径与 sha256；不可用则并入 v0.9.0 发布前）。
     status: resolved
     kind: requirement
     answered_by: roadmap
