@@ -31,7 +31,7 @@ sections:
       command: npm run typecheck && npm run test:coverage
     mobile-gate2-fixes:
       text: '完成 Gate 2 修复（`mobile-gate2-fixes`，报告在仓库外 QA 目录 qa/starpact-v09-mobile-polish/IMPLEMENTATION-REVIEW.md；建议补丁 impl-review/suggested-fix.patch 只含 MUST-1/2 的 CSS，测试与文档要自己补；逐条先红后绿，补的断言须能杀对应变异）：MUST-1 契符卡被挤窄：src/ui/styles/global.css 矮屏（≤860 高）段去掉三个 .panel-jokers 并排选择器，只保留星仪面板并排（design 只让星仪并排、不缩卡）；5 张契符单卡宽保持基线（360 宽 ≥60px、390 宽 ≥66px、412 宽 ≥68px）；README.md 与 docs/MECHANICS.md 的 R-04 段落同步改为只并排星仪。MUST-2 选盲/商店底栏滚到底上跳 8px：global.css:2506、:2524 的 bottom: 0 改 bottom: 8px（.app 有 8px 内边距），底栏滚动前/中/底位置相同（位移 0）。MUST-3 在 tests/e2e/v09-mobile-polish.spec.ts 补三条缺失断言：商店滚到底页脚/最后一项底边 ≤ 底栏顶（底栏改回 fixed 会红）；底栏按钮左右内边距 ≥8px（压到 4px 会红）；星券卡价格只出现一处、按钮只写「购买 / Buy」、aria 含价格（按钮改回「购买 $10」会红）；同时断言契符卡宽不小于基线（360 宽 ≥60、390 宽 ≥66）与底栏滚动位移 0。SHOULD-1 无 scrollend 兜底补行为测试：addInitScript 里 delete Document.prototype.onscrollend 后走一遍引导步骤，4 视口中英全过（删兜底定时器应红）。SHOULD-2 给 OnboardingGuide.tsx 的 unionSpan(els.map( 加源码守卫（只算第一个目标时红）。NIT 顺手闭合：global.css:2547 的 8px 死规则删掉让单测读真正生效的 10px；global.css:3786 注释「5 → 3」改实际 2；buyFor 已无界面使用（按最小改动保留字典/单测或清理，保持一致）；OnboardingGuide.tsx 的 measure(afterScroll) 无用参数删除。门禁：npm run typecheck && npm run test:coverage（行覆盖不得低于 95.45%，当前 66 文件 / 927 用例）；npm run build && npx playwright test tests/e2e/v09-mobile-polish.spec.ts（及受影响定向；必要时按任务⑧原文 13 spec 复核）；重跑任务⑧最终门与任务⑨扫描并更新 QA 证据；apply 提交 push。不要 archive、不合 dev、不动 main/tag/版本/玩法/存档/依赖。'
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Testing:
     mobile-red-green-evidence:
