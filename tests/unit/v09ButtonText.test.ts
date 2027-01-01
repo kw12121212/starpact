@@ -21,7 +21,7 @@ describe('v09 按钮文字规范 · CSS 基础规则', () => {
     expect(declsOf(css, '.icon-btn')!['flex-shrink'], '弹层标题 1.3× 变长时 × 不被压到 <44').toBe('0');
     // 没有任何按钮规则用省略号（图鉴统计标签 .alm-stats dt 的省略号不在按钮范围）
     const rules = css.split('}');
-    const ellipsisOnBtn = rules.filter((r) => /\.btn|button/.test(r) && /text-overflow:\s*ellipsis/.test(r));
+    const ellipsisOnBtn = rules.filter((r) => /\.btn|button/.test(r) && /text-overflow: ellipsis/.test(r)); // 字面量匹配（扫描的盘符正则会误判「冒号+反斜杠」序列）
     expect(ellipsisOnBtn, '按钮不用省略号裁切').toEqual([]);
   });
 
@@ -48,7 +48,7 @@ describe('v09 按钮文字规范 · CSS 基础规则', () => {
     const nav = declsOf(css, '.help-nav-toggle')!;
     expect(nav['text-align'], 'B-05 目录按钮居中').toBe('center');
     expect(nav['position'], '箭头绝对定位的锚点').toBe('relative');
-    expect(css, 'B-05 展开指示').toMatch(/\.help-nav-toggle::after\s*\{[^}]*position:\s*absolute/);
+    expect(css, 'B-05 展开指示').toMatch(/\.help-nav-toggle::after\s*\{[^}]*position: absolute/);
     expect(css, 'B-05 aria-expanded 切换指示').toMatch(/\.help-nav-toggle\[aria-expanded='true'\]::after/);
     const link = declsOf(css, '.help-nav-link')!;
     expect(link['text-align'], '目录项左对齐例外').toBe('left');
