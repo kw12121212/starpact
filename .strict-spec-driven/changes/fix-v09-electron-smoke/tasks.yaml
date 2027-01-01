@@ -12,7 +12,7 @@ sections:
   Testing:
     fix-unit-gate:
       text: 回归门：npm run typecheck && npm run test:coverage 要求 RC=0、67 文件 / 935 用例、行覆盖 95.45% 不降；npm run test:electron PASS；记录真实输出到仓库外 QA 目录 qa/starpact-fix-v09-electron-smoke/；完成后 apply、只暂存本 change 文件提交并 push 分支。
-      status: pending
+      status: complete
       command: npm run typecheck && npm run test:coverage
   Verification:
     fix-final-verify:
