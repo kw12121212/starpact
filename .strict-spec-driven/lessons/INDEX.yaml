@@ -105,6 +105,11 @@ categories:
       status: active
       occurrences: 1
       path: .strict-spec-driven/lessons/testing/lesson-c2b634.yaml
+    lesson-70f9ea:
+      title: 按钮验收要覆盖整块命中区与原坐标复点，字号放大须对动态节点重施
+      status: active
+      occurrences: 1
+      path: .strict-spec-driven/lessons/testing/lesson-70f9ea.yaml
   ui:
     tmp-v05fix-lesson1-title-txt-b62cc1:
       title: '@/tmp/v05fix/lesson1_title.txt'

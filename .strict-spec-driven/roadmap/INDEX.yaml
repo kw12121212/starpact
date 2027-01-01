@@ -6,4 +6,4 @@ milestones:
   v09-content-almanac-mobile:
     title: v0.9.0 内容扩充、图鉴统计、手机端收尾与按钮文字规范
     path: roadmap/milestones/v09-content-almanac-mobile.yaml
-    status: proposed
+    status: complete

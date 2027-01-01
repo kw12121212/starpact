@@ -1,0 +1,19 @@
+schema: strict-spec-driven/lesson/v1
+schema_version: 1
+artifact_type: lesson
+schema_file: templates/strict-spec-driven/schemas/lesson.yaml
+lesson:
+  id: lesson-70f9ea
+  title: 按钮验收要覆盖整块命中区与原坐标复点，字号放大须对动态节点重施
+category: testing
+status: active
+created_at: '2027-01-01T05:48:38.998Z'
+updated_at: '2027-01-01T05:48:38.998Z'
+context: v0.9 按钮文字专项（v09-button-text-layout）的 Gate 2：确认态两段操作（跳过盲注/确认跳过）的按钮布局与几何验收。
+observation: 手机跳过确认点一次后按钮从整行缩到 2/3，右侧让给取消；只点中心的用例全过，但点在按钮宽度 65% 及更靠右处再点会命中取消（AVD 也复现）。全站按钮扫描/点击验收只点中心、字号放大 helper 只在点前对已有元素应用、确认态新渲染的取消按钮不吃到放大，导致内边距变异存活；内边距只读 CSS padding 也漏掉 flex 居中按钮的文字实际贴边。透明 outline 兜底与圆角焦点环需同时保留。
+takeaway: 对两段确认/原位确认类按钮，几何与点击断言要覆盖整块按钮宽度（如 5%/50%/95%）并在原坐标连点两次确认；字号放大模拟须在进入新状态后对全部当前元素重新应用（只放大字号不改行高）；内边距断言要量文字实际矩形到按钮边；全站扫描与点名用例共用同一度量 helper；高对比度用透明 outline 兜底（不写 outline:none）并同步焦点断言。
+applies_when: 做按钮/动作控件的点击与几何验收、两段确认交互、系统字体放大模拟或修改焦点样式时
+occurrences:
+  - origin: v09-button-text-layout
+    date: '2027-01-01'
+    evidence: Gate 2 IMPLEMENTATION-REVIEW.md M1（偏心点击命中取消）与 IMPLEMENTATION-REVIEW-2.md 复核（AVD 24/24、Web 256/256）；修复提交 dc3023f；tests/e2e/v09-button-text-layout.spec.ts 偏心用例与 gapL/gapR；tests/unit/v09ButtonText.test.ts
