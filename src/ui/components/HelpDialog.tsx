@@ -101,7 +101,7 @@ function HelpBody({ onClose }: { onClose: () => void }) {
               {SECTIONS.map((s) => (
                 <li key={s.id}>
                   <button type="button" className="help-nav-link" data-testid={`help-nav-${s.id}`} onClick={() => jump(s.id)}>
-                    {t(s.label)}
+                    {t('navLabel' in s && s.navLabel ? s.navLabel : s.label)}
                   </button>
                 </li>
               ))}

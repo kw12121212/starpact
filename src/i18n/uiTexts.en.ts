@@ -351,6 +351,8 @@ export const UI_EN: Record<UiKey, string> = {
   helpScoring: 'Scoring: a hand scores Chips × Mult. The hand level sets the base chips and mult; Sigils, Instruments and card marks add to it.',
   helpHint: 'Hint: beside your hand on the round screen there is a Hint toggle. It lists the hand types you can make and a recommendation (the set with the highest base score), using base values. It is advice only — it never changes your selection, plays a hand or writes to your save, and it respects Eclipse limits such as Mind Read and Blue Chime.',
   helpHands: 'The 12 hand types (level 1 base Chips × Mult)',
+  // v0.9 按钮文字规范（B-06）：help section nav item only (not shared with the section heading)
+  helpHandsNav: 'The 12 hand types',
   helpMarks: '6 Enchantments and 3 Star Marks',
   helpEconomyTitle: 'Coins and interest',
   helpEconomy: 'Each blind pays a reward; at cash out every unused Hand gives $1 and interest pays $1 per full $5 (up to $5, or $7 with the Charter). Selling a Sigil or Instrument in the shop returns half its cost (at least $1).',

@@ -107,6 +107,7 @@ Ante（底注）、Small Blind / Big Blind（小盲注 / 大盲注）、Star Coi
 | 自动检查更新：已开启 / 已关闭 | Auto update check: on / off | 设置里的自动检查更新开关按钮（原 `Automatic update check: …`） |
 | 出售（$ 2）/ 确认出售（$ 2） | Sell ($2) / Confirm Sale ($2) | 出售按钮用 `priceParen`（中文也用半角括号，不以全角标点结尾）；无障碍 / 卡面的 `paren` 仍是全角括号 |
 | 跳过引导 | Skip | 首局引导的跳过按钮（原 `Skip the guide`，360 宽 1.3× 下三个按钮放不下） |
+| 目录 / 12 种牌型（目录项） | Contents / The 12 hand types | 帮助弹层手机端的「目录」按钮（居中、带展开 / 收起箭头）与目录项；目录项 `helpHandsNav` 用短文案，分区标题仍是「12 种牌型（Lv.1 基础 筹码 × 倍率） / The 12 hand types (level 1 base Chips × Mult)」 |
 
 ## 帮助、提示与手牌布局（v0.6 新增文案）
 

@@ -21,7 +21,7 @@ import {
   withInstruments,
   withJokers,
 } from './helpers';
-import { selectBlind } from '../../src/engine/run';
+import { newRun, selectBlind } from '../../src/engine/run';
 
 /** 规格写死的四个手机视口 */
 const VIEWPORTS: ReadonlyArray<{ w: number; h: number }> = [
@@ -147,15 +147,17 @@ async function scaleFont(page: Page, factor: number, rootSel = 'body'): Promise<
         els.add(root);
         for (const d of root.querySelectorAll('*')) els.add(d);
       }
+      // 先读全部基准再写：子元素多继承父级字号，边读边写会把已放大的父级值当基准（叠乘成 1.69×）
+      const bases: [HTMLElement, number][] = [];
       for (const el of els) {
         if (!(el instanceof HTMLElement || el instanceof SVGElement)) continue;
-        const key = 'fsBase';
-        const dataset = el as HTMLElement;
-        const base = dataset.dataset[key] !== undefined ? parseFloat(dataset.dataset[key]!) : parseFloat(getComputedStyle(el).fontSize);
+        const h = el as HTMLElement;
+        const base = h.dataset.fsBase !== undefined ? parseFloat(h.dataset.fsBase) : parseFloat(getComputedStyle(el).fontSize);
         if (!Number.isFinite(base) || base <= 0) continue;
-        dataset.dataset[key] = String(base);
-        (el as HTMLElement).style.fontSize = `${+(base * factor).toFixed(3)}px`;
+        h.dataset.fsBase = String(base);
+        bases.push([h, base]);
       }
+      for (const [h, base] of bases) h.style.fontSize = `${+(base * factor).toFixed(3)}px`;
     },
     { rootSel, factor },
   );
@@ -546,4 +548,153 @@ test.describe('v09 按钮文字 · 英文 360×737 点名清单（1.0 / 1.15 / 1
       await page.getByTestId('title-screen').waitFor();
     }
   });
+});
+
+// ── 任务②：B-03 桌面跳过确认 / B-04 更新按钮 / B-05 目录按钮 / B-06 目录项 ───────────
+test.describe('v09 按钮文字 · 桌面跳过确认（B-03）/ 更新按钮（B-04）/ 帮助目录（B-05 / B-06）', () => {
+  /** 进入选盲页（newRun 初始即选盲，当前星签待领取、可跳过） */
+  async function enterBlindSelect(page: Page): Promise<void> {
+    await openWithSave(page, { ...newRun('E2ESEED'), phase: 'blind-select' });
+    await page.getByTestId('continue-run').click();
+    await page.getByTestId('blind-select-screen').waitFor();
+  }
+
+  test('B-03 桌面 1024 / 1280 / 1440 / 1920 中英：点「跳过盲注」进入确认态后星签说明不塌缩不竖排、确认组单行居中 ≥44 不压说明；原坐标再点一次命中确认', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name !== 'desktop');
+    for (const locale of LOCALES) {
+      await page.goto('/');
+      await page.evaluate((loc) => {
+        if (loc === 'en') localStorage.setItem('starpact:settings:v1', JSON.stringify({ locale: 'en' }));
+        else localStorage.removeItem('starpact:settings:v1');
+      }, locale);
+      await page.reload();
+      for (const width of [1024, 1280, 1440, 1920]) {
+        const tag = `${locale} ${width}`;
+        await page.setViewportSize({ width, height: 800 });
+        await enterBlindSelect(page);
+        const before = await page.evaluate(() => {
+          const d = document.querySelector('[data-testid="tag-desc-0"]')!.getBoundingClientRect();
+          const g = document.querySelector('[data-testid="skip-group"]')!;
+          const b = document.querySelector('[data-testid="skip-blind"]')!.getBoundingClientRect();
+          return { descW: d.width, descH: d.height, descTop: d.top, descBottom: d.bottom, pending: g.getAttribute('data-pending'), btn: { x: b.left, y: b.top, w: b.width, h: b.height } };
+        });
+        expect(before.pending, `${tag}: 初始非确认态`).toBe('false');
+        // 点一次：进入确认态
+        const cx = before.btn.x + before.btn.w / 2;
+        const cy = before.btn.y + before.btn.h / 2;
+        await page.mouse.click(cx, cy);
+        await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'true');
+        await expect(page.getByTestId('skip-cancel')).toBeVisible();
+        const after = await page.evaluate(() => {
+          const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+          const d = r('[data-testid="tag-desc-0"]');
+          const b = r('[data-testid="skip-blind"]');
+          const c = r('[data-testid="skip-cancel"]');
+          const h = document.querySelector('#skip-confirm-hint')!.getBoundingClientRect();
+          return { descW: d.width, descH: d.height, descTop: d.top, btn: { x: b.left, y: b.top, w: b.width, h: b.height, right: b.right, bottom: b.bottom }, cancel: { x: c.left, y: c.top, w: c.width, h: c.height }, hint: { x: h.left, y: h.top, w: h.width, h: h.height } };
+        });
+        expect(after.descW, `${tag}: 确认态说明宽度不塌缩（≥ 确认前一半且 ≥200）`).toBeGreaterThanOrEqual(Math.min(200, before.descW * 0.5));
+        expect(after.descH, `${tag}: 确认态说明高度正常（≤ 确认前 +1 行 24px，不竖排）`).toBeLessThanOrEqual(before.descH + 24);
+        for (const m of await metricsAll(page, '[data-testid="skip-blind"], [data-testid="skip-cancel"]')) expectContract(m, `${tag} ${m.id}`);
+        const sb = await metrics(page, '[data-testid="skip-blind"]');
+        const sc = await metrics(page, '[data-testid="skip-cancel"]');
+        expect(Math.abs(sb.h - sc.h), `${tag}: 确认与取消等高`).toBeLessThanOrEqual(1);
+        // 确认 / 取消同一行；提示在下一行；确认组不压说明
+        expect(Math.abs(after.cancel.y - after.btn.y), `${tag}: 取消与确认同一行`).toBeLessThanOrEqual(1);
+        expect(after.hint.y, `${tag}: 提示在确认 / 取消下一行`).toBeGreaterThanOrEqual(after.btn.bottom - 1);
+        expect(after.btn.y, `${tag}: 确认组在说明下方`).toBeGreaterThanOrEqual(after.descTop + after.descH - 1);
+        // 原坐标再点一次必须命中确认（同一个元素、x / y 不变；宽度从内容宽变为 2/3 行，原中心点仍在按钮内）
+        expect(after.btn.x, `${tag}: 确认态按钮 x 不变`).toBe(before.btn.x);
+        expect(after.btn.y, `${tag}: 确认态按钮 y 不变`).toBe(before.btn.y);
+        expect(cx, `${tag}: 原坐标仍在确认按钮内（x）`).toBeGreaterThanOrEqual(after.btn.x);
+        expect(cx, `${tag}: 原坐标仍在确认按钮内（右）`).toBeLessThanOrEqual(after.btn.right);
+        expect(cy, `${tag}: 原坐标仍在确认按钮内（y）`).toBeGreaterThanOrEqual(after.btn.y);
+        expect(cy, `${tag}: 原坐标仍在确认按钮内（下）`).toBeLessThanOrEqual(after.btn.bottom);
+        await page.mouse.click(cx, cy);
+        await expect(page.getByTestId('skip-group')).toHaveAttribute('data-pending', 'false');
+        await expect(page.getByTestId('tag-status-0'), `${tag}: 第二次点击已执行跳过（跳过 = 领取星签）`).toHaveClass(/claimed/);
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await page.getByTestId('title-screen').waitFor();
+      }
+    }
+  });
+
+  for (const locale of LOCALES) {
+    test(`B-04 ${locale}：设置「自动检查更新」按钮文字居中（≤1.5px）、单行、内边距 ≥8、≥44、宽 100%、aria-pressed 保留；手机 360×737 1.0 / 1.3，桌面 1280 1.0`, async ({ page }, testInfo) => {
+      await setLocale(page, locale);
+      const combos: ReadonlyArray<readonly [number, number, number]> = testInfo.project.name === 'mobile' ? [[360, 737, 1], [360, 737, 1.3]] : [[1280, 800, 1]];
+      await openWithSave(page, freshRound());
+      for (const [w, h, scale] of combos) {
+        const tag = `${locale} ${w}×${h} ×${scale}`;
+        await page.setViewportSize({ width: w, height: h });
+        await page.goto('/');
+        await page.getByTestId('title-screen').waitFor();
+        await page.getByTestId('settings-open').click();
+        await page.getByTestId('settings-dialog').waitFor();
+        if (scale !== 1) await scaleFont(page, scale, '.modal');
+        const m = await metrics(page, '[data-testid="update-auto-toggle"]');
+        expectContract(m, `${tag} update-auto-toggle`);
+        const full = await page.getByTestId('update-auto-toggle').evaluate((el) => { const p = el.parentElement!; const cs = getComputedStyle(p); return { w: el.getBoundingClientRect().width, pw: p.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) }; });
+        expect(full.w, `${tag}: 按钮宽 100%（可点区不缩）`).toBeGreaterThanOrEqual(full.pw - 1);
+        expect(await page.getByTestId('update-auto-toggle').getAttribute('aria-pressed'), `${tag}: aria-pressed 保留`).toMatch(/^(true|false)$/);
+        await page.getByTestId('modal-close').click();
+        await page.getByTestId('settings-dialog').waitFor({ state: 'detached' });
+      }
+    });
+
+    test(`B-05 / B-06 360×737 ${locale} 1.0 / 1.15 / 1.3：帮助「目录」按钮居中、带展开 / 收起指示（箭头绝对定位不推偏文字）、aria-expanded 正确、≥44；目录项左对齐不词内断行不裁切；牌型目录项用新 key（分区标题不变）`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name !== 'mobile', '目录按钮与目录列表只在手机显示');
+      await setLocale(page, locale);
+      await page.setViewportSize({ width: 360, height: 737 });
+      await openWithSave(page, freshRound());
+      await page.goto('/');
+      await page.getByTestId('title-screen').waitFor();
+      for (const scale of SCALES) {
+        const tag = `${locale} 360×737 ×${scale}`;
+        await page.getByTestId('help-open').click();
+        await page.getByTestId('help-dialog').waitFor();
+        if (scale !== 1) await scaleFont(page, scale, '.help-nav');
+        // B-05
+        const tg = await metrics(page, '[data-testid="help-nav-toggle"]');
+        expectContract(tg, `${tag} help-nav-toggle`);
+        const arrow = await page.getByTestId('help-nav-toggle').evaluate((el) => ({ after: getComputedStyle(el, '::after').content, pos: getComputedStyle(el, '::after').position, expanded: el.getAttribute('aria-expanded') }));
+        expect(arrow.after, `${tag}: 有可见指示`).not.toMatch(/^(none|""|'')$/);
+        expect(arrow.pos, `${tag}: 指示绝对定位不推偏文字`).toBe('absolute');
+        expect(arrow.expanded, `${tag}: 初始收起`).toBe('false');
+        // B-06：展开目录
+        await page.getByTestId('help-nav-toggle').click();
+        await expect(page.getByTestId('help-nav-toggle')).toHaveAttribute('aria-expanded', 'true');
+        await page.getByTestId('help-nav-list').waitFor();
+        if (scale !== 1) await scaleFont(page, scale, '.help-nav');
+        const arrowOpen = await page.getByTestId('help-nav-toggle').evaluate((el) => getComputedStyle(el, '::after').content);
+        expect(arrowOpen, `${tag}: 展开后指示变化`).not.toBe(arrow.after);
+        await expect(page.getByTestId('help-nav-hands'), `${tag}: 牌型目录项用新 key`).toHaveText(locale === 'en' ? 'The 12 hand types' : '12 种牌型');
+        await expect(page.locator('#help-sec-hands h3'), `${tag}: 分区标题不变`).toHaveText(locale === 'en' ? 'The 12 hand types (level 1 base Chips × Mult)' : '12 种牌型（Lv.1 基础 筹码 × 倍率）');
+        const items = await page.evaluate(() =>
+          Array.from(document.querySelectorAll('.help-nav-link')).map((el) => {
+            const r = el.getBoundingClientRect();
+            const cs = getComputedStyle(el);
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            const tops = [...new Set(Array.from(range.getClientRects()).map((x) => Math.round(x.top)))];
+            return { id: el.getAttribute('data-testid'), text: (el.textContent ?? '').trim(), w: r.width, h: r.height, ta: cs.textAlign, clipped: el.scrollWidth > el.clientWidth, lines: tops.length };
+          }),
+        );
+        expect(items.length, `${tag}: 目录项`).toBeGreaterThanOrEqual(7);
+        for (const it of items) {
+          expect(it.ta, `${tag} ${it.id}: 左对齐例外`).toBe('left');
+          expect(it.clipped, `${tag} ${it.id}「${it.text}」不裁切`).toBe(false);
+          expect(Math.min(it.w, it.h), `${tag} ${it.id} ≥44`).toBeGreaterThanOrEqual(44);
+          if (locale === 'zh-CN') expect(it.lines, `${tag} ${it.id}「${it.text}」单行（不词内断行）`).toBe(1);
+          else expect(it.lines, `${tag} ${it.id}「${it.text}」≤2 行（只在词边界换行）`).toBeLessThanOrEqual(2);
+        }
+        // 收起
+        await page.getByTestId('help-nav-toggle').click();
+        await expect(page.getByTestId('help-nav-toggle')).toHaveAttribute('aria-expanded', 'false');
+        await page.getByTestId('modal-close').click();
+        await page.getByTestId('help-dialog').waitFor({ state: 'detached' });
+      }
+    });
+  }
 });

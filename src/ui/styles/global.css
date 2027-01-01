@@ -485,7 +485,13 @@ html[lang='en'] .title .en {
 
 .update-toggle {
   width: 100%;
-  text-align: left;
+  /* v0.9 按钮文字规范 B-04：开关文案居中（原 text-align: left 在 360 宽偏左 48px）；宽 100% 与 ≥44 保留 */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding-left: 8px;
+  padding-right: 8px;
 }
 
 /* 状态行：文字可能较长，允许在按钮旁换行 */
@@ -1924,6 +1930,7 @@ html[lang='en'] .title .en {
 
 .tag-row {
   display: flex;
+  flex-wrap: wrap; /* v0.9 按钮文字规范 B-03：桌面也允许换行——确认组独占说明下方整行，进入确认态不再把说明挤成竖排 */
   align-items: center;
   gap: 12px;
   padding: 8px;
@@ -1956,7 +1963,7 @@ html[lang='en'] .title .en {
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  flex: 1;
+  flex: 1 1 200px; /* B-03：说明列有最小可用宽度，不被确认组挤到 0 */
 }
 
 .tag-row .desc {
@@ -2606,6 +2613,34 @@ html[lang='en'] .title .en {
   outline-offset: 2px;
 }
 
+/* v0.9 按钮文字规范 B-03 / B-16：星签行里的确认组独占说明下方整行（桌面与手机一致）；进入确认态时「确认跳过」留在原位
+   （同一个元素、x / y 不变），取消并排在右侧（确认 : 取消 = 2 : 1），提示另起一行——既不挤垮星签说明，也不把取消推到吸底栏下；
+   原坐标再点一次仍落在确认按钮内（宽度只会从内容宽 / 整行变成 2/3 行，原中心点仍在按钮里） */
+.tag-row .confirm-group {
+  flex: 1 0 100%;
+}
+
+@media (min-width: 901px) {
+  .tag-row .confirm-group .btn {
+    flex: 0 1 auto;
+    min-width: max-content;
+  }
+}
+
+.tag-row .confirm-group[data-pending='true'] .btn {
+  flex: 2 1 0;
+  min-width: max-content;
+}
+
+.tag-row .confirm-group[data-pending='true'] .btn:not(.confirm-active) {
+  flex: 1 1 0;
+}
+
+.tag-row .confirm-group .confirm-hint {
+  flex: 1 0 100%;
+  order: 3;
+}
+
 /* 导入覆盖确认：两份进度并排（窄屏自动上下排） */
 .import-compare {
   display: grid;
@@ -3095,7 +3130,8 @@ html[lang='en'] .title .en {
   display: block;
   width: 100%;
   min-height: 44px;
-  text-align: left;
+  text-align: left; /* 左对齐例外（规格例外清单）；v0.9 B-06：不得词内断行 / 裁切 */
+  word-break: keep-all; /* B-06：中文不在词内断行（只在空白 / 标点处换行）；英文与 normal 相同 */
   background: transparent;
   border: 0;
   border-left: 3px solid transparent;
@@ -3114,10 +3150,27 @@ html[lang='en'] .title .en {
 
 .help-nav-toggle {
   display: none;
+  position: relative; /* v0.9 按钮文字规范 B-05：展开 / 收起箭头绝对定位在右端，不占文档流、不把居中的文字推偏 */
   width: 100%;
   min-height: 44px;
-  text-align: left;
+  text-align: center; /* B-05：原 text-align: left 偏左 112px */
   margin-bottom: 6px;
+}
+
+/* B-05：展开 / 收起指示随 aria-expanded 变化（▾ 展开 / ▴ 收起），与文字留 6px 以上间距 */
+.help-nav-toggle::after {
+  content: '▾';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.help-nav-toggle[aria-expanded='true']::after {
+  content: '▴';
 }
 
 .help-content {
@@ -3155,6 +3208,9 @@ html[lang='en'] .title .en {
 
   .help-nav-link {
     width: auto;
+    /* v0.9 B-06：目录 pill 不在换行行里被 shrink 到 min-content 再词内断行——整颗换行；宽于容器时只在词边界换行（max-width） */
+    flex: 0 0 auto;
+    max-width: 100%;
     min-height: 44px;
     padding: 6px 12px;
     border: 1px solid var(--ink-3);
